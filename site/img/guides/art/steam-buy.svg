@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 738" width="1600" height="738">
+<rect width="1600" height="738" fill="#0a141c"/><rect x="64" y="40" width="1472" height="658" rx="16" fill="#13212b" stroke="#2a3d4a" stroke-width="2"/>
+
+<rect x="460" y="160" width="680" height="420" rx="16" fill="#192b37" stroke="#c6af8d" stroke-width="3"/>
+<text x="800" y="320" fill="#fff2df" font-size="42" text-anchor="middle" font-family="Marcellus,Georgia,serif">Lossless Scaling</text>
+<rect x="650" y="420" width="300" height="64" rx="6" fill="#016787" stroke="#0b82a8"/>
+<text x="800" y="462" fill="#fff2df" font-size="28" text-anchor="middle" font-family="Manrope,system-ui,sans-serif">Buy</text>
+
+</svg>

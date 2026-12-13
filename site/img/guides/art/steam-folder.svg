@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 738" width="1600" height="738">
+<rect width="1600" height="738" fill="#0a141c"/><rect x="64" y="40" width="1472" height="658" rx="16" fill="#13212b" stroke="#2a3d4a" stroke-width="2"/>
+
+<g fill="none" stroke="#e9d2ac" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M340 400 H470"/><path d="M444 376 l28 24 -28 24"/>
+  <path d="M740 400 H870"/><path d="M844 376 l28 24 -28 24"/>
+  <path d="M1140 400 H1270"/><path d="M1244 376 l28 24 -28 24"/>
+</g>
+<rect x="80" y="230" width="250" height="300" rx="12" fill="#192b37" stroke="#2a3d4a"/>
+<path d="M120 360 h60 v-24 h24 v-32 h56 v110 H120z" fill="none" stroke="#c6af8d" stroke-width="6" stroke-linejoin="round"/>
+<text x="205" y="470" fill="#fff2df" font-size="26" text-anchor="middle" font-family="Manrope,system-ui,sans-serif">Library</text>
+<rect x="490" y="230" width="250" height="300" rx="12" fill="#192b37" stroke="#2a3d4a"/>
+<path d="M540 370 h130 v80 H520 v-60 h20z" fill="#016787" stroke="#c6af8d" stroke-width="4"/>
+<text x="615" y="480" fill="#fff2df" font-size="22" text-anchor="middle" font-family="Manrope,system-ui,sans-serif">Lossless Scaling</text>
+<rect x="900" y="230" width="250" height="300" rx="12" fill="#192b37" stroke="#2a3d4a"/>
+<text x="1025" y="370" fill="#e9d2ac" font-size="26" text-anchor="middle" font-family="Manrope,system-ui,sans-serif">Browse</text>
+<text x="1025" y="408" fill="#e9d2ac" font-size="26" text-anchor="middle" font-family="Manrope,system-ui,sans-serif">local files</text>
+<rect x="1290" y="230" width="230" height="300" rx="12" fill="#192b37" stroke="#c6af8d" stroke-width="3"/>
+<path d="M1360 320 h90 v120 h-90z" fill="none" stroke="#c6af8d" stroke-width="6"/>
+<text x="1405" y="480" fill="#fff2df" font-size="22" text-anchor="middle" font-family="Manrope,system-ui,sans-serif">Lossless.dll</text>
+
+</svg>

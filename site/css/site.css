@@ -242,3 +242,22 @@ pre { background: var(--deep); border: 1px solid var(--rule); border-radius: 8px
 pre code { border: 0; padding: 0; background: none; }
 
 @media (prefers-reduced-motion: reduce) { .tile { transition: none; } a.tile:hover { transform: none; } .crest * { animation: none !important; } .c-mono path { stroke-opacity: 0; } }
+
+/* Guides: cards on the index, numbered steps, one figure each. */
+.page:has(> .guide-card) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.guide-card, .page a.guide-card { display: flex; flex-direction: column; background: linear-gradient(180deg, var(--stone2), var(--stone)); border: 1px solid var(--rule); border-radius: 6px; overflow: hidden; text-decoration: none; color: var(--bone); }
+.guide-card:hover, .page a.guide-card:hover { border-color: var(--gold); color: var(--bone); text-decoration: none; }
+.guide-card img { width: 100%; height: auto; aspect-ratio: 1600 / 738; object-fit: cover; background: var(--deep); }
+.guide-card h2 { font-family: var(--serif); font-weight: 400; font-size: 1.35rem; line-height: 1.2; margin: 16px 18px 6px; color: var(--gold-hi); }
+.guide-card p { margin: 0 18px 18px; color: var(--ash); font-size: .95rem; }
+.steps { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 16px; }
+.steps > li { background: linear-gradient(180deg, var(--stone2), var(--stone)); border: 1px solid var(--rule); border-radius: 6px; padding: 22px 24px; }
+.steps > li > h2 { font-family: var(--serif); font-weight: 400; font-size: 1.5rem; line-height: 1.15; margin: 0 0 10px; color: var(--gold-hi); }
+.steps > li > p { margin: 0 0 14px; }
+.steps figure { margin: 0; }
+.steps figure img { width: 100%; height: auto; border: 1px solid rgb(198 175 141 / .55); border-radius: 6px; background: var(--deep); }
+.steps figcaption { margin: 0; padding-top: 10px; color: var(--ash); font-size: .9rem; }
+
+@media (max-width: 640px) {
+	.page:has(> .guide-card) { grid-template-columns: minmax(0, 1fr); }
+}
