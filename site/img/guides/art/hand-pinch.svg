@@ -1,16 +1,20 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 738" width="1600" height="738">
-<rect width="1600" height="738" fill="#0a141c"/><rect x="64" y="40" width="1472" height="658" rx="16" fill="#13212b" stroke="#2a3d4a" stroke-width="2"/>
-
-<g fill="#c6af8d">
-  <rect x="560" y="250" width="40" height="200" rx="20" transform="rotate(-28 580 450)"/>
-  <ellipse cx="520" cy="500" rx="90" ry="64"/>
-  <rect x="1000" y="250" width="40" height="200" rx="20" transform="rotate(28 1020 450)"/>
-  <ellipse cx="1080" cy="500" rx="90" ry="64"/>
+<defs>
+<marker id="ah" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#fff2df"/></marker>
+<marker id="ag" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#c6af8d"/></marker>
+<clipPath id="scr"><rect x="270" y="96" width="1060" height="480" rx="34"/></clipPath>
+</defs>
+<rect width="1600" height="738" fill="#0a141c"/>
+<rect x="250" y="76" width="1100" height="520" rx="54" fill="#070e14" stroke="#2a3d4a" stroke-width="6"/><rect x="1336" y="296" width="6" height="80" rx="3" fill="#2a3d4a"/><g clip-path="url(#scr)">
+<rect x="270" y="96" width="1060" height="480" fill="#13212b"/>
+<path d="M270 390 C380 330 470 350 560 372 C660 396 720 318 840 330 C960 342 1010 392 1120 368 C1210 348 1270 322 1330 340 V576 H270 Z" fill="#192b37"/>
+<path d="M270 452 C460 430 640 470 820 452 C1000 434 1160 462 1330 446 V576 H270 Z" fill="#0f1b24"/>
+<g opacity=".55" fill="none" stroke="#2a3d4a" stroke-width="4">
+<circle cx="1256" cy="166" r="44" fill="#192b37"/>
+<circle cx="380" cy="486" r="58"/><circle cx="380" cy="486" r="24" fill="#192b37"/>
+<circle cx="1236" cy="500" r="40" fill="#192b37"/><circle cx="1148" cy="520" r="24" fill="#192b37"/>
+<circle cx="1162" cy="448" r="24" fill="#192b37"/><circle cx="1226" cy="418" r="24" fill="#192b37"/>
+<rect x="300" y="122" width="210" height="44" rx="10" fill="#192b37"/>
 </g>
-<path d="M700 360 H760" stroke="#e9d2ac" stroke-width="8" stroke-linecap="round"/>
-<path d="M700 360 l28 -16 M700 360 l28 16" fill="none" stroke="#e9d2ac" stroke-width="8" stroke-linecap="round"/>
-<path d="M900 360 H840" stroke="#e9d2ac" stroke-width="8" stroke-linecap="round"/>
-<path d="M900 360 l-28 -16 M900 360 l-28 16" fill="none" stroke="#e9d2ac" stroke-width="8" stroke-linecap="round"/>
-<circle cx="800" cy="360" r="18" fill="none" stroke="#016787" stroke-width="8"/>
-
+</g><circle cx="720" cy="360" r="58" fill="#0b82a8" opacity=".28"/><circle cx="720" cy="360" r="32" fill="#fff2df" stroke="#c6af8d" stroke-width="5"/><circle cx="880" cy="240" r="58" fill="#0b82a8" opacity=".28"/><circle cx="880" cy="240" r="32" fill="#fff2df" stroke="#c6af8d" stroke-width="5"/><line x1="690" y1="382" x2="610" y2="442" stroke="#fff2df" stroke-width="7" stroke-linecap="round" marker-end="url(#ah)"/><line x1="910" y1="218" x2="990" y2="158" stroke="#fff2df" stroke-width="7" stroke-linecap="round" marker-end="url(#ah)"/><circle cx="800" cy="300" r="8" fill="#c6af8d"/><rect x="541.0" y="618" width="518" height="84" rx="42" fill="#192b37" stroke="#2a3d4a" stroke-width="2"/><text x="800" y="673" text-anchor="middle" font-family="system-ui,-apple-system,'Segoe UI',Roboto,sans-serif" font-size="40"><tspan fill="#fff2df" font-weight="700">Pinch or spread</tspan><tspan fill="#c3b8a6" font-weight="500"> · zoom</tspan></text>
 </svg>

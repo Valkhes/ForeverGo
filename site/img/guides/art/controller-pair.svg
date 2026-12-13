@@ -1,16 +1,28 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 738" width="1600" height="738">
-<rect width="1600" height="738" fill="#0a141c"/><rect x="64" y="40" width="1472" height="658" rx="16" fill="#13212b" stroke="#2a3d4a" stroke-width="2"/>
-
-<path d="M180 300 h180 c80 0 100 40 140 40 h80 c40 0 60-40 140-40 h180 c70 0 90 50 70 120 -30 110 -80 160 -150 160 h-80 c-40 0 -70-30-90-70 h-60 c-20 40-50 70-90 70 h-80 c-70 0-120-50-150-160 -20-70 0-120 70-120z" fill="#192b37" stroke="#c6af8d" stroke-width="6"/>
-<circle cx="360" cy="430" r="36" fill="#0a141c" stroke="#e9d2ac" stroke-width="4"/>
-<circle cx="700" cy="430" r="36" fill="#0a141c" stroke="#e9d2ac" stroke-width="4"/>
-<circle cx="560" cy="300" r="16" fill="#016787"/>
-<circle cx="600" cy="300" r="16" fill="#2a3d4a"/>
-<path d="M980 280 q80 -70 80 40" fill="none" stroke="#0b82a8" stroke-width="8" stroke-linecap="round"/>
-<path d="M1020 240 q110 -90 110 80" fill="none" stroke="#016787" stroke-width="8" stroke-linecap="round"/>
-<path d="M1060 200 q140 -110 140 120" fill="none" stroke="#c6af8d" stroke-width="8" stroke-linecap="round"/>
-<rect x="1240" y="180" width="220" height="400" rx="32" fill="#192b37" stroke="#c6af8d" stroke-width="6"/>
-<rect x="1264" y="230" width="172" height="280" rx="8" fill="#016787"/>
-<text x="560" y="640" fill="#fff2df" font-size="28" text-anchor="middle" font-family="Manrope,system-ui,sans-serif">Pair</text>
-
+<defs>
+<marker id="ah" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#fff2df"/></marker>
+<marker id="ag" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#c6af8d"/></marker>
+<clipPath id="scr"><rect x="270" y="96" width="1060" height="480" rx="34"/></clipPath>
+</defs>
+<rect width="1600" height="738" fill="#0a141c"/>
+<g transform="translate(250 190)">
+<path d="M120 60 H420 C500 60 540 110 560 200 L590 330 C604 396 560 430 516 420 C484 412 462 380 440 340 L414 300 H126 L100 340 C78 380 56 412 24 420 C-20 430 -64 396 -50 330 L-20 200 C0 110 40 60 120 60 Z" fill="#192b37" stroke="#c6af8d" stroke-width="6" stroke-linejoin="round"/>
+<path d="M150 60 C150 30 190 22 210 40 M390 60 C390 30 350 22 330 40" fill="none" stroke="#c6af8d" stroke-width="6" stroke-linecap="round"/>
+<g fill="#070e14" stroke="#2a3d4a" stroke-width="4">
+<path d="M66 150 h30 v-30 h30 v30 h30 v30 h-30 v30 h-30 v-30 h-30 z"/>
+<circle cx="190" cy="260" r="38"/><circle cx="350" cy="260" r="38"/>
+</g>
+<circle cx="190" cy="260" r="18" fill="#13212b"/><circle cx="350" cy="260" r="18" fill="#13212b"/>
+<g stroke-width="4" fill="#070e14"><circle cx="440" cy="120" r="20" stroke="#0b82a8"/><circle cx="480" cy="160" r="20" stroke="#c6af8d"/><circle cx="400" cy="160" r="20" stroke="#c3b8a6"/><circle cx="440" cy="200" r="20" stroke="#0b82a8"/></g>
+<rect x="240" y="130" width="22" height="12" rx="6" fill="#2a3d4a"/><rect x="278" y="130" width="22" height="12" rx="6" fill="#2a3d4a"/>
+</g><g transform="translate(940 250)" fill="none" stroke="#0b82a8" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
+<circle cx="0" cy="40" r="62" fill="#192b37" stroke="#2a3d4a" stroke-width="4"/>
+<path d="M-20 18 L20 58 L0 78 V2 L20 22 L-20 62"/>
+</g>
+<path d="M850 290 h-30 M1030 290 h30" stroke="#2a3d4a" stroke-width="5" stroke-linecap="round" stroke-dasharray="2 14"/><g transform="translate(1090 200)">
+<rect width="340" height="180" rx="28" fill="#070e14" stroke="#c6af8d" stroke-width="6"/>
+<rect x="18" y="16" width="304" height="148" rx="14" fill="#13212b"/>
+<path d="M18 110 C90 86 160 100 220 92 C270 86 300 96 322 92 V150 C322 158 316 164 308 164 H32 C24 164 18 158 18 150 Z" fill="#192b37"/>
+<circle cx="296" cy="40" r="14" fill="#192b37" stroke="#2a3d4a" stroke-width="3"/>
+</g><rect x="486.0" y="618" width="628" height="84" rx="42" fill="#192b37" stroke="#2a3d4a" stroke-width="2"/><text x="800" y="673" text-anchor="middle" font-family="system-ui,-apple-system,'Segoe UI',Roboto,sans-serif" font-size="40"><tspan fill="#fff2df" font-weight="700">Pair</tspan><tspan fill="#c3b8a6" font-weight="500"> · Bluetooth or a cable</tspan></text>
 </svg>

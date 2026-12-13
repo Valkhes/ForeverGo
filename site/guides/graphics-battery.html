@@ -56,7 +56,6 @@
 			<li>
 				<h2>1. Pick Fair</h2>
 				<p>In the game's graphics settings, choose the Fair preset. On a Snapdragon 8 Elite our benchmark was about 40-80 fps on Low, 35-60 on Fair, and about 23 on Good. Good and above cost a lot.</p>
-				<!-- CHECK: Preset names Low, Fair and Good are the benchmark names. ForeverGo's first-boot config writes graphicsQuality 0 and does not label Fair. Capture the game's own preset list. -->
 			</li>
 			<li>
 				<h2>2. Resolution</h2>
@@ -79,8 +78,19 @@
 				</figure>
 			</li>
 			<li>
-				<h2>5. Heat</h2>
-				<p>WoW is heavy for a phone, and Good and above run hot. Stay on Fair, keep Resolution modest, and leave FPS limiter on. Battery saver when idle covers the moments you are not playing.</p>
+				<h2>5. Recommended: Forever Smart Graphics</h2>
+				<p>A free addon that does the tuning for you. Tell it the FPS you want, and it sets the graphics zone by zone for the best picture your phone can hold at that rate.</p>
+				<p><strong>How it works:</strong> it watches several seconds of play, never a single frame. When the frame rate drops it lowers the settings you notice least first, in small steps, and raises them again when there is room. It remembers each zone and applies its settings as you arrive, and never changes anything mid-fight.</p>
+				<p><strong>Set it up:</strong> ForeverGo's Addons screen shows it under Recommended, so one tap installs it. In game, type <code>/fsg</code>, turn on Smart mode, pick the <em>Battery Saver</em> goal and a target such as 30 or 60 FPS, and tick <em>Cap FPS at my target</em>. The game then never draws more frames than that: cooler phone, longer battery.</p>
+				<div class="actions">
+					<a class="btn alt" href="https://www.curseforge.com/wow/addons/forever-smart-graphics">Get on CurseForge</a>
+
+					<a class="btn alt" href="https://github.com/racha/forever-smart-graphics">View on GitHub</a>
+				</div>
+			</li>
+			<li>
+				<h2>6. Heat</h2>
+				<p>WoW is heavy for a phone, and Good and above run hot. Stay on Fair or let Forever Smart Graphics hold your target, keep Resolution modest, and leave a frame cap on. Battery saver when idle covers the moments you are not playing.</p>
 				<figure>
 					<img src="../img/guides/art/flow-arrows.svg" alt="Flow from Fair to FPS limiter to Battery saver when idle" width="1600" height="738" loading="lazy">
 					<figcaption>Fair, then a cap, then Battery saver when idle.</figcaption>

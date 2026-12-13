@@ -1,22 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 738" width="1600" height="738">
-<rect width="1600" height="738" fill="#0a141c"/><rect x="64" y="40" width="1472" height="658" rx="16" fill="#13212b" stroke="#2a3d4a" stroke-width="2"/>
-
-<g fill="none" stroke="#e9d2ac" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">
-  <path d="M340 400 H470"/><path d="M444 376 l28 24 -28 24"/>
-  <path d="M740 400 H870"/><path d="M844 376 l28 24 -28 24"/>
-  <path d="M1140 400 H1270"/><path d="M1244 376 l28 24 -28 24"/>
-</g>
-<rect x="80" y="230" width="250" height="300" rx="12" fill="#192b37" stroke="#2a3d4a"/>
-<path d="M120 360 h60 v-24 h24 v-32 h56 v110 H120z" fill="none" stroke="#c6af8d" stroke-width="6" stroke-linejoin="round"/>
-<text x="205" y="470" fill="#fff2df" font-size="26" text-anchor="middle" font-family="Manrope,system-ui,sans-serif">Library</text>
-<rect x="490" y="230" width="250" height="300" rx="12" fill="#192b37" stroke="#2a3d4a"/>
-<path d="M540 370 h130 v80 H520 v-60 h20z" fill="#016787" stroke="#c6af8d" stroke-width="4"/>
-<text x="615" y="480" fill="#fff2df" font-size="22" text-anchor="middle" font-family="Manrope,system-ui,sans-serif">Lossless Scaling</text>
-<rect x="900" y="230" width="250" height="300" rx="12" fill="#192b37" stroke="#2a3d4a"/>
-<text x="1025" y="370" fill="#e9d2ac" font-size="26" text-anchor="middle" font-family="Manrope,system-ui,sans-serif">Browse</text>
-<text x="1025" y="408" fill="#e9d2ac" font-size="26" text-anchor="middle" font-family="Manrope,system-ui,sans-serif">local files</text>
-<rect x="1290" y="230" width="230" height="300" rx="12" fill="#192b37" stroke="#c6af8d" stroke-width="3"/>
-<path d="M1360 320 h90 v120 h-90z" fill="none" stroke="#c6af8d" stroke-width="6"/>
-<text x="1405" y="480" fill="#fff2df" font-size="22" text-anchor="middle" font-family="Manrope,system-ui,sans-serif">Lossless.dll</text>
-
+<defs>
+<marker id="ah" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#fff2df"/></marker>
+<marker id="ag" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#c6af8d"/></marker>
+<clipPath id="scr"><rect x="270" y="96" width="1060" height="480" rx="34"/></clipPath>
+</defs>
+<rect width="1600" height="738" fill="#0a141c"/>
+<rect x="60" y="280" width="230" height="120" rx="18" fill="#192b37" stroke="#2a3d4a" stroke-width="3"/><text x="175.0" y="352" fill="#fff2df" font-size="36" font-weight="700" text-anchor="middle" font-family="system-ui,-apple-system,'Segoe UI',Roboto,sans-serif">Library</text><line x1="305" y1="340" x2="345" y2="340" stroke="#fff2df" stroke-width="7" stroke-linecap="round" marker-end="url(#ah)"/><rect x="360" y="280" width="360" height="120" rx="18" fill="#192b37" stroke="#2a3d4a" stroke-width="3"/><text x="540.0" y="352" fill="#fff2df" font-size="36" font-weight="700" text-anchor="middle" font-family="system-ui,-apple-system,'Segoe UI',Roboto,sans-serif">Lossless Scaling</text><line x1="735" y1="340" x2="775" y2="340" stroke="#fff2df" stroke-width="7" stroke-linecap="round" marker-end="url(#ah)"/><rect x="790" y="280" width="380" height="120" rx="18" fill="#192b37" stroke="#2a3d4a" stroke-width="3"/><text x="980.0" y="352" fill="#fff2df" font-size="36" font-weight="700" text-anchor="middle" font-family="system-ui,-apple-system,'Segoe UI',Roboto,sans-serif">Browse local files</text><line x1="1185" y1="340" x2="1225" y2="340" stroke="#fff2df" stroke-width="7" stroke-linecap="round" marker-end="url(#ah)"/><rect x="1240" y="280" width="300" height="120" rx="18" fill="#016787" stroke="#c6af8d" stroke-width="4"/><text x="1390.0" y="352" fill="#fff2df" font-size="36" font-weight="700" text-anchor="middle" font-family="system-ui,-apple-system,'Segoe UI',Roboto,sans-serif">Lossless.dll</text><text x="800" y="470" fill="#c3b8a6" font-size="34" font-weight="500" text-anchor="middle" font-family="system-ui,-apple-system,'Segoe UI',Roboto,sans-serif">Right-click the game in Steam, then Manage</text><rect x="409.0" y="618" width="782" height="84" rx="42" fill="#192b37" stroke="#2a3d4a" stroke-width="2"/><text x="800" y="673" text-anchor="middle" font-family="system-ui,-apple-system,'Segoe UI',Roboto,sans-serif" font-size="40"><tspan fill="#fff2df" font-weight="700">Find the file</tspan><tspan fill="#c3b8a6" font-weight="500"> · in the game folder</tspan></text>
 </svg>

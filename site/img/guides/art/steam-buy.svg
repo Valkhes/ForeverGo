@@ -1,9 +1,17 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 738" width="1600" height="738">
-<rect width="1600" height="738" fill="#0a141c"/><rect x="64" y="40" width="1472" height="658" rx="16" fill="#13212b" stroke="#2a3d4a" stroke-width="2"/>
-
-<rect x="460" y="160" width="680" height="420" rx="16" fill="#192b37" stroke="#c6af8d" stroke-width="3"/>
-<text x="800" y="320" fill="#fff2df" font-size="42" text-anchor="middle" font-family="Marcellus,Georgia,serif">Lossless Scaling</text>
-<rect x="650" y="420" width="300" height="64" rx="6" fill="#016787" stroke="#0b82a8"/>
-<text x="800" y="462" fill="#fff2df" font-size="28" text-anchor="middle" font-family="Manrope,system-ui,sans-serif">Buy</text>
-
+<defs>
+<marker id="ah" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#fff2df"/></marker>
+<marker id="ag" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#c6af8d"/></marker>
+<clipPath id="scr"><rect x="270" y="96" width="1060" height="480" rx="34"/></clipPath>
+</defs>
+<rect width="1600" height="738" fill="#0a141c"/>
+<rect x="430" y="150" width="740" height="420" rx="22" fill="#192b37" stroke="#2a3d4a" stroke-width="3"/>
+<rect x="470" y="190" width="240" height="140" rx="14" fill="#13212b" stroke="#2a3d4a" stroke-width="3"/>
+<path d="M520 300 L580 230 L620 270 L650 245 L690 300 Z" fill="#2a3d4a"/>
+<text x="750" y="240" fill="#fff2df" font-size="44" font-weight="700" text-anchor="start" font-family="system-ui,-apple-system,'Segoe UI',Roboto,sans-serif">Lossless Scaling</text>
+<text x="750" y="290" fill="#c3b8a6" font-size="32" font-weight="500" text-anchor="start" font-family="system-ui,-apple-system,'Segoe UI',Roboto,sans-serif">A PC app, sold on Steam</text>
+<rect x="470" y="380" width="660" height="2" fill="#2a3d4a"/>
+<text x="470" y="470" fill="#c3b8a6" font-size="36" font-weight="500" text-anchor="start" font-family="system-ui,-apple-system,'Segoe UI',Roboto,sans-serif">Buy it once on your PC</text>
+<rect x="900" y="420" width="230" height="84" rx="14" fill="#016787" stroke="#0b82a8" stroke-width="3"/>
+<text x="1015" y="474" fill="#fff2df" font-size="34" font-weight="700" text-anchor="middle" font-family="system-ui,-apple-system,'Segoe UI',Roboto,sans-serif">Buy</text><rect x="343.0" y="618" width="914" height="84" rx="42" fill="#192b37" stroke="#2a3d4a" stroke-width="2"/><text x="800" y="673" text-anchor="middle" font-family="system-ui,-apple-system,'Segoe UI',Roboto,sans-serif" font-size="40"><tspan fill="#fff2df" font-weight="700">Your own copy</tspan><tspan fill="#c3b8a6" font-weight="500"> · ForeverGo never ships it</tspan></text>
 </svg>

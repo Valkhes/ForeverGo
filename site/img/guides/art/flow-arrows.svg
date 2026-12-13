@@ -1,16 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 738" width="1600" height="738">
-<rect width="1600" height="738" fill="#0a141c"/><rect x="64" y="40" width="1472" height="658" rx="16" fill="#13212b" stroke="#2a3d4a" stroke-width="2"/>
-
-<rect x="80" y="250" width="340" height="220" rx="12" fill="#016787" stroke="#e9d2ac" stroke-width="3"/>
-<text x="250" y="370" fill="#fff2df" font-size="40" text-anchor="middle" font-family="Marcellus,Georgia,serif">Fair</text>
-<path d="M450 360 H560" stroke="#e9d2ac" stroke-width="8" stroke-linecap="round"/>
-<path d="M530 336 l32 24 -32 24" fill="none" stroke="#e9d2ac" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
-<rect x="590" y="250" width="400" height="220" rx="12" fill="#192b37" stroke="#2a3d4a" stroke-width="2"/>
-<text x="790" y="370" fill="#fff2df" font-size="32" text-anchor="middle" font-family="Manrope,system-ui,sans-serif">FPS limiter</text>
-<path d="M1020 360 H1130" stroke="#e9d2ac" stroke-width="8" stroke-linecap="round"/>
-<path d="M1100 336 l32 24 -32 24" fill="none" stroke="#e9d2ac" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
-<rect x="1160" y="220" width="340" height="280" rx="12" fill="#192b37" stroke="#2a3d4a" stroke-width="2"/>
-<text x="1330" y="345" fill="#fff2df" font-size="26" text-anchor="middle" font-family="Manrope,system-ui,sans-serif">Battery saver</text>
-<text x="1330" y="385" fill="#c6af8d" font-size="26" text-anchor="middle" font-family="Manrope,system-ui,sans-serif">when idle</text>
-
+<defs>
+<marker id="ah" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#fff2df"/></marker>
+<marker id="ag" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#c6af8d"/></marker>
+<clipPath id="scr"><rect x="270" y="96" width="1060" height="480" rx="34"/></clipPath>
+</defs>
+<rect width="1600" height="738" fill="#0a141c"/>
+<rect x="120" y="220" width="380" height="250" rx="18" fill="#192b37" stroke="#c6af8d" stroke-width="4"/><circle cx="174" cy="276" r="24" fill="#016787" stroke="#c6af8d" stroke-width="3"/><text x="174" y="286" fill="#fff2df" font-size="26" font-weight="700" text-anchor="middle" font-family="system-ui,-apple-system,'Segoe UI',Roboto,sans-serif">1</text><text x="152" y="376" fill="#fff2df" font-size="44" font-weight="700" text-anchor="start" font-family="system-ui,-apple-system,'Segoe UI',Roboto,sans-serif">Fair preset</text><text x="152" y="426" fill="#c3b8a6" font-size="32" font-weight="500" text-anchor="start" font-family="system-ui,-apple-system,'Segoe UI',Roboto,sans-serif">In the game’s graphics</text><line x1="520" y1="345" x2="590" y2="345" stroke="#fff2df" stroke-width="7" stroke-linecap="round" marker-end="url(#ah)"/><rect x="610" y="220" width="380" height="250" rx="18" fill="#192b37" stroke="#2a3d4a" stroke-width="3"/><circle cx="664" cy="276" r="24" fill="#13212b" stroke="#2a3d4a" stroke-width="3"/><text x="664" y="286" fill="#fff2df" font-size="26" font-weight="700" text-anchor="middle" font-family="system-ui,-apple-system,'Segoe UI',Roboto,sans-serif">2</text><text x="642" y="376" fill="#fff2df" font-size="44" font-weight="700" text-anchor="start" font-family="system-ui,-apple-system,'Segoe UI',Roboto,sans-serif">FPS limiter</text><text x="642" y="426" fill="#c3b8a6" font-size="32" font-weight="500" text-anchor="start" font-family="system-ui,-apple-system,'Segoe UI',Roboto,sans-serif">Quick Menu › HUD</text><line x1="1010" y1="345" x2="1080" y2="345" stroke="#fff2df" stroke-width="7" stroke-linecap="round" marker-end="url(#ah)"/><rect x="1100" y="220" width="380" height="250" rx="18" fill="#192b37" stroke="#2a3d4a" stroke-width="3"/><circle cx="1154" cy="276" r="24" fill="#13212b" stroke="#2a3d4a" stroke-width="3"/><text x="1154" y="286" fill="#fff2df" font-size="26" font-weight="700" text-anchor="middle" font-family="system-ui,-apple-system,'Segoe UI',Roboto,sans-serif">3</text><text x="1132" y="376" fill="#fff2df" font-size="44" font-weight="700" text-anchor="start" font-family="system-ui,-apple-system,'Segoe UI',Roboto,sans-serif">Battery saver</text><text x="1132" y="426" fill="#c3b8a6" font-size="32" font-weight="500" text-anchor="start" font-family="system-ui,-apple-system,'Segoe UI',Roboto,sans-serif">when idle</text><rect x="497.0" y="618" width="606" height="84" rx="42" fill="#192b37" stroke="#2a3d4a" stroke-width="2"/><text x="800" y="673" text-anchor="middle" font-family="system-ui,-apple-system,'Segoe UI',Roboto,sans-serif" font-size="40"><tspan fill="#fff2df" font-weight="700">Cooler phone</tspan><tspan fill="#c3b8a6" font-weight="500"> · longer play</tspan></text>
 </svg>
