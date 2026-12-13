@@ -46,6 +46,7 @@ local function build(_, ui)
 	end
 	stepper(ui, "innerN", "Inner row buttons", {})
 	stepper(ui, "outerN", "Outer row buttons", { desc = "0 turns the row off" })
+	ui.Toggle("lockButtons", "Lock wheel and quick buttons", { desc = "Long press no longer drags spells out. Hold Shift to move one." })
 
 	ui.Section("Shape")
 	dp(ui, "innerGap", "Main to inner row", "Gap, edge to edge")

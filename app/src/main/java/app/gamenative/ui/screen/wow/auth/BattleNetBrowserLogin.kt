@@ -37,7 +37,7 @@ import java.io.IOException
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicReference
 
-/** Opt-in browser authentication. Tokens never enter game files, arguments, preferences, or logs. */
+/** Browser authentication (the default). Tokens never enter game files, arguments, preferences, or logs. */
 internal object BattleNetBrowserLogin {
     private const val PREFS = "battle_net_browser_login"
     private const val ASSET = "wow-session-bridge.exe"
@@ -57,8 +57,12 @@ internal object BattleNetBrowserLogin {
     /** The callback belongs to this launch even if sign-in is cancelled or another attempt starts. */
     class Launch(val command: String, val onExit: (Int) -> Unit)
 
+    // Default on: Battle.net rejects the password login on devices it hasn't confirmed (BLZ51914400).
     fun enabled(context: Context): Boolean = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        .getBoolean("enabled", false)
+        .getBoolean("enabled", true)
+
+    /** The player picked a method (Settings or the first-Play dialog); until then Play asks. */
+    fun chosen(context: Context): Boolean = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).contains("enabled")
 
     fun setEnabled(context: Context, enabled: Boolean) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean("enabled", enabled).apply()

@@ -73,6 +73,8 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 
 import app.gamenative.R
 import app.gamenative.BuildConfig
+import app.gamenative.wow.input.ControllerPaddles
+import app.gamenative.wow.input.KeyboardAppTyping
 import app.gamenative.wow.ui.theme.Fw
 import app.gamenative.wow.debug.DebugLog
 import app.gamenative.wow.FrameGeneration
@@ -99,6 +101,7 @@ import app.gamenative.wow.ui.components.fwFocus
 import app.gamenative.wow.touch.TouchLayoutStore
 import app.gamenative.wow.ui.components.FwButton
 import app.gamenative.wow.ui.components.FwDialog
+import app.gamenative.wow.ui.components.FwLink
 import app.gamenative.wow.ui.components.FwSlider
 import app.gamenative.wow.ui.components.FwSwitch
 import app.gamenative.wow.ui.components.FwTopBar
@@ -248,30 +251,61 @@ private fun ExpandRow(title: String, open: Boolean, onClick: () -> Unit) {
 /**
  * How the game signs in: the saved email and password (the game's own login form), or Battle.net's sign-in page, which
  * gets the game a launcher session like the Battle.net app does. Battle.net rejects the password login on devices it
- * hasn't confirmed (BLZ51914400, upstream #57). Experimental and off by default.
+ * hasn't confirmed (BLZ51914400, upstream #57). The default; the first Play asks if the player hasn't picked one.
  */
+@Composable
+internal fun SignInMethodPicker(selected: Boolean, onPick: (Boolean) -> Unit) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Top) {
+        SignInCard(
+            stringResource(R.string.fw_sign_in_battlenet),
+            stringResource(R.string.fw_sign_in_recommended),
+            selected,
+            Modifier.weight(1f),
+        ) { onPick(true) }
+        SignInCard(
+            stringResource(R.string.fw_sign_in_game),
+            stringResource(R.string.fw_sign_in_email),
+            !selected,
+            Modifier.weight(1f),
+        ) { onPick(false) }
+    }
+}
+
+@Composable
+private fun SignInCard(title: String, detail: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    FwRow(selected = selected, onClick = onClick, modifier = modifier) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(title, style = Fw.Heading, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(detail, style = Fw.Secondary, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
 @Composable
 private fun BrowserLoginSection(launcher: LauncherController) {
     val context = LocalContext.current
     var browser by remember { mutableStateOf(BattleNetBrowserLogin.enabled(context)) }
-    Text(stringResource(R.string.fw_sign_in_method_explanation), style = Fw.Secondary)
+    var which by remember { mutableStateOf(false) }
     if (launcher.files.product != app.gamenative.wow.product.WowProduct.FOREVER) {
         Text(stringResource(R.string.fw_browser_login_forever_only), style = Fw.Secondary.copy(color = Fw.Warn))
     }
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        listOf(false to stringResource(R.string.fw_sign_in_saved_login), true to stringResource(R.string.fw_sign_in_browser)).forEach { (option, label) ->
-            FwRow(selected = browser == option, onClick = {
-                BattleNetBrowserLogin.setEnabled(context, option)
-                browser = option
-            }) {
-                Text(label, style = Fw.Text, modifier = Modifier.weight(1f))
-                if (browser == option) Text(stringResource(R.string.fw_selected), style = Fw.Data.copy(color = Fw.Brass))
-            }
+    SignInMethodPicker(browser) {
+        BattleNetBrowserLogin.setEnabled(context, it)
+        browser = it
+    }
+    FwLink(stringResource(R.string.fw_sign_in_which), onClick = { which = true })
+    if (which) {
+        FwDialog(
+            title = stringResource(R.string.fw_sign_in_which),
+            message = stringResource(R.string.fw_sign_in_which_browser),
+            confirm = stringResource(R.string.fw_close),
+            onConfirm = { which = false },
+            onDismiss = { which = false },
+            dismiss = null,
+        ) {
+            Text(stringResource(R.string.fw_sign_in_which_game), style = Fw.Secondary)
         }
     }
-    if (browser) Text(stringResource(R.string.fw_browser_login_note), style = Fw.Secondary)
-    // The sign-in page never uses the saved password, but it stays stored until the player forgets it (upstream #97).
-    if (browser && launcher.hasSavedLogin) Text(stringResource(R.string.fw_browser_login_saved_password), style = Fw.Secondary)
     // The page's cookies keep the last account signed in; signing out lets another account sign in next time.
     if (browser) {
         var signedOut by remember { mutableStateOf(false) }
@@ -371,6 +405,7 @@ fun SettingsScreen(
     launcher: LauncherController,
     onBack: () -> Unit,
     onOpenControllerTest: () -> Unit = {},
+    onShowTour: () -> Unit = {},
 ) {
     var touchPage by rememberSaveable { mutableStateOf(false) }
     BackHandler(enabled = touchPage) { touchPage = false }
@@ -419,6 +454,8 @@ fun SettingsScreen(
                         }
                         SettingsPane.Controls -> {
                             ControlsSection()
+                            PhysicalKeyboardSection()
+                            PaddlesSection()
                             FwSettingRow(
                                 title = stringResource(R.string.fw_touch_controls),
                                 subtitle = stringResource(R.string.fw_touch_controls_subtitle),
@@ -426,6 +463,7 @@ fun SettingsScreen(
                             ) {
                                 Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = Fw.Ash)
                             }
+                            FwSettingRow(title = stringResource(R.string.fw_tour_again), onClick = onShowTour)
                             FwSection(stringResource(R.string.fw_device)) {
                                 Text(stringResource(R.string.fw_gpu_profile, launcher.gpu.edition), style = Fw.Data)
                             }
@@ -758,6 +796,57 @@ private fun BatterySaverSection() {
                 valueLabel = stringResource(R.string.fw_battery_seconds, seconds),
                 modifier = Modifier.width(200.dp),
             )
+        }
+    }
+}
+
+/** Settings, Physical keyboard: type Korean, Japanese or Chinese on a Bluetooth or USB keyboard (#101). */
+@Composable
+private fun PhysicalKeyboardSection() {
+    val context = LocalContext.current
+    var enabled by remember { mutableStateOf(KeyboardAppTyping.isEnabled(context)) }
+    FwSection(stringResource(R.string.fw_physical_keyboard)) {
+        Text(stringResource(R.string.fw_physical_keyboard_through_keyboard_app), style = Fw.Text)
+        Text(stringResource(R.string.fw_physical_keyboard_through_keyboard_app_explanation), style = Fw.Secondary)
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            listOf(true to stringResource(R.string.fw_on), false to stringResource(R.string.fw_off)).forEach { (value, label) ->
+                FwRow(selected = enabled == value, onClick = {
+                    KeyboardAppTyping.setEnabled(context, value)
+                    enabled = value
+                }) {
+                    Text(label, style = Fw.Text, modifier = Modifier.weight(1f))
+                    if (enabled == value) Text(stringResource(R.string.fw_selected), style = Fw.Data.copy(color = Fw.Brass))
+                }
+            }
+        }
+    }
+}
+
+/** Settings, Controls: back paddles on a handheld copy a pad button (#102). */
+@Composable
+private fun PaddlesSection() {
+    val context = LocalContext.current
+    var left by remember { mutableStateOf(ControllerPaddles.get(context, false)) }
+    var right by remember { mutableStateOf(ControllerPaddles.get(context, true)) }
+    val choices = ControllerPaddles.CHOICES
+    // Same order as CHOICES.
+    val labels = listOf(stringResource(R.string.fw_paddle_off), "A", "B", "X", "Y", "LB", "RB", "L3", "R3", "View", "Menu")
+    fun cycle(rightPaddle: Boolean, current: Int): Int {
+        val next = choices[(choices.indexOf(current) + 1) % choices.size]
+        ControllerPaddles.set(context, rightPaddle, next)
+        return next
+    }
+    FwSection(stringResource(R.string.fw_paddles)) {
+        Text(stringResource(R.string.fw_paddles_explanation), style = Fw.Secondary)
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            FwRow(selected = false, onClick = { left = cycle(false, left) }) {
+                Text(stringResource(R.string.fw_paddle_left), style = Fw.Text, modifier = Modifier.weight(1f))
+                Text(labels[choices.indexOf(left).coerceAtLeast(0)], style = Fw.Data)
+            }
+            FwRow(selected = false, onClick = { right = cycle(true, right) }) {
+                Text(stringResource(R.string.fw_paddle_right), style = Fw.Text, modifier = Modifier.weight(1f))
+                Text(labels[choices.indexOf(right).coerceAtLeast(0)], style = Fw.Data)
+            }
         }
     }
 }

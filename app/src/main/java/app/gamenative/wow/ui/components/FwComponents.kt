@@ -518,14 +518,13 @@ fun FwRail(
     selected: String?,
     onSelect: (String) -> Unit,
     modifier: Modifier = Modifier,
-    top: @Composable () -> Unit = {},
 ) {
-    Column(modifier.width(64.dp).padding(vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.size(36.dp), contentAlignment = Alignment.Center) { top() }
-        Spacer(Modifier.height(6.dp))
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            items.forEach { item -> RailEntry(item, on = item.route == selected, onSelect = onSelect) }
-        }
+    Column(
+        modifier.width(64.dp).fillMaxHeight().padding(vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        items.forEach { item -> RailEntry(item, on = item.route == selected, onSelect = onSelect) }
     }
 }
 

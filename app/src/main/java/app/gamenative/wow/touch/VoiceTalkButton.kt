@@ -20,6 +20,8 @@ import android.view.MotionEvent
 import android.view.View
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import app.gamenative.BuildConfig
+import app.gamenative.wow.debug.DevLog
 import com.winlator.xserver.XKeycode
 
 /**
@@ -66,12 +68,14 @@ class VoiceTalkButton(context: Context, private val sink: TouchSink, private val
             if (!pending) return
             pending = false
             if (text.isNullOrBlank()) return fail("No speech heard")
+            if (BuildConfig.DEV) DevLog.session("voice typed ${text.length} chars")
             showBubble(text, 1500L)
             typeText(text)
         }
         override fun onError(error: Int) {
             if (!pending) return
             pending = false
+            if (BuildConfig.DEV) DevLog.session("voice error $error")
             fail("No speech heard")
         }
     }
@@ -122,12 +126,14 @@ class VoiceTalkButton(context: Context, private val sink: TouchSink, private val
         pending = true
         tick(HapticFeedbackConstants.KEYBOARD_TAP)
         showBubble("Listening...", 0L)
+        if (BuildConfig.DEV) DevLog.session("voice open")
         sr.startListening(intent)
     }
 
     private fun stopTalking() {
         if (!listening) return
         listening = false
+        if (BuildConfig.DEV) DevLog.session("voice close")
         recognizer?.stopListening()
     }
 

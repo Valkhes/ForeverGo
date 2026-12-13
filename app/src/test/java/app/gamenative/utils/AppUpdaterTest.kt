@@ -161,6 +161,11 @@ class AppUpdaterTest {
     }
 
     @Test
+    fun fallbackApkName_matchesReleaseAsset() {
+        assertEquals("ForeverGo-v0.0.1-beta.1.apk", AppUpdater.fallbackApkName("v0.0.1-beta.1"))
+    }
+
+    @Test
     fun tagFromLatestRedirect_readsTag() {
         assertEquals("v1.0.8", AppUpdater.tagFromLatestRedirect("https://github.com/YoruDev-Ryland/WoWForeverywhere/releases/tag/v1.0.8"))
     }

@@ -205,6 +205,10 @@ row("Background shadow"):Click()
 assert(ns.Get("wheelShadow") == false, "wheelShadow off")
 row("Spellwheel"):Click()
 assert(ns.Get("wheel") == false, "wheel off")
+assert(row("Lock wheel and quick buttons"), "lockButtons toggle")
+assert(ns.Get("lockButtons") == false, "lock off by default")
+row("Lock wheel and quick buttons"):Click()
+assert(ns.Get("lockButtons") == true, "lockButtons on")
 
 -- Reset.
 local resetButton

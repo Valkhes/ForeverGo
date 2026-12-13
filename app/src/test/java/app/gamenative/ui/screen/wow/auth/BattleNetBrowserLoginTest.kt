@@ -1,6 +1,7 @@
 package app.gamenative.ui.screen.wow.auth
 
 import android.app.Application
+import android.content.Context
 import app.gamenative.PluviaApp
 import app.gamenative.events.AndroidEvent
 import com.winlator.container.Container
@@ -192,6 +193,29 @@ class BattleNetBrowserLoginTest {
     }
 
     @Test
+    fun freshPrefsDefaultBrowserLoginOnAndUnchosen() {
+        val context = freshLoginPrefs()
+        assertTrue(BattleNetBrowserLogin.enabled(context))
+        assertFalse(BattleNetBrowserLogin.chosen(context))
+    }
+
+    @Test
+    fun setEnabledFalseIsOffAndChosen() {
+        val context = freshLoginPrefs()
+        BattleNetBrowserLogin.setEnabled(context, false)
+        assertFalse(BattleNetBrowserLogin.enabled(context))
+        assertTrue(BattleNetBrowserLogin.chosen(context))
+    }
+
+    @Test
+    fun setEnabledTrueIsOnAndChosen() {
+        val context = freshLoginPrefs()
+        BattleNetBrowserLogin.setEnabled(context, true)
+        assertTrue(BattleNetBrowserLogin.enabled(context))
+        assertTrue(BattleNetBrowserLogin.chosen(context))
+    }
+
+    @Test
     fun cancelRemovesThePrivateCapabilityAndClosesTheListener() {
         val container = container("cancelled")
         BattleNetBrowserLogin.start(RuntimeEnvironment.getApplication(), container)
@@ -203,6 +227,12 @@ class BattleNetBrowserLoginTest {
         assertSame(BattleNetBrowserLogin.Ui.Idle, BattleNetBrowserLogin.ui.value)
         assertFalse(request.exists())
         assertListenerClosed(port)
+    }
+
+    private fun freshLoginPrefs(): Context {
+        val context = RuntimeEnvironment.getApplication()
+        context.getSharedPreferences("battle_net_browser_login", Context.MODE_PRIVATE).edit().clear().commit()
+        return context
     }
 
     private fun container(name: String): Container {

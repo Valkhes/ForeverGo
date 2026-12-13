@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Help
 import androidx.compose.material.icons.filled.Extension
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Home
@@ -53,9 +54,10 @@ import app.gamenative.wow.ui.components.FwDialog
 import app.gamenative.wow.ui.components.FwProgress
 import app.gamenative.wow.ui.components.FwRail
 import app.gamenative.wow.ui.components.FwRailItem
+import app.gamenative.wow.ui.components.Links
 import androidx.compose.material3.Text
 import app.gamenative.wow.ui.theme.Fw
-import app.gamenative.wow.ui.theme.ForeverywhereTheme
+import app.gamenative.wow.ui.theme.ForeverGoTheme
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -66,6 +68,7 @@ object Routes {
     const val GAME = "game"
     const val ACCOUNT = "account"
     const val SETTINGS = "settings"
+    const val GUIDES = "guides"
     const val FIRST_RUN = "firstrun"
     const val INSTALL = "install"
     const val CONTROLLER_TEST = "controllertest"
@@ -74,7 +77,7 @@ object Routes {
 
 /** The app's own screens. Hosted by upstream's NavHost in place of `WoWForeverScreen`. */
 @Composable
-fun ForeverywhereApp(
+fun ForeverGoApp(
     onPreparation: (String?, Float) -> Unit,
     onLaunch: (appId: String) -> Unit,
 ) {
@@ -113,7 +116,7 @@ fun ForeverywhereApp(
         }
     }
 
-    ForeverywhereTheme {
+    ForeverGoTheme {
         val entry by nav.currentBackStackEntryAsState()
         val route = entry?.destination?.route
         val railRoutes = setOf(Routes.HOME, Routes.ADDONS, Routes.GAME, Routes.ACCOUNT, Routes.SETTINGS)
@@ -151,9 +154,15 @@ fun ForeverywhereApp(
                                 Icons.Filled.Settings,
                                 dot = launcher.appUpdate != null,
                             ),
+                            FwRailItem(Routes.GUIDES, stringResource(R.string.fw_help), Icons.AutoMirrored.Filled.Help),
                         ),
                         selected = route,
                         onSelect = { r ->
+                            // Guides is a link to the website, not a launcher page, so the selected route stays.
+                            if (r == Routes.GUIDES) {
+                                Links.open(context, Links.GUIDES)
+                                return@FwRail
+                            }
                             if (r != route) {
                                 if (r == Routes.HOME) nav.popBackStack(Routes.HOME, inclusive = false)
                                 else nav.navigate(r) {
@@ -207,6 +216,10 @@ fun ForeverywhereApp(
                             launcher,
                             onBack = { nav.popBackStack() },
                             onOpenControllerTest = { nav.navigate(Routes.CONTROLLER_TEST) },
+                            onShowTour = {
+                                TouchTourState.setDone(context, false)
+                                nav.popBackStack(Routes.HOME, inclusive = false)
+                            },
                         )
                     }
                 }
@@ -256,7 +269,7 @@ fun ForeverywhereApp(
         launcher.appUpdate?.takeIf { !appUpdateDismissed && !launcher.isDownloadingAppUpdate }?.let { update ->
             FwDialog(
                 title = stringResource(R.string.fw_app_update_1_s, update.version),
-                message = stringResource(R.string.fw_a_new_version_of_wow_foreverywhere_is),
+                message = stringResource(R.string.fw_new_version_available),
                 confirm = stringResource(R.string.fw_update_now),
                 onConfirm = {
                     appUpdateDismissed = true

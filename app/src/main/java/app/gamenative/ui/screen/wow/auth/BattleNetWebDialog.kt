@@ -47,6 +47,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 
 import app.gamenative.R
+import app.gamenative.BuildConfig
 import app.gamenative.wow.ui.theme.Fw
 import app.gamenative.wow.ui.components.FwButton
 import app.gamenative.wow.ui.components.FwButtonKind
@@ -77,6 +78,10 @@ internal fun BattleNetWebDialog(
 
     var origin by remember(url) { mutableStateOf(BrowserAuthUrl.displayOrigin(url) ?: "Battle.net") }
     val webView = remember(url) {
+        var restarted = false
+        // shouldInterceptRequest runs off the main thread; the other two stay on the thread that owns this WebView.
+        val authenticatorSent = AtomicBoolean(false)
+        var passwordSteps = 0
         WebView(context).apply {
             settings.apply {
                 javaScriptEnabled = true
@@ -126,6 +131,19 @@ internal fun BattleNetWebDialog(
                     }
                     origin = BrowserAuthUrl.displayOrigin(address) ?: "Battle.net"
                     BattleNetBrowserLogin.note("sign-in page step ${trace(address)}")
+                    // Consecutive /login/password steps after the authenticator are the loop. Restart before Chromium's own limit.
+                    if (authenticatorSent.get() && BrowserAuthUrl.isLoginStep(address, "password")) {
+                        passwordSteps++
+                    } else {
+                        passwordSteps = 0
+                    }
+                    if (passwordSteps == 4 && !restarted) {
+                        restarted = true
+                        BattleNetBrowserLogin.note("sign-in page redirect loop after the authenticator; restarting the sign-in page once")
+                        view.stopLoading()
+                        view.loadUrl(url)
+                        return true
+                    }
                     return false
                 }
 
@@ -141,6 +159,11 @@ internal fun BattleNetWebDialog(
 
                 override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
                     if (request.isForMainFrame) BattleNetBrowserLogin.note("sign-in request ${request.method} ${trace(request.url.toString())} cookies ${cookieNames(request.url.toString())}")
+                    if (request.isForMainFrame && request.method == "POST" &&
+                        BrowserAuthUrl.isLoginStep(request.url.toString(), "authenticator")
+                    ) {
+                        authenticatorSent.set(true)
+                    }
                     if (request.isForMainFrame && !BrowserAuthUrl.isNavigationUrl(request.url.toString())) {
                         // No network request is made to the localhost callback or another unapproved origin.
                         return WebResourceResponse("text/plain", "UTF-8", ByteArrayInputStream(ByteArray(0)))
@@ -159,6 +182,15 @@ internal fun BattleNetWebDialog(
                     // it as a failed load instead of handing it to shouldOverrideUrlLoading. It carries the ticket
                     // all the same, and passes the same strict check as any other navigation.
                     if (takeTicket(view, request.url.toString())) return
+                    // Battle.net loops /login/password after an Authenticator app approval; a second load of the sign-in
+                    // page lets the player try again (an SMS code goes through).
+                    if (error.errorCode == WebViewClient.ERROR_REDIRECT_LOOP && authenticatorSent.get() && !restarted) {
+                        restarted = true
+                        BattleNetBrowserLogin.note("sign-in page redirect loop after the authenticator; restarting the sign-in page once")
+                        view.stopLoading()
+                        view.loadUrl(url)
+                        return
+                    }
                     BattleNetBrowserLogin.note("sign-in page failed at ${trace(request.url.toString())}")
                     // The error code and name only, never the URL: they are what a bug report needs.
                     fail(view, context.getString(R.string.fw_browser_login_load_failed) + " (${error.description}, code ${error.errorCode})")
@@ -170,6 +202,7 @@ internal fun BattleNetWebDialog(
                     fail(view, context.getString(R.string.fw_browser_login_page_failed) + " (HTTP ${errorResponse.statusCode})")
                 }
             }
+            if (BuildConfig.DEV) WebView.setWebContentsDebuggingEnabled(true)
             loadUrl(url)
         }
     }

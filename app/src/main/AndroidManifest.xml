@@ -33,6 +33,11 @@
         </intent>
     </queries>
 
+    <!-- Granted only to an app signed with the same certificate. -->
+    <permission
+        android:name="${applicationId}.permission.MIGRATE"
+        android:protectionLevel="signature" />
+
     <application
         android:name=".PluviaApp"
         android:usesCleartextTraffic="true"
@@ -43,7 +48,7 @@
         android:icon="${icon}"
         android:banner="@drawable/ic_banner"
         android:isGame="true"
-        android:label="@string/app_name"
+        android:label="${appLabel}"
         android:supportsRtl="true"
         android:largeHeap="true"
         android:theme="@style/Theme.Pluvia"
@@ -78,11 +83,11 @@
             android:name=".MainActivityAliasDefault"
             android:enabled="true"
             android:exported="true"
-            android:icon="@mipmap/ic_launcher"
-            android:roundIcon="@mipmap/ic_launcher_round"
+            android:icon="${icon}"
+            android:roundIcon="${roundIcon}"
             android:banner="@drawable/ic_banner"
             android:logo="@drawable/ic_banner"
-            android:label="@string/app_name"
+            android:label="${appLabel}"
             android:targetActivity=".MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -101,6 +106,13 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/file_provider_paths" />
         </provider>
+
+        <!-- Signature-only settings export for the renamed app. Read-only. -->
+        <provider
+            android:name="app.gamenative.wow.migrate.MigrationProvider"
+            android:authorities="${applicationId}.migration"
+            android:exported="true"
+            android:permission="${applicationId}.permission.MIGRATE" />
 
         <service
             android:name="app.gamenative.wow.install.InstallService"

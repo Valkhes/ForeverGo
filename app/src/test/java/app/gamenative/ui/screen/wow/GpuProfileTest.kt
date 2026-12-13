@@ -34,7 +34,7 @@ class GpuProfileTest {
     @Test
     fun otherDevicesKeepTheirGraphicsConfig() {
         assertEquals(
-            "version=Turnip-WoW-scheduler-test,adrenotoolsTurnip=1,resourceType=buffer,bcnEmulation=auto,quality=high",
+            "version=Turnip-WoW-26.3.2-kgsl,adrenotoolsTurnip=1,resourceType=buffer,bcnEmulation=auto,quality=high",
             graphicsDriverConfig(GpuProfile.ADRENO_740),
         )
     }

@@ -5,6 +5,8 @@ import android.hardware.display.DisplayManager
 import android.os.Build
 import android.view.Display
 import android.view.InputDevice
+import app.gamenative.BuildConfig
+import app.gamenative.wow.debug.DevLog
 import app.gamenative.wow.product.WowProduct
 import com.winlator.inputcontrols.ExternalController
 import java.io.File
@@ -31,7 +33,9 @@ object TouchAddonInstaller {
                 TouchSpec.ADDON_FOLDERS.forEach { File(addOns, it).deleteRecursively() }
                 return
             }
+            if (BuildConfig.DEV) DevLog.session("addon sync: ${product.name} touch=$touch into ${addOns.path}")
             installFolders(context, addOns)
+            if (BuildConfig.DEV) DevLog.session("addon sync: folders ${TouchSpec.ADDON_FOLDERS} copied")
             // Key moves and hub settings saved in game first, so Settings.lua carries them and newer in-game changes win.
             val wtf = File(gameRoot, "${product.flavorDir}/WTF")
             renameSavedVariables(File(wtf, "Account"))
@@ -43,6 +47,7 @@ object TouchAddonInstaller {
             if (touch) TouchCVars.override(context, wtf, TouchCVars.wanted(mode) { TouchSettings.bool(context, it) }) else TouchCVars.restore(context, wtf)
             // Last, so the addon never reads a half-synced folder with fresh settings.
             File(target, SETTINGS).writeText(TouchSettingsLua.render(context, touch, screenOf(context)))
+            if (BuildConfig.DEV) DevLog.session("addon sync: ${TouchSpec.ADDON_FOLDER}/$SETTINGS written, cvars ${if (touch) "overridden" else "restored"} for $mode")
             TouchHeartbeat.start(File(target, SETTINGS))
             if (touch) TouchKeySync.watch(context, wtf) else TouchKeySync.stop()
         } catch (e: Exception) {

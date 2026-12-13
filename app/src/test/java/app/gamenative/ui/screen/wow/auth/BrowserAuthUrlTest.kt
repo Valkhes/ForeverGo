@@ -37,6 +37,18 @@ class BrowserAuthUrlTest {
     }
 
     @Test
+    fun recognizesLoginStepsWithOrWithoutLocale() {
+        assertTrue(BrowserAuthUrl.isLoginStep("https://eu.account.battle.net/login/authenticator", "authenticator"))
+        assertTrue(BrowserAuthUrl.isLoginStep("https://eu.account.battle.net/login/en-us/authenticator", "authenticator"))
+        assertTrue(BrowserAuthUrl.isLoginStep("https://eu.account.battle.net/login/en-us/password", "password"))
+        assertTrue(BrowserAuthUrl.isLoginStep("https://eu.account.battle.net/login/en-us/password?app=wow", "password"))
+        assertFalse(BrowserAuthUrl.isLoginStep("https://eu.account.battle.net/login/", "authenticator"))
+        assertFalse(BrowserAuthUrl.isLoginStep("https://eu.account.battle.net/login/en-us/password", "authenticator"))
+        assertFalse(BrowserAuthUrl.isLoginStep("https://evil.example/login/authenticator", "authenticator"))
+        assertFalse(BrowserAuthUrl.isLoginStep("http://eu.account.battle.net/login/authenticator", "authenticator"))
+    }
+
+    @Test
     fun capturesExactRedirectAndDecodesTicketOnce() {
         assertEquals("EU-ABC-123", BrowserAuthUrl.ticket("http://localhost:0/?ST=EU-ABC-123")?.decodeToString())
         assertEquals("token+value", BrowserAuthUrl.ticket("http://localhost:0/?ST=token%2Bvalue")?.decodeToString())

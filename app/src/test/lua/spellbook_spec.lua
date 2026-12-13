@@ -9,6 +9,7 @@ local function near(a, b, msg) if math.abs(a - b) > 1e-6 then error((msg or "") 
 
 local listeners = {}
 local combat, cursor, cleared, down = false, nil, 0, false
+local lockButtons = false
 local cursorX, cursorY = 400, 300
 local SCREEN_W, SCREEN_H, DP = 1664, 768, 2
 
@@ -179,6 +180,7 @@ local hubOpen, hubPages, entered, editBack = false, {}, 0, nil
 local ns = {
 	app = {}, char = {},
 	Dp = function(v) return v * DP end, Unit = function(v) return v / DP end, Print = noop,
+	Get = function(key) if key == "lockButtons" then return lockButtons end end,
 	CrestPortrait = function(owner) local crest = owner:CreateTexture() crest.isCrest = true return crest end,
 	CrestTop = function(top, scale) return top + 4 * DP + 16 * scale end,
 	Screen = function() return SCREEN_W, SCREEN_H end,
@@ -748,7 +750,15 @@ ns.char.quick = { n = 1 }
 -- Slot-free: OnDragStart only marks "lift" with the button's number; nothing goes on the cursor. Not in Edit Mode or combat.
 eq(#quickHeader.wraps, 3) eq(quickHeader.wraps[1].script, "OnDragStart") assert(quickHeader.wraps[1].body:find("PlayerInCombat", 1, true))
 assert(quickHeader.wraps[1].body:find('GetAttribute("editing") == 1', 1, true), "no drag in Edit Mode")
+assert(Book.QUICK_DRAG:find('GetAttribute("lock") == 1 and not IsModifiedClick("PICKUPACTION")', 1, true), "QUICK_DRAG honours lock")
 assert(not quickHeader.wraps[1].body:find("action", 1, true), "no action slot in the drag") eq(_G.ForeverywhereTouchQuick2.attrs.fgquick, 2)
+eq(quickHeader.attrs.lock, 0, "lock off by default")
+lockButtons = true
+fire("FWT_SETTING", "lockButtons")
+eq(quickHeader.attrs.lock, 1, "FWT_SETTING lockButtons writes lock")
+lockButtons = false
+fire("FWT_SETTING", "lockButtons")
+eq(quickHeader.attrs.lock, 0, "lockButtons off clears lock")
 fire("FWT_EDIT", true) eq(quickHeader.attrs.editing, 1) fire("FWT_EDIT", false) eq(quickHeader.attrs.editing, 0)
 slotCalls = 0
 PickupAction = function(...) slotCalls = slotCalls + 1 return realPick(...) end

@@ -6,7 +6,7 @@ import java.util.zip.ZipInputStream
 
 /** Safely installs an addon zip into `Interface/AddOns`. */
 object AddonArchive {
-    private const val TEMP_PREFIX = ".foreverywhere-extract-"
+    private const val TEMP_PREFIX = ".forevergo-extract-"
     private val driveLetter = Regex("^[A-Za-z]:")
     private val flavorSuffix = Regex("[_-](Mainline|Classic|Vanilla|TBC|BCC|Wrath|WOTLKC|Cata|Mists|Standard)$", RegexOption.IGNORE_CASE)
     /** Every version suffix a client loads a TOC by, for telling whether a folder already matches its TOC. */

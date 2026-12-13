@@ -138,14 +138,14 @@ class InstallService : Service() {
         startForegroundCompat(notification(req, null))
         if (wakeLock?.isHeld != true) {
             wakeLock = getSystemService(PowerManager::class.java)
-                .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "foreverywhere:install")
+                .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "forevergo:install")
                 .apply { acquire(WAKE_LOCK_MS) }
         }
         // Some devices slow Wi-Fi down once the screen is off; downloads can run for hours that way.
         if (wifiLock?.isHeld != true) {
             @Suppress("DEPRECATION")
             wifiLock = getSystemService(WifiManager::class.java)
-                ?.createWifiLock(WifiManager.WIFI_MODE_FULL_HIGH_PERF, "foreverywhere:install")
+                ?.createWifiLock(WifiManager.WIFI_MODE_FULL_HIGH_PERF, "forevergo:install")
                 ?.apply {
                     setReferenceCounted(false)
                     acquire()
@@ -269,9 +269,9 @@ class InstallService : Service() {
     }
 
     companion object {
-        const val ACTION_START = "app.wowforeverywhere.install.START"
-        const val ACTION_PAUSE = "app.wowforeverywhere.install.PAUSE"
-        const val ACTION_CANCEL = "app.wowforeverywhere.install.CANCEL"
+        const val ACTION_START = "app.forevergo.install.START"
+        const val ACTION_PAUSE = "app.forevergo.install.PAUSE"
+        const val ACTION_CANCEL = "app.forevergo.install.CANCEL"
         const val EXTRA_ROOT = "root"
         const val EXTRA_PRODUCT = "product"
         const val EXTRA_LOCALE = "locale"

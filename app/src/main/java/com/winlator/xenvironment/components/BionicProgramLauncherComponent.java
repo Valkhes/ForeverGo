@@ -414,6 +414,7 @@ public class BionicProgramLauncherComponent extends GuestProgramLauncherComponen
         }
 
         Log.d("BionicProgramLauncherComponent", "env vars are " + EnvVarRedaction.redact(envVars));
+        if (app.gamenative.BuildConfig.DEV) app.gamenative.wow.debug.DevLog.launch("env passed to Wine:\n" + app.gamenative.wow.debug.DevLog.masked(envVars));
 
         String emulator = container.getEmulator();
 

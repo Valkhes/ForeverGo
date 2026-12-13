@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Dev build only: the crest shrunk and lifted so the DEV strip fits inside the launcher mask. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:width="81dp" android:height="81dp" android:top="5dp" android:gravity="center_horizontal|top" android:drawable="@drawable/fg_launcher_foreground" />
+    <item android:drawable="@drawable/fg_launcher_dev_strip" />
+</layer-list>

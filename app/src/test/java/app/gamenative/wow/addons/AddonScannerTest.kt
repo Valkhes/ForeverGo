@@ -170,6 +170,7 @@ class AddonScannerTest {
     fun ignoresHiddenAndTocLessFolders() {
         standardTree()
         File(addons, ".foreverywhere-extract-1/Foo").mkdirs()
+        File(addons, ".forevergo-extract-1/Foo").mkdirs()
         File(addons, "NoToc").mkdirs()
         val result = AddonScanner.scan(addons, emptyList())
         assertEquals(3, result.size)

@@ -66,16 +66,27 @@ android {
         val githubRepo = providers.gradleProperty("foreverGoRepo").orNull ?: "racha/ForeverGo"
         buildConfigField("String", "GITHUB_REPO", "\"${javaString(githubRepo)}\"")
 
-        versionCode = 121
-        versionName = "0.0.1-beta.1"
+        versionCode = 122
+        versionName = "0.0.1-beta.2"
 
         // Key wins (direct), else proxy, else GitHub only.
         val curseForgeKey = apiKey("CURSEFORGE_API_KEY")
         buildConfigField("String", "CURSEFORGE_API_KEY", "\"${javaString(curseForgeKey)}\"")
         val curseForgeProxy = apiKey("CURSEFORGE_PROXY").trim().trimEnd('/')
         buildConfigField("String", "CURSEFORGE_PROXY", "\"${javaString(curseForgeProxy)}\"")
-        val iconValue = "@mipmap/ic_launcher"
-        val iconRoundValue = "@mipmap/ic_launcher_round"
+        // -Pdev: the dev build, installed next to the normal app with its own package and logcat logging.
+        val dev = providers.gradleProperty("dev").isPresent
+        buildConfigField("boolean", "DEV", "$dev")
+        // Package of the renamed app allowed to import these settings. -Pdev installs beside it.
+        val newPackage = if (dev) "app.forevergo.dev" else "app.forevergo"
+        buildConfigField("String", "NEW_PACKAGE", "\"${javaString(newPackage)}\"")
+        manifestPlaceholders["appLabel"] = if (dev) "ForeverGo Dev" else "@string/app_name"
+        if (dev) {
+            applicationIdSuffix = ".dev"
+            versionNameSuffix = "-dev"
+        }
+        val iconValue = if (dev) "@mipmap/ic_launcher_dev" else "@mipmap/ic_launcher"
+        val iconRoundValue = if (dev) "@mipmap/ic_launcher_dev" else "@mipmap/ic_launcher_round"
         manifestPlaceholders.putAll(
             mapOf(
                 "icon" to iconValue,

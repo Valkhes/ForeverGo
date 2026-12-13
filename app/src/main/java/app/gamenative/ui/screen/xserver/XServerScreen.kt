@@ -4,6 +4,8 @@ import android.app.Activity
 import android.content.Context
 import android.graphics.Color
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
 import android.view.Display
@@ -104,6 +106,7 @@ import app.gamenative.utils.downloader.GraphicsDriverDownloader
 import app.gamenative.utils.BrightnessManager
 import app.gamenative.utils.downloader.WinComponentDownloader
 import app.gamenative.utils.WineProcessSnapshotHelper
+import app.gamenative.wow.input.KeyboardAppTyping
 import app.gamenative.wow.ui.BackPressGuard
 import com.winlator.alsaserver.ALSAClient
 import com.winlator.container.Container
@@ -167,6 +170,7 @@ import com.winlator.xenvironment.components.VirGLRendererComponent
 import com.winlator.xenvironment.components.VortekRendererComponent
 import com.winlator.xenvironment.components.XServerComponent
 import com.winlator.xserver.Keyboard
+import com.winlator.xserver.Pointer
 import com.winlator.xserver.Property
 import com.winlator.xserver.ScreenInfo
 import com.winlator.xserver.ShmFramePacer
@@ -467,7 +471,9 @@ fun XServerScreen(
 
     fun shouldShowMouseCursor(): Boolean {
         // WoW stays touchscreen, which hides the X cursor. Desktop with a mouse keeps it drawn.
-        return desktopMouseWanted() || !container.isTouchscreenMode || currentGestureConfig.showCursorInTouchscreenMode
+        // Gamepad input hides it again; a touch or other real pointer input shows it (#107).
+        return (desktopMouseWanted() || !container.isTouchscreenMode || currentGestureConfig.showCursorInTouchscreenMode) &&
+            xServerView?.getxServer()?.isCursorAutoHidden != true
     }
     fun applyMouseCursorVisibility() {
         xServerView?.renderer?.setCursorVisible(shouldShowMouseCursor())
@@ -935,6 +941,14 @@ fun XServerScreen(
         if (desktopMouseWanted()) tryCapturePointer() else releaseDesktopPointer()
     }
 
+    /** Korean, Japanese or Chinese on a physical keyboard: its keys go through the keyboard app first (#101). */
+    fun applyKeyboardAppTyping() {
+        val view = PluviaApp.touchpadView ?: return
+        val receiver = imeInputReceiver
+        val on = hasPhysicalKeyboard && receiver != null && KeyboardAppTyping.isEnabled(context)
+        view.setHardwareTextInput(if (on) TouchpadView.HardwareTextInput { receiver.hardwareConnection(it) } else null)
+    }
+
     fun scanForExternalDevices() {
         val deviceIds = InputDevice.getDeviceIds()
         hasPhysicalKeyboard = deviceIds.any { id ->
@@ -954,6 +968,7 @@ fun XServerScreen(
         hasPhysicalController = controllerManager.getDetectedDevices().isNotEmpty()
         xServerView?.getxServer()?.winHandler?.refreshControllerMappingsForHotplug()
         app.gamenative.wow.touch.TouchSession.onPads(controllerManager.getDetectedDevices().size)
+        applyKeyboardAppTyping()
 
         if (!usingScreenMirror &&
             !hasInternalTouchpad && !hasPhysicalMouse && !hasPhysicalKeyboard && !hasPhysicalController &&
@@ -1259,7 +1274,27 @@ fun XServerScreen(
                 !showQuickMenu
         // logD("onKeyEvent(${it.event.device.sources})\n\tisGamepad: $isGamepad\n\tisKeyboard: $isKeyboard\n\t${it.event}")
 
-        if (waitingForManualResume) {
+        // Android turns a mouse's side buttons into Back and Forward keys, and Back opened the quick menu (#99).
+        // From a mouse they go to the game as its side buttons instead.
+        val fromMouse = it.event.isFromSource(InputDevice.SOURCE_MOUSE) ||
+            it.event.device?.supportsSource(InputDevice.SOURCE_MOUSE) == true
+        val mouseSideButton = when (it.event.keyCode) {
+            KeyEvent.KEYCODE_BACK -> Pointer.Button.BUTTON_BACK
+            KeyEvent.KEYCODE_FORWARD -> Pointer.Button.BUTTON_FORWARD
+            else -> null
+        }?.takeIf { !isGamepad && fromMouse }
+
+        if (mouseSideButton != null) {
+            val inGame = !waitingForManualResume && !showQuickMenu &&
+                PluviaApp.inputControlsView?.isEditMode() != true &&
+                TouchSession.beacon?.edit != true
+            when (it.event.action) {
+                KeyEvent.ACTION_DOWN -> if (inGame && it.event.repeatCount == 0) xServerView?.getxServer()?.injectPointerButtonPress(mouseSideButton)
+                // Always released, so a menu opening mid-press can't leave it held.
+                KeyEvent.ACTION_UP -> xServerView?.getxServer()?.injectPointerButtonRelease(mouseSideButton)
+            }
+            true
+        } else if (waitingForManualResume) {
             when (it.event.keyCode) {
                 KeyEvent.KEYCODE_ENTER,
                 KeyEvent.KEYCODE_BUTTON_A,
@@ -1291,6 +1326,7 @@ fun XServerScreen(
         } else {
             var handled = false
             if (isGamepad) {
+                xServerView!!.getxServer().noteGamepadInput()
                 val winHandler = xServerView!!.getxServer().winHandler
                 if (it.event.action == KeyEvent.ACTION_DOWN && it.event.repeatCount == 0 &&
                     ControllerManager.getInstance().noteGamepadButton(it.event.device.id)
@@ -1361,6 +1397,7 @@ fun XServerScreen(
         } else {
             var handled = false
             if (isGamepad && it.event != null) {
+                xServerView!!.getxServer().noteGamepadInput()
                 val winHandler = xServerView!!.getxServer().winHandler
                 ControllerManager.getInstance().noteGamepadActivity(it.event)
                 val assignedSlot = ControllerManager.getInstance().getSlotForDevice(it.event.device.id)
@@ -1664,6 +1701,8 @@ fun XServerScreen(
                     }
                 }
                 getxServer().renderer = renderer
+                // Gamepad input hides the cursor, pointer input shows it again (#107).
+                getxServer().setCursorAutoHideListener { Handler(Looper.getMainLooper()).post { applyMouseCursorVisibility() } }
                 PluviaApp.touchpadView = TouchpadView(context, getxServer(), PrefManager.getBoolean("capture_pointer_on_external_mouse", true))
                 PluviaApp.touchpadView?.setMoveCursorToTouchpoint(PrefManager.getBoolean("move_cursor_to_touchpoint", false))
 
@@ -1725,6 +1764,7 @@ fun XServerScreen(
                 frameLayout.addView(imeReceiver)
                 imeInputReceiver = imeReceiver
                 PluviaApp.imeInputReceiver = imeReceiver
+                applyKeyboardAppTyping()
 
                 getxServer().winHandler = WinHandler(getxServer(), this)
                 win32AppWorkarounds = Win32AppWorkarounds(getxServer())
@@ -2164,6 +2204,7 @@ fun XServerScreen(
             frameRating = FrameRating(context)
             frameRating?.setVisibility(View.GONE)
             xServerView.renderer.setFrameRating(frameRating)
+            if (BuildConfig.DEV) frameRating?.let { rating -> app.gamenative.wow.debug.DevLog.startStats(context) { rating.currentFPS } }
 
             if (isPerformanceHudEnabled) {
                 frameLayout.post {
@@ -2514,12 +2555,12 @@ private fun setupXEnvironment(
     val wineDebugChannels = PrefManager.wineDebugChannels
     // explicitly enable or disable Wine debug channels
     // Settings, Debug logging: Wine's error messages, captured with the rest of the game's output.
-    val foreverywhereDebug = app.gamenative.wow.debug.DebugLog.isEnabled(context)
+    val foreverGoDebug = app.gamenative.wow.debug.DebugLog.isEnabled(context)
     envVars.put(
         "WINEDEBUG",
         if (enableWineDebug && wineDebugChannels.isNotEmpty())
             "+" + wineDebugChannels.replace(",", ",+")
-        else if (foreverywhereDebug)
+        else if (foreverGoDebug)
             // Each DLL load too, so a start-up that hangs without an error shows how far it got (issue #9).
             "-all,err+all,+loaddll"
         else
@@ -2527,7 +2568,7 @@ private fun setupXEnvironment(
     )
     // capture debug output to file if either Wine or Box86/64 logging is enabled
     var logFile: File? = null
-    val captureLogs = enableWineDebug || enableBox86Logs || foreverywhereDebug
+    val captureLogs = enableWineDebug || enableBox86Logs || foreverGoDebug
     if (captureLogs) {
         val wineLogDir = File(context.getExternalFilesDir(null), "wine_logs")
         wineLogDir.mkdirs()
@@ -2537,6 +2578,7 @@ private fun setupXEnvironment(
 
     ProcessHelper.addDebugCallback { line ->
         app.gamenative.wow.debug.LaunchProbe.onOutput()
+        if (BuildConfig.DEV) app.gamenative.wow.debug.DevLog.wine(line)
         if (captureLogs) {
             logFile?.appendText(line + "\n")
         }
@@ -2584,6 +2626,11 @@ private fun setupXEnvironment(
         envVars.remove("DXVK_FRAME_RATE")
         envVars.remove("VKD3D_FRAME_RATE")
         if (!envVars.has("WINEESYNC")) envVars.put("WINEESYNC", "1")
+        // Dev build: DXVK's log goes to stderr only (no files beside the game), where FGDEV-wine streams it.
+        if (BuildConfig.DEV) {
+            envVars.put("DXVK_LOG_LEVEL", "info")
+            envVars.put("DXVK_LOG_PATH", "none")
+        }
 
         val graphicsDriverConfig = KeyValueSet(container.getGraphicsDriverConfig())
         if (graphicsDriverConfig.get("version").lowercase(Locale.getDefault()).contains("gen8")) {
@@ -2733,6 +2780,7 @@ private fun setupXEnvironment(
         Timber.i("Env Vars (Final Guest): ${EnvVarRedaction.redact(envVars)}")   // Log the actual env vars being passed
         Timber.i("Guest Executable: ${guestProgramLauncherComponent.guestExecutable}") // Log the command
         Timber.i("---------------------------")
+        if (BuildConfig.DEV) app.gamenative.wow.debug.DevLog.launch(app.gamenative.wow.debug.DevLog.container(container))
     }
 
     try {
@@ -2830,6 +2878,7 @@ private fun exit(
     reason: String,
 ) {
     Timber.i("Exit called: $reason")
+    if (BuildConfig.DEV) app.gamenative.wow.debug.DevLog.stopStats()
 
     if (!isExiting.compareAndSet(false, true)) {
         Timber.i("Exit already in progress, ignoring duplicate request")

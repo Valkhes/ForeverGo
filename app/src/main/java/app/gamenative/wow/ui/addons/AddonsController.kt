@@ -18,6 +18,7 @@ import app.gamenative.wow.addons.SourceRef
 import app.gamenative.wow.addons.addonProviders
 import app.gamenative.wow.addons.addonTarget
 import app.gamenative.wow.addons.provider.CurseForgeProvider
+import app.gamenative.wow.debug.DevLog
 import app.gamenative.wow.product.GameVersion
 import app.gamenative.wow.product.WowProduct
 import java.io.File
@@ -260,6 +261,7 @@ class AddonsController(val addonsDir: File, val version: GameVersion, private va
                             val moved = next.state != shown.state || next.fraction?.let { f -> (f * 100).toInt() != ((shown.fraction ?: 0f) * 100).toInt() }
                                 ?: (next.bytes - shown.bytes >= 256 * 1024)
                             if (moved) {
+                                if (BuildConfig.DEV && next.state != shown.state) DevLog.session("addon ${if (update) "update" else "install"} $name: ${next.state}")
                                 shown = next
                                 scope.launch(Dispatchers.Main) { if (jobs[key]?.active == true) put(key, next) }
                             }
@@ -267,6 +269,7 @@ class AddonsController(val addonsDir: File, val version: GameVersion, private va
                     }
                 }
                 put(key, (jobs[key] ?: AddonJob(name, update)).copy(state = AddonJob.State.DONE))
+                if (BuildConfig.DEV) DevLog.session("addon ${if (update) "update" else "install"} $name: done")
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

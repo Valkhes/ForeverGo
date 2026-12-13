@@ -110,11 +110,11 @@ object Fw {
 }
 
 @Composable
-fun ForeverywhereTheme(content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = ForeverywhereColors, typography = ForeverywhereTypography, content = content)
+fun ForeverGoTheme(content: @Composable () -> Unit) {
+    MaterialTheme(colorScheme = ForeverGoColors, typography = ForeverGoTypography, content = content)
 }
 
-val ForeverywhereColors = darkColorScheme(
+val ForeverGoColors = darkColorScheme(
     primary = Fw.Action,
     onPrimary = Fw.OnAction,
     primaryContainer = Fw.Selected,
@@ -142,7 +142,7 @@ val ForeverywhereColors = darkColorScheme(
     onError = Fw.Ground,
 )
 
-val ForeverywhereTypography = Typography(
+val ForeverGoTypography = Typography(
     displayLarge = Fw.Hero,
     headlineLarge = Fw.Title.copy(fontSize = 30.sp),
     headlineMedium = Fw.Title,

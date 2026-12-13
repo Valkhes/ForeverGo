@@ -32,6 +32,7 @@ class CurseForgeProvider(
     private val headers by lazy {
         Headers.Builder()
             .add("Accept", "application/json")
+            // The CurseForge proxy and worker only admit WoWForeverywhere/ agents; rename with the server, not before.
             .add("User-Agent", "WoWForeverywhere/${BuildConfig.VERSION_NAME}")
             .apply { if (apiKey.isNotBlank()) add("x-api-key", apiKey) }
             .build()

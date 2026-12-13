@@ -63,7 +63,7 @@ object GamePath {
         val productCode: String = "",
         val hasStorageAccess: Boolean = true,
     ) {
-        val isWrongGame get() = buildInfoExists && product == null
+        val isWrongGame get() = productCode.isNotEmpty() && product == null
         val isReady get() = exeExists && dataExists && buildInfoExists && hasStorageAccess && !isWrongGame
     }
 
@@ -104,8 +104,8 @@ internal class StorageAccessDeniedException(cause: Throwable) : Exception(cause)
 internal fun Throwable.isPermissionDenied() =
     message?.let { "EPERM" in it || "Operation not permitted" in it } == true
 
-internal const val DEFAULT_DRIVER = "Turnip-WoW-scheduler-test"
-internal const val ADRENO_8XX_DRIVER = "Turnip-V32-RP6sched"
+internal const val DEFAULT_DRIVER = "Turnip-WoW-26.3.2-kgsl"
+internal const val ADRENO_8XX_DRIVER = "Turnip-V32-kgsl-RP6sched"
 
 private const val PROTON_VERSION = "proton-11.0-90624-arm64ec"
 private const val DXVK_VERSION = "2.4.1-wow-aarch64-test"
@@ -288,6 +288,12 @@ internal fun prepareLaunch(
     val containerManager = ContainerManager(context)
     val launchGpu = app.gamenative.wow.GraphicsDrivers.applyTo(context, gpu)
     Timber.i("Graphics driver: ${launchGpu.driver}${if (launchGpu.driver != gpu.driver) " (picked in Settings)" else ""}")
+    if (BuildConfig.DEV) {
+        val log = app.gamenative.wow.debug.DevLog
+        log.launch(log.device(runCatching { GPUInformation.getRenderer(context) }.getOrNull() ?: "?"))
+        log.launch("profile=$launchGpu detected=${gpu.driver} resolution=$screenSize")
+        log.launch("driver=${launchGpu.driver} driverVersion=${log.driverVersion(context, launchGpu.driver)} proton=$PROTON_VERSION dxvk=$DXVK_VERSION")
+    }
     val config = containerConfig(gameRoot, product, launchGpu, screenSize)
     val container = containerManager.getContainerById(CONTAINER_ID)
     if (touch) {
@@ -564,8 +570,8 @@ internal fun installPortal(root: File, product: WowProduct): String {
 private val RESOLUTION_KEYS = listOf("gxFullscreenResolution", "gxWindowedResolution")
 
 private fun installBundledComponents(context: Context, onStatus: (String) -> Unit) {
-    installDriver(context, DEFAULT_DRIVER, "turnip-wow-scheduler-test.zip", onStatus)
-    installDriver(context, ADRENO_8XX_DRIVER, "turnip-V32-RP6sched.zip", onStatus)
+    installDriver(context, DEFAULT_DRIVER, "turnip-wow-26.3.zip", onStatus)
+    installDriver(context, ADRENO_8XX_DRIVER, "turnip-gen8-kgsl.zip", onStatus)
 
     val protonDir = File(ImageFs.getSharedProtonDir(context), PROTON_VERSION)
     if (!File(protonDir, "profile.json").exists() || !File(protonDir, "bin/wine").exists()) {

@@ -68,6 +68,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -77,6 +78,7 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import app.gamenative.R
 import androidx.compose.ui.platform.LocalContext
 import app.gamenative.ui.screen.wow.auth.BattleNetBrowserLogin
+import app.gamenative.wow.product.WowProduct
 import app.gamenative.BuildConfig
 import app.gamenative.ui.util.rememberControllerConnected
 import app.gamenative.wow.ui.theme.Fw
@@ -90,9 +92,12 @@ import app.gamenative.wow.ui.components.FwProgress
 import app.gamenative.wow.ui.components.FwButtonKind
 import app.gamenative.wow.ui.components.FwStatusPill
 import app.gamenative.GameSessionService
+import app.gamenative.PluviaApp
 import androidx.compose.ui.platform.LocalContext
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 
 @Composable
 fun HomeScreen(
@@ -105,9 +110,12 @@ fun HomeScreen(
     onOpenSettings: () -> Unit,
     onOpenOvernight: () -> Unit = {},
 ) {
+    val context = LocalContext.current
     val playFocus = remember { FocusRequester() }
     val gearFocus = remember { FocusRequester() }
     val addonsFocus = remember { FocusRequester() }
+    var tour by remember { mutableStateOf(!TouchTourState.done(context)) }
+    var askSignIn by remember { mutableStateOf<(() -> Unit)?>(null) }
     LaunchedEffect(Unit) { runCatching { playFocus.requestFocus() } }
 
     Box(Modifier.fillMaxSize()) {
@@ -159,10 +167,29 @@ fun HomeScreen(
                         addonsFocus = addonsFocus,
                         onOpenGame = onOpenGame,
                         onOpenOvernight = onOpenOvernight,
+                        onNeedSignIn = { askSignIn = it },
                     )
                     CornerHint()
                 }
             }
+        }
+    }
+    if (askSignIn != null) {
+        SignInPickDialog(
+            onPick = { browser ->
+                BattleNetBrowserLogin.setEnabled(context, browser)
+                val go = askSignIn
+                askSignIn = null
+                go?.invoke()
+            },
+            onDismiss = { askSignIn = null },
+        )
+    }
+    // Sign-in picker and a live game session own the screen; the tour waits.
+    if (tour && askSignIn == null && PluviaApp.xEnvironment == null) {
+        TouchTour {
+            TouchTourState.setDone(context, true)
+            tour = false
         }
     }
 }
@@ -329,6 +356,7 @@ private fun BoxScope.BottomCluster(
     addonsFocus: FocusRequester,
     onOpenGame: () -> Unit,
     onOpenOvernight: () -> Unit,
+    onNeedSignIn: (() -> Unit) -> Unit,
 ) {
     Column(
         Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(start = 24.dp, end = 20.dp, bottom = 20.dp),
@@ -336,7 +364,7 @@ private fun BoxScope.BottomCluster(
     ) {
         VersionLabel(launcher)
         if (narrow) {
-            PlayRow(launcher, playFocus, gearFocus, addonsFocus, onOpenGame, onOpenOvernight)
+            PlayRow(launcher, playFocus, gearFocus, addonsFocus, onOpenGame, onOpenOvernight, onNeedSignIn)
             PlayStatus(launcher)
         } else {
             Row(
@@ -344,7 +372,7 @@ private fun BoxScope.BottomCluster(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                PlayRow(launcher, playFocus, gearFocus, addonsFocus, onOpenGame, onOpenOvernight)
+                PlayRow(launcher, playFocus, gearFocus, addonsFocus, onOpenGame, onOpenOvernight, onNeedSignIn)
                 PlayStatus(launcher, Modifier.weight(1f, fill = false))
             }
         }
@@ -378,16 +406,20 @@ private fun PlayRow(
     addonsFocus: FocusRequester,
     onOpenGame: () -> Unit,
     onOpenOvernight: () -> Unit,
+    onNeedSignIn: (() -> Unit) -> Unit,
 ) {
     val version = launcher.versionStatus
     val context = LocalContext.current
     val notifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { launcher.launchGame() }
     val play = { if (GameSessionService.claimNotificationPrompt(context)) notifications.launch(android.Manifest.permission.POST_NOTIFICATIONS) else launcher.launchGame() }
+    fun signInFirst(go: () -> Unit) {
+        if (launcher.files.product == WowProduct.FOREVER && !BattleNetBrowserLogin.chosen(context)) onNeedSignIn(go) else go()
+    }
     val (label, enabled, onClick) = when {
         launcher.busy -> Triple(stringResource(R.string.fw_working), false, {})
         launcher.filesMissing -> Triple(stringResource(R.string.fw_install), true, onOpenGame)
         version?.isOutdated == true -> Triple(stringResource(R.string.fw_update), true, { launcher.performUpdate() })
-        else -> Triple(stringResource(R.string.fw_play), launcher.canPlay, play)
+        else -> Triple(stringResource(R.string.fw_play), launcher.canPlay, { signInFirst(play) })
     }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         PlayButton(
@@ -404,10 +436,59 @@ private fun PlayRow(
         if (version?.isOutdated == true && !launcher.busy && !launcher.filesMissing) {
             FwButton(
                 stringResource(R.string.fw_launch_anyway),
-                launcher::launchGame,
+                { signInFirst(launcher::launchGame) },
                 modifier = Modifier.height(52.dp),
                 kind = FwButtonKind.Ghost,
             )
+        }
+    }
+}
+
+@Composable
+private fun SignInPickDialog(onPick: (Boolean) -> Unit, onDismiss: () -> Unit) {
+    val close = remember { MutableInteractionSource() }
+    val scrim = remember { MutableInteractionSource() }
+    val panel = remember { MutableInteractionSource() }
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .background(Fw.Dim)
+                .clickable(interactionSource = scrim, indication = null, onClick = onDismiss)
+                .focusProperties { canFocus = false },
+            contentAlignment = Alignment.Center,
+        ) {
+            Column(
+                Modifier
+                    // The cap goes first: after fillMaxWidth the width is fixed and a later widthIn has no effect.
+                    .widthIn(max = 400.dp)
+                    .fillMaxWidth()
+                    .clickable(interactionSource = panel, indication = null) {}
+                    .focusProperties { canFocus = false }
+                    .background(Fw.Dialog, Fw.SheetShape)
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        stringResource(R.string.fw_sign_in_with),
+                        style = Fw.Title.copy(fontSize = 17.sp, lineHeight = 22.sp),
+                        modifier = Modifier.weight(1f),
+                    )
+                    Icon(
+                        Icons.Filled.Close,
+                        contentDescription = stringResource(R.string.fw_close),
+                        tint = Fw.Bone,
+                        modifier = Modifier
+                            .size(44.dp)
+                            .fwFocus(close, Fw.Shape, lift = false)
+                            .clickable(interactionSource = close, indication = null, role = Role.Button, onClick = onDismiss)
+                            .padding(10.dp),
+                    )
+                }
+                SignInMethodPicker(selected = true, onPick = onPick)
+                Text(stringResource(R.string.fw_sign_in_change_in_account), style = Fw.Secondary)
+            }
         }
     }
 }

@@ -35,7 +35,7 @@ Setup guide: [racha.github.io/ForeverGo](https://racha.github.io/ForeverGo).
 
 | | |
 | :--- | :--- |
-| **Chip** | Snapdragon with an Adreno 7xx or 8xx GPU |
+| **Chip** | Snapdragon with an Adreno 7xx or 8xx GPU. MediaTek, Kirin, Samsung Exynos (e.g. Galaxy S25 FE) and other non-Adreno GPUs are not supported |
 | **Android** | Android 10 or newer, 64-bit |
 | **Storage** | About 80 GB free for the game, plus about 4 GB for the app |
 | **Account** | A Battle.net account with WoW Forever |

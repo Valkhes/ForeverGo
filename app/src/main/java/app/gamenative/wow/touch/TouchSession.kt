@@ -5,6 +5,8 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
+import app.gamenative.BuildConfig
+import app.gamenative.wow.debug.DevLog
 import com.winlator.xserver.XKeycode
 
 enum class SessionMode { TOUCH, PAD, DESKTOP }
@@ -290,6 +292,7 @@ object TouchSession {
     fun onBeacon(bits: Int?) {
         val next = bits?.let { BeaconState(it) }
         beaconChange(beacon, next)?.let { Log.i(TAG, it) }
+        if (BuildConfig.DEV && next?.bits != beacon?.bits) DevLog.session("beacon ${DevLog.beacon(next)}")
         beacon = next
         if (bits != null) beaconAt = SystemClock.uptimeMillis()
         listeners.toList().forEach { it() }
@@ -320,6 +323,7 @@ object TouchSession {
     fun reload() {
         val target = sink ?: return
         Log.i(TAG, "reload from the quick menu")
+        if (BuildConfig.DEV) DevLog.session("reload from the quick menu")
         target.releaseAll()
         target.replugPad("manual")
         target.control(Control.RELOAD)
@@ -357,6 +361,7 @@ object TouchSession {
         // The sink stays enabled in every mode: taps must still click the game UI while a controller is connected.
         if (step.changed) {
             if (mode != reduced.mode) Log.i(TAG, "mode ${mode} -> ${reduced.mode}")
+            if (BuildConfig.DEV && mode != reduced.mode) DevLog.session("mode $mode -> ${reduced.mode}")
             mode = reduced.mode
             target.releaseAll()
         }

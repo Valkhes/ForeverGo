@@ -53,6 +53,7 @@ local ROWS = {
 	check("wheelRow3Hide", "Hide the 2nd row (outer 7) with no target"),
 	check("wheelEmptyFade", "Show empty slots faintly"),
 	check("quickButtons", "Quick buttons"),
+	check("lockButtons", "Lock the wheel and quick buttons"),
 	check("petCluster", "Pet button ring"),
 	{ header = "Touch interface" },
 	check("hudHideBars", "Hide the stock action bars"),

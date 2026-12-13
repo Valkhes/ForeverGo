@@ -9,6 +9,7 @@ import timber.log.Timber
 object Links {
     const val REPO = "https://github.com/${BuildConfig.GITHUB_REPO}"
     const val BATTLE_NET = "https://account.battle.net/"
+    const val GUIDES = "https://racha.github.io/ForeverGo/guides.html"
 
     /** Opens [url] in the device's browser. Returns false when nothing can handle it. */
     fun open(context: Context, url: String): Boolean = runCatching {

@@ -541,6 +541,21 @@ lockdown = false
 tick()
 assert(lateWin.CloseButton.scale == 1.5, "grown after combat")
 
+local tainted = newFrame("TaintedWindow", 200, 200)
+local bad = newFrame("ForbiddenChild", 10, 10)
+function bad:GetName() error("forbidden") end
+local good = hitButton("XCloseButton", 24, 24, "Button", tainted)
+tainted.children = { bad, good }
+tainted.shown = true
+UIParent.children[#UIParent.children + 1] = tainted
+local forbiddenPrints = {}
+local oldPrint = ns.Print
+ns.Print = function(msg) forbiddenPrints[#forbiddenPrints + 1] = tostring(msg) end
+tick()
+ns.Print = oldPrint
+assert(#forbiddenPrints == 0, "forbidden child skipped: " .. table.concat(forbiddenPrints, "; "))
+assert(good.scale == 1.5, "XCloseButton still found")
+
 settings.bigClose = false
 fire("FWT_SETTING", "bigClose")
 assert(finderClose.scale == 1 and finderClose.insets[1] == 0 and keyed.CloseButton.scale == 1 and lateWin.CloseButton.insets[1] == 0, "bigClose off restores every close button")

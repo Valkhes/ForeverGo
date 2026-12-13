@@ -2,7 +2,7 @@ package app.gamenative.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// Foreverywhere: upstream tokens remapped to the ForeverGo palette (see wow/ui/theme/ForeverywhereTheme.kt)
+// ForeverGo: upstream tokens remapped to the ForeverGo palette (see wow/ui/theme/ForeverGoTheme.kt)
 /**
  * Raw color primitives for the Pluvia app.
  * These are the base colors used to construct theme palettes.
@@ -55,7 +55,7 @@ val FriendInGameAwayOrSnooze = Color(0x8090BA3C)
 val FriendBlocked = Color(0xFF983D3D)
 
 // WoW Forever
-val WowBackgroundGradient = listOf(Color(0xFF101C25), Color(0xFF101C25)) // flat: Foreverywhere has no gradients
+val WowBackgroundGradient = listOf(Color(0xFF101C25), Color(0xFF101C25)) // flat: ForeverGo has no gradients
 val WowGold = Color(0xFFC6AF8D)
 val WowBronze = Color(0xFFC6AF8D)
 val WowMuted = Color(0xFFBDB09C)

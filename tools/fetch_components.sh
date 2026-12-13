@@ -7,8 +7,8 @@ RELEASE_URL="${COMPONENTS_URL:-https://github.com/jaredgei/wow-forever-android/r
 FILES=(
     proton-11.0-90624-arm64ec.wcp
     dxvk-2.4.1-wow-aarch64-test.wcp
-    turnip-wow-scheduler-test.zip
-    turnip-V32-RP6sched.zip
+    turnip-wow-26.3.zip
+    turnip-gen8-kgsl.zip
 )
 
 mkdir -p "$DEST"

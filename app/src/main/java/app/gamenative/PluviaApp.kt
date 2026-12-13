@@ -40,6 +40,7 @@ class PluviaApp : Application() {
         app.gamenative.wow.product.RenderSizes.load(this)
         app.gamenative.wow.product.TouchModes.migrate(this)
         app.gamenative.wow.FrameGeneration.init(this)
+        app.gamenative.wow.input.ControllerPaddles.load(this)
         android.system.Os.setenv("EVSHIM_BASE_PATH", filesDir.absolutePath, true)
 
         if (BuildConfig.DEBUG) {
@@ -48,6 +49,7 @@ class PluviaApp : Application() {
             Timber.plant(ReleaseTree())
         }
         app.gamenative.wow.debug.DebugLog.apply(this)
+        if (BuildConfig.DEV) Timber.plant(app.gamenative.wow.debug.DevLog.ErrorTree())
 
         CrashHandler.initialize(this)
         PrefManager.init(this)

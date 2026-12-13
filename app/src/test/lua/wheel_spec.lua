@@ -666,6 +666,28 @@ ns.Fire("FWT_EDIT", true)
 assert(drivers[W.inner].visibility == "show" and drivers[W.outer].visibility == "show" and header.attrs.flick == 0, "Edit Mode: arcs shown, drags pick up")
 ns.Fire("FWT_EDIT", false)
 assert(header.attrs.flick == 1)
+assert(W.DRAG_SNIPPET:find('GetAttribute("lock")', 1, true), "drag snippet reads lock")
+flags.lockButtons = true
+ns.Fire("FWT_SETTING", "lockButtons")
+assert(header.attrs.lock == 1, "lockButtons on, not editing: lock 1")
+ns.Fire("FWT_EDIT", true)
+assert(header.attrs.lock == 0, "Edit Mode: lock 0")
+ns.Fire("FWT_EDIT", false)
+assert(header.attrs.lock == 1, "out of Edit Mode: lock 1")
+restricted(header.SetAttribute, header, "state-page", 4)
+local lifts = #fired
+assert(flick(left, outward) == false and header.attrs["state-page"] == 4 and header.attrs.lift == nil, "lock: radial drag does nothing")
+for i = lifts + 1, #fired do assert(fired[i][1] ~= "FWT_LIFT", "lock: no lift") end
+assert(flick(left, down) == false and header.attrs["state-page"] == 1, "lock: arc swipe still turns")
+restricted(header.SetAttribute, header, "state-page", 4)
+assert(flick(left, outward, true) == nil and header.attrs["state-page"] == 4, "lock: pickup modifier still drags")
+header.attrs.flick = 0
+assert(flick(left, outward) == false and header.attrs["state-page"] == 4, "lock, bars unlocked: radial drag blocked")
+assert(flick(left, down) == false and header.attrs["state-page"] == 1, "lock, bars unlocked: arc swipe still turns")
+flags.lockButtons = false
+ns.Fire("FWT_SETTING", "lockButtons")
+assert(header.attrs.lock == 0 and header.attrs.flick == 1, "lockButtons off: lock 0")
+restricted(header.SetAttribute, header, "state-page", 4)
 
 -- Main context button: ctx state -> macrotext.
 assert(drivers[header].ctx == W.CTX_DRIVER and main.attrs.type == "macro")

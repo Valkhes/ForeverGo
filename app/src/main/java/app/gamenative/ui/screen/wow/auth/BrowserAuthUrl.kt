@@ -17,6 +17,13 @@ internal object BrowserAuthUrl {
         navigationDomains.any { belongsTo(host, it) }
     } == true
 
+    /** Whether [address] is Battle.net's login [step] page (`/login/authenticator`, `/login/en-us/password`, ...). */
+    fun isLoginStep(address: String, step: String): Boolean {
+        if (!isNavigationUrl(address)) return false
+        val segments = parse(address)?.path?.split('/')?.filter { it.isNotEmpty() } ?: return false
+        return segments.size in 2..3 && segments.first() == "login" && segments.last() == step
+    }
+
     /** Only the main-frame callback may call this. Other URLs, including lookalike hosts, return null. */
     fun ticket(value: String): ByteArray? {
         val uri = parse(value) ?: return null

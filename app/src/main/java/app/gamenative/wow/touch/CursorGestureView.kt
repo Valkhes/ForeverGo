@@ -1,5 +1,7 @@
 package app.gamenative.wow.touch
 
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.ViewCompat
 import android.annotation.SuppressLint
 import android.content.Context
 import android.os.Handler
@@ -78,7 +80,8 @@ class CursorGestureView(context: Context, private val sink: TouchSink) : View(co
                 is Out.MoveBy -> sink.pointerBy(out.dx, out.dy)
                 is Out.Button -> sink.button(out.button, out.down)
                 is Out.Wheel -> sink.wheel(out.steps)
-                Out.Keyboard -> sink.showKeyboard()
+                // Three fingers toggle: the same tap that opened the keyboard closes it.
+                Out.Keyboard -> if (imeShown()) sink.hideKeyboard() else sink.showKeyboard()
                 Out.QuickMenu -> TouchSession.onQuickMenu?.invoke()
                 Out.Haptic -> tick(HapticFeedbackConstants.LONG_PRESS)
                 Out.AfterClick -> sink.afterClick()
@@ -87,6 +90,8 @@ class CursorGestureView(context: Context, private val sink: TouchSink) : View(co
         handler.removeCallbacks(wake)
         reducer.wakeAt?.let { handler.postDelayed(wake, (it - SystemClock.uptimeMillis()).coerceAtLeast(0L)) }
     }
+
+    private fun imeShown() = ViewCompat.getRootWindowInsets(this)?.isVisible(WindowInsetsCompat.Type.ime()) == true
 }
 
 /** A real mouse is pointer capture's job, never a finger. Pure, unit tested. */

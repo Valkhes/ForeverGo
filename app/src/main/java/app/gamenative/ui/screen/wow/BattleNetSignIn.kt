@@ -49,7 +49,7 @@ import app.gamenative.wow.ui.theme.Fw
 import app.gamenative.wow.product.WowProduct
 import app.gamenative.wow.ui.components.fwFocus
 import app.gamenative.wow.ui.components.FwButton
-import app.gamenative.wow.ui.theme.ForeverywhereTheme
+import app.gamenative.wow.ui.theme.ForeverGoTheme
 
 
 object BattleNetSignIn {
@@ -184,7 +184,7 @@ fun BattleNetCredentialDialog(
         unfocusedLabelColor = Fw.Ash,
         cursorColor = Fw.Accent,
     )
-    ForeverywhereTheme {
+    ForeverGoTheme {
         AlertDialog(
             onDismissRequest = onDismiss,
             // No screenshots, recordings or recent-apps previews of the login form.

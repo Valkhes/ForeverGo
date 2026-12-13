@@ -6,6 +6,9 @@ import android.util.Log;
 import android.view.InputDevice;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
+
+import app.gamenative.wow.input.ControllerPaddles;
+
 import java.util.ArrayList;
 import java.util.Iterator;
 
@@ -464,6 +467,7 @@ public class ExternalController {
                 return IDX_BUTTON_B;
             case KeyEvent.KEYCODE_BUTTON_C:
             case KeyEvent.KEYCODE_BUTTON_Z:
+                return ControllerPaddles.buttonFor(keyCode);
             default:
                 return -1;
             case KeyEvent.KEYCODE_BUTTON_X:

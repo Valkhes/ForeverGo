@@ -16,8 +16,7 @@ import timber.log.Timber
 object AppUpdater {
     private const val REPO = BuildConfig.GITHUB_REPO
     private const val RELEASES_URL = "https://api.github.com/repos/$REPO/releases/latest"
-    private const val APK_NAME = "WoW-Foreverywhere.apk"
-    private const val USER_AGENT = "WoW-Foreverywhere"
+    private const val USER_AGENT = "ForeverGo"
 
     // github.com redirects this to the latest tag without counting against the API's 60 requests an hour per
     // address, which phones sharing one mobile data address can run out of.
@@ -120,10 +119,13 @@ object AppUpdater {
             version = tag.trimStart('v', 'V'),
             name = tag,
             notes = fetchReleaseNotes(tag),
-            downloadUrl = "https://github.com/$REPO/releases/download/$tag/$APK_NAME",
+            downloadUrl = "https://github.com/$REPO/releases/download/$tag/${fallbackApkName(tag)}",
             sizeBytes = 0L,
         )
     }
+
+    // release.yml publishes ForeverGo-<tag>.apk, so the releases-page fallback cannot use a fixed name.
+    fun fallbackApkName(tag: String) = "ForeverGo-$tag.apk"
 
     fun tagFromLatestRedirect(location: String?): String? =
         location?.substringAfter("/releases/tag/", "")?.substringBefore('?')?.trimEnd('/')?.takeIf { it.isNotBlank() && '/' !in it }
@@ -142,7 +144,7 @@ object AppUpdater {
         onProgress: (Float) -> Unit,
     ): File = withContext(Dispatchers.IO) {
         val dir = File(context.cacheDir, "updates").apply { mkdirs() }
-        val dest = File(dir, "WoW-Foreverywhere-${release.version}.apk")
+        val dest = File(dir, "ForeverGo-${release.version}.apk")
         if (dest.exists() && dest.length() == release.sizeBytes && release.sizeBytes > 0) {
             onProgress(1f)
             return@withContext dest

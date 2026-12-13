@@ -170,7 +170,7 @@ fun PluviaTheme(
     CompositionLocalProvider(LocalPluviaColors provides DarkPluviaColors) {
         MaterialTheme(
             colorScheme = DarkColorScheme,
-            typography = app.gamenative.wow.ui.theme.ForeverywhereTypography,
+            typography = app.gamenative.wow.ui.theme.ForeverGoTypography,
             content = content,
         )
     }

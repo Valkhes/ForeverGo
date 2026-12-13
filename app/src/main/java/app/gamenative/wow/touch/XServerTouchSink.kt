@@ -6,6 +6,8 @@ import android.os.SystemClock
 import android.view.InputDevice
 import android.view.MotionEvent
 import android.view.View
+import app.gamenative.BuildConfig
+import app.gamenative.wow.debug.DevLog
 import app.gamenative.wow.debug.InputRouting
 import com.winlator.renderer.ViewTransformation
 import com.winlator.widget.TouchpadView
@@ -123,6 +125,7 @@ class XServerTouchSink(private val xServer: XServer, private val touchpadView: T
     // Own slot: a control chord is never flushed by tap(), and tap() is never flushed by it.
     override fun control(control: Control) {
         InputRouting.log("control $control")
+        if (BuildConfig.DEV) DevLog.session("control $control")
         controlRelease?.let { handler.removeCallbacks(it); it.run() }
         val pressed = listOf(XKeycode.KEY_CTRL_L, XKeycode.KEY_SHIFT_L).filter { controlHeld.add(it) && held.add(it) }
         val key = control.key
