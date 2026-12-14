@@ -20,7 +20,7 @@ On older Android versions or unlisted Mali models, the launcher warns before try
 2. Press **Play**. Watch for a message that PanVK could not start. If it appears, this run uses the system driver. Record the phone model, GPU, Android version and any fallback.
 3. Check character selection, enter the world, turn the camera and inspect terrain, character textures, text and icons. Check touch input and resume from the background. Exit the game normally, then launch it again.
 4. If the game crashes or renders incorrectly, reopen the launcher and choose **This device’s own driver**. Press **Play** to compare. Mali devices stay in the launcher on startup so this setting remains accessible.
-5. Report the furthest successful step and any visual errors. Omit account details, login codes, tokens and character names.
+5. Share the furthest successful step and any visual errors in the [ForeverGo Discord](https://discord.gg/dxD5qAEGK). Omit account details, login codes, tokens and character names.
 
 For a Dev build, inspect the **FGDEV-launch** PanVK probe result and the **FGDEV-wine** DXVK adapter name. A probe result beginning with `PanVK-` confirms that the separate process enumerated a Vulkan physical device with r10. Verify the adapter again in DXVK output to confirm what the game actually loaded. A passing probe cannot guarantee D3D11 compatibility, correct textures or stable gameplay.
 

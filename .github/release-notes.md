@@ -14,4 +14,4 @@ This Dev build includes diagnostic logging. The addon browser uses GitHub only. 
 2. Check character selection, terrain, textures, touch input and background resume. On Mali, frame generation is off and the game waits for you to press Play each time you open the launcher.
 3. If the game crashes or graphics look wrong, reopen ForeverGo Dev and select **This device’s own driver** to compare.
 
-[Report your results](https://github.com/racha/ForeverGo/issues) with the phone model, GPU, Android version, driver and furthest successful step. Leave out login codes, account details and raw logs.
+Please report your Mali test results in the [ForeverGo Discord](https://discord.gg/dxD5qAEGK). Include your phone model, GPU, Android version, driver and furthest successful step. Leave out login codes, account details and raw logs.
