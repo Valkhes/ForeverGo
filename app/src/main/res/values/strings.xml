@@ -365,6 +365,12 @@
     <string name="fw_paste_nothing">There\'s no text on the clipboard to paste.</string>
     <string name="fw_graphics_driver">Graphics driver</string>
     <string name="fw_graphics_driver_explanation">The Vulkan driver the game runs on. Automatic picks the one that works best on this device. If the game won\'t start or looks wrong after a change, go back to Automatic. Changes apply the next time you press Play.</string>
+    <string name="fw_mali_experimental">%1$s · Experimental PanVK support</string>
+    <string name="fw_mali_unsupported">%1$s · PanVK requires Android 12 or later and a supported Mali model. The system driver may fail to run the game.</string>
+    <string name="fw_mali_driver">Mali support is experimental. Automatic checks PanVK at launch and uses the system driver if the check fails. If the game crashes or graphics look wrong, select this device’s own driver. Frame generation is off on Mali.</string>
+    <string name="fw_panvk_check">Checking PanVK…</string>
+    <string name="fw_panvk_fallback">PanVK could not start. Trying the system driver for this launch.</string>
+    <string name="fw_driver_incompatible">This driver is incompatible with the detected GPU.</string>
     <string name="fw_graphics_driver_system">This device\'s own driver</string>
     <string name="fw_graphics_driver_add">Add a driver (.zip)</string>
     <string name="fw_graphics_driver_invalid">That file isn\'t a driver: it needs to be an adrenotools driver zip with a meta.json inside.</string>

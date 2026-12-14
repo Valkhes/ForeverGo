@@ -25,6 +25,7 @@ import android.view.InputDevice
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import app.gamenative.BuildConfig
+import app.gamenative.wow.GraphicsDrivers
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
@@ -2633,7 +2634,11 @@ private fun setupXEnvironment(
         }
 
         val graphicsDriverConfig = KeyValueSet(container.getGraphicsDriverConfig())
-        if (graphicsDriverConfig.get("version").lowercase(Locale.getDefault()).contains("gen8")) {
+        if (graphicsDriverConfig.getBoolean("mali", false)) {
+            envVars.remove("TU_DEBUG")
+            envVars.remove("FD_DEV_FEATURES")
+            envVars.remove("MESA_VK_WSI_PRESENT_MODE")
+        } else if (graphicsDriverConfig.get("version").lowercase(Locale.getDefault()).contains("gen8")) {
             var tuDebug = envVars.get("TU_DEBUG")
             if (!tuDebug.contains("nolrz")) tuDebug = (if (!tuDebug.isEmpty()) "$tuDebug," else "") + "nolrz"
             envVars.put("TU_DEBUG", tuDebug)
@@ -3744,8 +3749,9 @@ private suspend fun extractGraphicsDriverFiles(
                 }
                 Log.d("XServerDisplayActivity", "First time container boot, extracting extra_libs.tzst")
                 extractGraphicsDriverComponent(context, "extra_libs", rootDir!!)
-                val renderer = GPUInformation.getRenderer(null, null)
-                if (container.wineVersion.contains("arm64ec") && renderer?.contains("Mali") != true) {
+                if (container.wineVersion.contains("arm64ec") && !graphicsDriverConfig.getBoolean("mali", false) &&
+                    GPUInformation.getRenderer(null, null)?.contains("Mali") != true
+                ) {
                     extractGraphicsDriverComponent(
                         context,
                         "zink_dlls",
@@ -3755,16 +3761,16 @@ private suspend fun extractGraphicsDriverFiles(
             }
         }
 
-        if (adrenoToolsDriverId !== "System") {
+        if (adrenoToolsDriverId != GraphicsDrivers.SYSTEM) {
             val adrenotoolsManager: AdrenotoolsManager = AdrenotoolsManager(context)
             adrenotoolsManager.setDriverById(envVars, imageFs, adrenoToolsDriverId)
         }
 
-        var vulkanVersion = graphicsDriverConfig.get("vulkanVersion") ?: "1.0"
-        val vulkanVersionPatch = GPUHelper.vkVersionPatch()
-
-        vulkanVersion = "$vulkanVersion.$vulkanVersionPatch"
-        envVars.put("WRAPPER_VK_VERSION", vulkanVersion)
+        // Let the Mali driver expose its real version instead of overriding it with the host patch.
+        if (!graphicsDriverConfig.getBoolean("mali", false)) {
+            val vulkanVersion = graphicsDriverConfig.get("vulkanVersion") ?: "1.0"
+            envVars.put("WRAPPER_VK_VERSION", "$vulkanVersion.${GPUHelper.vkVersionPatch()}")
+        }
 
         val blacklistedExtensions: String? = graphicsDriverConfig.get("blacklistedExtensions")
         envVars.put("WRAPPER_EXTENSION_BLACKLIST", blacklistedExtensions)

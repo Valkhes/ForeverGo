@@ -1,36 +1,17 @@
-The second beta of ForeverGo: World of Warcraft: Forever on Snapdragon Android phones, with a touch UI.
+# ForeverGo Beta 3 · Mali Alpha 1
 
-## New
+This test build adds experimental support for selected Arm Mali and Immortalis GPUs on **64-bit Android 12 or later**. Gameplay on Mali still needs verification. [Check your GPU and see the test guide](https://github.com/racha/ForeverGo/blob/alpha-mali-1/MALI.md).
 
-- **Touch tour:** before your first Play, seven short steps show the gestures and end at Help. Skip any time, or replay it from **Settings → Controls → Show the touch tour again**.
-- **Help:** the side rail opens the new step-by-step [guides](https://racha.github.io/ForeverGo/guides.html), with screenshots.
-- **Keyboard:** a three-finger tap now opens and closes the keyboard.
-- **Lock:** lock the spell wheel and quick buttons so they don't move by accident.
-- **Sign-in:** browser sign-in is the default, and the first Play asks which sign-in you want in a smaller two-card picker. If Battle.net loops after the Authenticator, the page restarts once by itself.
-- **Back paddles:** under **Settings → Controls → Back paddles**, each paddle can copy a gamepad button you pick.
-- **Keyboard and mouse:** type Korean, Japanese and Chinese on a physical keyboard; mouse side buttons reach the game; the cursor hides while you play with a gamepad.
-- **Graphics drivers:** newer Turnip drivers. Mesa 26.3.2 for Adreno 7xx, and an updated Adreno 8xx driver, both with sync fixes.
+## Install
 
-## Fixes
+Download **ForeverGo-Mali-Alpha-1-dev.apk** below. It installs as **ForeverGo Dev** (`app.wowforeverytouch.dev`, version `0.0.1-beta.3-dev`, build 123). The regular app stays installed. If both apps use the same game folder, they share its game settings and addons. Close the game before switching apps.
 
-- The updater's download has the right file name.
-- Fixed a first-launch bug that could pick the wrong game.
-- Settings export says whether the export is complete.
+This Dev build includes diagnostic logging. The addon browser uses GitHub only. Use the [regular release](https://github.com/racha/ForeverGo/releases/latest) for everyday play.
 
-Several of these come from the upstream WoW Foreverywhere project (#99, #101, #102, #107). Thanks to its maintainers.
+## What to test
 
-## Files
+1. Leave **Settings → Graphics → Graphics driver** on **Automatic** and press **Play**. ForeverGo checks the bundled [PanVK r10 driver](https://github.com/JimVulkan/mali-panvk/releases/tag/v1.6.0). If the check fails, it tries the system driver.
+2. Check character selection, terrain, textures, touch input and background resume. On Mali, frame generation is off and the game waits for you to press Play each time you open the launcher.
+3. If the game crashes or graphics look wrong, reopen ForeverGo Dev and select **This device’s own driver** to compare.
 
-- `ForeverGo-v0.0.1-beta.2.apk`: the app. Check it against `ForeverGo-v0.0.1-beta.2.apk.sha256`.
-- `ForeverGo-addon-v0.0.1-beta.2.zip`: the touch UI addon on its own. The app installs it for you; you only need this to install it by hand.
-- `WoW-Foreverywhere.apk`: the same APK under the name beta 1's updater looks for. You don't need to download it.
-
-## Update
-
-From beta 1, use **Settings → Update app**. It installs over the top; your sign-in, settings and addons stay.
-
-New install: [racha.github.io/ForeverGo](https://racha.github.io/ForeverGo). If you have WoW Foreverywhere or an older ForeverGo test build, uninstall it once first. Your game files and addons stay on your storage.
-
-This is a beta. Please report problems in [Issues](https://github.com/racha/ForeverGo/issues).
-
-ForeverGo is not affiliated with or endorsed by Blizzard Entertainment.
+[Report your results](https://github.com/racha/ForeverGo/issues) with the phone model, GPU, Android version, driver and furthest successful step. Leave out login codes, account details and raw logs.

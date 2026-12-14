@@ -111,15 +111,12 @@ class LauncherController(
         private set
     var needsInstallPermission by mutableStateOf(false)
 
-    /**
-     * Set when Play is pressed on a device without an Adreno GPU (an emulator, a non-Snapdragon phone).
-     * The game's graphics stack crashes the whole app there, so ask before launching.
-     */
+    /** Ask before trying an unsupported GPU or an older Android version on Mali. */
     var unsupportedDeviceWarning by mutableStateOf(false)
 
     /** Set when Play is pressed on a device on for so long that the game's clock stops: how many days it's been on. */
     var restartWarningDays by mutableStateOf<Long?>(null)
-    private val supportedGpu = runCatching { com.winlator.core.GPUInformation.isAdrenoGPU(context) }.getOrDefault(true)
+    private val supportedGpu get() = gpu.supported
 
     /** The switch to the launch version is running; [convertProgress] and [convertSpeed] follow it. */
     var isConverting by mutableStateOf(false)
@@ -519,7 +516,8 @@ class LauncherController(
                 val update = updateJob.await()
                 val autoLaunch = WoWLauncherState.shouldAutoLaunch
                 WoWLauncherState.shouldAutoLaunch = false
-                if (autoLaunch && shouldAutoLaunch(versionStatus?.isOutdated == true, update != null, canConvertToLaunch, supportedGpu, DebugLog.isEnabled(context))) {
+                // Keep Settings reachable after an experimental Mali driver crashes during gameplay.
+                if (autoLaunch && !gpu.isMali && shouldAutoLaunch(versionStatus?.isOutdated == true, update != null, canConvertToLaunch, supportedGpu, DebugLog.isEnabled(context))) {
                     launchGame()
                 } else {
                     PluviaApp.events.emit(AndroidEvent.ClearBootingSplash)
@@ -541,7 +539,7 @@ class LauncherController(
         "Game version: ${files.product?.displayName ?: version.displayName}",
         "Region: ${GameRegions.chosen?.label ?: "not chosen (default)"}",
         "Resolution: ${RenderSizes.selected.label}",
-        "Frame generation: dll ${if (FrameGeneration.hasDll(context)) "added" else "not added"}, ${if (FrameGeneration.isEnabled(context)) "on" else "off"}",
+        "Frame generation: dll ${if (FrameGeneration.hasDll(context)) "added" else "not added"}, ${if (!gpu.isMali && FrameGeneration.isEnabled(context)) "on" else "off"}",
         "Game folder: $gamePath",
         "Installed: ${files.product?.displayName ?: "none"} ${versionStatus?.localVersion.orEmpty()}",
         "Live version: ${versionStatus?.remoteVersion ?: "unknown"}",

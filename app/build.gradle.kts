@@ -66,8 +66,8 @@ android {
         val githubRepo = providers.gradleProperty("foreverGoRepo").orNull ?: "racha/ForeverGo"
         buildConfigField("String", "GITHUB_REPO", "\"${javaString(githubRepo)}\"")
 
-        versionCode = 122
-        versionName = "0.0.1-beta.2"
+        versionCode = 123
+        versionName = "0.0.1-beta.3"
 
         // Key wins (direct), else proxy, else GitHub only.
         val curseForgeKey = apiKey("CURSEFORGE_API_KEY")

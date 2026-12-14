@@ -69,6 +69,11 @@
             android:theme="@style/Theme.Pluvia">
         </activity>
 
+        <service
+            android:name=".wow.PanVkProbeService"
+            android:exported="false"
+            android:process=":panvk" />
+
         <!-- Keeps WoW running while the player switches apps, e.g. to read an authenticator code (#88). -->
         <service
             android:name=".GameSessionService"

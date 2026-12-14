@@ -16,6 +16,9 @@ import app.gamenative.utils.StorageUtils
 import app.gamenative.wow.product.WowProduct
 import app.gamenative.utils.LsfgVkManager
 import app.gamenative.wow.FrameGeneration
+import app.gamenative.wow.GraphicsDrivers
+import app.gamenative.wow.PanVk
+import app.gamenative.wow.probePanVk
 import app.gamenative.wow.product.GameRegion
 import app.gamenative.wow.product.GameRegions
 import app.gamenative.wow.product.RenderSize
@@ -118,6 +121,8 @@ internal data class GpuProfile(
     val edition: String,
     /** MB of video memory the game is told it has; 0 leaves it to the driver. */
     val maxDeviceMemory: Int = 0,
+    val isMali: Boolean = false,
+    val supported: Boolean = true,
 ) {
     companion object {
         val ADRENO_740 = GpuProfile(DEFAULT_DRIVER, "noconform", "1920x1080", "Adreno 740", "Snapdragon 8 Series / Adreno 740")
@@ -147,35 +152,35 @@ internal data class GpuProfile(
          */
         val ADRENO_85X = GpuProfile("System", "", "1280x720", "Adreno 850", "Adreno 850 or newer")
 
-        fun detect(context: Context) = when {
-            isMetaQuest3(Build.MANUFACTURER, Build.MODEL, if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) Build.SOC_MODEL else "") -> QUEST
-            isAdreno85x(runCatching { GPUInformation.getRenderer(context) }.getOrNull().orEmpty()) -> ADRENO_85X
-            isAdreno8xxDevice(context) -> ADRENO_8XX
-            isAdreno722(runCatching { GPUInformation.getRenderer(context) }.getOrNull().orEmpty()) -> ADRENO_722
-            isAdreno750Device(context) -> ADRENO_750
-            else -> ADRENO_740
+        fun detect(context: Context): GpuProfile {
+            val soc = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) Build.SOC_MODEL else ""
+            if (isMetaQuest3(Build.MANUFACTURER, Build.MODEL, soc)) return QUEST
+            val gl = runCatching { GPUInformation.getRenderer(context) }.getOrNull().orEmpty()
+            PanVk.profile(gl, Build.VERSION.SDK_INT)?.let { return it }
+            val renderer = if (gl.contains("adreno", true)) gl else {
+                runCatching { GPUInformation.getRenderer(null, context) }.getOrNull().orEmpty().ifBlank { gl }
+            }
+            return forRenderer(renderer, Build.VERSION.SDK_INT, soc, Build.HARDWARE)
         }
 
-        private fun isAdreno750Device(context: Context): Boolean {
-            if (runCatching { GPUInformation.isAdreno750(context) }.getOrDefault(false)) return true
-            return Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && Build.SOC_MODEL.contains("SM8650", ignoreCase = true)
+        fun forRenderer(renderer: String, api: Int, soc: String = "", hardware: String = ""): GpuProfile {
+            PanVk.profile(renderer, api)?.let { return it }
+            return when {
+                isAdreno85x(renderer) -> ADRENO_85X
+                isAdreno8xx(renderer, soc, hardware) -> ADRENO_8XX
+                isAdreno722(renderer) -> ADRENO_722
+                (renderer.contains("adreno", true) && Regex("""\b750\b""").containsMatchIn(renderer)) ||
+                    soc.contains("SM8650", true) -> ADRENO_750
+                renderer.contains("adreno", true) || soc.contains("SM8550", true) -> ADRENO_740
+                else -> GpuProfile(GraphicsDrivers.SYSTEM, "", "1280x720", renderer, renderer.ifBlank { "Unknown GPU" }, supported = false)
+            }
         }
-
-        private fun isAdreno8xxDevice(context: Context): Boolean = isAdreno8xx(
-            runCatching { GPUInformation.getRenderer(context) }.getOrNull().orEmpty(),
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) Build.SOC_MODEL else "",
-            Build.HARDWARE,
-        )
     }
 }
 
-/**
- * Reshapes the GPU's 16:9 render budget to the current window's aspect ratio so the game fills
- * non-16:9 screens (e.g. a foldable's near-square inner display) instead of being letterboxed.
- * The pixel count stays the same as [baseSize], so GPU cost matches the 16:9 default.
- */
 internal fun graphicsDriverConfig(gpu: GpuProfile): String =
     "version=${gpu.driver},adrenotoolsTurnip=1,resourceType=buffer,bcnEmulation=auto,quality=high" +
+        (if (gpu.isMali) ",mali=1,gpuName=Device" else "") +
         (if (gpu.maxDeviceMemory > 0) ",maxDeviceMemory=${gpu.maxDeviceMemory}" else "")
 
 /**
@@ -186,7 +191,7 @@ internal fun graphicsDriverConfig(gpu: GpuProfile): String =
 internal fun isAdreno8xx(renderer: String, socModel: String, hardware: String): Boolean =
     Regex("""adreno\D*8\d\d""", RegexOption.IGNORE_CASE).containsMatchIn(renderer) ||
         listOf("SM8735", "SM8750", "SM8845", "SM8850").any { socModel.contains(it, ignoreCase = true) } ||
-        hardware.contains("sun", ignoreCase = true)
+        hardware.equals("sun", ignoreCase = true)
 
 /** The display socket Wine connects to: TMPDIR (imagefs/usr/tmp) + /.X11-unix/X0. */
 internal fun xSocketPath(imageFsRoot: File) = "${imageFsRoot.path}/usr/tmp/.X11-unix/X0"
@@ -225,6 +230,11 @@ internal fun renderSize(choice: RenderSize, profileSize: String, windowWidth: In
     return fitScreenSize(choice.size ?: profileSize, windowWidth, windowHeight)
 }
 
+/**
+ * Reshapes the GPU's 16:9 render budget to the current window's aspect ratio so the game fills
+ * non-16:9 screens (e.g. a foldable's near-square inner display) instead of being letterboxed.
+ * The pixel count stays the same as [baseSize], so GPU cost matches the 16:9 default.
+ */
 internal fun fitScreenSize(baseSize: String, windowWidth: Int, windowHeight: Int): String {
     if (windowWidth <= 0 || windowHeight <= 0) return baseSize
     val (baseWidth, baseHeight) = baseSize.split("x").map { it.toInt() }
@@ -234,7 +244,7 @@ internal fun fitScreenSize(baseSize: String, windowWidth: Int, windowHeight: Int
     return "${(width / 2).roundToInt() * 2}x${(height / 2).roundToInt() * 2}"
 }
 
-internal fun prepareLaunch(
+internal suspend fun prepareLaunch(
     context: Context,
     gameRoot: File,
     product: WowProduct,
@@ -246,7 +256,22 @@ internal fun prepareLaunch(
     // On an SD card set up as internal storage (/mnt/expand/<id>/...) the game's display socket path is too long for
     // Linux, so the game would close as it opens its window (#70). Say so instead.
     check(fitsSocketPath(xSocketPath(ImageFs.find(context).rootDir))) { context.getString(R.string.fw_adopted_storage_path_too_long) }
-    installBundledComponents(context, onStatus)
+    installBundledComponents(context, gpu, onStatus)
+    val dir = GraphicsDrivers.driversDir(context)
+    val requested = GraphicsDrivers.applyTo(dir, gpu, GraphicsDrivers.chosen(context))
+    val launchGpu = if (requested.driver == GraphicsDrivers.PANVK) {
+        onStatus(context.getString(R.string.fw_panvk_check))
+        val installed = PanVk.install(dir) { context.assets.open("bundled_components/${PanVk.ASSET}") }
+        val renderer = if (installed) probePanVk(context) else null
+        val driver = PanVk.verifiedDriver(renderer)
+        val probeLog = "PanVK probe: installed=$installed renderer=$renderer game=$driver host=System"
+        Timber.i(probeLog)
+        if (BuildConfig.DEV) app.gamenative.wow.debug.DevLog.launch(probeLog)
+        if (driver == GraphicsDrivers.SYSTEM) {
+            app.gamenative.ui.util.SnackbarManager.show(context.getString(R.string.fw_panvk_fallback))
+        }
+        requested.copy(driver = driver)
+    } else requested
 
     check(File(gameRoot, BUILD_INFO).exists()) { "Missing $BUILD_INFO in $gameRoot. Copy it from your WoW install." }
     val touch = product == WowProduct.FOREVER
@@ -286,8 +311,7 @@ internal fun prepareLaunch(
 
     onStatus(context.getString(R.string.fw_configuring_container, gpu.label))
     val containerManager = ContainerManager(context)
-    val launchGpu = app.gamenative.wow.GraphicsDrivers.applyTo(context, gpu)
-    Timber.i("Graphics driver: ${launchGpu.driver}${if (launchGpu.driver != gpu.driver) " (picked in Settings)" else ""}")
+    Timber.i("Graphics driver: ${launchGpu.driver} (requested ${requested.driver})")
     if (BuildConfig.DEV) {
         val log = app.gamenative.wow.debug.DevLog
         log.launch(log.device(runCatching { GPUInformation.getRenderer(context) }.getOrNull() ?: "?"))
@@ -314,7 +338,7 @@ internal fun prepareLaunch(
     // Frame generation follows Settings; the in-game menu's own LSFG choices stay in the container.
     containerManager.getContainerById(CONTAINER_ID)?.apply {
         // A Lossless.dll without the shaders would make the frame-generation layer close the game, so it's left out.
-        val frameGeneration = FrameGeneration.isArmed(context) && (FrameGeneration.hasShaders(context) || run {
+        val frameGeneration = !gpu.isMali && FrameGeneration.isArmed(context) && (FrameGeneration.hasShaders(context) || run {
             Timber.w("Frame generation skipped: Lossless.dll is missing its shaders")
             app.gamenative.ui.util.SnackbarManager.show(
                 context.getString(R.string.fw_frame_generation_session_missing_shaders),
@@ -334,9 +358,20 @@ internal fun prepareLaunch(
     return CONTAINER_ID
 }
 
+internal fun graphicsEnvironment(gpu: GpuProfile, manufacturer: String): String {
+    val common = "WRAPPER_MAX_IMAGE_COUNT=0 ZINK_DESCRIPTORS=lazy ZINK_DEBUG=compact,deck_emu MESA_SHADER_CACHE_DISABLE=false MESA_SHADER_CACHE_MAX_SIZE=512MB mesa_glthread=true WINEESYNC=0"
+    val flags = buildString {
+        if (!gpu.isMali) {
+            append(" MESA_VK_WSI_PRESENT_MODE=mailbox")
+            if (gpu.tuDebug.isNotEmpty()) append(" TU_DEBUG=${gpu.tuDebug}")
+            if (manufacturer.equals("samsung", true)) append(" FD_DEV_FEATURES=enable_tp_ubwc_flag_hint=1")
+        }
+    }
+    return "$common$flags VKD3D_SHADER_MODEL=6_0 PULSE_LATENCY_MSEC=144"
+}
+
 private fun containerConfig(gameRoot: File, product: WowProduct, gpu: GpuProfile, screenSize: String): JSONObject {
-    val samsungEnv = if (Build.MANUFACTURER.equals("samsung", ignoreCase = true)) " FD_DEV_FEATURES=enable_tp_ubwc_flag_hint=1" else ""
-    val envVars = "WRAPPER_MAX_IMAGE_COUNT=0 ZINK_DESCRIPTORS=lazy ZINK_DEBUG=compact,deck_emu MESA_SHADER_CACHE_DISABLE=false MESA_SHADER_CACHE_MAX_SIZE=512MB mesa_glthread=true WINEESYNC=0 MESA_VK_WSI_PRESENT_MODE=mailbox${if (gpu.tuDebug.isNotEmpty()) " TU_DEBUG=${gpu.tuDebug}" else ""} VKD3D_SHADER_MODEL=6_0 PULSE_LATENCY_MSEC=144$samsungEnv"
+    val envVars = graphicsEnvironment(gpu, Build.MANUFACTURER)
     return JSONObject().apply {
         put("id", CONTAINER_ID)
         put("name", "WoW Forever")
@@ -569,9 +604,11 @@ internal fun installPortal(root: File, product: WowProduct): String {
 
 private val RESOLUTION_KEYS = listOf("gxFullscreenResolution", "gxWindowedResolution")
 
-private fun installBundledComponents(context: Context, onStatus: (String) -> Unit) {
-    installDriver(context, DEFAULT_DRIVER, "turnip-wow-26.3.zip", onStatus)
-    installDriver(context, ADRENO_8XX_DRIVER, "turnip-gen8-kgsl.zip", onStatus)
+private fun installBundledComponents(context: Context, gpu: GpuProfile, onStatus: (String) -> Unit) {
+    if (!gpu.isMali) {
+        installDriver(context, DEFAULT_DRIVER, "turnip-wow-26.3.zip", onStatus)
+        installDriver(context, ADRENO_8XX_DRIVER, "turnip-gen8-kgsl.zip", onStatus)
+    }
 
     val protonDir = File(ImageFs.getSharedProtonDir(context), PROTON_VERSION)
     if (!File(protonDir, "profile.json").exists() || !File(protonDir, "bin/wine").exists()) {

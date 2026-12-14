@@ -1,5 +1,6 @@
 package app.gamenative.wow
 
+import app.gamenative.ui.screen.wow.GpuProfile
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -34,6 +35,18 @@ class GraphicsDriversTest {
 
     private fun meta(name: String, library: String = "libvulkan_freedreno.so") =
         """{"name":"$name","libraryName":"$library","driverVersion":"25.1"}"""
+
+    @Test
+    fun mismatchedDriversAreRejectedBeforeWritingOrSelectingThem() {
+        val gpu = GpuProfile.forRenderer("Mali-G715", 34)
+        fun turnip() = zip("meta.json" to meta("Old-driver"), "libvulkan_freedreno.so" to "elf")
+        assertEquals(GraphicsDrivers.ImportResult.INCOMPATIBLE, GraphicsDrivers.import(dir, turnip(), gpu).first)
+        assertFalse(File(dir, "Old-driver").exists())
+        assertEquals(GraphicsDrivers.ImportResult.OK, GraphicsDrivers.import(dir, turnip()).first)
+        assertEquals(gpu, GraphicsDrivers.applyTo(dir, gpu, "Old-driver"))
+        val panvk = zip("meta.json" to meta("Mali-driver", PanVk.LIBRARY), PanVk.LIBRARY to "elf")
+        assertEquals(GraphicsDrivers.ImportResult.INCOMPATIBLE, GraphicsDrivers.import(dir, panvk, GpuProfile.ADRENO_740).first)
+    }
 
     @Test
     fun addsADriverUnderItsMetaName() {

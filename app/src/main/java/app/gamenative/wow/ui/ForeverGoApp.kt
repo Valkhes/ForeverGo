@@ -347,7 +347,8 @@ fun ForeverGoApp(
         if (launcher.unsupportedDeviceWarning) {
             FwDialog(
                 title = stringResource(R.string.fw_this_device_can_t_run_the_game),
-                message = stringResource(R.string.fw_wow_forever_needs_a_snapdragon_chip_with),
+                message = if (launcher.gpu.isMali) stringResource(R.string.fw_mali_unsupported, launcher.gpu.label)
+                    else stringResource(R.string.fw_wow_forever_needs_a_snapdragon_chip_with),
                 confirm = stringResource(R.string.fw_try_anyway),
                 onConfirm = {
                     launcher.unsupportedDeviceWarning = false

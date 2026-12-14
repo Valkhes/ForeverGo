@@ -471,7 +471,7 @@ fun SettingsScreen(
                         SettingsPane.Graphics -> {
                             ResolutionSection(launcher)
                             GraphicsDriverSection(launcher)
-                            FrameGenerationSection()
+                            if (!launcher.gpu.isMali) FrameGenerationSection()
                             BatterySaverSection()
                         }
                         SettingsPane.Troubleshooting -> {
@@ -1176,24 +1176,26 @@ private fun ResolutionSection(launcher: LauncherController) {
 private fun GraphicsDriverSection(launcher: LauncherController) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var drivers by remember { mutableStateOf(GraphicsDrivers.list(context)) }
-    var current by remember { mutableStateOf(GraphicsDrivers.chosen(context)) }
+    var drivers by remember { mutableStateOf(GraphicsDrivers.list(context, launcher.gpu)) }
+    fun selected() = GraphicsDrivers.chosen(context)?.takeIf { name -> drivers.any { it.name == name } }
+    var current by remember { mutableStateOf(selected()) }
     var message by remember { mutableStateOf<String?>(null) }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
         scope.launch {
             val (result, name) = withContext(Dispatchers.IO) {
                 runCatching { context.contentResolver.openInputStream(uri) }.getOrNull()
-                    ?.let { GraphicsDrivers.import(context, it) } ?: (GraphicsDrivers.ImportResult.FAILED to null)
+                    ?.let { GraphicsDrivers.import(context, it, launcher.gpu) } ?: (GraphicsDrivers.ImportResult.FAILED to null)
             }
             message = when (result) {
                 GraphicsDrivers.ImportResult.OK -> null
+                GraphicsDrivers.ImportResult.INCOMPATIBLE -> context.getString(R.string.fw_driver_incompatible)
                 GraphicsDrivers.ImportResult.NOT_A_DRIVER -> context.getString(R.string.fw_graphics_driver_invalid)
                 GraphicsDrivers.ImportResult.NAME_TAKEN -> context.getString(R.string.fw_graphics_driver_name_taken, name.orEmpty())
                 GraphicsDrivers.ImportResult.TOO_LARGE -> context.getString(R.string.fw_graphics_driver_too_large)
                 GraphicsDrivers.ImportResult.FAILED -> context.getString(R.string.fw_graphics_driver_read_failed)
             }
-            drivers = GraphicsDrivers.list(context)
+            drivers = GraphicsDrivers.list(context, launcher.gpu)
             if (result == GraphicsDrivers.ImportResult.OK && name != null) {
                 GraphicsDrivers.choose(context, name)
                 current = name
@@ -1201,7 +1203,12 @@ private fun GraphicsDriverSection(launcher: LauncherController) {
         }
     }
     FwSection(stringResource(R.string.fw_graphics_driver)) {
-        Text(stringResource(R.string.fw_graphics_driver_explanation), style = Fw.Secondary)
+        val explanation = when {
+            !launcher.gpu.isMali -> stringResource(R.string.fw_graphics_driver_explanation)
+            launcher.gpu.supported -> stringResource(R.string.fw_mali_driver)
+            else -> stringResource(R.string.fw_mali_unsupported, launcher.gpu.label)
+        }
+        Text(explanation, style = Fw.Secondary)
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             FwRow(selected = current == null, onClick = {
                 GraphicsDrivers.choose(context, null)
@@ -1232,8 +1239,8 @@ private fun GraphicsDriverSection(launcher: LauncherController) {
                 FwButton(stringResource(R.string.fw_remove), {
                     scope.launch {
                         withContext(Dispatchers.IO) { GraphicsDrivers.remove(context, picked.name) }
-                        drivers = GraphicsDrivers.list(context)
-                        current = GraphicsDrivers.chosen(context)
+                        drivers = GraphicsDrivers.list(context, launcher.gpu)
+                        current = selected()
                     }
                 }, kind = FwButtonKind.Ghost)
             }

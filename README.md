@@ -4,7 +4,7 @@
 
 # ForeverGo
 
-**World of Warcraft: Forever on Snapdragon Android phones, with a touch UI.**
+**World of Warcraft: Forever with touch controls on Android.**
 
 [![release](https://img.shields.io/github/v/release/racha/ForeverGo?label=release&color=b08850)](https://github.com/racha/ForeverGo/releases/latest) [![downloads](https://img.shields.io/github/downloads/racha/ForeverGo/total?label=downloads&color=1689b0)](https://github.com/racha/ForeverGo/releases) [![license](https://img.shields.io/github/license/racha/ForeverGo?label=license&color=555)](LICENSE)
 
@@ -18,9 +18,11 @@
 
 ForeverGo installs WoW Forever from Blizzard's servers, signs you in and runs the game on your phone. A bundled addon adds touch controls: a move stick, a spellwheel and an Edit Mode for the HUD. Plug in a controller and the touch UI steps aside.
 
-The game runs as Blizzard's own Windows ARM64 client under Wine, with DXVK and a Turnip Vulkan driver for Adreno GPUs.
+The game runs as Blizzard's own Windows ARM64 client under Wine with DXVK. Adreno devices use Turnip or the system driver. Beta 3 adds experimental [PanVK support for Mali and Immortalis](MALI.md).
 
 ## Install
+
+For the Mali alpha, use the [ForeverGo Dev test build](https://github.com/racha/ForeverGo/releases/tag/alpha-mali-1) and follow the [Mali testing guide](MALI.md). The steps below refer to the regular release.
 
 1. Download `ForeverGo-<version>.apk` from the [latest release](https://github.com/racha/ForeverGo/releases/latest).
 2. Check it against the `.sha256` file next to it, if you like.
@@ -35,8 +37,8 @@ Setup guide: [racha.github.io/ForeverGo](https://racha.github.io/ForeverGo).
 
 | | |
 | :--- | :--- |
-| **Chip** | Snapdragon with an Adreno 7xx or 8xx GPU. MediaTek, Kirin, Samsung Exynos (e.g. Galaxy S25 FE) and other non-Adreno GPUs are not supported |
-| **Android** | Android 10 or newer, 64-bit |
+| **Chip** | Snapdragon with Adreno 7xx or 8xx, or [selected Arm Mali and Immortalis GPUs](MALI.md) (experimental) |
+| **Android** | 64-bit Android 10 or newer for Adreno, Android 12 or newer for PanVK |
 | **Storage** | About 80 GB free for the game, plus about 4 GB for the app |
 | **Account** | A Battle.net account with WoW Forever |
 

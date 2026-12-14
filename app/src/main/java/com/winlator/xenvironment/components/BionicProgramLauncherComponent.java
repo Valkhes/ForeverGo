@@ -32,6 +32,7 @@ import com.winlator.core.envvars.EnvVarRedaction;
 import com.winlator.core.envvars.EnvVars;
 import com.winlator.core.FileUtils;
 import com.winlator.core.GPUInformation;
+import com.winlator.core.KeyValueSet;
 import com.winlator.core.ProcessHelper;
 import com.winlator.core.SharedComponents;
 import com.winlator.core.TarCompressorUtils;
@@ -263,7 +264,7 @@ public class BionicProgramLauncherComponent extends GuestProgramLauncherComponen
 
         String renderer = GPUInformation.getRenderer(context);
 
-        if (renderer.contains("Mali"))
+        if (renderer.contains("Mali") || new KeyValueSet(container.getGraphicsDriverConfig()).getBoolean("mali", false))
             envVars.put("BOX64_MMAP32", "0");
 
         if (envVars.get("BOX64_MMAP32").equals("1") && !wineInfo.isArm64EC())
