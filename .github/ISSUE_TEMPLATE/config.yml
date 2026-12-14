@@ -1,1 +1,5 @@
-blank_issues_enabled: false
+blank_issues_enabled: true
+contact_links:
+  - name: Help and support (Discord)
+    url: https://discord.gg/dxD5qAEGK
+    about: Ask setup and troubleshooting questions in the Discord help forum.

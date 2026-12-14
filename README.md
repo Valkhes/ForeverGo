@@ -6,7 +6,7 @@
 
 **World of Warcraft: Forever on Snapdragon Android phones, with a touch UI.**
 
-[![release](https://img.shields.io/github/v/release/racha/ForeverGo?label=release&color=b08850)](https://github.com/racha/ForeverGo/releases/latest) [![downloads](https://img.shields.io/github/downloads/racha/ForeverGo/total?label=downloads&color=1689b0)](https://github.com/racha/ForeverGo/releases) [![license](https://img.shields.io/github/license/racha/ForeverGo?label=license&color=555)](LICENSE)
+[![release](https://img.shields.io/github/v/release/racha/ForeverGo?label=release&color=b08850)](https://github.com/racha/ForeverGo/releases/latest) [![downloads](https://img.shields.io/github/downloads/racha/ForeverGo/total?label=downloads&color=1689b0)](https://github.com/racha/ForeverGo/releases) [![license](https://img.shields.io/github/license/racha/ForeverGo?label=license&color=555)](LICENSE) [![Discord](https://img.shields.io/discord/1581989614388772996?label=Discord&logo=discord&logoColor=white&color=5865F2)](https://discord.gg/dxD5qAEGK)
 
 <img src=".github/readme/home.jpg" alt="ForeverGo in Silverpine Forest: unit frames, quests, minimap, move stick and spell wheel" width="900">
 
@@ -31,6 +31,12 @@ The game runs as Blizzard's own Windows ARM64 client under Wine, with DXVK and a
 
 Setup guide: [racha.github.io/ForeverGo](https://racha.github.io/ForeverGo).
 
+## Community
+
+Join the ForeverGo Discord for help, bug reports, testing and chat: [discord.gg](https://discord.gg/dxD5qAEGK)
+
+Share feature suggestions and device compatibility reports there, too. For confirmed bugs, open a [GitHub issue](https://github.com/racha/ForeverGo/issues) with steps to reproduce the problem.
+
 ## Requirements
 
 | | |
@@ -40,7 +46,7 @@ Setup guide: [racha.github.io/ForeverGo](https://racha.github.io/ForeverGo).
 | **Storage** | About 80 GB free for the game, plus about 4 GB for the app |
 | **Account** | A Battle.net account with WoW Forever |
 
-Tested on a Galaxy S26 Ultra. Other devices: please report in [Issues](https://github.com/racha/ForeverGo/issues).
+Tested on a Galaxy S26 Ultra. If you try another device, share your phone model and results in [Discord](https://discord.gg/dxD5qAEGK).
 
 ## Building from source
 

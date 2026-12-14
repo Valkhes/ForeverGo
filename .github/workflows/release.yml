@@ -120,6 +120,14 @@ jobs:
           cp "dist/$APK" dist/WoW-Foreverywhere.apk
           (cd app/src/main/assets/wow/addons && zip -qr "$GITHUB_WORKSPACE/dist/ForeverGo-addon-$TAG.zip" ForeverGo ForeverGo_Touch ForeverGo_Controller)
 
+      - name: Include the Discord testing link in beta notes
+        if: contains(env.TAG, '-beta')
+        run: |
+          notes=.github/release-notes.md
+          if ! grep -Fq 'https://discord.gg/dxD5qAEGK' "$notes"; then
+            printf '\nPlease report your test results in the [ForeverGo Discord](https://discord.gg/dxD5qAEGK). Include your phone model, GPU and Android version.\n' >> "$notes"
+          fi
+
       - name: Publish the release
         uses: softprops/action-gh-release@v2
         with:
