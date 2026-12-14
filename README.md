@@ -22,7 +22,7 @@ The game runs as Blizzard's own Windows ARM64 client under Wine with DXVK. Adren
 
 ## Install
 
-For the Mali alpha, use the [ForeverGo Dev test build](https://github.com/racha/ForeverGo/releases/tag/alpha-mali-1) and follow the [Mali testing guide](MALI.md). The steps below refer to the regular release.
+For Graphics Alpha 2, use the [ForeverGo Dev test build](https://github.com/racha/ForeverGo/releases/tag/alpha-2) and follow the [Mali testing guide](MALI.md). The steps below refer to the regular release.
 
 1. Download `ForeverGo-<version>.apk` from the [latest release](https://github.com/racha/ForeverGo/releases/latest).
 2. Check it against the `.sha256` file next to it, if you like.

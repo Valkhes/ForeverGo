@@ -68,14 +68,17 @@ class PanVkTest {
         assertTrue(graphicsEnvironment(GpuProfile.ADRENO_740, "Samsung").contains("FD_DEV_FEATURES="))
     }
 
-    @Test fun systemOverrideAndAutomaticAreDistinctAndBothExcludeAdrenoFlags() {
+    @Test fun automaticAndInvalidPicksUseTheVendorDriverAndPanVkStaysExplicit() {
         val gpu = GpuProfile.forRenderer("Mali-G68", 33)
+        assertEquals(GraphicsDrivers.PANVK, gpu.driver)
         val system = GraphicsDrivers.applyTo(temp.root, gpu, String("System".toCharArray()))
         assertEquals(GraphicsDrivers.SYSTEM, system.driver)
-        assertEquals(gpu, GraphicsDrivers.applyTo(temp.root, gpu, null))
-        assertEquals(gpu, GraphicsDrivers.applyTo(temp.root, gpu, GpuProfile.ADRENO_740.driver))
-        assertEquals(gpu, GraphicsDrivers.applyTo(temp.root, gpu, "Missing"))
-        for (profile in listOf(gpu, system)) {
+        listOf(null, GpuProfile.ADRENO_740.driver, "Missing", "../escape", "").forEach {
+            assertEquals("$it", system, GraphicsDrivers.applyTo(temp.root, gpu, it))
+        }
+        val panVk = GraphicsDrivers.applyTo(temp.root, gpu, GraphicsDrivers.PANVK)
+        assertEquals(gpu, panVk)
+        for (profile in listOf(panVk, system)) {
             val config = KeyValueSet(graphicsDriverConfig(profile))
             assertEquals(profile.driver, config.get("version"))
             assertTrue(config.getBoolean("mali", false))

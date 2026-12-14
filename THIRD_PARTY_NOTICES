@@ -496,3 +496,12 @@ from https://github.com/JimVulkan/mali-panvk/releases/tag/v1.6.0.
 The port is MIT licensed. Mesa and its dependencies retain their respective
 licenses. The complete notices ship as NOTICE.txt inside the driver ZIP in
 assets/bundled_components. Source revision 58f2c55854bd48b18df756edb11f187af9cd2fde.
+
+## Vulkan wrappers for Alpha 2
+
+Standard (wrapper.tzst) and GameNative (wrapper-gamenative-20261212.tzst)
+are GameNative graphics archives from https://downloads.gamenative.app/graphics_driver/.
+The exact archive hashes are in tools/components.sha256. See https://github.com/GameNative/mesa
+and https://github.com/utkarshdalal/GameNative/pull/2615 for upstream changes.
+Thanks to goldenpipes for the Pixel 9 Pro XL report and the GameNative wrapper
+and BCn configuration proposed in https://github.com/racha/ForeverGo/pull/2.

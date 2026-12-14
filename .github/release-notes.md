@@ -1,17 +1,25 @@
-# ForeverGo Beta 3 · Mali Alpha 1
+# ForeverGo Beta 3 · Graphics Alpha 2
 
-This test build adds experimental support for selected Arm Mali and Immortalis GPUs on **64-bit Android 12 or later**. Gameplay on Mali still needs verification. [Check your GPU and see the test guide](https://github.com/racha/ForeverGo/blob/alpha-mali-1/MALI.md).
+[Download ForeverGo-Alpha-2-dev.apk](https://github.com/racha/ForeverGo/releases/download/alpha-2/ForeverGo-Alpha-2-dev.apk)
+
+You can now choose the **graphics wrapper** and **GPU driver** separately in Settings → Graphics. Both Standard and GameNative are bundled. Thanks to @goldenpipes for [PR #2](https://github.com/racha/ForeverGo/pull/2) and for testing on a Pixel 9 Pro XL.
 
 ## Install
 
-Download **ForeverGo-Mali-Alpha-1-dev.apk** below. It installs as **ForeverGo Dev** (`app.wowforeverytouch.dev`, version `0.0.1-beta.3-dev`, build 123). The regular app stays installed. If both apps use the same game folder, they share its game settings and addons. Close the game before switching apps.
-
-This Dev build includes diagnostic logging. The addon browser uses GitHub only. Use the [regular release](https://github.com/racha/ForeverGo/releases/latest) for everyday play.
+Close the game first. Install the APK over ForeverGo Dev (including Mali Alpha 1). It installs alongside the [regular app](https://github.com/racha/ForeverGo/releases/latest). If both apps use the same game folder, they share game settings and addons. This test build includes diagnostic logging and uses GitHub only for addons.
 
 ## What to test
 
-1. Leave **Settings → Graphics → Graphics driver** on **Automatic** and press **Play**. ForeverGo checks the bundled [PanVK r10 driver](https://github.com/JimVulkan/mali-panvk/releases/tag/v1.6.0). If the check fails, it tries the system driver.
-2. Check character selection, terrain, textures, touch input and background resume. On Mali, frame generation is off and the game waits for you to press Play each time you open the launcher.
-3. If the game crashes or graphics look wrong, reopen ForeverGo Dev and select **This device’s own driver** to compare.
+1. Start with both choices on **Automatic**. Mali, Immortalis, Xclipse and PowerVR use GameNative with the phone’s System driver. Adreno keeps Standard and its previous automatic driver. Frame generation is available only on Adreno in this build.
+2. Visit the same area twice at the same resolution to check texture loading and stutter. Then change only the wrapper and repeat. GameNative enables texture caching.
+3. If the game crashes or looks wrong, reopen Settings → Graphics and reset both choices to Automatic. Manual choices keep the launcher open on startup.
 
-Please report your Mali test results in the [ForeverGo Discord](https://discord.gg/dxD5qAEGK). Include your phone model, GPU, Android version, driver and furthest successful step. Leave out login codes, account details and raw logs.
+**PanVK is experimental and may freeze or restart your phone.** It now requires confirmation on [eligible Mali and Immortalis devices](https://github.com/racha/ForeverGo/blob/alpha-2/MALI.md). Either wrapper can be paired with it. If the startup check fails, the game tries System for that launch.
+
+Please share results in the [ForeverGo Discord](https://discord.gg/dxD5qAEGK). Include your phone model, GPU, Android version, wrapper, driver, approximate FPS and how far you got. Keep account details, login codes and raw logs private.
+
+## Build verification
+
+- ForeverGo Dev, `app.wowforeverytouch.dev`, version `0.0.1-beta.3-alpha.2-dev` (124). Same signing certificate as Alpha 1.
+- SHA-256 `82885ddb2e998b79169de060f72c37dcba69657bf16c573e934d15c51b4b1529`
+- Built locally. All 43 focused tests and the Lua suite passed. The full Android suite had 997 passes, two skips and one known failure in the test for a local WoW installation. Gameplay on Alpha 2 still needs device testing.

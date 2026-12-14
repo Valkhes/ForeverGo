@@ -43,7 +43,7 @@ class GraphicsDriversTest {
         assertEquals(GraphicsDrivers.ImportResult.INCOMPATIBLE, GraphicsDrivers.import(dir, turnip(), gpu).first)
         assertFalse(File(dir, "Old-driver").exists())
         assertEquals(GraphicsDrivers.ImportResult.OK, GraphicsDrivers.import(dir, turnip()).first)
-        assertEquals(gpu, GraphicsDrivers.applyTo(dir, gpu, "Old-driver"))
+        assertEquals(GraphicsDrivers.SYSTEM, GraphicsDrivers.applyTo(dir, gpu, "Old-driver").driver)
         val panvk = zip("meta.json" to meta("Mali-driver", PanVk.LIBRARY), PanVk.LIBRARY to "elf")
         assertEquals(GraphicsDrivers.ImportResult.INCOMPATIBLE, GraphicsDrivers.import(dir, panvk, GpuProfile.ADRENO_740).first)
     }

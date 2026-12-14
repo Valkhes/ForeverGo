@@ -34,6 +34,11 @@ import app.gamenative.wow.product.GameVersion
 import app.gamenative.wow.product.GameRegions
 import app.gamenative.wow.product.RenderSizes
 import app.gamenative.wow.FrameGeneration
+import app.gamenative.wow.GraphicsDrivers
+import app.gamenative.wow.GraphicsWrapper
+import app.gamenative.wow.WrapperSettings
+import app.gamenative.wow.allowsFrameGeneration
+import app.gamenative.wow.resolveWrapper
 import app.gamenative.wow.product.InstallRegistry
 import app.gamenative.wow.product.ProductConverter
 import app.gamenative.wow.product.WowProduct
@@ -498,7 +503,8 @@ class LauncherController(
         val ready = checkFiles()
         if (!files.hasStorageAccess && (files.dataExists || files.buildInfoExists)) needsStoragePermission = true
         when {
-            !ready || !hasSavedLogin -> {
+            // Show Settings immediately, even offline, after a manual choice or on an experimental GPU.
+            !ready || !hasSavedLogin || keepLauncherOpen(gpu, WrapperSettings.chosen(context), GraphicsDrivers.chosen(context)) -> {
                 WoWLauncherState.shouldAutoLaunch = false
                 PluviaApp.events.emit(AndroidEvent.ClearBootingSplash)
                 if (ready) {
@@ -516,8 +522,7 @@ class LauncherController(
                 val update = updateJob.await()
                 val autoLaunch = WoWLauncherState.shouldAutoLaunch
                 WoWLauncherState.shouldAutoLaunch = false
-                // Keep Settings reachable after an experimental Mali driver crashes during gameplay.
-                if (autoLaunch && !gpu.isMali && shouldAutoLaunch(versionStatus?.isOutdated == true, update != null, canConvertToLaunch, supportedGpu, DebugLog.isEnabled(context))) {
+                if (autoLaunch && shouldAutoLaunch(versionStatus?.isOutdated == true, update != null, canConvertToLaunch, supportedGpu, DebugLog.isEnabled(context))) {
                     launchGame()
                 } else {
                     PluviaApp.events.emit(AndroidEvent.ClearBootingSplash)
@@ -528,18 +533,20 @@ class LauncherController(
 
     // Read the install before the first frame, so screens built from this state never start out empty.
     init {
+        if (GraphicsDrivers.chosen(context) != null) WrapperSettings.clearUnconfirmedDriver(context, gpu)
         checkFiles()
     }
 
     /** Settings, Share debug report: this launcher's state as "label: value" lines. */
     fun debugSummary(): List<String> = listOf(
-        "GPU profile: ${gpu.edition}, driver ${gpu.driver}, ${gpu.screenSize}",
-        "Graphics driver: ${app.gamenative.wow.GraphicsDrivers.chosen(context) ?: "automatic"}",
+        "GPU profile: ${gpu.edition}, ${gpu.screenSize}",
+        "Graphics wrapper: ${WrapperSettings.chosen(context)} (${resolveWrapper(gpu, WrapperSettings.chosen(context))})",
+        "Graphics driver: ${GraphicsDrivers.chosen(context) ?: "automatic (${GraphicsDrivers.applyTo(GraphicsDrivers.driversDir(context), gpu, null).driver})"}",
         "GPU renderer: ${runCatching { com.winlator.core.GPUInformation.getRenderer(context) }.getOrNull() ?: "unknown"}",
         "Game version: ${files.product?.displayName ?: version.displayName}",
         "Region: ${GameRegions.chosen?.label ?: "not chosen (default)"}",
         "Resolution: ${RenderSizes.selected.label}",
-        "Frame generation: dll ${if (FrameGeneration.hasDll(context)) "added" else "not added"}, ${if (!gpu.isMali && FrameGeneration.isEnabled(context)) "on" else "off"}",
+        "Frame generation: dll ${if (FrameGeneration.hasDll(context)) "added" else "not added"}, ${if (allowsFrameGeneration(gpu) && FrameGeneration.isEnabled(context)) "on" else "off"}",
         "Game folder: $gamePath",
         "Installed: ${files.product?.displayName ?: "none"} ${versionStatus?.localVersion.orEmpty()}",
         "Live version: ${versionStatus?.remoteVersion ?: "unknown"}",
@@ -567,6 +574,9 @@ class LauncherController(
     }
 
 }
+
+internal fun keepLauncherOpen(gpu: GpuProfile, wrapper: GraphicsWrapper, driver: String?): Boolean =
+    !gpu.isAdreno || wrapper != GraphicsWrapper.AUTO || driver != null
 
 /**
  * Whether the app starts the game by itself on opening: not when the game or the app needs an update,

@@ -26,6 +26,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import app.gamenative.BuildConfig
 import app.gamenative.wow.GraphicsDrivers
+import app.gamenative.wow.WrapperArchive
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
@@ -3716,50 +3717,38 @@ private suspend fun extractGraphicsDriverFiles(
             envVars.put("TU_DEBUG", tuDebug)
         }
 
-        // 1. Get the main WRAPPER selection (e.g., "Wrapper-v2") from the class field.
-        val mainWrapperSelection: String = graphicsDriver
-
-        // 2. Get the WRAPPER that was last saved to the container's settings.
-        val lastInstalledMainWrapper = container.getExtra("lastInstalledMainWrapper")
-
-        // 3. Check if we need to extract a new wrapper file.
-        if (ALWAYS_REEXTRACT || firstTimeBoot || mainWrapperSelection != lastInstalledMainWrapper) {
-            // We only extract if the selection is actually a wrapper file.
-            if (mainWrapperSelection.lowercase(Locale.getDefault()).startsWith("wrapper")) {
-                val wrapperComponentId = mainWrapperSelection.lowercase(Locale.getDefault())
-                Log.d("GraphicsDriverExtraction", "WRAPPER selection changed or first boot. Extracting: $wrapperComponentId")
-                try {
-                    val wrapperContentsManager = ContentsManager(context)
-                    val wrapperProfile: ContentProfile? =
-                        wrapperContentsManager.getProfileByEntryName(wrapperComponentId)
-                    if (wrapperProfile != null) {
-                        Timber.d("Applying user-defined wrapper content profile: $wrapperComponentId")
-                        wrapperContentsManager.applyContent(wrapperProfile)
-                    } else {
-                        extractGraphicsDriverComponent(context, wrapperComponentId, rootDir!!)
-                    }
-                    // After success, save the new version so we don't re-extract next time.
-                    container.putExtra("lastInstalledMainWrapper", mainWrapperSelection)
-                    container.saveData()
-                } catch (e: Exception) {
-                    throw IllegalStateException(
-                        "Failed to install graphics driver '$wrapperComponentId'. An internet connection is required the first time this driver is used.",
-                        e,
-                    )
+        val archive = WrapperArchive.forSelection(graphicsDriver)
+        val installId = archive?.installId ?: graphicsDriver
+        val lastInstalled = container.getExtra("lastInstalledMainWrapper")
+        val root = requireNotNull(rootDir)
+        if (graphicsDriver.startsWith("wrapper", ignoreCase = true) &&
+            (ALWAYS_REEXTRACT || firstTimeBoot || installId != lastInstalled || archive?.installed(root) == false)
+        ) {
+            // A failed switch may leave a mixture of files. Retry even if the user switches back.
+            container.putExtra("lastInstalledMainWrapper", "")
+            container.saveData()
+            if (archive != null) {
+                check(TarCompressorUtils.extract(TarCompressorUtils.Type.ZSTD, context.assets,
+                    "bundled_components/${archive.asset}", root) && archive.installed(root)) {
+                    "Failed to install ${archive.asset}"
                 }
-                Log.d("XServerDisplayActivity", "First time container boot, extracting extra_libs.tzst")
-                extractGraphicsDriverComponent(context, "extra_libs", rootDir!!)
-                if (container.wineVersion.contains("arm64ec") && !graphicsDriverConfig.getBoolean("mali", false) &&
-                    GPUInformation.getRenderer(null, null)?.contains("Mali") != true
-                ) {
-                    extractGraphicsDriverComponent(
-                        context,
-                        "zink_dlls",
-                        File(rootDir, ImageFs.WINEPREFIX + "/drive_c/windows")
-                    )
-                }
+            } else {
+                val id = graphicsDriver.lowercase(Locale.ROOT)
+                val manager = ContentsManager(context)
+                val profile = manager.getProfileByEntryName(id)
+                if (profile != null) manager.applyContent(profile)
+                else extractGraphicsDriverComponent(context, id, root)
             }
+            extractGraphicsDriverComponent(context, "extra_libs", root)
+            if (container.wineVersion.contains("arm64ec") && !graphicsDriverConfig.getBoolean("mali", false) &&
+                GPUInformation.getRenderer(null, null)?.contains("Mali") != true
+            ) {
+                extractGraphicsDriverComponent(context, "zink_dlls", File(root, ImageFs.WINEPREFIX + "/drive_c/windows"))
+            }
+            container.putExtra("lastInstalledMainWrapper", installId)
+            container.saveData()
         }
+        if (BuildConfig.DEV && archive != null) app.gamenative.wow.debug.DevLog.launch("wrapper archive=${archive.asset}")
 
         if (adrenoToolsDriverId != GraphicsDrivers.SYSTEM) {
             val adrenotoolsManager: AdrenotoolsManager = AdrenotoolsManager(context)

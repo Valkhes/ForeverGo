@@ -79,6 +79,12 @@ import app.gamenative.wow.ui.theme.Fw
 import app.gamenative.wow.debug.DebugLog
 import app.gamenative.wow.FrameGeneration
 import app.gamenative.wow.GraphicsDrivers
+import app.gamenative.wow.GraphicsWrapper
+import app.gamenative.wow.GAMENATIVE_WRAPPER
+import app.gamenative.wow.WrapperSettings
+import app.gamenative.wow.allowsFrameGeneration
+import app.gamenative.wow.canUsePanVk
+import app.gamenative.wow.resolveWrapper
 import app.gamenative.wow.touch.TouchSide
 import app.gamenative.wow.debug.DebugReport
 import app.gamenative.wow.touch.TouchOption
@@ -469,9 +475,9 @@ fun SettingsScreen(
                             }
                         }
                         SettingsPane.Graphics -> {
+                            WrapperAndDriverSection(launcher)
                             ResolutionSection(launcher)
-                            GraphicsDriverSection(launcher)
-                            if (!launcher.gpu.isMali) FrameGenerationSection()
+                            if (allowsFrameGeneration(launcher.gpu)) FrameGenerationSection()
                             BatterySaverSection()
                         }
                         SettingsPane.Troubleshooting -> {
@@ -1171,21 +1177,37 @@ private fun ResolutionSection(launcher: LauncherController) {
     }
 }
 
-/** Settings, Graphics driver (#68): the device profile's driver, another built-in one, or an added adrenotools zip. */
 @Composable
-private fun GraphicsDriverSection(launcher: LauncherController) {
+private fun WrapperAndDriverSection(launcher: LauncherController) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var drivers by remember { mutableStateOf(GraphicsDrivers.list(context, launcher.gpu)) }
-    fun selected() = GraphicsDrivers.chosen(context)?.takeIf { name -> drivers.any { it.name == name } }
-    var current by remember { mutableStateOf(selected()) }
+    val gpu = launcher.gpu
+    val autoDriver = remember { GraphicsDrivers.applyTo(GraphicsDrivers.driversDir(context), gpu, null).driver }
+    val autoWrapper = if (resolveWrapper(gpu, GraphicsWrapper.AUTO) == GAMENATIVE_WRAPPER) {
+        R.string.fw_wrapper_gamenative
+    } else R.string.fw_wrapper_standard
+    var wrapper by remember { mutableStateOf(WrapperSettings.chosen(context)) }
+    var drivers by remember { mutableStateOf(GraphicsDrivers.list(context, gpu)) }
+    var savedDriver by remember { mutableStateOf(GraphicsDrivers.chosen(context)) }
+    val current = savedDriver?.takeIf { name -> drivers.any { it.name == name } }
     var message by remember { mutableStateOf<String?>(null) }
+    var pendingDriver by rememberSaveable { mutableStateOf<String?>(null) }
+
+    fun requestDriver(name: String?, confirmed: Boolean = false) {
+        message = null
+        if (WrapperSettings.chooseDriver(context, gpu, name, confirmed)) {
+            savedDriver = name
+        } else {
+            pendingDriver = name
+        }
+    }
+
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
         scope.launch {
             val (result, name) = withContext(Dispatchers.IO) {
                 runCatching { context.contentResolver.openInputStream(uri) }.getOrNull()
-                    ?.let { GraphicsDrivers.import(context, it, launcher.gpu) } ?: (GraphicsDrivers.ImportResult.FAILED to null)
+                    ?.let { GraphicsDrivers.import(context, it, gpu) } ?: (GraphicsDrivers.ImportResult.FAILED to null)
             }
             message = when (result) {
                 GraphicsDrivers.ImportResult.OK -> null
@@ -1195,36 +1217,78 @@ private fun GraphicsDriverSection(launcher: LauncherController) {
                 GraphicsDrivers.ImportResult.TOO_LARGE -> context.getString(R.string.fw_graphics_driver_too_large)
                 GraphicsDrivers.ImportResult.FAILED -> context.getString(R.string.fw_graphics_driver_read_failed)
             }
-            drivers = GraphicsDrivers.list(context, launcher.gpu)
+            drivers = GraphicsDrivers.list(context, gpu)
             if (result == GraphicsDrivers.ImportResult.OK && name != null) {
-                GraphicsDrivers.choose(context, name)
-                current = name
+                // Import may have replaced an active custom driver with a new binary.
+                if (name == savedDriver && name != GraphicsDrivers.PANVK && WrapperSettings.needsWarning(gpu, name)) {
+                    requestDriver(null)
+                }
+                requestDriver(name)
             }
         }
     }
+
+    pendingDriver?.let { name ->
+        FwDialog(
+            title = stringResource(R.string.fw_experimental_driver_title, name),
+            message = stringResource(R.string.fw_experimental_driver_warning),
+            confirm = stringResource(R.string.fw_enable_driver),
+            onConfirm = {
+                pendingDriver = null
+                requestDriver(name, confirmed = true)
+            },
+            onDismiss = { pendingDriver = null },
+        )
+    }
+
+    FwSection(stringResource(R.string.fw_graphics_wrapper)) {
+        Text(stringResource(R.string.fw_wrapper_explanation, stringResource(autoWrapper), autoDriver), style = Fw.Secondary)
+        FwSegmented(
+            options = GraphicsWrapper.entries.map { choice ->
+                stringResource(
+                    when (choice) {
+                        GraphicsWrapper.AUTO -> R.string.fw_wrapper_automatic
+                        GraphicsWrapper.STANDARD -> R.string.fw_wrapper_standard
+                        GraphicsWrapper.GAMENATIVE -> R.string.fw_wrapper_gamenative
+                    },
+                )
+            },
+            selected = GraphicsWrapper.entries.indexOf(wrapper),
+            onSelect = { index ->
+                wrapper = GraphicsWrapper.entries[index]
+                WrapperSettings.choose(context, wrapper)
+            },
+            modifier = Modifier.fillMaxWidth(),
+        )
+        FwButton(stringResource(R.string.fw_reset_graphics), {
+            WrapperSettings.reset(context, gpu)
+            wrapper = GraphicsWrapper.AUTO
+            savedDriver = null
+            message = null
+        }, kind = FwButtonKind.Ghost, enabled = wrapper != GraphicsWrapper.AUTO || savedDriver != null)
+    }
+
     FwSection(stringResource(R.string.fw_graphics_driver)) {
         val explanation = when {
-            !launcher.gpu.isMali -> stringResource(R.string.fw_graphics_driver_explanation)
-            launcher.gpu.supported -> stringResource(R.string.fw_mali_driver)
-            else -> stringResource(R.string.fw_mali_unsupported, launcher.gpu.label)
+            canUsePanVk(gpu) -> stringResource(R.string.fw_mali_driver)
+            gpu.isMali -> stringResource(R.string.fw_mali_unsupported, gpu.label)
+            else -> stringResource(R.string.fw_graphics_driver_explanation)
         }
         Text(explanation, style = Fw.Secondary)
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            FwRow(selected = current == null, onClick = {
-                GraphicsDrivers.choose(context, null)
-                current = null
-            }) {
+            FwRow(selected = current == null, onClick = { requestDriver(null) }) {
                 Text(stringResource(R.string.fw_automatic_for_this_device), style = Fw.Text, modifier = Modifier.weight(1f))
-                Text(launcher.gpu.driver, style = Fw.Data.copy(color = Fw.Ash))
+                Text(autoDriver, style = Fw.Data.copy(color = Fw.Ash))
                 if (current == null) Text(stringResource(R.string.fw_selected), style = Fw.Data.copy(color = Fw.Brass))
             }
             drivers.forEach { d ->
-                FwRow(selected = d.name == current, onClick = {
-                    GraphicsDrivers.choose(context, d.name)
-                    current = d.name
-                }) {
+                FwRow(selected = d.name == current, onClick = { requestDriver(d.name) }) {
                     Text(
-                        if (d.name == GraphicsDrivers.SYSTEM) stringResource(R.string.fw_graphics_driver_system) else d.name,
+                        when (d.name) {
+                            GraphicsDrivers.SYSTEM -> stringResource(R.string.fw_graphics_driver_system)
+                            GraphicsDrivers.PANVK -> stringResource(R.string.fw_panvk_experimental, d.name)
+                            else -> d.name
+                        },
                         style = Fw.Text,
                         modifier = Modifier.weight(1f),
                     )
@@ -1239,8 +1303,8 @@ private fun GraphicsDriverSection(launcher: LauncherController) {
                 FwButton(stringResource(R.string.fw_remove), {
                     scope.launch {
                         withContext(Dispatchers.IO) { GraphicsDrivers.remove(context, picked.name) }
-                        drivers = GraphicsDrivers.list(context, launcher.gpu)
-                        current = selected()
+                        drivers = GraphicsDrivers.list(context, gpu)
+                        savedDriver = GraphicsDrivers.chosen(context)
                     }
                 }, kind = FwButtonKind.Ghost)
             }

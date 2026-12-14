@@ -12,7 +12,7 @@ import timber.log.Timber
 
 /**
  * Settings, Graphics driver (#68): the Vulkan driver the game runs on. Automatic keeps the device profile's pick
- * ([GpuProfile.driver]); the player can also pick one of the drivers that ship with the app, the device's own
+ * ([GpuProfile.driver]), except on Mali where it is the device's own driver; the player can also pick one of the drivers that ship with the app, the device's own
  * ("System"), or an adrenotools driver zip they added. Added drivers live next to the bundled ones in
  * contents/adrenotools/<name>, where the graphics wrapper loads them from.
  */
@@ -51,18 +51,20 @@ object GraphicsDrivers {
         val library = metadata?.optString("libraryName").orEmpty()
         return when {
             name == SYSTEM -> true
-            name == PANVK -> gpu.driver == PANVK
-            name == DEFAULT_DRIVER || name == ADRENO_8XX_DRIVER -> !gpu.isMali
+            name == PANVK -> canUsePanVk(gpu)
+            name == DEFAULT_DRIVER || name == ADRENO_8XX_DRIVER -> canUseTurnip(gpu)
             library == PanVk.LIBRARY -> gpu.isMali && android.os.Build.VERSION.SDK_INT >= (metadata?.optInt("minApi") ?: 0)
-            library.contains("freedreno", true) || name.contains("turnip", true) -> !gpu.isMali
+            library.contains("freedreno", true) || name.contains("turnip", true) -> canUseTurnip(gpu)
             else -> true
         }
     }
 
     internal fun applyTo(dir: File, gpu: GpuProfile, name: String?): GpuProfile {
-        if (name == null || !SAFE_NAME.matches(name) || !available(name, gpu, meta(File(dir, name)))) return gpu
+        // Automatic on Mali is the vendor driver; PanVK is only used when picked.
+        val automatic = if (gpu.isMali) gpu.copy(driver = SYSTEM) else gpu
+        if (name == null || !SAFE_NAME.matches(name) || !available(name, gpu, meta(File(dir, name)))) return automatic
         // PanVK is installed and tested on demand, after resolving the preference.
-        if (name != SYSTEM && name != PANVK && !isInstalled(dir, name)) return gpu
+        if (name != SYSTEM && name != PANVK && !isInstalled(dir, name)) return automatic
         return gpu.copy(driver = name)
     }
 
@@ -96,7 +98,7 @@ object GraphicsDrivers {
             val library = meta.optString("libraryName")
             // Map the upstream r10 ZIP to our built-in ID without treating its display name as a path.
             if (library == PanVk.LIBRARY && PanVk.valid(root)) {
-                if (gpu != null && gpu.driver != PANVK) return ImportResult.INCOMPATIBLE to null
+                if (gpu != null && !canUsePanVk(gpu)) return ImportResult.INCOMPATIBLE to null
                 return ImportResult.OK to PANVK
             }
             if (!SAFE_NAME.matches(name) || library.isEmpty() || '/' in library || !File(root, library).isFile) {

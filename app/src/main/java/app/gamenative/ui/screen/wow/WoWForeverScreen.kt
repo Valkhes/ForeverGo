@@ -17,7 +17,14 @@ import app.gamenative.wow.product.WowProduct
 import app.gamenative.utils.LsfgVkManager
 import app.gamenative.wow.FrameGeneration
 import app.gamenative.wow.GraphicsDrivers
+import app.gamenative.wow.WrapperSettings
+import app.gamenative.wow.GAMENATIVE_WRAPPER
+import app.gamenative.wow.STANDARD_WRAPPER
+import app.gamenative.wow.GraphicsWrapper
 import app.gamenative.wow.PanVk
+import app.gamenative.wow.allowsFrameGeneration
+import app.gamenative.wow.canUseTurnip
+import app.gamenative.wow.resolveWrapper
 import app.gamenative.wow.probePanVk
 import app.gamenative.wow.product.GameRegion
 import app.gamenative.wow.product.GameRegions
@@ -124,6 +131,9 @@ internal data class GpuProfile(
     val isMali: Boolean = false,
     val supported: Boolean = true,
 ) {
+    /** Every supported non-Mali profile is a Snapdragon one; unknown GPUs come back unsupported. */
+    val isAdreno get() = !isMali && supported
+
     companion object {
         val ADRENO_740 = GpuProfile(DEFAULT_DRIVER, "noconform", "1920x1080", "Adreno 740", "Snapdragon 8 Series / Adreno 740")
 
@@ -178,9 +188,14 @@ internal data class GpuProfile(
     }
 }
 
-internal fun graphicsDriverConfig(gpu: GpuProfile): String =
+internal fun graphicsDriverConfig(gpu: GpuProfile, wrapper: GraphicsWrapper = GraphicsWrapper.AUTO): String =
     "version=${gpu.driver},adrenotoolsTurnip=1,resourceType=buffer,bcnEmulation=auto,quality=high" +
-        (if (gpu.isMali) ",mali=1,gpuName=Device" else "") +
+        (if (resolveWrapper(gpu, wrapper) == GAMENATIVE_WRAPPER) {
+            // The renderer applies the vendor exclusions before enabling the external compute layer.
+            ",bcnEmulationType=compute,bcnEmulationCache=1,gpuName=Device"
+        } else "") +
+        (if (gpu.isMali) ",mali=1" else "") +
+        (if (gpu.isMali && resolveWrapper(gpu, wrapper) == STANDARD_WRAPPER) ",gpuName=Device" else "") +
         (if (gpu.maxDeviceMemory > 0) ",maxDeviceMemory=${gpu.maxDeviceMemory}" else "")
 
 /**
@@ -258,7 +273,10 @@ internal suspend fun prepareLaunch(
     check(fitsSocketPath(xSocketPath(ImageFs.find(context).rootDir))) { context.getString(R.string.fw_adopted_storage_path_too_long) }
     installBundledComponents(context, gpu, onStatus)
     val dir = GraphicsDrivers.driversDir(context)
-    val requested = GraphicsDrivers.applyTo(dir, gpu, GraphicsDrivers.chosen(context))
+    val wrapper = WrapperSettings.chosen(context)
+    WrapperSettings.clearUnconfirmedDriver(context, gpu)
+    val selectedDriver = GraphicsDrivers.chosen(context)
+    val requested = GraphicsDrivers.applyTo(dir, gpu, selectedDriver)
     val launchGpu = if (requested.driver == GraphicsDrivers.PANVK) {
         onStatus(context.getString(R.string.fw_panvk_check))
         val installed = PanVk.install(dir) { context.assets.open("bundled_components/${PanVk.ASSET}") }
@@ -318,7 +336,13 @@ internal suspend fun prepareLaunch(
         log.launch("profile=$launchGpu detected=${gpu.driver} resolution=$screenSize")
         log.launch("driver=${launchGpu.driver} driverVersion=${log.driverVersion(context, launchGpu.driver)} proton=$PROTON_VERSION dxvk=$DXVK_VERSION")
     }
-    val config = containerConfig(gameRoot, product, launchGpu, screenSize)
+    val config = containerConfig(gameRoot, product, launchGpu, screenSize, wrapper)
+    val resolved = resolveWrapper(launchGpu, wrapper)
+    val graphicsSummary = "wrapper=$wrapper resolved=$resolved archive=${app.gamenative.wow.WrapperArchive.forSelection(resolved)?.asset} " +
+        "driver=${selectedDriver ?: "Automatic"} requested=${requested.driver} " +
+        "config=${graphicsDriverConfig(launchGpu, wrapper)}"
+    app.gamenative.wow.debug.DebugReport.recordGraphics(context, graphicsSummary)
+    if (BuildConfig.DEV) app.gamenative.wow.debug.DevLog.launch(graphicsSummary)
     val container = containerManager.getContainerById(CONTAINER_ID)
     if (touch) {
         config.put("touchscreenMode", true)
@@ -338,7 +362,7 @@ internal suspend fun prepareLaunch(
     // Frame generation follows Settings; the in-game menu's own LSFG choices stay in the container.
     containerManager.getContainerById(CONTAINER_ID)?.apply {
         // A Lossless.dll without the shaders would make the frame-generation layer close the game, so it's left out.
-        val frameGeneration = !gpu.isMali && FrameGeneration.isArmed(context) && (FrameGeneration.hasShaders(context) || run {
+        val frameGeneration = allowsFrameGeneration(gpu) && FrameGeneration.isArmed(context) && (FrameGeneration.hasShaders(context) || run {
             Timber.w("Frame generation skipped: Lossless.dll is missing its shaders")
             app.gamenative.ui.util.SnackbarManager.show(
                 context.getString(R.string.fw_frame_generation_session_missing_shaders),
@@ -361,8 +385,8 @@ internal suspend fun prepareLaunch(
 internal fun graphicsEnvironment(gpu: GpuProfile, manufacturer: String): String {
     val common = "WRAPPER_MAX_IMAGE_COUNT=0 ZINK_DESCRIPTORS=lazy ZINK_DEBUG=compact,deck_emu MESA_SHADER_CACHE_DISABLE=false MESA_SHADER_CACHE_MAX_SIZE=512MB mesa_glthread=true WINEESYNC=0"
     val flags = buildString {
-        if (!gpu.isMali) {
-            append(" MESA_VK_WSI_PRESENT_MODE=mailbox")
+        if (!gpu.isMali) append(" MESA_VK_WSI_PRESENT_MODE=mailbox")
+        if (canUseTurnip(gpu)) {
             if (gpu.tuDebug.isNotEmpty()) append(" TU_DEBUG=${gpu.tuDebug}")
             if (manufacturer.equals("samsung", true)) append(" FD_DEV_FEATURES=enable_tp_ubwc_flag_hint=1")
         }
@@ -370,16 +394,16 @@ internal fun graphicsEnvironment(gpu: GpuProfile, manufacturer: String): String 
     return "$common$flags VKD3D_SHADER_MODEL=6_0 PULSE_LATENCY_MSEC=144"
 }
 
-private fun containerConfig(gameRoot: File, product: WowProduct, gpu: GpuProfile, screenSize: String): JSONObject {
+private fun containerConfig(gameRoot: File, product: WowProduct, gpu: GpuProfile, screenSize: String, wrapper: GraphicsWrapper): JSONObject {
     val envVars = graphicsEnvironment(gpu, Build.MANUFACTURER)
     return JSONObject().apply {
         put("id", CONTAINER_ID)
         put("name", "WoW Forever")
         put("screenSize", screenSize)
         put("envVars", envVars)
-        put("graphicsDriver", "Wrapper")
+        put("graphicsDriver", resolveWrapper(gpu, wrapper))
         put("graphicsDriverVersion", gpu.driver)
-        put("graphicsDriverConfig", graphicsDriverConfig(gpu))
+        put("graphicsDriverConfig", graphicsDriverConfig(gpu, wrapper))
         put("displayRenderer", "vulkan")
         put("dxwrapper", "dxvk-$DXVK_VERSION-1")
         put("dxwrapperConfig", "version=$DXVK_VERSION-1")
@@ -605,7 +629,7 @@ internal fun installPortal(root: File, product: WowProduct): String {
 private val RESOLUTION_KEYS = listOf("gxFullscreenResolution", "gxWindowedResolution")
 
 private fun installBundledComponents(context: Context, gpu: GpuProfile, onStatus: (String) -> Unit) {
-    if (!gpu.isMali) {
+    if (canUseTurnip(gpu)) {
         installDriver(context, DEFAULT_DRIVER, "turnip-wow-26.3.zip", onStatus)
         installDriver(context, ADRENO_8XX_DRIVER, "turnip-gen8-kgsl.zip", onStatus)
     }

@@ -1,8 +1,8 @@
-# ForeverGo Beta 3 on Arm Mali
+# ForeverGo Alpha 2 on Arm Mali
 
 **Experimental.** A supported GPU name makes a device eligible for the driver check. Actual gameplay still needs verification on physical phones. No root or manual driver download is required.
 
-## Eligible devices
+## Devices eligible for optional PanVK
 
 Use a 64-bit ARM device running Android 12 (API 31) or later. ForeverGo matches the GPU reported by Android against the [PanVK r10 model list](https://github.com/JimVulkan/mali-panvk/releases/tag/v1.6.0). A phone brand or chipset family alone does not determine compatibility.
 
@@ -17,12 +17,14 @@ On older Android versions or unlisted Mali models, the launcher warns before try
 ## Test a device
 
 1. Open **ForeverGo Dev**. Check the detected GPU during setup. In **Settings → Graphics**, keep **Automatic** and 720p for the first run. Frame generation is off for Mali in this beta.
-2. Press **Play**. Watch for a message that PanVK could not start. If it appears, this run uses the system driver. Record the phone model, GPU, Android version and any fallback.
+2. Press **Play**. Automatic uses the GameNative wrapper with the phone’s System driver. It skips the PanVK probe. Record the phone model, GPU and Android version.
 3. Check character selection, enter the world, turn the camera and inspect terrain, character textures, text and icons. Check touch input and resume from the background. Exit the game normally, then launch it again.
-4. If the game crashes or renders incorrectly, reopen the launcher and choose **This device’s own driver**. Press **Play** to compare. Mali devices stay in the launcher on startup so this setting remains accessible.
-5. Share the furthest successful step and any visual errors in the [ForeverGo Discord](https://discord.gg/dxD5qAEGK). Omit account details, login codes, tokens and character names.
+4. To compare, leave the driver on System and switch the wrapper to Standard. Repeat the same route at the same resolution, then try a second launch to compare stutter. Reset the graphics choices to return to Automatic.
+5. Report the furthest successful step and any visual errors. Omit account details, login codes, tokens and character names.
 
-For a Dev build, inspect the **FGDEV-launch** PanVK probe result and the **FGDEV-wine** DXVK adapter name. A probe result beginning with `PanVK-` confirms that the separate process enumerated a Vulkan physical device with r10. Verify the adapter again in DXVK output to confirm what the game actually loaded. A passing probe cannot guarantee D3D11 compatibility, correct textures or stable gameplay.
+PanVK is optional and experimental. A graphics failure can restart the device. Only try it on eligible devices after saving progress. Both wrappers can be selected with PanVK. If the probe fails, the selected wrapper stays in use with System. Stop testing after a device restart.
+
+For a PanVK run, inspect the **FGDEV-launch** PanVK probe result and the **FGDEV-wine** DXVK adapter name. A probe result beginning with `PanVK-` confirms that the separate process enumerated a Vulkan physical device with r10. Verify the adapter again in DXVK output to confirm what the game actually loaded. A passing probe cannot guarantee D3D11 compatibility, correct textures or stable gameplay.
 
 ## Integration
 

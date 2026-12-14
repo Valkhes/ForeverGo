@@ -64,6 +64,9 @@ import app.gamenative.ui.screen.wow.GamePath
 import app.gamenative.ui.screen.wow.GpuProfile
 import app.gamenative.ui.screen.wow.WowClientDownloader
 import app.gamenative.utils.StorageUtils
+import app.gamenative.wow.GAMENATIVE_WRAPPER
+import app.gamenative.wow.GraphicsWrapper
+import app.gamenative.wow.resolveWrapper
 import app.gamenative.wow.install.InstallController
 import app.gamenative.wow.install.InstallRequest
 import app.gamenative.wow.install.InstallUiState
@@ -240,10 +243,10 @@ internal object DeviceCheck {
     fun run(context: Context, gpu: GpuProfile): List<Pair<String, Boolean>> {
         val is64 = Build.SUPPORTED_64_BIT_ABIS.contains("arm64-v8a")
         val gpuLabel = when {
-            gpu.isMali && gpu.supported -> context.getString(R.string.fw_mali_experimental, gpu.label)
-            gpu.isMali -> context.getString(R.string.fw_mali_unsupported, gpu.label)
-            gpu.supported -> "Adreno GPU (${runCatching { com.winlator.core.GPUInformation.getRenderer(context) }.getOrNull() ?: gpu.label})"
-            else -> context.getString(R.string.fw_device_incompatible_gpu)
+            resolveWrapper(gpu, GraphicsWrapper.AUTO) == GAMENATIVE_WRAPPER ->
+                context.getString(R.string.fw_gpu_experimental, gpu.label)
+            gpu.isAdreno -> "Adreno GPU (${runCatching { com.winlator.core.GPUInformation.getRenderer(context) }.getOrNull() ?: gpu.label})"
+            else -> context.getString(R.string.fw_gpu_unverified, gpu.edition)
         }
         return listOf(
             gpuLabel to gpu.supported,
