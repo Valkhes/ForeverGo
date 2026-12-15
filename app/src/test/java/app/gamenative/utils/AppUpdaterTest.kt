@@ -33,6 +33,66 @@ class AppUpdaterTest {
     }
 
     @Test
+    fun isNewer_betaSubversions_compareEveryNumber() {
+        val ordered = listOf("3", "4", "4.1", "4.2", "4.10", "5").map { "0.0.1-beta.$it" }
+        ordered.zipWithNext().forEach { (older, newer) ->
+            assertTrue("$newer > $older", AppUpdater.isNewer("v$newer", older))
+            assertFalse("$older > $newer", AppUpdater.isNewer("v$older", newer))
+        }
+        assertFalse(AppUpdater.isNewer("v0.0.1-beta.4.0", "0.0.1-beta.4"))
+        assertTrue(AppUpdater.isNewer("v0.0.1", "0.0.1-beta.4.1+401"))
+    }
+
+    @Test
+    fun isNewer_buildMetadataIsIgnored() {
+        assertFalse(AppUpdater.isNewer("v0.0.1-beta.4.1+401", "0.0.1-beta.4.1"))
+        assertFalse(AppUpdater.isNewer("v0.0.1-beta.4.1", "0.0.1-beta.4.1+401"))
+        assertTrue(AppUpdater.isNewer("v0.0.1-beta.4.2+402", "0.0.1-beta.4.1+401"))
+        assertTrue(AppUpdater.isNewer("v0.0.1-beta.5", "0.0.1-beta.4.1+401"))
+        assertFalse(AppUpdater.isNewer("v0.0.1+401", "0.0.1"))
+    }
+
+    @Test
+    fun isNewer_devBuild_isNeverOffered() {
+        listOf("0.0.1-beta.4-dev", "0.0.1-beta.3-alpha.3-dev", "0.0.1-beta.4.1+401-dev").forEach {
+            assertFalse(AppUpdater.isNewer("v0.0.1-beta.4.2+402", it))
+            assertFalse(AppUpdater.isNewer("v0.0.1-beta.5", it))
+            assertFalse(AppUpdater.isNewer("v0.0.1", it))
+        }
+    }
+
+    // The comparison beta 1-3 shipped with and keep forever.
+    private fun beta3IsNewer(latest: String, current: String): Boolean {
+        fun parse(v: String): Triple<List<Int>, Boolean, Long?> {
+            val body = v.trimStart('v', 'V')
+            val cut = body.indexOfAny(charArrayOf('-', '_', '+'))
+            val core = (if (cut < 0) body else body.take(cut)).split('.').mapNotNull { it.toIntOrNull() }
+            if (cut < 0) return Triple(core, true, null)
+            return Triple(core, false, body.substring(cut + 1).takeLastWhile { it.isDigit() }.toLongOrNull())
+        }
+
+        val (lCore, lRelease, lBuild) = parse(latest)
+        val (cCore, cRelease, cBuild) = parse(current)
+        for (i in 0 until maxOf(lCore.size, cCore.size)) {
+            val lv = lCore.getOrElse(i) { 0 }
+            val cv = cCore.getOrElse(i) { 0 }
+            if (lv != cv) return lv > cv
+        }
+        if (lRelease != cRelease) return lRelease
+        val latestBuild = lBuild ?: return false
+        val currentBuild = cBuild ?: return false
+        return latestBuild > currentBuild
+    }
+
+    @Test
+    fun beta1To3_acceptBeta4AndItsSubversions() {
+        (1..3).forEach {
+            assertTrue(beta3IsNewer("v0.0.1-beta.4", "0.0.1-beta.$it"))
+            assertTrue(beta3IsNewer("v0.0.1-beta.4.1+401", "0.0.1-beta.$it"))
+        }
+    }
+
+    @Test
     fun isNewer_sameVersion_returnsFalse() {
         assertFalse(AppUpdater.isNewer("v2.1.2", "2.1.2"))
         assertFalse(AppUpdater.isNewer("2.1.2", "2.1.2"))

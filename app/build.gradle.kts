@@ -66,8 +66,8 @@ android {
         val githubRepo = providers.gradleProperty("foreverGoRepo").orNull ?: "racha/ForeverGo"
         buildConfigField("String", "GITHUB_REPO", "\"${javaString(githubRepo)}\"")
 
-        versionCode = 124
-        versionName = "0.0.1-beta.3"
+        versionCode = 126
+        versionName = "0.0.1-beta.4"
 
         // Key wins (direct), else proxy, else GitHub only.
         val curseForgeKey = apiKey("CURSEFORGE_API_KEY")
@@ -83,7 +83,7 @@ android {
         manifestPlaceholders["appLabel"] = if (dev) "ForeverGo Dev" else "@string/app_name"
         if (dev) {
             applicationIdSuffix = ".dev"
-            versionCode = 125
+            versionCode = 127
             versionNameSuffix = "-dev"
         }
         val iconValue = if (dev) "@mipmap/ic_launcher_dev" else "@mipmap/ic_launcher"

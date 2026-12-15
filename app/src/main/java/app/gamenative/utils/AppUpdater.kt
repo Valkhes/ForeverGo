@@ -36,25 +36,33 @@ object AppUpdater {
     )
 
     fun isNewer(latest: String, current: String = BuildConfig.VERSION_NAME): Boolean {
-        fun parse(v: String): Triple<List<Int>, Boolean, Long?> {
-            val body = v.trimStart('v', 'V')
+        // A dev build is a separate package, so a release APK can't update it.
+        if (current.endsWith("-dev")) return false
+
+        // Core numbers, whether it is a final release, and the pre-release numbers. "+401" style metadata is dropped:
+        // it only exists so beta 1-3, which read the digits at the end of a tag, see 4.1 and later as newer.
+        fun parse(v: String): Triple<List<Int>, Boolean, List<Long>> {
+            val body = v.trimStart('v', 'V').replace(Regex("""\+\d+"""), "")
             val cut = body.indexOfAny(charArrayOf('-', '_', '+'))
             val core = (if (cut < 0) body else body.take(cut)).split('.').mapNotNull { it.toIntOrNull() }
-            if (cut < 0) return Triple(core, true, null)
-            return Triple(core, false, body.substring(cut + 1).takeLastWhile { it.isDigit() }.toLongOrNull())
+            if (cut < 0) return Triple(core, true, emptyList())
+            return Triple(core, false, Regex("""\d+""").findAll(body.substring(cut + 1)).map { it.value.toLongOrNull() ?: 0L }.toList())
         }
 
-        val (lCore, lRelease, lBuild) = parse(latest)
-        val (cCore, cRelease, cBuild) = parse(current)
+        val (lCore, lRelease, lPre) = parse(latest)
+        val (cCore, cRelease, cPre) = parse(current)
         for (i in 0 until maxOf(lCore.size, cCore.size)) {
             val lv = lCore.getOrElse(i) { 0 }
             val cv = cCore.getOrElse(i) { 0 }
             if (lv != cv) return lv > cv
         }
         if (lRelease != cRelease) return lRelease
-        val latestBuild = lBuild ?: return false
-        val currentBuild = cBuild ?: return false
-        return latestBuild > currentBuild
+        for (i in 0 until maxOf(lPre.size, cPre.size)) {
+            val lv = lPre.getOrElse(i) { 0L }
+            val cv = cPre.getOrElse(i) { 0L }
+            if (lv != cv) return lv > cv
+        }
+        return false
     }
 
     fun parseRelease(jsonString: String, currentVersion: String = BuildConfig.VERSION_NAME): Release? = runCatching {
