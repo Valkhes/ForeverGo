@@ -124,12 +124,57 @@ class GestureReducerTest {
 
     @Test fun noBeaconRestRule() {
         down(0, 100f, 100f, 0)
-        assertEquals(listOf(left(true), MoveBy(30f, 0f)), move(0, 130f, 100f, 100))
+        assertEquals(emptyList<Out>(), move(0, 130f, 100f, 100))
+        assertEquals(listOf(left(true), MoveBy(30f, 0f)), tick(100 + TouchSpec.HOVER_WAIT_MS))
         r.cancel()
         val r2 = GestureReducer(d)
         r2.down(0, 100f, 100f, 0)
         val outs = r2.move(0, 130f, 100f, TouchSpec.REST_DRAG_MS)
         assertEquals(listOf(left(true), MoveTo(130f, 100f)), outs)
+    }
+
+    @Test fun noBeaconQuickDragTurnsTheCameraAfterTheWaitWithItsFullMovement() {
+        down(0, 100f, 100f, 0)
+        assertEquals(emptyList<Out>(), move(0, 112f, 100f, 20))
+        assertEquals(emptyList<Out>(), move(0, 150f, 110f, 60))
+        assertEquals(20 + TouchSpec.HOVER_WAIT_MS, r.wakeAt)
+        assertEquals(listOf(left(true), MoveBy(50f, 10f)), tick(20 + TouchSpec.HOVER_WAIT_MS))
+        assertEquals(listOf<Out>(MoveBy(10f, 0f)), move(0, 160f, 110f, 120))
+        assertEquals(listOf<Out>(left(false)), up(0, 160f, 110f, 140))
+    }
+
+    private fun sloppyTap(n: Int): List<Out> {
+        down(0, 100f, 500f, 0)
+        move(0, 112f, 500f, 20)
+        (1 until n).forEach { down(it, 100f + it * 100f, 500f, 20L + it * 10L) }
+        return (0 until n).flatMap { up(it, if (it == 0) 112f else 100f + it * 100f, 500f, 120L + it) }
+    }
+
+    @Test fun noBeaconThreeFingerTapWithASlidingFirstFingerOpensKeyboard() {
+        assertEquals(listOf<Out>(Out.Keyboard, Out.Haptic), sloppyTap(3))
+        assertFalse(log.any { it is Button && it.down })
+    }
+
+    @Test fun noBeaconFourFingerTapWithASlidingFirstFingerOpensQuickMenu() {
+        assertEquals(listOf<Out>(Out.QuickMenu, Out.Haptic), sloppyTap(4))
+        assertFalse(log.any { it is Button && it.down })
+    }
+
+    @Test fun fingerLogWritesOneLineForThreeFingersOrACancelledTwo() {
+        val log = FingerLog()
+        (1..3).forEach { log.down(it) }
+        log.out(Out.Keyboard)
+        assertEquals("3-finger gesture: toggled the keyboard", log.end(false))
+        (1..4).forEach { log.down(it) }
+        log.out(Out.QuickMenu)
+        assertEquals("4-finger gesture: opened the Quick Menu", log.end(false))
+        (1..3).forEach { log.down(it) }
+        assertEquals("3-finger gesture: did nothing", log.end(false))
+        (1..2).forEach { log.down(it) }
+        assertNull(log.end(false))
+        assertEquals("2-finger gesture: cancelled by the system", log.end(true))
+        log.down(1)
+        assertNull(log.end(true))
     }
 
     @Test fun preemptClicksSecondFingerThenResumesDrag() {

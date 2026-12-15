@@ -11,6 +11,7 @@ import android.view.HapticFeedbackConstants
 import android.view.InputDevice
 import android.view.MotionEvent
 import android.view.View
+import timber.log.Timber
 
 /** One finger is the mouse (D9). Sits at the bottom of the touch layer and takes every finger no control claimed. */
 @SuppressLint("ViewConstructor")
@@ -19,6 +20,7 @@ class CursorGestureView(context: Context, private val sink: TouchSink) : View(co
     private val handler = Handler(Looper.getMainLooper())
     private val wake = Runnable { apply(reducer.tick(SystemClock.uptimeMillis())) }
     private val movieTap = MovieTap()
+    private val fingerLog = FingerLog()
     private var unlisten: (() -> Unit)? = null
 
     override fun onAttachedToWindow() {
@@ -52,6 +54,7 @@ class CursorGestureView(context: Context, private val sink: TouchSink) : View(co
         }
         val (t, i) = event.eventTime to event.actionIndex
         val id = event.getPointerId(i)
+        if (action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_POINTER_DOWN) fingerLog.down(event.pointerCount)
         when (action) {
             MotionEvent.ACTION_DOWN -> {
                 // Controller mode: the pad owns the camera, so every drag is a mouse drag on the UI.
@@ -65,6 +68,9 @@ class CursorGestureView(context: Context, private val sink: TouchSink) : View(co
             MotionEvent.ACTION_POINTER_UP, MotionEvent.ACTION_UP -> apply(reducer.up(id, event.getX(i), event.getY(i), t))
             MotionEvent.ACTION_CANCEL -> apply(reducer.cancel())
         }
+        if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+            fingerLog.end(action == MotionEvent.ACTION_CANCEL)?.let { Timber.d(it) }
+        }
         return true
     }
 
@@ -75,6 +81,7 @@ class CursorGestureView(context: Context, private val sink: TouchSink) : View(co
 
     private fun apply(outs: List<Out>) {
         outs.forEach { out ->
+            fingerLog.out(out)
             when (out) {
                 is Out.MoveTo -> sink.pointerTo(this, out.x, out.y)
                 is Out.MoveBy -> sink.pointerBy(out.dx, out.dy)
@@ -97,6 +104,34 @@ class CursorGestureView(context: Context, private val sink: TouchSink) : View(co
 /** A real mouse is pointer capture's job, never a finger. Pure, unit tested. */
 fun isMousePointer(source: Int, toolType: Int) =
     (source and InputDevice.SOURCE_MOUSE) == InputDevice.SOURCE_MOUSE || toolType == MotionEvent.TOOL_TYPE_MOUSE
+
+/**
+ * One log line per gesture that some phones take for a system gesture: three or more fingers, or two that the system then
+ * cancels, since it may step in before the third lands. Pure, unit tested.
+ */
+internal class FingerLog {
+    private var most = 0
+    private var result = ""
+
+    fun down(count: Int) {
+        if (count == 1) {
+            most = 0
+            result = "did nothing"
+        }
+        most = maxOf(most, count)
+    }
+
+    fun out(out: Out) {
+        if (out == Out.Keyboard) result = "toggled the keyboard"
+        if (out == Out.QuickMenu) result = "opened the Quick Menu"
+    }
+
+    /** The line to write, or null. */
+    fun end(cancelled: Boolean): String? {
+        if (most < if (cancelled) 2 else 3) return null
+        return "$most-finger gesture: ${if (cancelled) "cancelled by the system" else result}"
+    }
+}
 
 /**
  * While a cinematic plays (beacon v2), a gesture that starts then is one tap on Escape, sent when its last finger lifts, and

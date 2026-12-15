@@ -255,7 +255,10 @@ class GestureReducer(private val density: Float, var twoFingerTurn: Boolean = tr
         decide(t)
     }
 
-    /** UI when the first beacon sample after the finger landed says so; no beacon, or none in time: the rest rule. */
+    /**
+     * UI when the first beacon sample after the finger landed says so; no beacon, or none in time: the rest rule. A moving
+     * finger waits for that even without a beacon, so the other fingers of a sloppy three or four finger tap still count.
+     */
     private fun decide(now: Long, force: Boolean = false) {
         val f = fingers[pid] ?: return
         val b = beacon
@@ -266,7 +269,7 @@ class GestureReducer(private val density: Float, var twoFingerTurn: Boolean = tr
         val ui = when {
             inPanel || !camera -> true
             b != null && b.at > f.downT -> b.uiHover
-            b == null || force || now >= waitUntil -> rested
+            (b == null && rested) || force || now >= waitUntil -> rested
             else -> return
         }
         waitUntil = 0
