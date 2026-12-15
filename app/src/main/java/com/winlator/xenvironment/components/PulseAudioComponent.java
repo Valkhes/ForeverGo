@@ -1,6 +1,9 @@
 package com.winlator.xenvironment.components;
 
 import android.content.Context;
+import android.os.Process;
+import android.system.ErrnoException;
+import android.system.Os;
 
 import com.winlator.core.AppUtils;
 import com.winlator.core.FileUtils;
@@ -11,6 +14,9 @@ import com.winlator.xenvironment.EnvironmentComponent;
 import com.winlator.xenvironment.XEnvironment;
 
 import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
@@ -84,13 +90,31 @@ public class PulseAudioComponent extends EnvironmentComponent {
         return new File(getWorkingDir(context), "modules/" + PIPE_SOURCE_MODULE).isFile();
     }
 
-    private void killAllPulseAudioProcesses() {
-        List<ProcessHelper.ProcessInfo> allProcesses = ProcessHelper.listSubProcesses();
-        List<Integer> pulsePids = new ArrayList<>();
+    /**
+     * Whether a NUL-separated /proc cmdline is the PulseAudio server. Under MODERN_ANDROID it is started through linker64,
+     * which is all the ps NAME column shows, so the binary is the second argument.
+     */
+    static boolean isPulseAudioCmdline(String cmdline) {
+        String[] args = cmdline.split("\0");
+        int binary = args.length > 1 && new File(args[0]).getName().equals("linker64") ? 1 : 0;
+        return args.length > 0 && new File(args[binary]).getName().equals("libpulseaudio.so");
+    }
 
-        for (ProcessHelper.ProcessInfo info : allProcesses) {
-            if (info.name.contains("libpulseaudio.so")) {
-                pulsePids.add(info.pid);
+    private void killAllPulseAudioProcesses() {
+        List<Integer> pulsePids = new ArrayList<>();
+        String[] entries = new File("/proc").list();
+
+        for (String entry : entries != null ? entries : new String[0]) {
+            if (!entry.matches("[0-9]+")) continue;
+            int pid = Integer.parseInt(entry);
+            if (pid == Process.myPid()) continue;
+
+            try {
+                if (Os.stat("/proc/" + pid).st_uid != Process.myUid()) continue;
+                String cmdline = new String(Files.readAllBytes(Paths.get("/proc/" + pid + "/cmdline")));
+                if (isPulseAudioCmdline(cmdline)) pulsePids.add(pid);
+            } catch (ErrnoException | IOException ignored) {
+                // The process exited while we were looking at it.
             }
         }
 
