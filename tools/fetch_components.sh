@@ -7,6 +7,7 @@ RELEASE_URL="${COMPONENTS_URL:-https://github.com/jaredgei/wow-forever-android/r
 DRIVERS_URL="${DRIVERS_URL:-https://github.com/racha/ForeverGo/releases/download/components-v2}"
 FILES=(
     proton-11.0-90624-arm64ec.wcp
+    dxvk-2.4.1-wow-aarch64-test.wcp
     dxvk-2.4.1-wow-aarch64-powervr1.wcp
     turnip-wow-26.3.zip
     turnip-gen8-kgsl.zip

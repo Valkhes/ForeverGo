@@ -517,10 +517,12 @@ notices ship as NOTICE.txt inside the driver ZIP.
 ## DXVK 2.4.1 (patched for PowerVR)
 
 dxvk-2.4.1-wow-aarch64-powervr1.wcp is DXVK v2.4.1 (https://github.com/doitsujin/dxvk, zlib/libpng license)
-built for Windows ARM64 with tools/dxvk/powervr-bgra8-memcap.patch, adapted from
-https://github.com/Droid-Deck/DroidDeck/pull/3365 by fsiu38. It falls back to RGBA8 storage views for BGRA8
-UAVs on GPUs without BGRA8 storage-image support (such as PowerVR) and honours dxgi.maxDeviceMemory and
-dxgi.maxSharedMemory in QueryVideoMemoryInfo.
+built for Windows ARM64 by tools/dxvk/build.sh. The PowerVR change, tools/dxvk/powervr-bgra8-memcap.patch, is
+adapted from a patch by fsiu38 for DroidDeck and was contributed to ForeverGo by Valkhes in
+https://github.com/racha/ForeverGo/pull/4. It falls back to RGBA8 storage views for BGRA8 UAVs on GPUs without BGRA8
+storage-image support (such as PowerVR) and honours dxgi.maxDeviceMemory and dxgi.maxSharedMemory in
+QueryVideoMemoryInfo. The licenses of DXVK and the libraries built into it are in licenses/
+inside the archive. ForeverGo's standard DXVK, dxvk-2.4.1-wow-aarch64-test.wcp, doesn't have this change.
 
 ## Optional driver downloads
 
