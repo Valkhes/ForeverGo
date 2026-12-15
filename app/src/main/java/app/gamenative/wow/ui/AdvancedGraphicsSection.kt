@@ -20,7 +20,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.gamenative.R
-import app.gamenative.ui.screen.wow.DXVK_VERSION
 import app.gamenative.ui.screen.wow.GpuProfile
 import app.gamenative.wow.GAMENATIVE_WRAPPER
 import app.gamenative.wow.GraphicsDrivers
@@ -58,7 +57,7 @@ internal fun AdvancedGraphicsSection(gpu: GpuProfile, driver: String?, wrapper: 
             val flags = remember(plan) { EnvVars(plan.env).get("TU_DEBUG") }
             Text(stringResource(R.string.fw_tuning_gpu, gpu.label), style = Fw.Data)
             Text(stringResource(R.string.fw_tuning_driver, driverName, wrapperName), style = Fw.Data)
-            Text(stringResource(R.string.fw_tuning_dxvk, DXVK_VERSION), style = Fw.Data)
+            Text(stringResource(R.string.fw_tuning_dxvk, plan.dxvk), style = Fw.Data)
             if (flags.isNotEmpty()) Text(stringResource(R.string.fw_tuning_flags, flags), style = Fw.Data)
             if (plan.driver == GraphicsDrivers.PANVK) Text(stringResource(R.string.fw_tuning_panvk), style = Fw.Secondary)
             Text(stringResource(R.string.fw_tuning_explanation), style = Fw.Secondary)
@@ -98,6 +97,7 @@ private val GraphicsOption.title: Int
         GraphicsOption.MEMORY -> R.string.fw_tuning_memory
         GraphicsOption.SHADER_CACHE -> R.string.fw_tuning_shader_cache
         GraphicsOption.SHADER_HUD -> R.string.fw_tuning_shader_hud
+        GraphicsOption.DXVK -> R.string.fw_tuning_dxvk_choice
     }
 
 private val GraphicsOption.detail: Int
@@ -110,6 +110,7 @@ private val GraphicsOption.detail: Int
         GraphicsOption.MEMORY -> R.string.fw_tuning_memory_detail
         GraphicsOption.SHADER_CACHE -> R.string.fw_tuning_shader_cache_detail
         GraphicsOption.SHADER_HUD -> R.string.fw_tuning_shader_hud_detail
+        GraphicsOption.DXVK -> R.string.fw_tuning_dxvk_choice_detail
     }
 
 @StringRes
@@ -119,6 +120,8 @@ private fun valueLabel(option: GraphicsOption, value: String?): Int = when (valu
     "sysmem" -> R.string.fw_tuning_sysmem
     "gmem" -> R.string.fw_tuning_gmem
     "full" -> R.string.fw_tuning_always
+    "standard" -> R.string.fw_wrapper_standard
+    "patched" -> R.string.fw_tuning_dxvk_patched
     "1024" -> R.string.fw_tuning_memory_1024
     "1536" -> R.string.fw_tuning_memory_1536
     "2048" -> R.string.fw_tuning_memory_2048

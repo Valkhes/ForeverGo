@@ -1,6 +1,7 @@
 package app.gamenative.wow
 
-import app.gamenative.ui.screen.wow.DXVK_VERSION
+import app.gamenative.ui.screen.wow.DXVK_PATCHED
+import app.gamenative.ui.screen.wow.DXVK_STANDARD
 import app.gamenative.ui.screen.wow.GpuProfile
 import app.gamenative.ui.screen.wow.graphicsDriverConfig
 import app.gamenative.ui.screen.wow.graphicsEnvironment
@@ -21,6 +22,13 @@ internal fun resolveWrapper(gpu: GpuProfile, choice: GraphicsWrapper): String = 
     GraphicsWrapper.STANDARD -> STANDARD_WRAPPER
     GraphicsWrapper.GAMENATIVE -> GAMENATIVE_WRAPPER
     GraphicsWrapper.AUTO -> if (!gpu.isAdreno && (gpu.isMali || GAMENATIVE_VENDORS.containsMatchIn(gpu.label))) GAMENATIVE_WRAPPER else STANDARD_WRAPPER
+}
+
+/** PowerVR (Pixel 10 and 11) can't show the world on the standard DXVK. [choice] is a saved [GraphicsOption.DXVK] value; null is Automatic. */
+internal fun resolveDxvk(gpu: GpuProfile, choice: String?): String = when (choice) {
+    "standard" -> DXVK_STANDARD
+    "patched" -> DXVK_PATCHED
+    else -> if (gpu.label.contains("PowerVR", ignoreCase = true)) DXVK_PATCHED else DXVK_STANDARD
 }
 
 /** PanVK r10 only for the Mali models [PanVk.profile] marked supported on Android 12+. */
@@ -64,7 +72,8 @@ internal enum class GraphicsOption(val key: String, vararg values: String) {
     TEXTURE_CACHE("texture_cache", "off"),
     MEMORY("memory", "1024", "1536", "2048", "3072", "4096"),
     SHADER_CACHE("shader_cache", "off"),
-    SHADER_HUD("shader_hud", "on");
+    SHADER_HUD("shader_hud", "on"),
+    DXVK("dxvk", "standard", "patched");
 
     val overrides: List<String> = values.toList()
 }
@@ -91,7 +100,7 @@ internal fun supportedOverrides(
             GraphicsOption.TEXTURE_CACHE -> wrapper == GAMENATIVE_WRAPPER
             GraphicsOption.MEMORY -> gpu.maxDeviceMemory == 0 || value.toInt() < gpu.maxDeviceMemory
             GraphicsOption.SHADER_CACHE -> kind != DriverKind.OTHER
-            GraphicsOption.SHADER_HUD -> true
+            GraphicsOption.SHADER_HUD, GraphicsOption.DXVK -> true
         }
     }
 }
@@ -100,6 +109,7 @@ internal fun supportedOverrides(
 internal data class GraphicsPlan(
     val driver: String,
     val wrapper: String,
+    val dxvk: String,
     val env: String,
     val config: String,
     val summary: String,
@@ -127,14 +137,16 @@ internal fun planGraphics(
     }
     val (used, unused) = saved.entries.partition { (option, value) -> value in choices.getValue(option) }
     val overrides = used.associate { it.key to it.value }
+    val dxvk = resolveDxvk(selected, overrides[GraphicsOption.DXVK])
     fun label(entries: List<Map.Entry<GraphicsOption, String>>) =
         entries.sortedBy { it.key }.joinToString(",") { "${it.key.key}:${it.value}" }.ifEmpty { "none" }
     return GraphicsPlan(
         driver = selected.driver,
         wrapper = wrapperId,
+        dxvk = dxvk,
         env = graphicsEnvironment(selected, manufacturer, overrides, kind),
         config = graphicsDriverConfig(selected, wrapper, overrides),
-        summary = "driver=${selected.driver} kind=$kind wrapper=$wrapperId dxvk=$DXVK_VERSION overrides=${label(used)} unused=${label(unused)}",
+        summary = "driver=${selected.driver} kind=$kind wrapper=$wrapperId dxvk=$dxvk overrides=${label(used)} unused=${label(unused)}",
         choices = choices,
         overrides = overrides,
     )

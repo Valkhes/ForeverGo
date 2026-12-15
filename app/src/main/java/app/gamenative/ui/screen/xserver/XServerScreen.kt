@@ -2636,11 +2636,9 @@ private fun setupXEnvironment(
         envVars.remove("DXVK_FRAME_RATE")
         envVars.remove("VKD3D_FRAME_RATE")
         if (!envVars.has("WINEESYNC")) envVars.put("WINEESYNC", "1")
-        // Dev build: DXVK's log goes to stderr only (no files beside the game), where FGDEV-wine streams it.
-        if (BuildConfig.DEV) {
-            envVars.put("DXVK_LOG_LEVEL", "info")
-            envVars.put("DXVK_LOG_PATH", "none")
-        }
+        // DriverEvidence reads the driver DXVK names. The log goes to Wine's output only, with no files beside the game.
+        envVars.put("DXVK_LOG_LEVEL", "info")
+        envVars.put("DXVK_LOG_PATH", "none")
 
         // The graphics plan already put every driver flag in the container, including nolrz for Gen8 builds (planGraphics).
         // Only drop what extractGraphicsDriverFiles may have added for a driver that has no such flags.
@@ -3765,10 +3763,12 @@ private suspend fun extractGraphicsDriverFiles(
             adrenotoolsManager.setDriverById(envVars, imageFs, adrenoToolsDriverId)
         }
 
-        // Let the Mali driver expose its real version instead of overriding it with the host patch,
-        // and never emit a malformed ".<patch>" value when vulkanVersion is unset.
-        val vulkanVersion = graphicsDriverConfig.get("vulkanVersion")
-        if (!graphicsDriverConfig.getBoolean("mali", false) && vulkanVersion.isNotEmpty()) {
+        val vendorId = GPUInformation.getVendorID(null, null)
+        val isPowerVr = vendorId == 0x1010
+        // Let the Mali driver expose its real version instead of overriding it with the host patch.
+        // An unset vulkanVersion gives a malformed ".<patch>". Only PowerVR skips it: the other GPUs are known to run with it.
+        val vulkanVersion = graphicsDriverConfig.get("vulkanVersion") ?: "1.0"
+        if (!graphicsDriverConfig.getBoolean("mali", false) && !(isPowerVr && vulkanVersion.isEmpty())) {
             envVars.put("WRAPPER_VK_VERSION", "$vulkanVersion.${GPUHelper.vkVersionPatch()}")
         }
 
@@ -3802,11 +3802,11 @@ private suspend fun extractGraphicsDriverFiles(
         envVars.put("WRAPPER_DISABLE_PRESENT_WAIT", disablePresentWait)
 
         val isWrapperGamenative = graphicsDriver.equals("wrapper-gamenative", ignoreCase = true)
-        val vendorId = GPUInformation.getVendorID(null, null)
         val isAdreno = vendorId == 0x5143
-        // wrapper-gamenative 20261027+ handles BCn-to-ASTC internally (including vkCmdCopyBufferToImage2);
-        // skip the legacy external compute layer (libbcn_layer.so) when using it (GameNative #2250).
-        val excludeBcnCompute = isAdreno || isWrapperGamenative
+        val isXclipse = vendorId == 0x144D
+        // GameNative's wrapper converts BCn textures itself, so PowerVR doesn't need the external compute layer on top.
+        // Mali keeps the layer, which is what it is known to run with.
+        val excludeBcnCompute = isAdreno || (isWrapperGamenative && (isXclipse || isPowerVr))
         val bcnEmulation = graphicsDriverConfig.get("bcnEmulation")
         val bcnEmulationType = graphicsDriverConfig.get("bcnEmulationType")
         when (bcnEmulation) {

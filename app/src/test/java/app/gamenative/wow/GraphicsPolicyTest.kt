@@ -1,6 +1,9 @@
 package app.gamenative.wow
 
+import app.gamenative.ui.screen.wow.DXVK_PATCHED
+import app.gamenative.ui.screen.wow.DXVK_STANDARD
 import app.gamenative.ui.screen.wow.GpuProfile
+import app.gamenative.ui.screen.wow.dxwrapperConfig
 import app.gamenative.ui.screen.wow.graphicsDriverConfig
 import app.gamenative.ui.screen.wow.graphicsEnvironment
 import com.winlator.core.KeyValueSet
@@ -102,6 +105,7 @@ class GraphicsPolicyTest {
     private val everything = mapOf(
         GraphicsOption.RENDER to "gmem", GraphicsOption.LRZ to "off", GraphicsOption.UBWC to "off", GraphicsOption.BCN to "none",
         GraphicsOption.TEXTURE_CACHE to "off", GraphicsOption.MEMORY to "4096", GraphicsOption.SHADER_CACHE to "off", GraphicsOption.SHADER_HUD to "on",
+        GraphicsOption.DXVK to "patched",
     )
 
     private fun plan(
@@ -314,6 +318,52 @@ class GraphicsPolicyTest {
         assertEquals(listOf("1024", "1536"), p.choices[GraphicsOption.MEMORY])
         assertEquals("2048", KeyValueSet(plan(pixel11, saved = mapOf(GraphicsOption.MEMORY to "4096")).config).get("maxDeviceMemory"))
         assertEquals("1536", KeyValueSet(plan(pixel11, saved = mapOf(GraphicsOption.MEMORY to "1536")).config).get("maxDeviceMemory"))
+    }
+
+    @Test fun automaticDxvkIsPatchedOnlyOnPowerVr() {
+        val pixel11 = GpuProfile.forRenderer("PowerVR C-Series CXTP-48-1536 MC1", 37)
+        assertEquals(DXVK_PATCHED, plan(pixel11).dxvk)
+        assertEquals(DXVK_PATCHED, plan(powerVr).dxvk)
+        (all - powerVr).forEach { assertEquals(it.label, DXVK_STANDARD, plan(it).dxvk) }
+        for (gpu in all + pixel11) {
+            assertEquals(gpu.label, DXVK_STANDARD, plan(gpu, saved = mapOf(GraphicsOption.DXVK to "standard")).dxvk)
+            assertEquals(gpu.label, DXVK_PATCHED, plan(gpu, saved = mapOf(GraphicsOption.DXVK to "patched")).dxvk)
+            assertEquals(gpu.label, plan(gpu).dxvk, resolveDxvk(gpu, "2.7.1"))
+            assertTrue(gpu.label, "dxvk=${plan(gpu).dxvk} " in plan(gpu).summary)
+        }
+        assertTrue(GraphicsTuning.decode("dxvk=2.7.1").isEmpty())
+    }
+
+    /** The literals are what 0.0.1-beta.3 launched with. */
+    @Test fun automaticLaunchIsUnchangedFromBeta3() {
+        val common = "WRAPPER_MAX_IMAGE_COUNT=0 ZINK_DESCRIPTORS=lazy ZINK_DEBUG=compact,deck_emu MESA_SHADER_CACHE_DISABLE=false " +
+            "MESA_SHADER_CACHE_MAX_SIZE=512MB mesa_glthread=true WINEESYNC=0"
+        val end = " VKD3D_SHADER_MODEL=6_0 PULSE_LATENCY_MSEC=144"
+        val settings = "adrenotoolsTurnip=1,resourceType=buffer,bcnEmulation=auto,quality=high"
+        fun check(gpu: GpuProfile, env: String, config: String) = plan(gpu, manufacturer = "nubia").let {
+            assertEquals(gpu.label, common + env + end, it.env)
+            assertEquals(gpu.label, config, it.config)
+            assertEquals(gpu.label, "version=2.4.1-wow-aarch64-test-1", dxwrapperConfig(it))
+        }
+        val mailbox = " MESA_VK_WSI_PRESENT_MODE=mailbox"
+        check(GpuProfile.ADRENO_740, "$mailbox TU_DEBUG=noconform", "version=Turnip-WoW-26.3.2-kgsl,$settings")
+        check(GpuProfile.ADRENO_840, "$mailbox TU_DEBUG=noconform,sysmem", "version=Turnip-V32-kgsl-RP6sched,$settings")
+        check(GpuProfile.QUEST, mailbox, "version=System,$settings,maxDeviceMemory=1536")
+        check(oldMali, "", "version=System,$settings,bcnEmulationType=compute,bcnEmulationCache=1,gpuName=Device,mali=1")
+    }
+
+    @Test fun memoryCapReachesDxvkOnlyWithPatched() {
+        val patched = GraphicsOption.DXVK to "patched"
+        val standard = GraphicsOption.DXVK to "standard"
+        val memory = GraphicsOption.MEMORY to "1024"
+        fun check(expected: String, gpu: GpuProfile, vararg saved: Pair<GraphicsOption, String>) =
+            assertEquals(expected, dxwrapperConfig(plan(gpu, saved = mapOf(*saved))))
+        check("version=$DXVK_PATCHED-1,maxDeviceMemory=2048", powerVr)
+        check("version=$DXVK_PATCHED-1,maxDeviceMemory=1024", powerVr, memory)
+        check("version=$DXVK_STANDARD-1", powerVr, standard, memory)
+        check("version=$DXVK_STANDARD-1", GpuProfile.ADRENO_740, memory)
+        check("version=$DXVK_PATCHED-1,maxDeviceMemory=1024", GpuProfile.ADRENO_740, patched, memory)
+        check("version=$DXVK_PATCHED-1", GpuProfile.ADRENO_740, patched)
     }
 
     @Test fun adreno830And840AreNamedButKeepThe8xxSettings() {

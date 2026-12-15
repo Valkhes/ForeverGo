@@ -90,7 +90,8 @@ class GraphicsUiSmokeTest {
             assertShown(activity.getString(R.string.fw_tuning_memory), expected = false)
 
             screen.click(activity.getString(R.string.fw_tuning_title))
-            (shown + R.string.fw_tuning_memory).forEach { assertShown(activity.getString(it)) }
+            val always = listOf(R.string.fw_tuning_memory, R.string.fw_tuning_dxvk_choice, R.string.fw_tuning_dxvk_patched)
+            (shown + always).forEach { assertShown(activity.getString(it)) }
             hidden.forEach { assertShown(activity.getString(it), expected = false) }
 
             screen.click(activity.getString(R.string.fw_tuning_memory_3072))
