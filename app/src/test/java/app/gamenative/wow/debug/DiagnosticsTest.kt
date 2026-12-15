@@ -15,7 +15,10 @@ class DiagnosticsTest {
     }
 
     @Test fun textHoldsEverySectionAndNoEmail() {
-        val text = DebugReport.diagnosticsText("ForeverGo 1.0 (1)", "Pixel, Android 15 (API 35)", mapOf("stick" to true, "uiMode" to "auto"), (1..80).map { "line $it from me@example.com" }, 0b1_0000_0000_0000_0000_0001, 120L)
+        val touch = mapOf("stick" to true, "uiMode" to "auto")
+        val input = (1..80).map { "line $it from me@example.com" }
+        val diagnostics = DebugReport.diagnosticsText("ForeverGo 1.0 (1)", "Pixel, Android 15 (API 35)", touch, input, 0x100001, 120L)
+        val text = Redactor(emptyList()).clean(diagnostics)
         assertTrue(text.contains("stick = true"))
         assertTrue(text.contains("0x100001, 120 ms ago: session window hub"))
         assertFalse(text.contains("line 20 "))

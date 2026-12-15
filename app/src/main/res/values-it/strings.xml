@@ -433,7 +433,6 @@
     <string name="fw_current_install">Installazione attuale</string>
     <string name="fw_debug_logging_off">Log di debug disattivato</string>
     <string name="fw_debug_logging_on">Log di debug attivato</string>
-    <string name="fw_debug_report_explanation">Per altri problemi, attiva il log di debug, ripeti il problema, poi condividi un report di debug nella tua segnalazione su GitHub. Con il log attivo il gioco non si avvia da solo, quindi aprire l\'app non sostituisce i log del gioco. Il report contiene i dettagli del dispositivo, le impostazioni e i log. Indirizzi email e accesso salvato vengono rimossi.</string>
     <string name="fw_device">Dispositivo</string>
     <string name="fw_device_incompatible_gpu">GPU non Adreno: il gioco richiede un chip Snapdragon</string>
     <string name="fw_device_welcome">%1$s, su questo dispositivo</string>

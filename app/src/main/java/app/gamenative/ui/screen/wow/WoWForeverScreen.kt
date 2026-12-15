@@ -375,6 +375,25 @@ internal suspend fun prepareLaunch(
     val graphicsSummary = "profile=${gpu.label} chosenWrapper=$wrapper chosenDriver=${selectedDriver ?: "Automatic"} requested=${requested.driver} " +
         "archive=${app.gamenative.wow.WrapperArchive.forSelection(plan.wrapper)?.asset} ${plan.summary} config=${plan.config} env=[${plan.env}]"
     app.gamenative.wow.debug.DebugReport.recordGraphics(context, graphicsSummary)
+    val gxLog = File(gameRoot, "${product.flavorDir}/Logs/gx.log")
+    app.gamenative.wow.debug.LaunchHistory.start(
+        context,
+        app.gamenative.wow.debug.LaunchHistory.Launch(
+            at = System.currentTimeMillis(),
+            app = app.gamenative.wow.debug.LaunchHistory.appVersion,
+            wrapper = plan.wrapper,
+            chosen = selectedDriver ?: "Automatic",
+            planned = plan.driver,
+            dxvk = DXVK_VERSION,
+            resolution = screenSize,
+            options = plan.overrides.entries.joinToString("+") { "${it.key.key}:${it.value}" }.ifEmpty { "none" },
+            // The same conditions the container gets below.
+            frameGeneration = allowsFrameGeneration(gpu) &&
+                FrameGeneration.isArmed(context) &&
+                FrameGeneration.hasShaders(context) &&
+                !FrameGeneration.sitsOutAfterRebuildCrash(context, gxLog),
+        ),
+    )
     app.gamenative.wow.debug.DriverEvidence.start(context, plan.driver, gpu.isAdreno)
     if (BuildConfig.DEV) app.gamenative.wow.debug.DevLog.launch(graphicsSummary)
     val container = containerManager.getContainerById(CONTAINER_ID)

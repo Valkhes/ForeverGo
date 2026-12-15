@@ -1,6 +1,7 @@
 package app.gamenative.wow.ui
 
 import android.app.Application
+import android.content.ClipboardManager
 import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
@@ -17,6 +18,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.text.AnnotatedString
 import androidx.core.view.children
 import app.gamenative.R
 import app.gamenative.ui.screen.wow.ADRENO_8XX_DRIVER
@@ -28,6 +30,7 @@ import app.gamenative.wow.GraphicsTuning
 import app.gamenative.wow.GraphicsWrapper
 import app.gamenative.wow.RecoveryChoice
 import app.gamenative.wow.RecoveryPrompt
+import app.gamenative.wow.debug.DeviceTestReport
 import app.gamenative.wow.resolveGraphics
 import app.gamenative.wow.ui.theme.ForeverGoTheme
 import java.time.Duration
@@ -67,6 +70,7 @@ class GraphicsUiSmokeTest {
             hidden = listOf(R.string.fw_tuning_lrz, R.string.fw_tuning_ubwc),
         )
         checkRecoveryDialog()
+        checkDeviceTest()
     }
 
     private fun checkSettings(gpu: GpuProfile, driver: String?, driverTitle: Int, shown: List<Int>, hidden: List<Int>) {
@@ -128,6 +132,40 @@ class GraphicsUiSmokeTest {
             screen.click(activity.getString(R.string.fw_recovery_restore))
             screen.click(activity.getString(R.string.fw_recovery_keep))
             assertEquals(listOf(RecoveryChoice.RESTORE, RecoveryChoice.KEEP), picked)
+        }
+    }
+
+    /** What's shown is what's copied, and picks are announced with their question. */
+    private fun checkDeviceTest() {
+        render({ DeviceTestPage(onClose = {}) }) { activity ->
+            val screen = activity.window.decorView
+            fun text(id: Int) = activity.getString(id)
+            fun report() = screen.texts().firstOrNull { it.contains("Phone, chip or GPU") }
+            repeat(100) {
+                if (report() != null) return@repeat
+                Thread.sleep(50)
+                idle()
+            }
+            screen.click(text(R.string.fw_device_test_partly))
+            screen.click(text(R.string.fw_device_test_hot))
+            val notes = screen.nodes().first { SemanticsActions.SetText in it.config }
+            notes.config[SemanticsActions.SetText].action!!.invoke(AnnotatedString("It froze, mail me@example.com"))
+            idle()
+            val shown = report()!!
+            assertTrue(shown, shown.startsWith("Result — Partly\n"))
+            assertTrue(shown, shown.contains("— It froze, mail [email]\n"))
+            assertTrue(shown, shown.endsWith("Heat — Hot"))
+            val partly = screen.nodes().first { text(R.string.fw_device_test_partly) in it.texts() }
+            assertEquals(listOf("Result, Partly"), partly.config[SemanticsProperties.ContentDescription])
+            assertTrue(partly.config[SemanticsProperties.Selected])
+
+            val clipboard = activity.getSystemService(ClipboardManager::class.java)
+            fun copied() = clipboard.primaryClip!!.getItemAt(0).text.toString()
+            screen.click(text(R.string.fw_device_test_copy))
+            assertEquals(shown, copied())
+            screen.click(text(R.string.fw_device_test_copy_ai))
+            assertEquals(DeviceTestReport.ASSISTANT_PROMPT + "\n\n" + shown, copied())
+            assertTrue(DeviceTestReport.ASSISTANT_PROMPT in screen.texts())
         }
     }
 

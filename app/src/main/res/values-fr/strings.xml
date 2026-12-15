@@ -433,7 +433,6 @@
     <string name="fw_current_install">Installation actuelle</string>
     <string name="fw_debug_logging_off">Journalisation de débogage désactivée</string>
     <string name="fw_debug_logging_on">Journalisation de débogage activée</string>
-    <string name="fw_debug_report_explanation">Pour d\'autres problèmes, activez la journalisation de débogage, reproduisez le problème, puis partagez un rapport de débogage dans votre ticket GitHub. Le jeu ne démarre pas tout seul tant que la journalisation est active, donc ouvrir l\'application ne remplace pas les journaux du jeu. Le rapport contient les détails de votre appareil, vos paramètres et vos journaux. Les adresses e-mail et votre connexion enregistrée en sont retirées.</string>
     <string name="fw_device">Appareil</string>
     <string name="fw_device_incompatible_gpu">Ce n\'est pas un GPU Adreno : le jeu nécessite une puce Snapdragon</string>
     <string name="fw_device_welcome">%1$s, sur cet appareil</string>

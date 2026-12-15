@@ -2904,6 +2904,7 @@ private fun exit(
     }
     // Before the kill below, so its exit status isn't taken for the game's.
     GraphicsRecovery.ended()
+    app.gamenative.wow.debug.LaunchHistory.complete(reason, frameRating?.avgFPS, frameRating?.sessionLengthSec)
 
     // Store session data in container metadata
     frameRating?.let { rating ->

@@ -95,6 +95,9 @@ internal object DriverEvidence {
         }
     }
 
+    /** The driver alone, e.g. "Mesa Turnip 26.99.99" or "unverified". */
+    fun observed(context: Context): String = summary(context).removePrefix(TITLE).substringBefore(", as reported").substringBefore(" (")
+
     @Synchronized
     private fun record(family: Family, version: String?) {
         val current = launch ?: return

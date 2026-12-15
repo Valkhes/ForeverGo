@@ -381,7 +381,6 @@
     <string name="fw_current_install">Aktuelle Installation</string>
     <string name="fw_debug_logging_off">Debug-Protokollierung aus</string>
     <string name="fw_debug_logging_on">Debug-Protokollierung ein</string>
-    <string name="fw_debug_report_explanation">Bei anderen Problemen schalte die Debug-Protokollierung ein, löse das Problem erneut aus und teile dann einen Debug-Bericht in deinem GitHub-Issue. Solange die Protokollierung läuft, startet das Spiel nicht von selbst, daher ersetzt das Öffnen der App nicht die Protokolle des Spiels. Der Bericht enthält deine Gerätedaten, Einstellungen und Protokolle. E-Mail-Adressen und deine gespeicherte Anmeldung werden entfernt.</string>
     <string name="fw_device">Gerät</string>
     <string name="fw_device_incompatible_gpu">Keine Adreno-GPU: Das Spiel benötigt einen Snapdragon-Chip</string>
     <string name="fw_device_welcome">%1$s, auf diesem Gerät</string>

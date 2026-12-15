@@ -1,7 +1,15 @@
 package app.gamenative.wow.debug
 
+import android.app.ActivityManager
+import android.app.ApplicationExitInfo
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
+import app.gamenative.wow.GraphicsRecovery
+import app.gamenative.wow.ProcessExit
+import app.gamenative.wow.debug.LaunchHistory.Launch
+import app.gamenative.wow.product.GameAccounts
+import app.gamenative.wow.touch.TouchOption
+import app.gamenative.wow.touch.TouchSettings
 import java.io.File
 import java.util.zip.ZipFile
 import org.junit.Assert.assertEquals
@@ -10,17 +18,14 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowActivityManager
 
 @RunWith(RobolectricTestRunner::class)
 class DebugReportTest {
 
     private val context: Context = ApplicationProvider.getApplicationContext()
-
-    @Test
-    fun redactsSecretsAndEmails() {
-        val text = "login player@example.com with hunter22 then other.person@mail.co.uk, ok"
-        assertEquals("login [email] with [redacted] then [email], ok", DebugReport.redact(text, listOf("hunter22", "abc")))
-    }
 
     @Test
     fun reportHoldsTheSummaryAndGameLogsWithoutTheLogin() {
@@ -54,14 +59,81 @@ class DebugReportTest {
     }
 
     @Test
-    fun redactsTheAccountFolder() {
-        assertEquals("WTF/Account/[account]/SavedVariables", DebugReport.redact("WTF/Account/126809765#1/SavedVariables", emptyList()))
+    fun aNamedGameAccountIsGoneFromEveryFileAndCopiedText() {
+        val game = File(context.cacheDir, "named_test/_forever_").apply { parentFile?.deleteRecursively() }
+        fun gameFile(name: String, text: String) = File(game, name).apply { parentFile?.mkdirs() }.writeText(text)
+        fun account(name: String) = "Battle.net account service game info received name=\"$name\" numGameAccounts=\"3\"\n"
+        gameFile("Logs/Connection.log", account("WoW1") + account("ELMERSAMPLE"))
+        gameFile("Logs/Other.log", "ElmerSample logged in on Sample Realm, picked Typedname\n")
+        gameFile("Errors/Crash.txt", "ELMERSAMPLE, character Samplechar, WoW1\n")
+        gameFile("WTF/Account/126809765#1/Sample Realm/Samplechar/AddOns.txt", "")
+        gameFile("WTF/Config.wtf", "SET accountList \"!WoW1|Listedname|\"\n")
+        File(DebugLog.dir(context), "app.log").apply { parentFile?.mkdirs() }.writeText("app saw elmersample and Listedname\n")
+        GameAccounts.save(context, "Typedname")
+        InputRouting.log("typed ELMERSAMPLE")
+        DebugReport.recordGraphics(context, "driver of Samplechar")
+        DebugReport.gameFolder = game
+
+        val names = listOf("elmersample", "sample realm", "samplechar", "typedname", "listedname", "126809765")
+        try {
+            ZipFile(DebugReport.build(context, listOf("Note: ELMERSAMPLE"), game, emptyList())).use { z ->
+                val texts = z.entries().toList().associate { it.name to z.getInputStream(it).reader().readText() }
+                for ((file, text) in texts) for (name in names) assertFalse("$name in $file", text.contains(name, ignoreCase = true))
+                assertTrue(texts.getValue("game/Logs/Connection.log").contains("name=\"WoW1\""))
+                assertTrue(texts.getValue("game/Errors/Crash.txt").contains("WoW1"))
+                assertTrue(texts.getValue("app.log").contains("app saw [name]"))
+            }
+            val copied = DebugReport.diagnostics(context) + DeviceTestReport.of(context).forDiscord("Works", "Cool", names.joinToString())
+            for (name in names) assertFalse("$name copied", copied.contains(name, ignoreCase = true))
+        } finally {
+            DebugReport.gameFolder = null
+            GameAccounts.save(context, null)
+            game.parentFile?.deleteRecursively()
+        }
     }
 
     @Test
-    fun issueUrlFillsTheBugForm() {
-        val url = DebugReport.issueUrl("racha/ForeverGo", "samsung SM-S948B", "Qualcomm SM8850", "16", "0.0.1-beta (118)")
-        assertTrue(url.startsWith("https://github.com/racha/ForeverGo/issues/new?template=bug_report.yml&device=samsung%20SM-S948B&soc=Qualcomm%20SM8850"))
-        assertTrue(url.contains("&android=16&version=0.0.1-beta%20%28118%29&steps="))
+    fun reportHoldsTheTouchSettingsAndTheLaunches() {
+        TouchSettings.set(context, TouchOption.ADDON_UI, false)
+        val launch = Launch(1_700_000_000_000, "9.9.9 (1)", "Wrapper", "Automatic", "Sample", "2.4.1", "1280x720", "none", false)
+        LaunchHistory.start(context, launch)
+        ZipFile(DebugReport.build(context, emptyList(), null, emptyList())).use { z ->
+            fun text(name: String) = z.getInputStream(z.getEntry(name)).reader().readText()
+            val diagnostics = text("diagnostics.txt")
+            assertTrue(diagnostics.contains("Touch settings\n"))
+            assertTrue(diagnostics.contains("${TouchOption.ADDON_UI.key} = false"))
+            assertTrue(diagnostics.contains("Last beacon"))
+            assertTrue(text("summary.txt").contains("9.9.9 (1), Wrapper, Automatic > Sample"))
+        }
+    }
+
+    @Test
+    fun exitsShowImportanceAndMemory() {
+        fun exit(importance: Int, pssKb: Long = 0, rssKb: Long = 0): String {
+            val exit = ProcessExit(1, "app.test", ApplicationExitInfo.REASON_OTHER, 0, 1_700_000_000_000, importance, pssKb, rssKb)
+            return GraphicsRecovery.exitReport(listOf(exit))
+        }
+        val text = exit(100, 812 * 1024, 1024 * 1024)
+        assertTrue(text, text.contains("ended by Android (reason 13, status 0), foreground, PSS 812 MB, RSS 1024 MB\n"))
+        assertTrue(exit(125).contains("status 0), foreground service\n"))
+        assertTrue(exit(200).contains("status 0), visible\n"))
+        assertTrue(exit(300).contains("status 0), service\n"))
+        assertTrue(exit(400).contains("status 0), cached\n"))
+        assertTrue("nothing made up", exit(0).contains("status 0)\n"))
+    }
+
+    @Test
+    @Config(sdk = [34])
+    fun exitsReadAndroidsRecord() {
+        val manager = context.getSystemService(ActivityManager::class.java)
+        shadowOf(manager).addApplicationExitInfo(
+            ShadowActivityManager.ApplicationExitInfoBuilder.newBuilder()
+                .setProcessName(context.applicationInfo.processName)
+                .setReason(ApplicationExitInfo.REASON_LOW_MEMORY).setTimestamp(1_700_000_000_000)
+                .setImportance(400).setPss(2048 * 1024).setRss(3072 * 1024).setDescription("secret description").build(),
+        )
+        val text = GraphicsRecovery.exitReport(context)
+        assertTrue(text, text.contains("low memory (reason 3, status 0), cached, PSS 2048 MB, RSS 3072 MB"))
+        assertFalse(text.contains("secret"))
     }
 }
