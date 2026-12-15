@@ -433,7 +433,6 @@
     <string name="fw_current_install">Bieżąca instalacja</string>
     <string name="fw_debug_logging_off">Rejestrowanie debugowania wyłączone</string>
     <string name="fw_debug_logging_on">Rejestrowanie debugowania włączone</string>
-    <string name="fw_debug_report_explanation">W przypadku innych problemów włącz rejestrowanie debugowania, wywołaj problem ponownie, a potem udostępnij raport debugowania w swoim zgłoszeniu na GitHub. Gdy rejestrowanie jest włączone, gra nie uruchomi się sama, więc otwarcie aplikacji nie zastępuje logów gry. Raport zawiera dane urządzenia, ustawienia i logi. Adresy e-mail i zapisany login są z niego usuwane.</string>
     <string name="fw_device">Urządzenie</string>
     <string name="fw_device_incompatible_gpu">To nie jest GPU Adreno: gra wymaga układu Snapdragon</string>
     <string name="fw_device_welcome">%1$s, na tym urządzeniu</string>

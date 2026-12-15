@@ -434,7 +434,6 @@
     <string name="fw_current_install">Instalación actual</string>
     <string name="fw_debug_logging_off">Registro de depuración desactivado</string>
     <string name="fw_debug_logging_on">Registro de depuración activado</string>
-    <string name="fw_debug_report_explanation">Para otros problemas, activa el registro de depuración, vuelve a provocar el problema y comparte un informe de depuración en tu incidencia de GitHub. Mientras el registro esté activado, el juego no se inicia solo, así que abrir la app no sustituye a los registros del juego. El informe incluye los datos de tu dispositivo, ajustes y registros. Se eliminan las direcciones de correo y tu inicio de sesión guardado.</string>
     <string name="fw_device">Dispositivo</string>
     <string name="fw_device_incompatible_gpu">No es una GPU Adreno: el juego necesita un chip Snapdragon</string>
     <string name="fw_device_welcome">%1$s, en este dispositivo</string>

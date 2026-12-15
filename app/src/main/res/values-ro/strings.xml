@@ -432,7 +432,6 @@
     <string name="fw_current_install">Instalarea curentă</string>
     <string name="fw_debug_logging_off">Jurnal de depanare dezactivat</string>
     <string name="fw_debug_logging_on">Jurnal de depanare activat</string>
-    <string name="fw_debug_report_explanation">Pentru alte probleme, activează jurnalul de depanare, reproduce problema, apoi trimite un raport de depanare în tichetul tău GitHub. Cât timp jurnalul este activ, jocul nu pornește singur, deci deschiderea aplicației nu înlocuiește jurnalele jocului. Raportul conține detaliile dispozitivului, setările și jurnalele. Adresele de e-mail și autentificarea salvată sunt eliminate.</string>
     <string name="fw_device">Dispozitiv</string>
     <string name="fw_device_incompatible_gpu">Nu este GPU Adreno: jocul necesită un cip Snapdragon</string>
     <string name="fw_device_welcome">%1$s, pe acest dispozitiv</string>

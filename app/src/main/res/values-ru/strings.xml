@@ -304,7 +304,6 @@
     <string name="fw_current_install">Текущая установка</string>
     <string name="fw_debug_logging_off">Журнал отладки выключен</string>
     <string name="fw_debug_logging_on">Журнал отладки включён</string>
-    <string name="fw_debug_report_explanation">При других проблемах включите журнал отладки, воспроизведите проблему ещё раз и отправьте отчёт отладки в своём обращении на GitHub. Пока журнал включён, игра сама не запускается, поэтому открытие приложения не заменяет журналы игры. В отчёте есть сведения об устройстве, настройки и журналы. Адреса электронной почты и сохранённый вход из него удаляются.</string>
     <string name="fw_device">Устройство</string>
     <string name="fw_device_incompatible_gpu">Не Adreno GPU: для игры нужен чип Snapdragon</string>
     <string name="fw_device_welcome">%1$s, на этом устройстве</string>

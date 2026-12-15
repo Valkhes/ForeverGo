@@ -433,7 +433,6 @@
     <string name="fw_current_install">현재 설치본</string>
     <string name="fw_debug_logging_off">디버그 로그 꺼짐</string>
     <string name="fw_debug_logging_on">디버그 로그 켜짐</string>
-    <string name="fw_debug_report_explanation">다른 문제가 있다면 디버그 로그를 켜고 문제를 다시 재현한 다음, GitHub 이슈에 디버그 보고서를 공유하세요. 로그가 켜져 있는 동안에는 게임이 자동으로 시작되지 않으므로, 앱을 여는 것만으로 게임 로그가 대체되지는 않습니다. 보고서에는 기기 정보, 설정, 로그가 들어 있습니다. 이메일 주소와 저장된 로그인 정보는 제외됩니다.</string>
     <string name="fw_device">기기</string>
     <string name="fw_device_incompatible_gpu">Adreno GPU가 아닙니다: 게임에는 Snapdragon 칩이 필요합니다</string>
     <string name="fw_device_welcome">%1$s, 이 기기에서</string>

@@ -433,7 +433,6 @@
     <string name="fw_current_install">Поточна інсталяція</string>
     <string name="fw_debug_logging_off">Журнал налагодження вимкнено</string>
     <string name="fw_debug_logging_on">Журнал налагодження увімкнено</string>
-    <string name="fw_debug_report_explanation">У разі інших проблем увімкніть журнал налагодження, відтворіть проблему ще раз і надішліть звіт налагодження у своєму зверненні на GitHub. Поки журнал увімкнено, гра сама не запускається, тому відкриття застосунку не замінює журнали гри. У звіті є відомості про пристрій, налаштування та журнали. Адреси електронної пошти та збережений вхід із нього видаляються.</string>
     <string name="fw_device">Пристрій</string>
     <string name="fw_device_incompatible_gpu">Не Adreno GPU: для гри потрібен чип Snapdragon</string>
     <string name="fw_device_welcome">%1$s, на цьому пристрої</string>

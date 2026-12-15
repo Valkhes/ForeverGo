@@ -430,7 +430,6 @@
     <string name="fw_current_install">現在のインストール</string>
     <string name="fw_debug_logging_off">デバッグログ オフ</string>
     <string name="fw_debug_logging_on">デバッグログ オン</string>
-    <string name="fw_debug_report_explanation">その他の問題については、デバッグログをオンにして問題を再現し、GitHub の issue でデバッグレポートを共有してください。ログがオンの間、ゲームは自動では起動しないため、アプリを開いてもゲームのログは置き換わりません。レポートには端末の情報、設定、ログが含まれます。メールアドレスと保存済みのログイン情報は除かれます。</string>
     <string name="fw_device">端末</string>
     <string name="fw_device_incompatible_gpu">Adreno GPU ではありません: ゲームには Snapdragon チップが必要です</string>
     <string name="fw_device_welcome">%1$s、この端末で</string>

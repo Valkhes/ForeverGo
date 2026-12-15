@@ -382,7 +382,6 @@
     <string name="fw_current_install">Nuværende installation</string>
     <string name="fw_debug_logging_off">Fejlsøgningslog slået fra</string>
     <string name="fw_debug_logging_on">Fejlsøgningslog slået til</string>
-    <string name="fw_debug_report_explanation">Ved andre problemer: slå fejlsøgningslog til, få problemet til at opstå igen, og del så en fejlsøgningsrapport på dit GitHub-issue. Spillet starter ikke af sig selv, mens logning er slået til, så det er ikke nok at åbne appen for at få spillets logs. Rapporten indeholder dine enhedsoplysninger, indstillinger og logs. E-mailadresser og dit gemte login fjernes fra den.</string>
     <string name="fw_device">Enhed</string>
     <string name="fw_device_incompatible_gpu">Ikke en Adreno-GPU: spillet kræver en Snapdragon-chip</string>
     <string name="fw_device_welcome">%1$s, på denne enhed</string>
