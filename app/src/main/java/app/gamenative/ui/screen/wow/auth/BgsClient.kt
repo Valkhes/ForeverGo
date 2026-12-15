@@ -141,9 +141,11 @@ class BgsClient internal constructor(
         // In particular do not surface TLS/IO response text or secret-bearing request contents. The exception's
         // class name (e.g. UnknownHostException, ConnectException, SSLHandshakeException) carries neither, and
         // tells a bug report whether the name lookup, the connection, TLS or the server failed (#110).
+        val kind = error.javaClass.simpleName
         throw BgsException(
-            "The Battle.net connection ended (${error.javaClass.simpleName}). Check your connection and try again.",
+            "The Battle.net connection ended ($kind). Check your connection and try again.",
             messageRes = R.string.fw_bgs_connection_ended,
+            detail = kind,
         )
     }
 

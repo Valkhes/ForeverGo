@@ -482,6 +482,7 @@ fun SettingsScreen(
                         SettingsPane.Controls -> {
                             ControlsSection()
                             PhysicalKeyboardSection()
+                            MicrophoneSection()
                             PaddlesSection()
                             FwSettingRow(
                                 title = stringResource(R.string.fw_touch_controls),
