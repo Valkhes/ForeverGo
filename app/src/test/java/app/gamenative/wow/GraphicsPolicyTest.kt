@@ -305,6 +305,17 @@ class GraphicsPolicyTest {
         assertEquals("1536", KeyValueSet(graphicsDriverConfig(GpuProfile.QUEST, options = mapOf(GraphicsOption.MEMORY to "4096"))).get("maxDeviceMemory"))
     }
 
+    @Test fun powerVrCapsVideoMemoryAndUsesGameNativeWrapper() {
+        val pixel11 = GpuProfile.forRenderer("PowerVR C-Series CXTP-48-1536 MC1", 37)
+        val p = plan(pixel11)
+        assertEquals(GAMENATIVE_WRAPPER, p.wrapper)
+        assertEquals(GraphicsDrivers.SYSTEM, p.driver)
+        assertEquals("2048", KeyValueSet(p.config).get("maxDeviceMemory"))
+        assertEquals(listOf("1024", "1536"), p.choices[GraphicsOption.MEMORY])
+        assertEquals("2048", KeyValueSet(plan(pixel11, saved = mapOf(GraphicsOption.MEMORY to "4096")).config).get("maxDeviceMemory"))
+        assertEquals("1536", KeyValueSet(plan(pixel11, saved = mapOf(GraphicsOption.MEMORY to "1536")).config).get("maxDeviceMemory"))
+    }
+
     @Test fun adreno830And840AreNamedButKeepThe8xxSettings() {
         for (profile in listOf(GpuProfile.ADRENO_830, GpuProfile.ADRENO_840)) {
             assertEquals(GpuProfile.ADRENO_8XX, profile.copy(label = GpuProfile.ADRENO_8XX.label, edition = GpuProfile.ADRENO_8XX.edition))

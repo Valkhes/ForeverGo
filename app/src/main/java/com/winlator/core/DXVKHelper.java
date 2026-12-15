@@ -15,6 +15,36 @@ public class DXVKHelper {
         return new KeyValueSet(data);
     }
 
+    static String buildConfig(KeyValueSet config) {
+        StringBuilder content = new StringBuilder();
+        String maxDeviceMemory = config.get("maxDeviceMemory");
+        if (!maxDeviceMemory.isEmpty() && !maxDeviceMemory.equals("0")) {
+            content.append("dxgi.maxDeviceMemory = ").append(maxDeviceMemory).append("; ");
+            content.append("dxgi.maxSharedMemory = ").append(maxDeviceMemory).append("; ");
+        }
+
+        String maxFeatureLevel = config.get("maxFeatureLevel");
+        if (!maxFeatureLevel.isEmpty() && !maxFeatureLevel.equals("0")) {
+            content.append("d3d11.maxFeatureLevel = ").append(maxFeatureLevel).append("; ");
+        }
+
+        String customDevice = config.get("customDevice");
+        if (customDevice.contains(":")) {
+            String[] parts = customDevice.split(":");
+            content.append("dxgi.customDeviceId = ").append(parts[0]).append("; ")
+                   .append("dxgi.customVendorId = ").append(parts[1]).append("; ")
+                   .append("d3d9.customDeviceId = ").append(parts[0]).append("; ")
+                   .append("d3d9.customVendorId = ").append(parts[1]).append("; ")
+                   .append("dxgi.customDeviceDesc = \"").append(parts[2]).append("\"; ")
+                   .append("d3d9.customDeviceDesc = \"").append(parts[2]).append("\"; ");
+        }
+        if (config.getBoolean("constantBufferRangeCheck")) {
+            content.append("d3d11.constantBufferRangeCheck = True; ");
+        }
+
+        return content.toString().trim();
+    }
+
     public static void setEnvVars(Context context, KeyValueSet config, EnvVars envVars) {
         ImageFs imageFs = ImageFs.find(context);
         envVars.put("DXVK_STATE_CACHE_PATH", imageFs.getRootDir().getAbsolutePath() + ImageFs.CACHE_PATH);
@@ -23,31 +53,14 @@ public class DXVKHelper {
         File rootDir = ImageFs.find(context).getRootDir();
         File dxvkConfigFile = new File(imageFs.config_path+"/dxvk.conf");
 
-        String content = "\"";
-        String maxDeviceMemory = config.get("maxDeviceMemory");
-        if (!maxDeviceMemory.isEmpty() && !maxDeviceMemory.equals("0")) {
-            content += "dxgi.maxDeviceMemory = "+maxDeviceMemory+"\n";
-            content += "dxgi.maxSharedMemory = "+maxDeviceMemory+"\n";
-        }
-
         String maxFeatureLevel = config.get("maxFeatureLevel");
         if (!maxFeatureLevel.isEmpty() && !maxFeatureLevel.equals("0")) {
-            content += "d3d11.maxFeatureLevel = "+maxFeatureLevel+"\n";
             envVars.put("DXVK_FEATURE_LEVEL", maxFeatureLevel);
         }
-
 
         String framerate = config.get("framerate");
         if (!framerate.isEmpty() && !framerate.equals("0")) {
             envVars.put("DXVK_FRAME_RATE", framerate);
-        }
-        String customDevice = config.get("customDevice");
-        if (customDevice.contains(":")) {
-            String[] parts = customDevice.split(":");
-            content = (((((content + "dxgi.customDeviceId = " + parts[0] + "\n") + "dxgi.customVendorId = " + parts[1] + "\n") + "d3d9.customDeviceId = " + parts[0] + "\n") + "d3d9.customVendorId = " + parts[1] + "\n") + "dxgi.customDeviceDesc = \"" + parts[2] + "\"\n") + "d3d9.customDeviceDesc = \"" + parts[2] + "\"\n";
-        }
-        if (config.getBoolean("constantBufferRangeCheck")) {
-            content = content + "d3d11.constantBufferRangeCheck = \"True\"\n";
         }
 
         String async = config.get("async");
@@ -57,11 +70,14 @@ public class DXVKHelper {
         String asyncCache = config.get("asyncCache");
         if (!asyncCache.isEmpty() && !asyncCache.equals("0"))
             envVars.put("DXVK_GPLASYNCCACHE", "1");
-        content = content + '\"';
-
 
         envVars.put("DXVK_CONFIG_FILE", rootDir + ImageFs.CONFIG_PATH+"/dxvk.conf");
-        envVars.put("DXVK_CONFIG", content);
+        String dxvkConfig = buildConfig(config);
+        if (!dxvkConfig.isEmpty()) {
+            envVars.put("DXVK_CONFIG", dxvkConfig);
+        } else {
+            envVars.remove("DXVK_CONFIG");
+        }
     }
 
     public static void setVKD3DEnvVars(Context context, KeyValueSet config, EnvVars envVars) {

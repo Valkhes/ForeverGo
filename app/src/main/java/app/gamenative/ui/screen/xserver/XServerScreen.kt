@@ -3765,9 +3765,10 @@ private suspend fun extractGraphicsDriverFiles(
             adrenotoolsManager.setDriverById(envVars, imageFs, adrenoToolsDriverId)
         }
 
-        // Let the Mali driver expose its real version instead of overriding it with the host patch.
-        if (!graphicsDriverConfig.getBoolean("mali", false)) {
-            val vulkanVersion = graphicsDriverConfig.get("vulkanVersion") ?: "1.0"
+        // Let the Mali driver expose its real version instead of overriding it with the host patch,
+        // and never emit a malformed ".<patch>" value when vulkanVersion is unset.
+        val vulkanVersion = graphicsDriverConfig.get("vulkanVersion")
+        if (!graphicsDriverConfig.getBoolean("mali", false) && vulkanVersion.isNotEmpty()) {
             envVars.put("WRAPPER_VK_VERSION", "$vulkanVersion.${GPUHelper.vkVersionPatch()}")
         }
 
@@ -3803,8 +3804,9 @@ private suspend fun extractGraphicsDriverFiles(
         val isWrapperGamenative = graphicsDriver.equals("wrapper-gamenative", ignoreCase = true)
         val vendorId = GPUInformation.getVendorID(null, null)
         val isAdreno = vendorId == 0x5143
-        val isXclipse = vendorId == 0x144D
-        val excludeBcnCompute = isAdreno || (isWrapperGamenative && isXclipse)
+        // wrapper-gamenative 20261027+ handles BCn-to-ASTC internally (including vkCmdCopyBufferToImage2);
+        // skip the legacy external compute layer (libbcn_layer.so) when using it (GameNative #2250).
+        val excludeBcnCompute = isAdreno || isWrapperGamenative
         val bcnEmulation = graphicsDriverConfig.get("bcnEmulation")
         val bcnEmulationType = graphicsDriverConfig.get("bcnEmulationType")
         when (bcnEmulation) {
