@@ -3,6 +3,7 @@ package app.gamenative.ui.screen.wow.auth
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.IOException
+import java.net.UnknownHostException
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -171,6 +172,11 @@ class BgsClientTest {
         val connectionError = assertThrows(BgsException::class.java) { BgsClient(broken).connect() }
         assertFalse(connectionError.toString().contains("private-secret"))
         assertEquals(null, connectionError.cause)
+    }
+
+    @Test fun connectionErrorNamesOnlyItsKind() {
+        val broken = FakeTransport(byteArrayOf()).apply { connectError = UnknownHostException("private-secret") }
+        assertEquals("UnknownHostException", assertThrows(BgsException::class.java) { BgsClient(broken).connect() }.detail)
     }
 
     @Test fun closePreventsFurtherOperations() {
