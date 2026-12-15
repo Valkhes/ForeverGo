@@ -233,6 +233,18 @@ footer { background: var(--deep); border-top: 1px solid rgb(198 175 141 / .22); 
 .panel > :last-child { margin-bottom: 0; }
 .page a:not(.btn), .lede a { color: var(--gold-hi); text-decoration: underline; }
 .page a:not(.btn):hover, .lede a:hover { color: var(--bone); }
+
+.account-safety .pagehero h1.title { font-size: clamp(2.12rem, 5.2vw, 3.45rem); }
+.account-safety .pagehero .lede { max-width: 60ch; text-wrap: balance; line-height: 1.55; margin-bottom: 0; }
+.account-safety .page p { text-wrap: pretty; }
+.account-safety a { text-underline-offset: .18em; text-decoration-thickness: 1px; text-decoration-color: #a28a68; }
+.account-safety a:hover { text-decoration-color: currentColor; }
+.account-safety .panel:last-of-type p:last-child { color: var(--gold-hi); }
+@media (max-width: 600px) {
+	.account-safety .panel { padding: 18px; }
+	.account-safety .page p, .account-safety .pagehero .lede { font-size: 1rem; }
+	.account-safety .panel h2 { font-size: 1.4rem; }
+}
 .scroll { overflow-x: auto; max-width: 100%; }
 table { width: 100%; border-collapse: collapse; margin: 12px 0 20px; font-size: .95rem; }
 th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--rule); vertical-align: top; }

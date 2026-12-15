@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>Account safety · ForeverGo</title>
+	<meta name="description" content="How ForeverGo runs WoW on Android, what Blizzard said about Linux and how touch controls work.">
+	<link rel="icon" href="img/crest.svg" type="image/svg+xml">
+	<link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+
+	<header class="top">
+		<div class="wrap">
+			<a class="brand" href="index.html"><img src="img/crest.svg" alt="">ForeverGo</a>
+
+			<nav aria-label="Main">
+				<a href="index.html">Home</a>
+				<a href="guides.html">Guides</a>
+				<a href="devices.html">Devices</a>
+				<a href="upscaling.html">Upscaling</a>
+				<a href="addons.html">Addons</a>
+				<a href="faq.html">FAQ</a>
+				<a href="safety.html">Safety</a>
+				<a href="https://discord.gg/dxD5qAEGK">Discord</a>
+			</nav>
+
+			<a class="btn" href="https://github.com/racha/ForeverGo/releases/latest">Download</a>
+
+			<details class="menu">
+				<summary aria-label="Menu"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></summary>
+
+				<nav aria-label="Main, mobile">
+					<a href="index.html">Home</a>
+					<a href="guides.html">Guides</a>
+					<a href="devices.html">Devices</a>
+					<a href="upscaling.html">Upscaling</a>
+					<a href="addons.html">Addons</a>
+					<a href="faq.html">FAQ</a>
+					<a href="safety.html">Safety</a>
+					<a href="https://discord.gg/dxD5qAEGK">Discord</a>
+				</nav>
+			</details>
+		</div>
+	</header>
+
+	<main class="account-safety">
+		<section class="pagehero center">
+			<div class="wrap">
+				<p class="kicker">Playing WoW on Android</p>
+				<h1 class="title">Account safety</h1>
+				<p class="lede">ForeverGo runs Blizzard’s own WoW client on your Android phone. It uses Wine, the same software that helps Windows games run on the Steam Deck.</p>
+			</div>
+		</section>
+
+		<div class="wrap page">
+			<section class="panel">
+				<h2>From the Steam Deck to your phone</h2>
+				<p>WoW players have used <a href="https://desktoplinux.com/news/NS4169902864.html">Wine on Linux since 2006</a>. Wine translates the requests a game normally sends to Windows. Valve built <a href="https://github.com/ValveSoftware/Proton">Proton</a> on top of Wine, so you can play Windows games on Linux handhelds like the <a href="https://us.forums.blizzard.com/en/wow/t/works-great-on-steam-deck/2364052">Steam Deck</a> and the <a href="https://www.lenovo.com/us/en/p/handheld/legion-go-s/83n6000gus">SteamOS edition of the Lenovo Legion Go S</a>.</p>
+				<p>On your phone, ForeverGo downloads the Windows version of World of Warcraft: Forever directly from Blizzard. The game runs on your device and connects to Blizzard’s servers. ForeverGo doesn’t patch the game itself. You don’t need to root your phone or modify Android.</p>
+			</section>
+
+			<section class="panel">
+				<h2>What Blizzard said about Linux</h2>
+				<p>In 2022, a player asked whether they could use Lutris and Wine to play WoW on Linux. <a href="https://eu.forums.blizzard.com/en/wow/t/playing-wow-on-linux-using-lutris-wine/351838">Blizzard Customer Support confirmed they could</a>, even though Blizzard didn’t offer technical support for Linux.</p>
+			</section>
+
+			<section class="panel">
+				<h2>How touch controls work</h2>
+				<p>Tapping a spell on ForeverGo’s wheel is like tapping your action bar on a touchscreen laptop. You choose which spell to cast and when. ForeverGo doesn’t run your rotation or farm for you while you’re away.</p>
+				<p>You might bind WoW’s auto-run to a thumb button on an MMO mouse or an extra key on a custom keyboard. ForeverGo maps that same command to a gesture. With stick auto-run enabled, push the movement stick all the way forward and let go.</p>
+			</section>
+
+			<section class="panel">
+				<h2>How the addon works</h2>
+				<p>We built the spell wheel with WoW’s addon API, the tools Blizzard gives addon authors. The wheel uses WoW’s secure action buttons, so the usual combat restrictions apply. You can cast a spell during a fight, but you can’t drag it to another slot until combat ends.</p>
+				<p>When you open your bags, the addon draws a tiny pattern of pixels at the edge of the screen. The Android app reads that signal and hides the movement stick so it’s out of your way.</p>
+			</section>
+
+			<section class="panel">
+				<h2>Blizzard has the final say</h2>
+				<p>Given WoW’s long history on Linux and how ForeverGo handles your input, we consider a suspension for normal play unlikely.</p>
+				<p>Blizzard’s reply covered Linux. ForeverGo is an unofficial Android app, and Blizzard hasn’t approved it. Blizzard decides which platforms to support, how its <a href="https://www.blizzard.com/en-us/legal/2c72a35c-bf1b-4ae6-99ec-80624e1b429c/blizzard-end-user-license-agreement">third-party software rules</a> apply and <a href="https://us.forums.blizzard.com/en/wow/t/ui-add-on-development-policy/24534">what addons can do</a>. Those rules can change.</p>
+				<p>We can’t guarantee how Blizzard will treat your account. You use ForeverGo at your own risk.</p>
+			</section>
+		</div>
+	</main>
+
+	<footer>
+		<div class="wrap">
+			<div class="cols">
+				<div class="fbrand">
+					<img src="img/crest.svg" alt="">
+
+					<p>Made by <strong>HouseLegend</strong> · <a href="https://github.com/racha">github.com/racha</a> · <a href="https://www.curseforge.com/members/houselegend/projects">CurseForge</a>. Free and open source under GPL-3.0.</p>
+				</div>
+
+				<div>
+					<p class="coltitle">Play</p>
+					<ul><li><a href="https://github.com/racha/ForeverGo/releases/latest">Download</a></li><li><a href="guide.html">Guide</a></li><li><a href="devices.html">Devices</a></li><li><a href="faq.html">FAQ</a></li></ul>
+				</div>
+
+				<div>
+					<p class="coltitle">Explore</p>
+					<ul><li><a href="upscaling.html">Upscaling</a></li><li><a href="addons.html">Addons</a></li><li><a href="safety.html">Safety</a></li><li><a href="https://github.com/racha/ForeverGo">GitHub</a></li><li><a href="https://discord.gg/dxD5qAEGK">Discord</a></li></ul>
+				</div>
+
+				<div>
+					<p class="coltitle">Legal</p>
+					<ul><li><a href="privacy.html">Privacy</a></li><li><a href="terms.html">Terms</a></li><li><a href="legal.html">Legal</a></li><li><a href="https://github.com/racha/ForeverGo/blob/main/LICENSE">Licence (GPL-3.0)</a></li><li><a href="https://github.com/racha/ForeverGo/blob/main/THIRD_PARTY_NOTICES">Third-party notices</a></li></ul>
+				</div>
+			</div>
+
+			<div class="legal">
+				<p>ForeverGo is a fan project. It is not affiliated with or endorsed by Blizzard Entertainment. World of Warcraft, Battle.net and all game art are trademarks or copyrights of Blizzard Entertainment, Inc.</p>
+			</div>
+		</div>
+	</footer>
+</body>
+</html>
