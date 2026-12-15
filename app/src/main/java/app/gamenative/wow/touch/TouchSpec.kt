@@ -91,7 +91,7 @@ object TouchSpec {
     val LATCH_MODS = listOf(XKeycode.KEY_SHIFT_L, XKeycode.KEY_CTRL_L, XKeycode.KEY_ALT_L)
 
     // other elements
-    const val MIC_R_DP = 13f            // 26 dp: the addon draws it in the slot look (Buttons.lua key MIC)
+    const val MIC_R_DP = 13f            // 26 dp
 
     // WoW-like colours: action-button gold rim, NORMAL_FONT_COLOR gold text, dark translucent fill
     const val GOLD_RIM = 0xFFC9A06A.toInt()

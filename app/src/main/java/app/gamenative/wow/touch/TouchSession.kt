@@ -6,6 +6,8 @@ import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
 import app.gamenative.BuildConfig
+import app.gamenative.wow.GraphicsRecovery
+import app.gamenative.wow.SustainedPlay
 import app.gamenative.wow.debug.DevLog
 import com.winlator.xserver.XKeycode
 
@@ -244,6 +246,7 @@ object TouchSession {
     private var pads = 0
     private var saving = false
     private var replug = PadReplug()
+    private var play = SustainedPlay()
 
     private val ticker = object : Runnable {
         override fun run() {
@@ -255,6 +258,7 @@ object TouchSession {
             val fresh = freshBeacon(beacon, beaconAt, BeaconReader.sampleAt, now)
             apply(current.tick(now, fresh))
             if (mode == SessionMode.TOUCH && replug.due(fresh?.noPad == true, now)) sink?.replugPad("auto")
+            if (play.tick(now, inGame = fresh != null)) GraphicsRecovery.onWorking()
             handler.postDelayed(this, TICK_MS)
         }
     }
@@ -271,6 +275,7 @@ object TouchSession {
         handler.postDelayed(ticker, TICK_MS)
     }
 
+    /** Ends the touch layer, not the launch: XServerScreen tells GraphicsRecovery about that. */
     fun detach() {
         handler.removeCallbacks(ticker)
         listeners.clear()
@@ -282,6 +287,7 @@ object TouchSession {
         context = null
         reducer = null
         replug = PadReplug()
+        play = SustainedPlay()
     }
 
     fun listen(listener: () -> Unit): () -> Unit {
@@ -332,6 +338,8 @@ object TouchSession {
     /** Runs [stop] at once, or after a RELOAD has saved unsent hub edits (see [SaveOnStop]). A second call while saving is dropped. */
     fun saveThenStop(stop: () -> Unit) {
         if (saving) return
+        // The player is leaving: whatever happens during the shutdown isn't a failed launch.
+        GraphicsRecovery.ended()
         val gate = SaveOnStop(SystemClock.uptimeMillis(), beacon)
         val (target, send) = sink to gate.send
         if (target == null || send == null) return stop()

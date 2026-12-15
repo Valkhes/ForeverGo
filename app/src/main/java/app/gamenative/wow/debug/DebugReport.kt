@@ -7,6 +7,7 @@ import android.os.Process
 import androidx.core.content.FileProvider
 import android.os.SystemClock
 import app.gamenative.BuildConfig
+import app.gamenative.wow.GraphicsRecovery
 import app.gamenative.wow.touch.BeaconState
 import app.gamenative.wow.touch.TouchOption
 import app.gamenative.wow.touch.TouchSession
@@ -59,7 +60,8 @@ object DebugReport {
                 if (file.isFile) runCatching { put(name, tail(file)) }.onFailure { Timber.w(it, "Report skipped $name") }
             }
 
-            put("summary.txt", summaryText(summary))
+            val graphics = lastGraphics(context)?.let { "Last graphics launch: $it" }
+            put("summary.txt", summaryText(summary + listOfNotNull(graphics, DriverEvidence.summary(context))) + "\n" + GraphicsRecovery.exitReport(context))
             put("logcat.txt", logcat())
             putFile("app.log", File(DebugLog.dir(context), "app.log"))
             putFile("app.log.1", File(DebugLog.dir(context), "app.log.1"))
@@ -73,16 +75,29 @@ object DebugReport {
         return zip
     }
 
-    /** Settings, Copy diagnostics: a short text for a bug report. The app, the device and the touch state only: no account, email or path. */
+    // Keep the last launch choice available after a process crash, even if logcat has rolled over.
+    internal fun recordGraphics(context: Context, summary: String) {
+        context.getSharedPreferences("graphics_diagnostics", Context.MODE_PRIVATE)
+            .edit().putString("last_launch", summary).apply()
+    }
+
+    /** What [recordGraphics] kept, not redacted yet, or null before the first launch. */
+    private fun lastGraphics(context: Context): String? =
+        context.getSharedPreferences("graphics_diagnostics", Context.MODE_PRIVATE).getString("last_launch", null)
+
+    /** Copy diagnostics includes the last selected graphics configuration, even after a crash. */
     fun diagnostics(context: Context): String {
+        val graphics = lastGraphics(context)
         val touch = TouchOption.entries.associate { it.key to if (it.default is Boolean) TouchSettings.bool(context, it) else TouchSettings.float(context, it) }
         val extra = mapOf("uiMode" to TouchSettings.uiMode(context).key, "stickDeadzone" to TouchSettings.stickDeadzone(context), "session" to TouchSession.mode)
         val beaconAge = TouchSession.beaconAt.takeIf { it > 0 }?.let { SystemClock.uptimeMillis() - it }
-        return diagnosticsText(
+        val details = diagnosticsText(
             "ForeverGo ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
             "${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})",
             touch + extra, InputRouting.recent(), TouchSession.beacon?.bits, beaconAge,
         )
+        val evidence = "\n" + DriverEvidence.summary(context) + "\n\n" + GraphicsRecovery.exitReport(context)
+        return if (graphics == null) details + evidence else details + "\nLast graphics launch\n" + redact(graphics, emptyList()) + evidence
     }
 
     /** Pure, unit tested. [input] is cut to its last [InputRouting.LOG_LINES]. */

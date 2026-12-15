@@ -331,6 +331,7 @@ fun ForeverGoApp(
                 dismiss = stringResource(R.string.fw_later),
             )
         }
+        launcher.graphicsRecovery?.let { GraphicsRecoveryDialog(it, launcher::recoverGraphics) }
         launcher.restartWarningDays?.let { days ->
             FwDialog(
                 title = stringResource(R.string.fw_restart_your_device_first),
@@ -346,8 +347,8 @@ fun ForeverGoApp(
         }
         if (launcher.unsupportedDeviceWarning) {
             FwDialog(
-                title = stringResource(R.string.fw_this_device_can_t_run_the_game),
-                message = stringResource(R.string.fw_wow_forever_needs_a_snapdragon_chip_with),
+                title = stringResource(R.string.fw_gpu_warning_title),
+                message = stringResource(R.string.fw_gpu_unverified, launcher.gpu.edition),
                 confirm = stringResource(R.string.fw_try_anyway),
                 onConfirm = {
                     launcher.unsupportedDeviceWarning = false

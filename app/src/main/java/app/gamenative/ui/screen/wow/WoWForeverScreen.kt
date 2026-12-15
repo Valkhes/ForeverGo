@@ -16,6 +16,23 @@ import app.gamenative.utils.StorageUtils
 import app.gamenative.wow.product.WowProduct
 import app.gamenative.utils.LsfgVkManager
 import app.gamenative.wow.FrameGeneration
+import app.gamenative.wow.GraphicsDrivers
+import app.gamenative.wow.WrapperSettings
+import app.gamenative.wow.GAMENATIVE_WRAPPER
+import app.gamenative.wow.STANDARD_WRAPPER
+import app.gamenative.wow.GraphicsWrapper
+import app.gamenative.wow.GraphicsOption
+import app.gamenative.wow.GraphicsPlan
+import app.gamenative.wow.DriverKind
+import app.gamenative.wow.PanVk
+import app.gamenative.wow.afterPanVkProbe
+import app.gamenative.wow.allowsFrameGeneration
+import app.gamenative.wow.canUseTurnip
+import app.gamenative.wow.driverKind
+import app.gamenative.wow.needsNoLrz
+import app.gamenative.wow.resolveGraphics
+import app.gamenative.wow.resolveWrapper
+import app.gamenative.wow.probePanVk
 import app.gamenative.wow.product.GameRegion
 import app.gamenative.wow.product.GameRegions
 import app.gamenative.wow.product.RenderSize
@@ -108,7 +125,8 @@ internal const val DEFAULT_DRIVER = "Turnip-WoW-26.3.2-kgsl"
 internal const val ADRENO_8XX_DRIVER = "Turnip-V32-kgsl-RP6sched"
 
 private const val PROTON_VERSION = "proton-11.0-90624-arm64ec"
-private const val DXVK_VERSION = "2.4.1-wow-aarch64-test"
+/** The only DXVK the ARM64 game runs on, so it isn't a setting. */
+internal const val DXVK_VERSION = "2.4.1-wow-aarch64-test"
 
 internal data class GpuProfile(
     val driver: String,
@@ -118,7 +136,12 @@ internal data class GpuProfile(
     val edition: String,
     /** MB of video memory the game is told it has; 0 leaves it to the driver. */
     val maxDeviceMemory: Int = 0,
+    val isMali: Boolean = false,
+    val supported: Boolean = true,
 ) {
+    /** Every supported non-Mali profile is a Snapdragon one; unknown GPUs come back unsupported. */
+    val isAdreno get() = !isMali && supported
+
     companion object {
         val ADRENO_740 = GpuProfile(DEFAULT_DRIVER, "noconform", "1920x1080", "Adreno 740", "Snapdragon 8 Series / Adreno 740")
 
@@ -128,6 +151,10 @@ internal data class GpuProfile(
          */
         val ADRENO_750 = GpuProfile(DEFAULT_DRIVER, "noconform", "1600x900", "Adreno 750", "Snapdragon 8 Gen 3 / Adreno 750")
         val ADRENO_8XX = GpuProfile(ADRENO_8XX_DRIVER, "noconform,sysmem", "1280x720", "Adreno 8xx", "Snapdragon 8 Elite / Adreno 8xx")
+
+        // The same settings as every 8xx. Named separately so Settings and reports say which chip it is.
+        val ADRENO_830 = ADRENO_8XX.copy(label = "Adreno 830", edition = "Snapdragon 8 Elite / Adreno 830")
+        val ADRENO_840 = ADRENO_8XX.copy(label = "Adreno 840", edition = "Snapdragon 8 Elite Gen 5 / Adreno 840")
 
         /**
          * Meta Quest 3 / 3S: the headset's own driver ("System"), because every Turnip build runs out of
@@ -147,36 +174,64 @@ internal data class GpuProfile(
          */
         val ADRENO_85X = GpuProfile("System", "", "1280x720", "Adreno 850", "Adreno 850 or newer")
 
-        fun detect(context: Context) = when {
-            isMetaQuest3(Build.MANUFACTURER, Build.MODEL, if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) Build.SOC_MODEL else "") -> QUEST
-            isAdreno85x(runCatching { GPUInformation.getRenderer(context) }.getOrNull().orEmpty()) -> ADRENO_85X
-            isAdreno8xxDevice(context) -> ADRENO_8XX
-            isAdreno722(runCatching { GPUInformation.getRenderer(context) }.getOrNull().orEmpty()) -> ADRENO_722
-            isAdreno750Device(context) -> ADRENO_750
-            else -> ADRENO_740
+        /**
+         * An Adreno without a profile of its own, such as the 710, 720 and 732, or one whose renderer gives no [model].
+         * It runs on the 740's settings but isn't named or treated as a confirmed 740.
+         */
+        private fun otherAdreno(model: String?) =
+            ADRENO_740.copy(label = model?.let { "Adreno $it" } ?: "Adreno", edition = model?.let { "Adreno $it" } ?: "Unrecognized Adreno")
+
+        fun detect(context: Context): GpuProfile {
+            val soc = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) Build.SOC_MODEL else ""
+            if (isMetaQuest3(Build.MANUFACTURER, Build.MODEL, soc)) return QUEST
+            val gl = runCatching { GPUInformation.getRenderer(context) }.getOrNull().orEmpty()
+            PanVk.profile(gl, Build.VERSION.SDK_INT)?.let { return it }
+            val renderer = if (gl.contains("adreno", true)) gl else {
+                runCatching { GPUInformation.getRenderer(null, context) }.getOrNull().orEmpty().ifBlank { gl }
+            }
+            return forRenderer(renderer, Build.VERSION.SDK_INT, soc, Build.HARDWARE)
         }
 
-        private fun isAdreno750Device(context: Context): Boolean {
-            if (runCatching { GPUInformation.isAdreno750(context) }.getOrDefault(false)) return true
-            return Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && Build.SOC_MODEL.contains("SM8650", ignoreCase = true)
+        fun forRenderer(renderer: String, api: Int, soc: String = "", hardware: String = ""): GpuProfile {
+            PanVk.profile(renderer, api)?.let { return it }
+            // A renderer that names the Adreno model is right; the chip and board only fill in for one that doesn't.
+            val model = Regex("""adreno\D*(\d{3})\b""", RegexOption.IGNORE_CASE).find(renderer)?.groupValues?.get(1)
+            val chip = if (model == null) soc else ""
+            val board = if (model == null) hardware else ""
+            return when {
+                isAdreno85x(renderer) -> ADRENO_85X
+                model == "830" || chip.contains("SM8750", true) -> ADRENO_830
+                model == "840" || chip.contains("SM8850", true) -> ADRENO_840
+                // "sun" is the 8 Elite's board name. A chip we know under another name wins over it.
+                board.equals("sun", true) && !isAdreno8xx(renderer, chip, "") -> ADRENO_830
+                isAdreno8xx(renderer, chip, board) -> ADRENO_8XX
+                isAdreno722(renderer) -> ADRENO_722
+                model == "750" || chip.contains("SM8650", true) -> ADRENO_750
+                model == "740" || chip.contains("SM8550", true) -> ADRENO_740
+                renderer.contains("adreno", true) -> otherAdreno(model)
+                else -> GpuProfile(GraphicsDrivers.SYSTEM, "", "1280x720", renderer, renderer.ifBlank { "Unknown GPU" }, supported = false)
+            }
         }
-
-        private fun isAdreno8xxDevice(context: Context): Boolean = isAdreno8xx(
-            runCatching { GPUInformation.getRenderer(context) }.getOrNull().orEmpty(),
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) Build.SOC_MODEL else "",
-            Build.HARDWARE,
-        )
     }
 }
 
-/**
- * Reshapes the GPU's 16:9 render budget to the current window's aspect ratio so the game fills
- * non-16:9 screens (e.g. a foldable's near-square inner display) instead of being letterboxed.
- * The pixel count stays the same as [baseSize], so GPU cost matches the 16:9 default.
- */
-internal fun graphicsDriverConfig(gpu: GpuProfile): String =
-    "version=${gpu.driver},adrenotoolsTurnip=1,resourceType=buffer,bcnEmulation=auto,quality=high" +
-        (if (gpu.maxDeviceMemory > 0) ",maxDeviceMemory=${gpu.maxDeviceMemory}" else "")
+/** The wrapper's settings for [gpu]'s driver. [options] are overrides [planGraphics][app.gamenative.wow.planGraphics] accepted. */
+internal fun graphicsDriverConfig(
+    gpu: GpuProfile,
+    wrapper: GraphicsWrapper = GraphicsWrapper.AUTO,
+    options: Map<GraphicsOption, String> = emptyMap(),
+): String {
+    val memory = options[GraphicsOption.MEMORY]?.toIntOrNull()?.let { if (gpu.maxDeviceMemory > 0) minOf(it, gpu.maxDeviceMemory) else it }
+        ?: gpu.maxDeviceMemory
+    return "version=${gpu.driver},adrenotoolsTurnip=1,resourceType=buffer,bcnEmulation=${options[GraphicsOption.BCN] ?: "auto"},quality=high" +
+        (if (resolveWrapper(gpu, wrapper) == GAMENATIVE_WRAPPER) {
+            // The renderer applies the vendor exclusions before enabling the external compute layer.
+            ",bcnEmulationType=compute,bcnEmulationCache=${if (options[GraphicsOption.TEXTURE_CACHE] == "off") 0 else 1},gpuName=Device"
+        } else "") +
+        (if (gpu.isMali) ",mali=1" else "") +
+        (if (gpu.isMali && resolveWrapper(gpu, wrapper) == STANDARD_WRAPPER) ",gpuName=Device" else "") +
+        (if (memory > 0) ",maxDeviceMemory=$memory" else "")
+}
 
 /**
  * Any Adreno 8xx GPU: the renderer says "Adreno (TM) 8xx", or the chip is one of the Snapdragon 8xx-GPU
@@ -186,7 +241,7 @@ internal fun graphicsDriverConfig(gpu: GpuProfile): String =
 internal fun isAdreno8xx(renderer: String, socModel: String, hardware: String): Boolean =
     Regex("""adreno\D*8\d\d""", RegexOption.IGNORE_CASE).containsMatchIn(renderer) ||
         listOf("SM8735", "SM8750", "SM8845", "SM8850").any { socModel.contains(it, ignoreCase = true) } ||
-        hardware.contains("sun", ignoreCase = true)
+        hardware.equals("sun", ignoreCase = true)
 
 /** The display socket Wine connects to: TMPDIR (imagefs/usr/tmp) + /.X11-unix/X0. */
 internal fun xSocketPath(imageFsRoot: File) = "${imageFsRoot.path}/usr/tmp/.X11-unix/X0"
@@ -225,6 +280,11 @@ internal fun renderSize(choice: RenderSize, profileSize: String, windowWidth: In
     return fitScreenSize(choice.size ?: profileSize, windowWidth, windowHeight)
 }
 
+/**
+ * Reshapes the GPU's 16:9 render budget to the current window's aspect ratio so the game fills
+ * non-16:9 screens (e.g. a foldable's near-square inner display) instead of being letterboxed.
+ * The pixel count stays the same as [baseSize], so GPU cost matches the 16:9 default.
+ */
 internal fun fitScreenSize(baseSize: String, windowWidth: Int, windowHeight: Int): String {
     if (windowWidth <= 0 || windowHeight <= 0) return baseSize
     val (baseWidth, baseHeight) = baseSize.split("x").map { it.toInt() }
@@ -234,7 +294,7 @@ internal fun fitScreenSize(baseSize: String, windowWidth: Int, windowHeight: Int
     return "${(width / 2).roundToInt() * 2}x${(height / 2).roundToInt() * 2}"
 }
 
-internal fun prepareLaunch(
+internal suspend fun prepareLaunch(
     context: Context,
     gameRoot: File,
     product: WowProduct,
@@ -246,7 +306,25 @@ internal fun prepareLaunch(
     // On an SD card set up as internal storage (/mnt/expand/<id>/...) the game's display socket path is too long for
     // Linux, so the game would close as it opens its window (#70). Say so instead.
     check(fitsSocketPath(xSocketPath(ImageFs.find(context).rootDir))) { context.getString(R.string.fw_adopted_storage_path_too_long) }
-    installBundledComponents(context, onStatus)
+    installBundledComponents(context, gpu, onStatus)
+    val dir = GraphicsDrivers.driversDir(context)
+    val wrapper = WrapperSettings.chosen(context)
+    WrapperSettings.clearUnconfirmedDriver(context, gpu)
+    val selectedDriver = GraphicsDrivers.chosen(context)
+    val requested = resolveGraphics(context, gpu, selectedDriver, wrapper)
+    val plan = if (requested.driver == GraphicsDrivers.PANVK) {
+        onStatus(context.getString(R.string.fw_panvk_check))
+        val installed = PanVk.install(dir) { context.assets.open("bundled_components/${PanVk.ASSET}") }
+        val renderer = if (installed) probePanVk(context) else null
+        val verified = requested.afterPanVkProbe(context, gpu, wrapper, renderer)
+        val probeLog = "PanVK probe: installed=$installed renderer=$renderer game=${verified.driver} host=System"
+        Timber.i(probeLog)
+        if (BuildConfig.DEV) app.gamenative.wow.debug.DevLog.launch(probeLog)
+        if (verified.driver == GraphicsDrivers.SYSTEM) {
+            app.gamenative.ui.util.SnackbarManager.show(context.getString(R.string.fw_panvk_fallback))
+        }
+        verified
+    } else requested
 
     check(File(gameRoot, BUILD_INFO).exists()) { "Missing $BUILD_INFO in $gameRoot. Copy it from your WoW install." }
     val touch = product == WowProduct.FOREVER
@@ -286,15 +364,19 @@ internal fun prepareLaunch(
 
     onStatus(context.getString(R.string.fw_configuring_container, gpu.label))
     val containerManager = ContainerManager(context)
-    val launchGpu = app.gamenative.wow.GraphicsDrivers.applyTo(context, gpu)
-    Timber.i("Graphics driver: ${launchGpu.driver}${if (launchGpu.driver != gpu.driver) " (picked in Settings)" else ""}")
+    Timber.i("Graphics driver: ${plan.driver} (requested ${requested.driver})")
     if (BuildConfig.DEV) {
         val log = app.gamenative.wow.debug.DevLog
         log.launch(log.device(runCatching { GPUInformation.getRenderer(context) }.getOrNull() ?: "?"))
-        log.launch("profile=$launchGpu detected=${gpu.driver} resolution=$screenSize")
-        log.launch("driver=${launchGpu.driver} driverVersion=${log.driverVersion(context, launchGpu.driver)} proton=$PROTON_VERSION dxvk=$DXVK_VERSION")
+        log.launch("profile=$gpu resolution=$screenSize")
+        log.launch("driver=${plan.driver} driverVersion=${log.driverVersion(context, plan.driver)} proton=$PROTON_VERSION dxvk=$DXVK_VERSION")
     }
-    val config = containerConfig(gameRoot, product, launchGpu, screenSize)
+    val config = containerConfig(gameRoot, product, plan, screenSize)
+    val graphicsSummary = "profile=${gpu.label} chosenWrapper=$wrapper chosenDriver=${selectedDriver ?: "Automatic"} requested=${requested.driver} " +
+        "archive=${app.gamenative.wow.WrapperArchive.forSelection(plan.wrapper)?.asset} ${plan.summary} config=${plan.config} env=[${plan.env}]"
+    app.gamenative.wow.debug.DebugReport.recordGraphics(context, graphicsSummary)
+    app.gamenative.wow.debug.DriverEvidence.start(context, plan.driver, gpu.isAdreno)
+    if (BuildConfig.DEV) app.gamenative.wow.debug.DevLog.launch(graphicsSummary)
     val container = containerManager.getContainerById(CONTAINER_ID)
     if (touch) {
         config.put("touchscreenMode", true)
@@ -314,7 +396,7 @@ internal fun prepareLaunch(
     // Frame generation follows Settings; the in-game menu's own LSFG choices stay in the container.
     containerManager.getContainerById(CONTAINER_ID)?.apply {
         // A Lossless.dll without the shaders would make the frame-generation layer close the game, so it's left out.
-        val frameGeneration = FrameGeneration.isArmed(context) && (FrameGeneration.hasShaders(context) || run {
+        val frameGeneration = allowsFrameGeneration(gpu) && FrameGeneration.isArmed(context) && (FrameGeneration.hasShaders(context) || run {
             Timber.w("Frame generation skipped: Lossless.dll is missing its shaders")
             app.gamenative.ui.util.SnackbarManager.show(
                 context.getString(R.string.fw_frame_generation_session_missing_shaders),
@@ -334,17 +416,39 @@ internal fun prepareLaunch(
     return CONTAINER_ID
 }
 
-private fun containerConfig(gameRoot: File, product: WowProduct, gpu: GpuProfile, screenSize: String): JSONObject {
-    val samsungEnv = if (Build.MANUFACTURER.equals("samsung", ignoreCase = true)) " FD_DEV_FEATURES=enable_tp_ubwc_flag_hint=1" else ""
-    val envVars = "WRAPPER_MAX_IMAGE_COUNT=0 ZINK_DESCRIPTORS=lazy ZINK_DEBUG=compact,deck_emu MESA_SHADER_CACHE_DISABLE=false MESA_SHADER_CACHE_MAX_SIZE=512MB mesa_glthread=true WINEESYNC=0 MESA_VK_WSI_PRESENT_MODE=mailbox${if (gpu.tuDebug.isNotEmpty()) " TU_DEBUG=${gpu.tuDebug}" else ""} VKD3D_SHADER_MODEL=6_0 PULSE_LATENCY_MSEC=144$samsungEnv"
+/** The container's environment. Rebuilt for every launch, so a flag from an earlier driver or override can't stay behind. */
+internal fun graphicsEnvironment(
+    gpu: GpuProfile,
+    manufacturer: String,
+    options: Map<GraphicsOption, String> = emptyMap(),
+    kind: DriverKind = driverKind(gpu),
+): String {
+    val common = "WRAPPER_MAX_IMAGE_COUNT=0 ZINK_DESCRIPTORS=lazy ZINK_DEBUG=compact,deck_emu " +
+        "MESA_SHADER_CACHE_DISABLE=${options[GraphicsOption.SHADER_CACHE] == "off"} MESA_SHADER_CACHE_MAX_SIZE=512MB mesa_glthread=true WINEESYNC=0"
+    val flags = buildString {
+        if (!gpu.isMali) append(" MESA_VK_WSI_PRESENT_MODE=mailbox")
+        if (kind == DriverKind.TURNIP) {
+            val render = options[GraphicsOption.RENDER]
+            val debug = gpu.tuDebug.split(",").filter { it.isNotEmpty() && (render == null || (it != "sysmem" && it != "gmem")) } +
+                listOfNotNull(render, "nolrz".takeIf { options[GraphicsOption.LRZ] == "off" || needsNoLrz(gpu.driver) })
+            if (debug.isNotEmpty()) append(" TU_DEBUG=${debug.joinToString(",")}")
+            if (manufacturer.equals("samsung", true) && options[GraphicsOption.UBWC] != "off") append(" FD_DEV_FEATURES=enable_tp_ubwc_flag_hint=1")
+        }
+        // Only DXVK's "compiling shaders" note. The app has its own FPS display.
+        if (options[GraphicsOption.SHADER_HUD] == "on") append(" DXVK_HUD=compiler")
+    }
+    return "$common$flags VKD3D_SHADER_MODEL=6_0 PULSE_LATENCY_MSEC=144"
+}
+
+private fun containerConfig(gameRoot: File, product: WowProduct, plan: GraphicsPlan, screenSize: String): JSONObject {
     return JSONObject().apply {
         put("id", CONTAINER_ID)
         put("name", "WoW Forever")
         put("screenSize", screenSize)
-        put("envVars", envVars)
-        put("graphicsDriver", "Wrapper")
-        put("graphicsDriverVersion", gpu.driver)
-        put("graphicsDriverConfig", graphicsDriverConfig(gpu))
+        put("envVars", plan.env)
+        put("graphicsDriver", plan.wrapper)
+        put("graphicsDriverVersion", plan.driver)
+        put("graphicsDriverConfig", plan.config)
         put("displayRenderer", "vulkan")
         put("dxwrapper", "dxvk-$DXVK_VERSION-1")
         put("dxwrapperConfig", "version=$DXVK_VERSION-1")
@@ -569,9 +673,12 @@ internal fun installPortal(root: File, product: WowProduct): String {
 
 private val RESOLUTION_KEYS = listOf("gxFullscreenResolution", "gxWindowedResolution")
 
-private fun installBundledComponents(context: Context, onStatus: (String) -> Unit) {
-    installDriver(context, DEFAULT_DRIVER, "turnip-wow-26.3.zip", onStatus)
-    installDriver(context, ADRENO_8XX_DRIVER, "turnip-gen8-kgsl.zip", onStatus)
+private fun installBundledComponents(context: Context, gpu: GpuProfile, onStatus: (String) -> Unit) {
+    if (canUseTurnip(gpu)) {
+        installDriver(context, DEFAULT_DRIVER, "turnip-wow-26.3.zip", onStatus)
+        installDriver(context, ADRENO_8XX_DRIVER, "turnip-gen8-kgsl.zip", onStatus)
+        if (gpu.driver == ADRENO_8XX_DRIVER) installDriver(context, GraphicsDrivers.V32_FGFIX, "turnip-gen8-fgfix.zip", onStatus)
+    }
 
     val protonDir = File(ImageFs.getSharedProtonDir(context), PROTON_VERSION)
     if (!File(protonDir, "profile.json").exists() || !File(protonDir, "bin/wine").exists()) {

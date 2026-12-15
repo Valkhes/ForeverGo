@@ -10,6 +10,10 @@ FILES=(
     dxvk-2.4.1-wow-aarch64-test.wcp
     turnip-wow-26.3.zip
     turnip-gen8-kgsl.zip
+    turnip-gen8-fgfix.zip
+    mali-panvk-27.0.0-devel-r10.zip
+    wrapper.tzst
+    wrapper-gamenative-20261212.tzst
 )
 
 mkdir -p "$DEST"
@@ -20,7 +24,11 @@ for f in "${FILES[@]}"; do
         cp "$1/$f" "$DEST/$f"
         echo "copied $f"
     else
-        if [[ "$f" == turnip-* ]]; then
+        if [[ "$f" == wrapper*.tzst ]]; then
+            curl -fL --retry 3 -o "$DEST/$f.part" "https://downloads.gamenative.app/graphics_driver/$f"
+        elif [[ "$f" == mali-panvk-* ]]; then
+            curl -fL --retry 3 -o "$DEST/$f.part" "https://github.com/JimVulkan/mali-panvk/releases/download/v1.6.0/$f"
+        elif [[ "$f" == turnip-* ]]; then
             # Our own Turnip builds live on ForeverGo's components-v2 pre-release, not upstream's.
             curl -fL --retry 3 -o "$DEST/$f.part" "$DRIVERS_URL/$f"
         else

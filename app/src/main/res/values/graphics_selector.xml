@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="fw_selector_next_launch">Next launch</string>
+    <string name="fw_selector_wrapper">Wrapper</string>
+    <string name="fw_selector_driver">Driver</string>
+    <string name="fw_selector_automatic_for">Automatic, recommended for %1$s</string>
+    <string name="fw_selector_your_choice">Your choice. Automatic recommends %1$s.</string>
+    <string name="fw_selector_panvk_fallback">PanVK is checked when you press Play. If the check fails, that launch uses the System driver.</string>
+    <string name="fw_selector_missing">%1$s can\'t be used on this device anymore, so the next launch uses Automatic.</string>
+
+    <string name="fw_selector_wrapper_about">Connects the game\'s graphics to the driver. Both wrappers are included in the app.</string>
+    <string name="fw_selector_wrapper_auto">Recommended. Uses the %1$s wrapper on this GPU.</string>
+    <string name="fw_selector_wrapper_standard">The wrapper Automatic uses on Adreno.</string>
+    <string name="fw_selector_wrapper_gamenative">The wrapper Automatic uses on Mali, Xclipse and PowerVR.</string>
+    <string name="fw_selector_wrapper_caution">Not the recommended wrapper for this GPU. Go back to Automatic if the game looks wrong or won\'t start.</string>
+
+    <string name="fw_selector_turnip_default">Turnip 26.3.2 for WoW</string>
+    <string name="fw_selector_turnip_v32">Turnip V32 (KGSL)</string>
+    <string name="fw_selector_turnip_v32_original">Turnip V32 (original)</string>
+    <string name="fw_selector_turnip_v32_fgfix">Turnip V32 (patched)</string>
+
+    <string name="fw_selector_automatic">Automatic (recommended)</string>
+    <string name="fw_selector_automatic_uses">The right driver for your device, chosen for you: %1$s</string>
+    <string name="fw_selector_automatic_uses_this">Automatic uses this</string>
+    <string name="fw_selector_bundled">Included in the app</string>
+    <string name="fw_selector_system">Came with your device</string>
+    <string name="fw_selector_downloaded">Downloaded</string>
+    <string name="fw_selector_imported">Added from a ZIP</string>
+    <string name="fw_selector_released">Released %1$s</string>
+
+    <string name="fw_selector_v32_note">Tuned for WoW on recent Snapdragon chips.</string>
+    <string name="fw_selector_fgfix_note">Turnip V32 (KGSL) with extra stability fixes. Try it if the game crashes or closes by itself.</string>
+    <string name="fw_selector_turnip_default_note">Tuned for WoW on Snapdragon chips.</string>
+    <string name="fw_selector_system_note">The driver that came with your device. Try it if the game crashes or looks wrong with another one.</string>
+    <string name="fw_selector_panvk_note">An open-source driver for Mali chips. It can make some devices restart.</string>
+    <string name="fw_selector_v38_note">Newer than V32, for recent Snapdragon chips. A good alternative if V32 gives you trouble.</string>
+    <string name="fw_selector_v41_note">The latest Turnip for recent Snapdragon chips. Pick it to get the newest driver updates.</string>
+    <string name="fw_selector_r1_note">Newer than the Turnip included in the app. A good alternative if that one gives you trouble.</string>
+    <string name="fw_selector_r4_note">The latest Turnip for your chip. Pick it to get the newest driver updates.</string>
+    <string name="fw_selector_rutabaga_note">GameHub\'s Turnip driver, for the newest Snapdragon chips.</string>
+    <string name="fw_selector_imported_note">A driver you added yourself.</string>
+    <string name="fw_selector_quest_caution">Turnip drivers run out of memory on Quest 3 and 3S. The System driver is recommended.</string>
+    <string name="fw_selector_722_caution">The Turnip drivers included in the app don\'t detect the Adreno 722. The System driver is recommended.</string>
+    <string name="fw_selector_85x_caution">Turnip V32 doesn\'t support the Adreno 850 or newer. The System driver is recommended.</string>
+
+    <string name="fw_selector_unusable">Installed, but not compatible with this device</string>
+    <string name="fw_selector_remove_title">Remove this driver?</string>
+    <string name="fw_selector_remove_current">%1$s is selected. Removing it switches the driver to Automatic.</string>
+
+    <string name="fw_selector_add">Add drivers</string>
+    <string name="fw_selector_add_note">Downloading or adding a driver doesn\'t select it. Pick it in the list above to use it.</string>
+    <string name="fw_selector_matched">More drivers for %1$s. If one causes problems, go back to Automatic.</string>
+    <string name="fw_selector_needs_newer_android">This driver needs a newer version of Android.</string>
+    <string name="fw_selector_wrong_architecture">This driver isn\'t built for 64-bit ARM, so it can\'t run here.</string>
+    <string name="fw_selector_wrong_page_size">This driver doesn\'t support this device\'s memory page size.</string>
+    <string name="fw_selector_reset">Reset all graphics options</string>
+    <string name="fw_selector_reset_note">Sets the wrapper, driver and advanced options back to Automatic. Installed drivers are kept.</string>
+</resources>

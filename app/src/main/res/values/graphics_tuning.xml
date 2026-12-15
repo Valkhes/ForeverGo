@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="fw_tuning_title">Advanced graphics</string>
+    <string name="fw_tuning_automatic">Everything is automatic</string>
+    <string name="fw_tuning_changed">Settings changed: %1$d</string>
+    <string name="fw_tuning_gpu">GPU: %1$s</string>
+    <string name="fw_tuning_driver">Driver: %1$s, wrapper: %2$s</string>
+    <string name="fw_tuning_dxvk">DXVK: %1$s (ARM64, fixed)</string>
+    <string name="fw_tuning_flags">Turnip flags: %1$s</string>
+    <string name="fw_tuning_panvk">PanVK is checked when you press Play. If the check fails, that launch uses this device\'s own driver and its automatic settings.</string>
+    <string name="fw_tuning_explanation">Only options that work with this driver and wrapper are listed. If the game looks wrong or won\'t start, go back to Automatic. Changes apply the next time you press Play.</string>
+
+    <string name="fw_tuning_render">Rendering memory</string>
+    <string name="fw_tuning_render_detail">Where Turnip draws each frame. Automatic lets the driver decide.</string>
+    <string name="fw_tuning_sysmem">System memory</string>
+    <string name="fw_tuning_gmem">GPU memory</string>
+    <string name="fw_tuning_lrz">Early depth test (LRZ)</string>
+    <string name="fw_tuning_lrz_detail">Skips hidden pixels. Turn it off if objects flicker or disappear. The game may run slower.</string>
+    <string name="fw_tuning_ubwc">Samsung compression hint (UBWC)</string>
+    <string name="fw_tuning_ubwc_detail">Automatic sends Turnip the texture compression hint for Samsung devices. Turn it off if textures look scrambled.</string>
+    <string name="fw_tuning_bcn">Texture conversion (BCn)</string>
+    <string name="fw_tuning_bcn_detail">Automatic converts only the formats this GPU can\'t read. Always uses more time and memory.</string>
+    <string name="fw_tuning_always">Always</string>
+    <string name="fw_tuning_texture_cache">Converted texture cache</string>
+    <string name="fw_tuning_texture_cache_detail">Keeps converted textures so they load faster next time. Off saves storage.</string>
+    <string name="fw_tuning_memory">Video memory limit</string>
+    <string name="fw_tuning_memory_detail">How much video memory the game is told it has. A lower limit can help if the game closes when memory runs out.</string>
+    <string name="fw_tuning_memory_1024">1 GB</string>
+    <string name="fw_tuning_memory_1536">1.5 GB</string>
+    <string name="fw_tuning_memory_2048">2 GB</string>
+    <string name="fw_tuning_memory_3072">3 GB</string>
+    <string name="fw_tuning_memory_4096">4 GB</string>
+    <string name="fw_tuning_shader_cache">Driver shader cache</string>
+    <string name="fw_tuning_shader_cache_detail">Keeps compiled shaders between launches. Turn it off only to rule out a damaged cache. Expect more stutter.</string>
+    <string name="fw_tuning_shader_hud">Show shader compilation</string>
+    <string name="fw_tuning_shader_hud_detail">DXVK shows a note in the game while it compiles shaders.</string>
+</resources>

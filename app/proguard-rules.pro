@@ -40,3 +40,12 @@
 -keep class com.samsung.sdk.sperf.** { *; }
 -dontwarn com.samsung.sdk.sperf.**
 
+
+# libextras.so looks these up by name when probing a custom Vulkan driver (PanVK).
+-keep class com.winlator.core.AppUtils {
+    public static java.lang.String getNativeLibDir(android.content.Context);
+}
+-keep class com.winlator.contents.AdrenotoolsManager {
+    public <init>(android.content.Context);
+    public java.lang.String getLibraryName(java.lang.String);
+}

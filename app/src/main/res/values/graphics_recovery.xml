@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="fw_recovery_title">The game keeps closing early</string>
+    <string name="fw_recovery_message">ForeverGo stopped unexpectedly %1$d times in a row soon after the game started, with the same graphics settings. They may not be the cause, but trying others can help. Nothing changes unless you pick an option.</string>
+    <string name="fw_recovery_current">Now: %1$s</string>
+    <string name="fw_recovery_last_working">Last working: %1$s</string>
+    <string name="fw_recovery_setup">%1$s wrapper · %2$s · %3$s</string>
+    <string name="fw_recovery_restore">Restore last working</string>
+    <string name="fw_recovery_automatic">Use Automatic</string>
+    <string name="fw_recovery_system">Use System driver</string>
+    <string name="fw_recovery_keep">Keep current</string>
+</resources>

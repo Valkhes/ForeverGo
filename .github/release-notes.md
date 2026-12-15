@@ -1,35 +1,35 @@
-The second beta of ForeverGo: World of Warcraft: Forever on Snapdragon Android phones, with a touch UI.
+The third beta of ForeverGo: World of Warcraft: Forever with touch controls on Android.
 
 ## New
 
-- **Touch tour:** before your first Play, seven short steps show the gestures and end at Help. Skip any time, or replay it from **Settings → Controls → Show the touch tour again**.
-- **Help:** the side rail opens the new step-by-step [guides](https://racha.github.io/ForeverGo/guides.html), with screenshots.
-- **Keyboard:** a three-finger tap now opens and closes the keyboard.
-- **Lock:** lock the spell wheel and quick buttons so they don't move by accident.
-- **Sign-in:** browser sign-in is the default, and the first Play asks which sign-in you want in a smaller two-card picker. If Battle.net loops after the Authenticator, the page restarts once by itself.
-- **Back paddles:** under **Settings → Controls → Back paddles**, each paddle can copy a gamepad button you pick.
-- **Keyboard and mouse:** type Korean, Japanese and Chinese on a physical keyboard; mouse side buttons reach the game; the cursor hides while you play with a gamepad.
-- **Graphics drivers:** newer Turnip drivers. Mesa 26.3.2 for Adreno 7xx, and an updated Adreno 8xx driver, both with sync fixes.
+- **Pick your graphics driver:** Settings → Graphics lists the drivers for your phone, with a short description of each. Automatic still picks one for you. Recent Snapdragon phones also get **Turnip V32 (patched)**, with extra stability fixes.
+- **More drivers to download:** get newer Turnip versions, such as Turnip Gen8 V41, inside the app. Your own driver ZIPs work too. Adding a driver doesn't switch to it until you select it.
+- **Graphics wrapper:** choose between Standard and GameNative, separately from the driver.
+- **Advanced graphics:** options for video memory, texture conversion, shader caches and more. Only the ones that work on your phone are shown.
+- **Help after crashes:** if the game crashes twice in a row soon after starting, ForeverGo offers your last working graphics settings, Automatic or your phone's own driver.
+- **Experimental support for more phones:** Mali, Immortalis, Xclipse and PowerVR GPUs can now try the game. See the [Mali guide](https://github.com/racha/ForeverGo/blob/main/MALI.md).
 
-## Fixes
+## Changed
 
-- The updater's download has the right file name.
-- Fixed a first-launch bug that could pick the wrong game.
-- Settings export says whether the export is complete.
+- The spell wheel always opens on page 1.
+- The voice button looks the same with touch and controller: a black button with a white microphone.
+- Debug reports show which graphics driver the game used and why the app last closed.
 
-Several of these come from the upstream WoW Foreverywhere project (#99, #101, #102, #107). Thanks to its maintainers.
+If the game crashes or looks wrong after you change a graphics setting, use **Settings → Graphics → Reset all graphics options**. PanVK, the optional driver for Mali, can freeze or restart some phones.
+
+Thanks to [goldenpipes](https://github.com/racha/ForeverGo/pull/2) for the GameNative wrapper proposal and the Pixel 9 Pro XL testing.
 
 ## Files
 
-- `ForeverGo-v0.0.1-beta.2.apk`: the app. Check it against `ForeverGo-v0.0.1-beta.2.apk.sha256`.
-- `ForeverGo-addon-v0.0.1-beta.2.zip`: the touch UI addon on its own. The app installs it for you; you only need this to install it by hand.
+- `ForeverGo-v0.0.1-beta.3.apk`: the app. Check it against `ForeverGo-v0.0.1-beta.3.apk.sha256`.
+- `ForeverGo-addon-v0.0.1-beta.3.zip`: the touch UI addon on its own. The app installs it for you; you only need this to install it by hand.
 - `WoW-Foreverywhere.apk`: the same APK under the name beta 1's updater looks for. You don't need to download it.
 
 ## Update
 
-From beta 1, use **Settings → Update app**. It installs over the top; your sign-in, settings and addons stay.
+Close the game, then use **Settings → Update app**. It installs over the top; your sign-in, settings and addons stay.
 
-New install: [racha.github.io/ForeverGo](https://racha.github.io/ForeverGo). If you have WoW Foreverywhere or an older ForeverGo test build, uninstall it once first. Your game files and addons stay on your storage.
+New install: [racha.github.io/ForeverGo](https://racha.github.io/ForeverGo). If you have WoW Foreverywhere or an older ForeverGo test build, uninstall it once first. Your game files and addons stay on your storage. ForeverGo Dev test builds install separately, so you can keep or remove them.
 
 Please report your test results in the [ForeverGo Discord](https://discord.gg/dxD5qAEGK). Include your phone model, GPU and Android version. For confirmed bugs, open a [GitHub issue](https://github.com/racha/ForeverGo/issues).
 

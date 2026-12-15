@@ -488,3 +488,33 @@ License text: https://openfontlicense.org/open-font-license-official-text/
 
 `com.caverock:androidsvg-aar` 1.4, (c) Paul LeBeau, Cave Rock Software Ltd. Used to draw the game-version icons.
 License text: https://www.apache.org/licenses/LICENSE-2.0
+
+## PanVK for Arm Mali on Android
+
+ForeverGo includes JimVulkan's unmodified mali-panvk-27.0.0-devel-r10.zip
+from https://github.com/JimVulkan/mali-panvk/releases/tag/v1.6.0.
+The port is MIT licensed. Mesa and its dependencies retain their respective
+licenses. The complete notices ship as NOTICE.txt inside the driver ZIP in
+assets/bundled_components. Source revision 58f2c55854bd48b18df756edb11f187af9cd2fde.
+
+## Vulkan wrappers
+
+Standard (wrapper.tzst) and GameNative (wrapper-gamenative-20261212.tzst)
+are GameNative graphics archives from https://downloads.gamenative.app/graphics_driver/.
+The exact archive hashes are in tools/components.sha256. See https://github.com/GameNative/mesa
+and https://github.com/utkarshdalal/GameNative/pull/2615 for upstream changes.
+Thanks to goldenpipes for the Pixel 9 Pro XL report and the GameNative wrapper
+and BCn configuration proposed in https://github.com/racha/ForeverGo/pull/2.
+
+## Turnip V32 (patched)
+
+turnip-gen8-fgfix.zip is Mesa's Turnip driver built from whitebelyash/mesa-unified revision
+9c7e022677dfa3abb356c2b6732cbd2e25783d01 with the patches in Turnip-V32-FGfix-source.zip, published at
+https://github.com/racha/ForeverGo/releases/tag/components-v2. The last patch adapts parts of
+https://github.com/whitebelyash/mesa-unified/pull/12 by Aydar Kamaltdinov. Mesa is MIT licensed. The complete
+notices ship as NOTICE.txt inside the driver ZIP.
+
+## Optional driver downloads
+
+Settings can download more Turnip builds when the player asks for one. They are not part of the APK. They come from
+https://github.com/StevenMXZ/Adreno-Tools-Drivers and https://github.com/arusiasotto/wow-forever-a840.

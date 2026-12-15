@@ -4,7 +4,7 @@
 
 # ForeverGo
 
-**World of Warcraft: Forever on Snapdragon Android phones, with a touch UI.**
+**World of Warcraft: Forever with touch controls on Android.**
 
 [![release](https://img.shields.io/github/v/release/racha/ForeverGo?label=release&color=b08850)](https://github.com/racha/ForeverGo/releases/latest) [![downloads](https://img.shields.io/github/downloads/racha/ForeverGo/total?label=downloads&color=1689b0)](https://github.com/racha/ForeverGo/releases) [![license](https://img.shields.io/github/license/racha/ForeverGo?label=license&color=555)](LICENSE) [![Discord](https://img.shields.io/discord/1581989614388772996?label=Discord&logo=discord&logoColor=white&color=5865F2)](https://discord.gg/dxD5qAEGK)
 
@@ -18,7 +18,7 @@
 
 ForeverGo installs WoW Forever from Blizzard's servers, signs you in and runs the game on your phone. A bundled addon adds touch controls: a move stick, a spellwheel and an Edit Mode for the HUD. Plug in a controller and the touch UI steps aside.
 
-The game runs as Blizzard's own Windows ARM64 client under Wine, with DXVK and a Turnip Vulkan driver for Adreno GPUs.
+The game runs as Blizzard's own Windows ARM64 client under Wine with DXVK. Adreno GPUs use a Turnip driver or the phone's own. [Arm Mali and Immortalis](MALI.md), Xclipse and PowerVR support is experimental.
 
 ## Install
 
@@ -41,7 +41,7 @@ Share feature suggestions and device compatibility reports there, too. For confi
 
 | | |
 | :--- | :--- |
-| **Chip** | Snapdragon with an Adreno 7xx or 8xx GPU. MediaTek, Kirin, Samsung Exynos (e.g. Galaxy S25 FE) and other non-Adreno GPUs are not supported |
+| **Chip** | Snapdragon with an Adreno 7xx or 8xx GPU. Other GPUs, such as [Arm Mali](MALI.md), Samsung Xclipse and PowerVR, are experimental and may not run the game |
 | **Android** | Android 10 or newer, 64-bit |
 | **Storage** | About 80 GB free for the game, plus about 4 GB for the app |
 | **Account** | A Battle.net account with WoW Forever |

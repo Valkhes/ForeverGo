@@ -6,23 +6,30 @@ import app.gamenative.ui.screen.wow.DEFAULT_DRIVER
 import app.gamenative.ui.screen.wow.GpuProfile
 import java.io.File
 import java.io.InputStream
+import java.security.MessageDigest
 import java.util.zip.ZipInputStream
 import org.json.JSONObject
 import timber.log.Timber
 
 /**
  * Settings, Graphics driver (#68): the Vulkan driver the game runs on. Automatic keeps the device profile's pick
- * ([GpuProfile.driver]); the player can also pick one of the drivers that ship with the app, the device's own
+ * ([GpuProfile.driver]), except on Mali where it is the device's own driver; the player can also pick one of the drivers that ship with the app, the device's own
  * ("System"), or an adrenotools driver zip they added. Added drivers live next to the bundled ones in
  * contents/adrenotools/<name>, where the graphics wrapper loads them from.
  */
 object GraphicsDrivers {
     const val SYSTEM = "System"
+    const val PANVK = "PanVK-r10"
+
+    /** The bundled Adreno 8xx V32 driver plus memory fixes. Only a choice: Automatic stays on V32. */
+    const val V32_FGFIX = "Turnip-V32-FGfix"
 
     /** The drivers the app ships or the device has, in the order Settings lists them. */
-    val BUILT_IN = listOf(DEFAULT_DRIVER, ADRENO_8XX_DRIVER, SYSTEM)
+    val BUILT_IN = listOf(DEFAULT_DRIVER, ADRENO_8XX_DRIVER, V32_FGFIX, PANVK, SYSTEM)
 
-    enum class ImportResult { OK, NOT_A_DRIVER, NAME_TAKEN, TOO_LARGE, FAILED }
+    enum class ImportResult {
+        OK, INCOMPATIBLE, NEEDS_NEWER_ANDROID, WRONG_ARCHITECTURE, WRONG_PAGE_SIZE, NOT_A_DRIVER, NAME_TAKEN, TOO_LARGE, FAILED
+    }
 
     data class Driver(val name: String, val version: String, val added: Boolean)
 
@@ -45,18 +52,48 @@ object GraphicsDrivers {
         }.apply()
     }
 
-    /** [gpu] with the picked driver, if one is picked and still installed; otherwise [gpu] as detected. */
-    internal fun applyTo(context: Context, gpu: GpuProfile): GpuProfile {
-        val name = chosen(context) ?: return gpu
-        if (name != SYSTEM && !isInstalled(driversDir(context), name)) {
-            Timber.w("Picked graphics driver $name isn't installed, using ${gpu.driver}")
-            return gpu
+    /** Use the same compatibility rules for Settings and for saved choices from earlier releases. */
+    private fun available(name: String, gpu: GpuProfile, metadata: JSONObject?): Boolean {
+        val library = metadata?.optString("libraryName").orEmpty()
+        // A second build with the same name is installed under a longer ID, so go by the name it declares.
+        val declared = metadata?.optString("name") ?: name
+        return when {
+            name == SYSTEM -> true
+            name == PANVK -> canUsePanVk(gpu)
+            name == DEFAULT_DRIVER -> gpu.driver == DEFAULT_DRIVER
+            name == ADRENO_8XX_DRIVER || name == V32_FGFIX -> gpu.driver == ADRENO_8XX_DRIVER
+            !TurnipCatalog.matchesProfile(declared, gpu) -> false
+            library == PanVk.LIBRARY -> gpu.isMali
+            library.contains("freedreno", true) || name.contains("turnip", true) -> canUseTurnip(gpu)
+            else -> true
         }
+    }
+
+    /** [available], plus whether an added driver's library is intact and fits this Android version and memory page size. */
+    private fun usable(dir: File, name: String, gpu: GpuProfile): Boolean {
+        val driver = File(dir, name)
+        val metadata = meta(driver)
+        if (!available(name, gpu, metadata)) return false
+        if (name in BUILT_IN) return true // Installed and repaired at launch, so it may not be there yet.
+        if (metadata == null) return false
+        val library = libraryFile(driver, metadata) ?: return false
+        return driverProblem(library, metadata.optInt("minApi"), DriverDevice.current()) == null
+    }
+
+    internal fun applyTo(dir: File, gpu: GpuProfile, name: String?): GpuProfile {
+        // Automatic on Mali is the vendor driver; PanVK is only used when picked.
+        val automatic = if (gpu.isMali) gpu.copy(driver = SYSTEM) else gpu
+        if (name == null || !SAFE_NAME.matches(name) || !usable(dir, name, gpu)) return automatic
         return gpu.copy(driver = name)
     }
 
-    /** Every driver Settings offers: the built-in ones, then the added ones by name. */
-    fun list(context: Context): List<Driver> = list(driversDir(context))
+    internal fun list(context: Context, gpu: GpuProfile): List<Driver> {
+        val dir = driversDir(context)
+        return list(dir).filter { usable(dir, it.name, gpu) }
+    }
+
+    /** Added drivers this device can't use, e.g. after moving to another phone. They stay installed until removed. */
+    internal fun unusable(dir: File, gpu: GpuProfile): List<Driver> = list(dir).filter { it.added && !usable(dir, it.name, gpu) }
 
     internal fun list(dir: File): List<Driver> {
         val builtIn = BUILT_IN.map { Driver(it, if (it == SYSTEM) "" else meta(File(dir, it))?.optString("driverVersion").orEmpty(), added = false) }
@@ -67,8 +104,31 @@ object GraphicsDrivers {
         return builtIn + added
     }
 
-    /** Unpacks an adrenotools driver zip from [input] into [dir] under the name in its meta.json. */
-    internal fun import(dir: File, input: InputStream): Pair<ImportResult, String?> {
+    // Match both the payload and its declared version. Vendors sometimes reuse both the name
+    // and version for different binaries. Directory IDs are also used by AdrenotoolsManager.
+    private fun fingerprint(root: File, metadata: JSONObject): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+        for (key in listOf("name", "driverVersion", "packageVersion", "libraryName")) {
+            digest.update(metadata.optString(key).toByteArray())
+            digest.update(0.toByte())
+        }
+        File(root, metadata.getString("libraryName")).inputStream().use { input ->
+            val buffer = ByteArray(65536)
+            while (true) {
+                val n = input.read(buffer)
+                if (n < 0) break
+                digest.update(buffer, 0, n)
+            }
+        }
+        return digest.digest().joinToString("") { "%02x".format(it) }
+    }
+
+    /**
+     * Stage each ZIP and keep older builds selectable. Never overwrite a working install. Every ZIP must hold a real
+     * library that fits [device], which is the current one when null.
+     */
+    @Synchronized
+    internal fun import(dir: File, input: InputStream, gpu: GpuProfile? = null, device: DriverDevice? = null): Pair<ImportResult, String?> {
         val temp = File(dir, ".import")
         temp.deleteRecursively()
         try {
@@ -79,17 +139,40 @@ object GraphicsDrivers {
             val root = if (File(temp, "meta.json").isFile) temp else
                 temp.listFiles().orEmpty().singleOrNull { it.isDirectory && File(it, "meta.json").isFile } ?: return ImportResult.NOT_A_DRIVER to null
             val meta = meta(root) ?: return ImportResult.NOT_A_DRIVER to null
+            // An imported archive cannot supply its own catalog receipt.
+            if (File(root, ".forevergo-archive-sha256").exists()) return ImportResult.NOT_A_DRIVER to null
             val name = meta.optString("name").trim()
             val library = meta.optString("libraryName")
-            if (!SAFE_NAME.matches(name) || library.isEmpty() || '/' in library || !File(root, library).isFile) {
-                return ImportResult.NOT_A_DRIVER to null
+            // Map the upstream r10 ZIP to our built-in ID without treating its display name as a path.
+            if (library == PanVk.LIBRARY && PanVk.valid(root)) {
+                if (gpu != null && !canUsePanVk(gpu)) return ImportResult.INCOMPATIBLE to null
+                return ImportResult.OK to PANVK
             }
+            val libraryFile = libraryFile(root, meta)
+            if (!SAFE_NAME.matches(name) || libraryFile == null) return ImportResult.NOT_A_DRIVER to null
             if (name in BUILT_IN) return ImportResult.NAME_TAKEN to name
-            val target = File(dir, name)
-            // Adding a driver again replaces it; it can only be one of the added ones here.
-            if (target.exists()) target.deleteRecursively()
+            if (gpu != null && !available(name, gpu, meta)) return ImportResult.INCOMPATIBLE to null
+            when (driverProblem(libraryFile, meta.optInt("minApi"), device ?: DriverDevice.current())) {
+                DriverProblem.MIN_API -> return ImportResult.NEEDS_NEWER_ANDROID to null
+                DriverProblem.ARCHITECTURE -> return ImportResult.WRONG_ARCHITECTURE to null
+                DriverProblem.PAGE_SIZE -> return ImportResult.WRONG_PAGE_SIZE to null
+                DriverProblem.NOT_A_LIBRARY -> return ImportResult.NOT_A_DRIVER to null
+                null -> Unit
+            }
+            val hash = fingerprint(root, meta)
+            val alternate = name.take(67).trimEnd() + "-" + hash.take(12)
+            for (id in listOf(name, alternate)) {
+                val installed = File(dir, id)
+                if (!installed.exists()) continue
+                val prior = meta(installed) ?: continue
+                if (prior.optString("libraryName") == library && libraryFile(installed, prior) != null &&
+                    fingerprint(installed, prior) == hash) return ImportResult.OK to id
+            }
+            val id = if (File(dir, name).exists()) alternate else name
+            val target = File(dir, id)
+            if (target.exists() || id in BUILT_IN) return ImportResult.NAME_TAKEN to name
             if (!root.renameTo(target)) return ImportResult.FAILED to null
-            return ImportResult.OK to name
+            return ImportResult.OK to id
         } catch (e: Exception) {
             Timber.w(e, "Couldn't add the graphics driver")
             return ImportResult.FAILED to null
@@ -98,7 +181,7 @@ object GraphicsDrivers {
         }
     }
 
-    fun import(context: Context, input: InputStream) = import(driversDir(context), input)
+    internal fun import(context: Context, input: InputStream, gpu: GpuProfile) = import(driversDir(context), input, gpu, DriverDevice.current())
 
     /** Removes an added driver; a built-in one can't be. Picking it falls back to Automatic. */
     fun remove(context: Context, name: String): Boolean {
@@ -107,6 +190,7 @@ object GraphicsDrivers {
         return true
     }
 
+    @Synchronized
     internal fun remove(dir: File, name: String): Boolean {
         if (name in BUILT_IN || !SAFE_NAME.matches(name)) return false
         val target = File(dir, name)
@@ -116,15 +200,22 @@ object GraphicsDrivers {
 
     private fun isInstalled(dir: File, name: String): Boolean {
         val driver = File(dir, name)
-        val library = meta(driver)?.optString("libraryName").orEmpty()
-        return library.isNotEmpty() && File(driver, library).isFile
+        return meta(driver)?.let { libraryFile(driver, it) } != null
+    }
+
+    /** The library [metadata] names, or null unless it is a file directly inside [driver]. The loader trims the name. */
+    private fun libraryFile(driver: File, metadata: JSONObject): File? {
+        val library = metadata.optString("libraryName")
+        if (library.isEmpty() || library != library.trim() || '/' in library) return null
+        val file = File(driver, library)
+        return file.takeIf { it.isFile && runCatching { it.canonicalFile.parentFile == driver.canonicalFile }.getOrDefault(false) }
     }
 
     private fun meta(driver: File): JSONObject? =
         runCatching { JSONObject(File(driver, "meta.json").readText()) }.getOrNull()
 
     /** True when unpacked, false when an entry escapes [into], null when it's too big. */
-    private fun unpack(input: InputStream, into: File): Boolean? {
+    internal fun unpack(input: InputStream, into: File): Boolean? {
         val base = into.canonicalPath + File.separator
         var total = 0L
         var entries = 0

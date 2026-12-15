@@ -61,8 +61,12 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import app.gamenative.R
 import app.gamenative.ui.screen.wow.GamePath
+import app.gamenative.ui.screen.wow.GpuProfile
 import app.gamenative.ui.screen.wow.WowClientDownloader
 import app.gamenative.utils.StorageUtils
+import app.gamenative.wow.GAMENATIVE_WRAPPER
+import app.gamenative.wow.GraphicsWrapper
+import app.gamenative.wow.resolveWrapper
 import app.gamenative.wow.install.InstallController
 import app.gamenative.wow.install.InstallRequest
 import app.gamenative.wow.install.InstallUiState
@@ -71,7 +75,6 @@ import app.gamenative.wow.product.GameLanguage
 import app.gamenative.wow.product.GameLanguages
 import app.gamenative.wow.product.GameRegion
 import app.gamenative.wow.product.GameRegions
-import app.gamenative.wow.product.GameVersion
 import app.gamenative.wow.product.InstallScanner
 import app.gamenative.wow.product.WowProduct
 import app.gamenative.wow.ui.components.FwButton
@@ -81,7 +84,6 @@ import app.gamenative.wow.ui.components.FwLink
 import app.gamenative.wow.ui.components.FwProgress
 import app.gamenative.wow.ui.components.fwFocus
 import app.gamenative.wow.ui.theme.Fw
-import com.winlator.core.GPUInformation
 import java.io.File
 import java.util.Locale
 import kotlinx.coroutines.Dispatchers
@@ -121,7 +123,7 @@ fun FirstRunScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     when (step) {
-                        Step.WELCOME -> Welcome(launcher.version, onNext = { step = Step.FIND }, onOpenSettings = onOpenSettings)
+                        Step.WELCOME -> Welcome(launcher, onNext = { step = Step.FIND }, onOpenSettings = onOpenSettings)
                         Step.FIND -> FindGame(
                             launcher,
                             onUse = { step = Step.SIGN_IN },
@@ -212,10 +214,10 @@ private fun StepGlyph(number: Int, mark: StepMark) {
 }
 
 @Composable
-private fun Welcome(version: GameVersion, onNext: () -> Unit, onOpenSettings: () -> Unit) {
+private fun Welcome(launcher: LauncherController, onNext: () -> Unit, onOpenSettings: () -> Unit) {
     val context = LocalContext.current
-    val check = remember { DeviceCheck.run(context) }
-    Text(stringResource(R.string.fw_device_welcome, version.displayName), style = Fw.Hero.copy(fontSize = 22.sp, lineHeight = 28.sp))
+    val check = remember { DeviceCheck.run(context, launcher.gpu) }
+    Text(stringResource(R.string.fw_device_welcome, launcher.version.displayName), style = Fw.Hero.copy(fontSize = 22.sp, lineHeight = 28.sp))
     Text(stringResource(R.string.fw_this_app_installs_blizzard_s_wow_forever), style = Fw.Text)
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         check.forEach { (label, ok) ->
@@ -237,13 +239,17 @@ private fun Welcome(version: GameVersion, onNext: () -> Unit, onOpenSettings: ()
     FwButton(stringResource(R.string.fw_get_started), onNext)
 }
 
-object DeviceCheck {
-    fun run(context: Context): List<Pair<String, Boolean>> {
-        val adreno = runCatching { GPUInformation.isAdrenoGPU(context) }.getOrDefault(false)
-        val renderer = runCatching { GPUInformation.getRenderer(context) }.getOrNull().orEmpty()
+internal object DeviceCheck {
+    fun run(context: Context, gpu: GpuProfile): List<Pair<String, Boolean>> {
         val is64 = Build.SUPPORTED_64_BIT_ABIS.contains("arm64-v8a")
+        val gpuLabel = when {
+            resolveWrapper(gpu, GraphicsWrapper.AUTO) == GAMENATIVE_WRAPPER ->
+                context.getString(R.string.fw_gpu_experimental, gpu.label)
+            gpu.isAdreno -> "Adreno GPU (${runCatching { com.winlator.core.GPUInformation.getRenderer(context) }.getOrNull() ?: gpu.label})"
+            else -> context.getString(R.string.fw_gpu_unverified, gpu.edition)
+        }
         return listOf(
-            (if (adreno) "Adreno GPU ($renderer)" else context.getString(R.string.fw_device_incompatible_gpu)) to adreno,
+            gpuLabel to gpu.supported,
             context.getString(R.string.fw_64_bit_arm_processor) to is64,
             "Android ${Build.VERSION.RELEASE}" to (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q),
         )

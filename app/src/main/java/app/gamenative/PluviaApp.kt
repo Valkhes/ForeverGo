@@ -33,6 +33,8 @@ class PluviaApp : Application() {
     override fun onCreate() {
         super.onCreate()
         instance = this
+        // The driver probe must not run launcher migrations or write preferences from a second process.
+        if (getProcessName() == "$packageName:panvk") return
         app.gamenative.wow.StallWatchdog.start(this)
         app.gamenative.wow.product.GameRegions.load(this)
         app.gamenative.wow.product.GameLanguages.load(this)

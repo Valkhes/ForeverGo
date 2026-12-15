@@ -25,6 +25,9 @@ import android.view.InputDevice
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import app.gamenative.BuildConfig
+import app.gamenative.wow.GraphicsDrivers
+import app.gamenative.wow.GraphicsRecovery
+import app.gamenative.wow.WrapperArchive
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
@@ -1249,6 +1252,8 @@ fun XServerScreen(
             imeInputReceiver?.hideKeyboard()
             imeInputReceiver = null
             if (!PluviaApp.keepAlive) {
+                // No game is left running, so there's no launch to follow, even when exit() never ran.
+                GraphicsRecovery.ended()
                 PluviaApp.clearActiveSuspendState()
             } else if (!manualResumeMode) {
                 PluviaApp.isOverlayPaused = false
@@ -1865,7 +1870,10 @@ fun XServerScreen(
                             refreshFrameRatingTracking("map-window")
                             win32AppWorkarounds?.applyWindowWorkarounds(window)
                             val targetExecutable = extractExecutableBasename(container.executablePath)
-                            val isGameWindow = (targetExecutable.isNotBlank() && windowMatchesExecutable(window, targetExecutable)) ||
+                            val isGameExecutable = windowMatchesExecutable(window, targetExecutable)
+                            // After a browser sign-in this is where the game itself starts; the sign-in helper has another name.
+                            if (isGameExecutable) GraphicsRecovery.begin(context)
+                            val isGameWindow = isGameExecutable ||
                                     (window.isApplicationWindow() && !window.name.equals("shell", ignoreCase = true) && !window.className.contains("explorer", ignoreCase = true))
                             if (isGameWindow) {
                                 onWindowMapped?.invoke(context, window)
@@ -2044,6 +2052,7 @@ fun XServerScreen(
                             }
                         } catch (e: Exception) {
                             Timber.e(e, "Error during wine setup operations")
+                            GraphicsRecovery.ended()
                             try {
                                 PluviaApp.xEnvironment?.stopEnvironmentComponents()
                             } catch (cleanupEx: Exception) {
@@ -2578,6 +2587,7 @@ private fun setupXEnvironment(
 
     ProcessHelper.addDebugCallback { line ->
         app.gamenative.wow.debug.LaunchProbe.onOutput()
+        app.gamenative.wow.debug.DriverEvidence.observe(line)
         if (BuildConfig.DEV) app.gamenative.wow.debug.DevLog.wine(line)
         if (captureLogs) {
             logFile?.appendText(line + "\n")
@@ -2632,12 +2642,15 @@ private fun setupXEnvironment(
             envVars.put("DXVK_LOG_PATH", "none")
         }
 
+        // The graphics plan already put every driver flag in the container, including nolrz for Gen8 builds (planGraphics).
+        // Only drop what extractGraphicsDriverFiles may have added for a driver that has no such flags.
         val graphicsDriverConfig = KeyValueSet(container.getGraphicsDriverConfig())
-        if (graphicsDriverConfig.get("version").lowercase(Locale.getDefault()).contains("gen8")) {
-            var tuDebug = envVars.get("TU_DEBUG")
-            if (!tuDebug.contains("nolrz")) tuDebug = (if (!tuDebug.isEmpty()) "$tuDebug," else "") + "nolrz"
-            envVars.put("TU_DEBUG", tuDebug)
+        val mali = graphicsDriverConfig.getBoolean("mali", false)
+        if (mali || graphicsDriverConfig.get("version") == GraphicsDrivers.SYSTEM) {
+            envVars.remove("TU_DEBUG")
+            envVars.remove("FD_DEV_FEATURES")
         }
+        if (mali) envVars.remove("MESA_VK_WSI_PRESENT_MODE")
 
         // Timber.d("3 Container drives: ${container.drives}")
         val bindingPaths = mutableListOf<String>()
@@ -2744,6 +2757,8 @@ private fun setupXEnvironment(
     guestProgramLauncherComponent.envVars = EnvVars().apply { putAll(envVars) }
 
     val gameTerminationCallback = Callback<Int> { status ->
+        // First: everything after this treats the launch as over.
+        GraphicsRecovery.guestExited(context, status)
         // Record the status for this launch before error handling or screen cleanup cancels sign-in.
         browserLogin?.onExit?.invoke(status)
         if (status != 0) {
@@ -2783,6 +2798,9 @@ private fun setupXEnvironment(
         if (BuildConfig.DEV) app.gamenative.wow.debug.DevLog.launch(app.gamenative.wow.debug.DevLog.container(container))
     }
 
+    // Before the start, so a game that dies at once is followed too. A browser sign-in runs its helper first: that launch
+    // begins with the game's own window instead.
+    if (browserLogin == null) GraphicsRecovery.begin(context)
     try {
         environment.startEnvironmentComponents()
     } catch (e: Exception) {
@@ -2884,6 +2902,8 @@ private fun exit(
         Timber.i("Exit already in progress, ignoring duplicate request")
         return
     }
+    // Before the kill below, so its exit status isn't taken for the game's.
+    GraphicsRecovery.ended()
 
     // Store session data in container metadata
     frameRating?.let { rating ->
@@ -3665,18 +3685,14 @@ private suspend fun extractGraphicsDriverFiles(
             }
         }
     } else {
-        var adrenoToolsDriverId: String? = ""
-        val selectedDriverVersion: String?
         val graphicsDriverConfig = KeyValueSet(container.getGraphicsDriverConfig())
         val imageFs = ImageFs.find(context)
 
-        val currentWrapperVersion: String? = graphicsDriverConfig.get("version", DefaultVersion.WRAPPER)
+        val currentWrapperVersion = graphicsDriverConfig.get("version", DefaultVersion.WRAPPER)
         val isAdrenotoolsTurnip: String? = graphicsDriverConfig.get("adrenotoolsTurnip", "1") // Default to "1"
 
-        selectedDriverVersion = currentWrapperVersion
-
-        adrenoToolsDriverId =
-            if (selectedDriverVersion!!.contains(DefaultVersion.WRAPPER)) DefaultVersion.WRAPPER else selectedDriverVersion
+        // A custom driver's directory ID may itself contain the word "System".
+        val adrenoToolsDriverId = currentWrapperVersion
         Log.d("GraphicsDriverExtraction", "Adrenotools DriverID: " + adrenoToolsDriverId)
 
         val rootDir: File? = imageFs.getRootDir()
@@ -3711,60 +3727,49 @@ private suspend fun extractGraphicsDriverFiles(
             envVars.put("TU_DEBUG", tuDebug)
         }
 
-        // 1. Get the main WRAPPER selection (e.g., "Wrapper-v2") from the class field.
-        val mainWrapperSelection: String = graphicsDriver
-
-        // 2. Get the WRAPPER that was last saved to the container's settings.
-        val lastInstalledMainWrapper = container.getExtra("lastInstalledMainWrapper")
-
-        // 3. Check if we need to extract a new wrapper file.
-        if (ALWAYS_REEXTRACT || firstTimeBoot || mainWrapperSelection != lastInstalledMainWrapper) {
-            // We only extract if the selection is actually a wrapper file.
-            if (mainWrapperSelection.lowercase(Locale.getDefault()).startsWith("wrapper")) {
-                val wrapperComponentId = mainWrapperSelection.lowercase(Locale.getDefault())
-                Log.d("GraphicsDriverExtraction", "WRAPPER selection changed or first boot. Extracting: $wrapperComponentId")
-                try {
-                    val wrapperContentsManager = ContentsManager(context)
-                    val wrapperProfile: ContentProfile? =
-                        wrapperContentsManager.getProfileByEntryName(wrapperComponentId)
-                    if (wrapperProfile != null) {
-                        Timber.d("Applying user-defined wrapper content profile: $wrapperComponentId")
-                        wrapperContentsManager.applyContent(wrapperProfile)
-                    } else {
-                        extractGraphicsDriverComponent(context, wrapperComponentId, rootDir!!)
-                    }
-                    // After success, save the new version so we don't re-extract next time.
-                    container.putExtra("lastInstalledMainWrapper", mainWrapperSelection)
-                    container.saveData()
-                } catch (e: Exception) {
-                    throw IllegalStateException(
-                        "Failed to install graphics driver '$wrapperComponentId'. An internet connection is required the first time this driver is used.",
-                        e,
-                    )
+        val archive = WrapperArchive.forSelection(graphicsDriver)
+        val installId = archive?.installId ?: graphicsDriver
+        val lastInstalled = container.getExtra("lastInstalledMainWrapper")
+        val root = requireNotNull(rootDir)
+        if (graphicsDriver.startsWith("wrapper", ignoreCase = true) &&
+            (ALWAYS_REEXTRACT || firstTimeBoot || installId != lastInstalled || archive?.installed(root) == false)
+        ) {
+            // A failed switch may leave a mixture of files. Retry even if the user switches back.
+            container.putExtra("lastInstalledMainWrapper", "")
+            container.saveData()
+            if (archive != null) {
+                check(TarCompressorUtils.extract(TarCompressorUtils.Type.ZSTD, context.assets,
+                    "bundled_components/${archive.asset}", root) && archive.installed(root)) {
+                    "Failed to install ${archive.asset}"
                 }
-                Log.d("XServerDisplayActivity", "First time container boot, extracting extra_libs.tzst")
-                extractGraphicsDriverComponent(context, "extra_libs", rootDir!!)
-                val renderer = GPUInformation.getRenderer(null, null)
-                if (container.wineVersion.contains("arm64ec") && renderer?.contains("Mali") != true) {
-                    extractGraphicsDriverComponent(
-                        context,
-                        "zink_dlls",
-                        File(rootDir, ImageFs.WINEPREFIX + "/drive_c/windows")
-                    )
-                }
+            } else {
+                val id = graphicsDriver.lowercase(Locale.ROOT)
+                val manager = ContentsManager(context)
+                val profile = manager.getProfileByEntryName(id)
+                if (profile != null) manager.applyContent(profile)
+                else extractGraphicsDriverComponent(context, id, root)
             }
+            extractGraphicsDriverComponent(context, "extra_libs", root)
+            if (container.wineVersion.contains("arm64ec") && !graphicsDriverConfig.getBoolean("mali", false) &&
+                GPUInformation.getRenderer(null, null)?.contains("Mali") != true
+            ) {
+                extractGraphicsDriverComponent(context, "zink_dlls", File(root, ImageFs.WINEPREFIX + "/drive_c/windows"))
+            }
+            container.putExtra("lastInstalledMainWrapper", installId)
+            container.saveData()
         }
+        if (BuildConfig.DEV && archive != null) app.gamenative.wow.debug.DevLog.launch("wrapper archive=${archive.asset}")
 
-        if (adrenoToolsDriverId !== "System") {
+        if (adrenoToolsDriverId != GraphicsDrivers.SYSTEM) {
             val adrenotoolsManager: AdrenotoolsManager = AdrenotoolsManager(context)
             adrenotoolsManager.setDriverById(envVars, imageFs, adrenoToolsDriverId)
         }
 
-        var vulkanVersion = graphicsDriverConfig.get("vulkanVersion") ?: "1.0"
-        val vulkanVersionPatch = GPUHelper.vkVersionPatch()
-
-        vulkanVersion = "$vulkanVersion.$vulkanVersionPatch"
-        envVars.put("WRAPPER_VK_VERSION", vulkanVersion)
+        // Let the Mali driver expose its real version instead of overriding it with the host patch.
+        if (!graphicsDriverConfig.getBoolean("mali", false)) {
+            val vulkanVersion = graphicsDriverConfig.get("vulkanVersion") ?: "1.0"
+            envVars.put("WRAPPER_VK_VERSION", "$vulkanVersion.${GPUHelper.vkVersionPatch()}")
+        }
 
         val blacklistedExtensions: String? = graphicsDriverConfig.get("blacklistedExtensions")
         envVars.put("WRAPPER_EXTENSION_BLACKLIST", blacklistedExtensions)

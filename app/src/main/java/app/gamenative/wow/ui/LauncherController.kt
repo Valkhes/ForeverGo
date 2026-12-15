@@ -34,6 +34,15 @@ import app.gamenative.wow.product.GameVersion
 import app.gamenative.wow.product.GameRegions
 import app.gamenative.wow.product.RenderSizes
 import app.gamenative.wow.FrameGeneration
+import app.gamenative.wow.GraphicsDrivers
+import app.gamenative.wow.GraphicsRecovery
+import app.gamenative.wow.GraphicsTuning
+import app.gamenative.wow.GraphicsWrapper
+import app.gamenative.wow.RecoveryChoice
+import app.gamenative.wow.RecoveryPrompt
+import app.gamenative.wow.WrapperSettings
+import app.gamenative.wow.allowsFrameGeneration
+import app.gamenative.wow.resolveWrapper
 import app.gamenative.wow.product.InstallRegistry
 import app.gamenative.wow.product.ProductConverter
 import app.gamenative.wow.product.WowProduct
@@ -111,15 +120,16 @@ class LauncherController(
         private set
     var needsInstallPermission by mutableStateOf(false)
 
-    /**
-     * Set when Play is pressed on a device without an Adreno GPU (an emulator, a non-Snapdragon phone).
-     * The game's graphics stack crashes the whole app there, so ask before launching.
-     */
+    /** Ask before trying an unsupported GPU or an older Android version on Mali. */
     var unsupportedDeviceWarning by mutableStateOf(false)
 
     /** Set when Play is pressed on a device on for so long that the game's clock stops: how many days it's been on. */
     var restartWarningDays by mutableStateOf<Long?>(null)
-    private val supportedGpu = runCatching { com.winlator.core.GPUInformation.isAdrenoGPU(context) }.getOrDefault(true)
+    private val supportedGpu get() = gpu.supported
+
+    /** Set when the app kept ending unexpectedly soon after the game started; the game then waits for Play. */
+    internal var graphicsRecovery by mutableStateOf<RecoveryPrompt?>(null)
+        private set
 
     /** The switch to the launch version is running; [convertProgress] and [convertSpeed] follow it. */
     var isConverting by mutableStateOf(false)
@@ -266,9 +276,9 @@ class LauncherController(
             val preparationJob = coroutineContext.job
             try {
                 val screenSize = fitScreenSizeToWindow(context, gpu.screenSize)
-                val containerId = withContext(Dispatchers.IO) {
+                val (containerId, setup) = withContext(Dispatchers.IO) {
                     launchPreparationLock.withLock {
-                        prepareLaunch(context, File(gamePath), product, gpu, screenSize) { message, fraction ->
+                        val id = prepareLaunch(context, File(gamePath), product, gpu, screenSize) { message, fraction ->
                             preparationJob.ensureActive()
                             scope.launch(Dispatchers.Main) {
                                 if (preparationJob.isActive) {
@@ -277,9 +287,11 @@ class LauncherController(
                                 }
                             }
                         }
+                        id to GraphicsRecovery.capture(context, gpu, id)
                     }
                 }
                 statusText = context.getString(R.string.fw_booting_game)
+                GraphicsRecovery.handOff(setup)
                 onLaunch(containerId)
             } catch (e: CancellationException) {
                 throw e
@@ -501,7 +513,9 @@ class LauncherController(
         val ready = checkFiles()
         if (!files.hasStorageAccess && (files.dataExists || files.buildInfoExists)) needsStoragePermission = true
         when {
-            !ready || !hasSavedLogin -> {
+            // Show Settings immediately, even offline, after a manual choice, repeated early exits or on an experimental GPU.
+            !ready || !hasSavedLogin || graphicsRecovery != null ||
+                keepLauncherOpen(gpu, WrapperSettings.chosen(context), GraphicsDrivers.chosen(context), GraphicsTuning.snapshot(context).isNotEmpty()) -> {
                 WoWLauncherState.shouldAutoLaunch = false
                 PluviaApp.events.emit(AndroidEvent.ClearBootingSplash)
                 if (ready) {
@@ -530,18 +544,28 @@ class LauncherController(
 
     // Read the install before the first frame, so screens built from this state never start out empty.
     init {
+        if (GraphicsDrivers.chosen(context) != null) WrapperSettings.clearUnconfirmedDriver(context, gpu)
+        graphicsRecovery = GraphicsRecovery.review(context) { gpu }
         checkFiles()
+    }
+
+    /** The answer to [graphicsRecovery]. The game doesn't start by itself afterwards. */
+    internal fun recoverGraphics(choice: RecoveryChoice) {
+        val prompt = graphicsRecovery ?: return
+        // The last working driver can have gone since the question was put; ask again without it.
+        graphicsRecovery = if (GraphicsRecovery.apply(context, gpu, choice)) null else prompt.copy(restore = null)
     }
 
     /** Settings, Share debug report: this launcher's state as "label: value" lines. */
     fun debugSummary(): List<String> = listOf(
-        "GPU profile: ${gpu.edition}, driver ${gpu.driver}, ${gpu.screenSize}",
-        "Graphics driver: ${app.gamenative.wow.GraphicsDrivers.chosen(context) ?: "automatic"}",
+        "GPU profile: ${gpu.edition}, ${gpu.screenSize}",
+        "Graphics wrapper: ${WrapperSettings.chosen(context)} (${resolveWrapper(gpu, WrapperSettings.chosen(context))})",
+        "Graphics driver: ${GraphicsDrivers.chosen(context) ?: "automatic (${GraphicsDrivers.applyTo(GraphicsDrivers.driversDir(context), gpu, null).driver})"}",
         "GPU renderer: ${runCatching { com.winlator.core.GPUInformation.getRenderer(context) }.getOrNull() ?: "unknown"}",
         "Game version: ${files.product?.displayName ?: version.displayName}",
         "Region: ${GameRegions.chosen?.label ?: "not chosen (default)"}",
         "Resolution: ${RenderSizes.selected.label}",
-        "Frame generation: dll ${if (FrameGeneration.hasDll(context)) "added" else "not added"}, ${if (FrameGeneration.isEnabled(context)) "on" else "off"}",
+        "Frame generation: dll ${if (FrameGeneration.hasDll(context)) "added" else "not added"}, ${if (allowsFrameGeneration(gpu) && FrameGeneration.isEnabled(context)) "on" else "off"}",
         "Game folder: $gamePath",
         "Installed: ${files.product?.displayName ?: "none"} ${versionStatus?.localVersion.orEmpty()}",
         "Live version: ${versionStatus?.remoteVersion ?: "unknown"}",
@@ -569,6 +593,10 @@ class LauncherController(
     }
 
 }
+
+/** Any manual graphics choice, [tuned] for the Advanced options, keeps the launcher open so it can be undone. */
+internal fun keepLauncherOpen(gpu: GpuProfile, wrapper: GraphicsWrapper, driver: String?, tuned: Boolean = false): Boolean =
+    !gpu.isAdreno || wrapper != GraphicsWrapper.AUTO || driver != null || tuned
 
 /**
  * Whether the app starts the game by itself on opening: not when the game or the app needs an update,

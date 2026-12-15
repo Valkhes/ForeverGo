@@ -496,13 +496,15 @@ GetCursorInfo = function() return cursor end
 assert(W.Entry(1, 5).id == 7384 and buttons[5].attrs.spell == 7384 and cursor == nil, "drop: stored in the shown set")
 assert(slotCalls == 0, "no PlaceAction / PickupAction on a wheel change")
 
--- Restore the saved page after FWT_READY quietly (no turn animation); later turns save, fire FWT_PAGE and animate.
+-- FWT_READY opens page 1 quietly (no turn animation), whatever an older version saved; later turns fire FWT_PAGE and animate.
 for i = #fired, 1, -1 do fired[i] = nil end
 ns.Fire("FWT_READY")
-assert(header.attrs["state-page"] == 3 and W.page == 3 and #fired == 1, "restored page 3 quietly")
+assert(header.attrs["state-page"] == 1 and W.page == 1 and #fired == 1, "saved page 3 ignored: page 1, quietly")
 for _, button in ipairs(buttons) do
-	for _, part in ipairs(button.fwtTurn) do assert(rawget(part.group, "played") == nil, "no turn on restore") end
+	for _, part in ipairs(button.fwtTurn) do assert(rawget(part.group, "played") == nil, "no turn on login") end
 end
+header:SetAttribute("state-page", 3)
+for _, button in ipairs(buttons) do for _, part in ipairs(button.fwtTurn) do part.group.played = nil end end
 -- Page dots: small (6 dp, dimmed, a dark 1 dp edge), the current page 8 dp, full, in a 1 dp gold ring with the hover glow; one
 -- quality colour per page; on the header, so a folded row keeps them; the 18 dp hit box stays.
 assert(G.dot == 6 and G.dotOn == 8 and G.dotHit >= 18 and G.dotR == 45, "6 / 8 dp dots, 18 dp hit")
@@ -522,7 +524,7 @@ assert(c[1] == "0.9,0.8,0.5,1" and c[2] == "0,0.44,0.87,1" and c[3] == "0.12,1,0
 -- Dots: secure click snippet, works in combat.
 combat = true
 restricted(run, dots[1], dots[1].attrs._onclick, "self, button, down", dots[1], "LeftButton", false)
-assert(header.attrs["state-page"] == 1 and ns.char.page == 1, "dot 1 -> page 1, saved")
+assert(header.attrs["state-page"] == 1, "dot 1 -> page 1")
 assert(fired[#fired][1] == "FWT_PAGE" and fired[#fired][2] == 1)
 assert(W.page == 1, "page 1")
 -- Page turn (in combat): the whole slot (frame, shadow, disc, icon, its mask, count, range dot, cooldowns), never the protected
@@ -1025,7 +1027,7 @@ do
 	header:SetAttribute("state-page", 3)
 	assert(W.SetGeo({ pages = 2 }))
 	relayout()
-	assert(header.attrs.pages == 2 and header.attrs["state-page"] == 1 and ns.char.page == 1, "page 3 of 2 -> page 1")
+	assert(header.attrs.pages == 2 and header.attrs["state-page"] == 1, "page 3 of 2 -> page 1")
 	assert(drivers[dots[2]].visibility == "show" and drivers[dots[3]].visibility == "hide" and drivers[dots[4]].visibility == "hide", "2 badges")
 	local l2 = W.Layout(W.GEO, dp1)
 	assert(#l2.dots == 2 and math.abs(math.deg(math.atan(l2.dots[1].y - l2.main.y, l2.dots[1].x - l2.main.x)) % 360 - (360 - 200)) < 1e-6, "2 badges spread over the badge arc")

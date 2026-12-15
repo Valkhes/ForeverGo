@@ -208,7 +208,6 @@ local ATLASES = {
 	["UI-HUD-MicroMenu-GuildCommunities-Up"] = true,
 	["UI-HUD-MicroMenu-Groupfinder-Up"] = true,
 	["questlog-icon-setting"] = true, ["gamepad-radial-icon-bags"] = true, ["gamepad-ability-icon-jump"] = true,
-	["chatframe-button-icon-voicechat"] = true,
 }
 -- The live menu atlas is the red "?". GetAtlasInfo returning that file must be rejected.
 C_Texture = { GetAtlasInfo = function(name)
@@ -449,14 +448,13 @@ eq(#api.keyFrames, 4)
 local jumpKey, useKey, micKey = api.keyFrames[1], api.keyFrames[2], api.keyFrames[3]
 eq(jumpKey.key, "JUMP") eq(useKey.key, "USE")
 assert(ids["key:JUMP"] and ids["key:USE"] and not ids["key:NOPE"], "key elements")
--- Jump: the crossbar's reserved Jump glyph on the black disc. The mic: Blizzard's voice chat glyph. One voice element only.
+-- Jump: the crossbar's reserved Jump glyph on the black disc. The mic: no face, the app draws it. One voice element only.
 eq(slotOf(jumpKey.face).icon.atlas, "gamepad-ability-icon-jump", "native Jump icon")
 eq(micKey.key, "MIC") assert(ids["key:MIC"], "mic element")
 local voices = 0
 for _, d in ipairs(elements) do if d.name == "Voice" or d.id == "chat" then voices = voices + 1 end end
 eq(voices, 1, "one voice element")
-eq(micKey.face.w, ns.Dp(26), "mic slot fills its 26 dp rect")
-eq(slotOf(micKey.face).icon.atlas, "chatframe-button-icon-voicechat") eq(slotOf(micKey.face).inset, 0.22)
+eq(micKey.frame.w, ns.Dp(26), "mic holder fills the app's 26 dp rect") assert(not micKey.face, "the app draws the mic")
 local jumpPlace, jumpDef = placed("key:JUMP")
 eq(jumpPlace.link, "wheel", "Jump linked to the cluster") eq(jumpPlace.x, -98.5) eq(jumpPlace.y, -62)
 eq(jumpDef.link, "wheel") eq(jumpDef.minScale, 0.7) eq(jumpDef.maxScale, 1.2) eq(placed("key:USE").scale, 1.68)
@@ -481,7 +479,6 @@ local js = slotOf(jumpKey.face)
 eq(jumped, 1, "Blizzard's jump still runs") eq(js.down, true, "pressed") eq(js.flash, true, "press flash") eq(jumpKey.face.lit, true, "highlight")
 AscendStop()
 eq(js.down, false, "released") eq(js.flash, false) eq(jumpKey.face.lit, false)
-eq(slotOf(micKey.face).down, nil, "a jump does not press the mic")
 eq(useKey.frame.scale, 1.68) eq(useKey.frame.w, ns.Dp(38))
 local ml = layout["key:MIC"]
 near(ml.x, (ns.Dp(192 + 13) - center[1]) / 2) near(ml.y, (center[2] - (768 - ns.Dp(10 + 13))) / 2, "mic keeps the app's place")
