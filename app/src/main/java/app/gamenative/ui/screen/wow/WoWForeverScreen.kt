@@ -42,6 +42,7 @@ import app.gamenative.wow.touch.TouchAddonInstaller
 import app.gamenative.wow.touch.TouchGesturePreset
 import app.gamenative.wow.product.GameVersion
 import app.gamenative.wow.product.detectProduct
+import app.gamenative.wow.ui.GameMicrophone
 import com.winlator.container.Container
 import com.winlator.container.ContainerManager
 import com.winlator.contents.ContentProfile
@@ -371,7 +372,7 @@ internal suspend fun prepareLaunch(
         log.launch("profile=$gpu resolution=$screenSize")
         log.launch("driver=${plan.driver} driverVersion=${log.driverVersion(context, plan.driver)} proton=$PROTON_VERSION dxvk=$DXVK_VERSION")
     }
-    val config = containerConfig(gameRoot, product, plan, screenSize)
+    val config = containerConfig(gameRoot, product, plan, screenSize, GameMicrophone.opensAtLaunch(context))
     val graphicsSummary = "profile=${gpu.label} chosenWrapper=$wrapper chosenDriver=${selectedDriver ?: "Automatic"} requested=${requested.driver} " +
         "archive=${app.gamenative.wow.WrapperArchive.forSelection(plan.wrapper)?.asset} ${plan.summary} config=${plan.config} env=[${plan.env}]"
     app.gamenative.wow.debug.DebugReport.recordGraphics(context, graphicsSummary)
@@ -440,7 +441,7 @@ internal fun graphicsEnvironment(
     return "$common$flags VKD3D_SHADER_MODEL=6_0 PULSE_LATENCY_MSEC=144"
 }
 
-private fun containerConfig(gameRoot: File, product: WowProduct, plan: GraphicsPlan, screenSize: String): JSONObject {
+internal fun containerConfig(gameRoot: File, product: WowProduct, plan: GraphicsPlan, screenSize: String, micEnabled: Boolean): JSONObject {
     return JSONObject().apply {
         put("id", CONTAINER_ID)
         put("name", "WoW Forever")
@@ -459,6 +460,8 @@ private fun containerConfig(gameRoot: File, product: WowProduct, plan: GraphicsP
         put("executablePath", "G:\\${product.flavorDir}\\${product.armExe}")
         put("execArgs", "-d3d11")
         put("showFPS", true)
+        // Always written, so a container that had it on is turned off.
+        put("micEnabled", micEnabled)
         // Keep running in the background: a suspended client drops its Battle.net connection, e.g. while the
         // player fetches an authenticator code from another app (found by upstream).
         put("suspendPolicy", Container.SUSPEND_POLICY_NEVER)

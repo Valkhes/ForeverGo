@@ -21,8 +21,12 @@ import android.view.View
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import app.gamenative.BuildConfig
+import app.gamenative.PluviaApp
 import app.gamenative.wow.debug.DevLog
+import com.winlator.xenvironment.components.MicrophoneComponent
 import com.winlator.xserver.XKeycode
+
+private const val BRIDGE_RESUME_MS = 5000L
 
 /**
  * Hold-to-talk voice typing: opens WoW chat, dictates into it, leaves the message unsent. The view draws the
@@ -46,6 +50,11 @@ class VoiceTalkButton(context: Context, private val sink: TouchSink, private val
     private var listening = false
     private var pending = false
     private var bubbleText = ""
+
+    /** The microphone going to the game's voice chat, held closed while the player dictates. Null: dictation isn't holding it. */
+    private var bridge: MicrophoneComponent? = null
+    private var waitingForBridge = false
+    private val resumeBridge = Runnable { releaseBridge() }
     private val clearBubble = Runnable { bubbleText = ""; invalidate() }
 
     private val listener = object : RecognitionListener {
@@ -61,6 +70,7 @@ class VoiceTalkButton(context: Context, private val sink: TouchSink, private val
         }
         override fun onResults(results: Bundle?) {
             val text = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
+            releaseBridge()
             if (!pending) return
             pending = false
             if (text.isNullOrBlank()) return fail("No speech heard")
@@ -69,6 +79,7 @@ class VoiceTalkButton(context: Context, private val sink: TouchSink, private val
             typeText(text)
         }
         override fun onError(error: Int) {
+            releaseBridge()
             if (!pending) return
             pending = false
             if (BuildConfig.DEV) DevLog.session("voice error $error")
@@ -114,23 +125,47 @@ class VoiceTalkButton(context: Context, private val sink: TouchSink, private val
         }
         if (!SpeechRecognizer.isRecognitionAvailable(context)) return showBubble("Voice typing unavailable", 1500L)
         sink.tap(Chord(emptyList(), XKeycode.KEY_ENTER))
-        val sr = recognizer ?: SpeechRecognizer.createSpeechRecognizer(context).also { it.setRecognitionListener(listener); recognizer = it }
-        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
-            .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-            .putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+        if (recognizer == null) recognizer = SpeechRecognizer.createSpeechRecognizer(context).also { it.setRecognitionListener(listener) }
         listening = true
         pending = true
         tick(HapticFeedbackConstants.KEYBOARD_TAP)
         showBubble("Listening...", 0L)
         if (BuildConfig.DEV) DevLog.session("voice open")
-        sr.startListening(intent)
+        handler.removeCallbacks(resumeBridge)
+        bridge = PluviaApp.xEnvironment?.getComponent(MicrophoneComponent::class.java)
+        val mic = bridge ?: return recognize()
+        waitingForBridge = true
+        // Called from the capture thread. The recognizer only starts on the main thread, and not if the finger lifted meanwhile.
+        mic.pauseForDictation { handler.post { if (waitingForBridge) recognize() } }
+    }
+
+    private fun recognize() {
+        waitingForBridge = false
+        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+            .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            .putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+        recognizer?.startListening(intent)
     }
 
     private fun stopTalking() {
         if (!listening) return
         listening = false
         if (BuildConfig.DEV) DevLog.session("voice close")
+        if (waitingForBridge) {
+            pending = false
+            releaseBridge()
+            return fail("No speech heard")
+        }
         recognizer?.stopListening()
+        // A recognizer that dies reports nothing; voice chat must not stay muted for it.
+        if (bridge != null) handler.postDelayed(resumeBridge, BRIDGE_RESUME_MS)
+    }
+
+    private fun releaseBridge() {
+        waitingForBridge = false
+        handler.removeCallbacks(resumeBridge)
+        bridge?.resumeAfterDictation()
+        bridge = null
     }
 
     private fun fail(message: String) {
@@ -152,6 +187,7 @@ class VoiceTalkButton(context: Context, private val sink: TouchSink, private val
         pending = false
         recognizer?.destroy()
         recognizer = null
+        releaseBridge()
     }
 
     // A dark disc with a microphone: capsule, cradle arc and stand, in fractions of the radius.

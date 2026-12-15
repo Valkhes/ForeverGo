@@ -13,6 +13,7 @@ import android.system.OsConstants;
 
 import androidx.core.content.ContextCompat;
 
+import app.gamenative.PluviaApp;
 import com.winlator.xenvironment.EnvironmentComponent;
 
 import java.io.File;
@@ -44,8 +45,8 @@ import timber.log.Timber;
  * - All work happens on one dedicated thread at {@code THREAD_PRIORITY_AUDIO}. It is driven by
  *   {@link AudioRecord#read} which blocks in the kernel, so it costs ~0% CPU and cannot stutter the
  *   game's render/emulation threads.
- * - Capture is fully released while the app is backgrounded (see {@link #pause()}/{@link #resume()}),
- *   so the mic indicator and the power cost only exist while the game is actually in the foreground.
+ * - Capture is fully released while the app is backgrounded (see {@link Gate}), so the mic indicator
+ *   and the power cost only exist while the game is actually in the foreground.
  * - If the {@code RECORD_AUDIO} permission is missing, or {@code module-pipe-source.so} is not
  *   shipped, this component silently does nothing: audio output is never affected.
  */
@@ -72,7 +73,7 @@ public class MicrophoneComponent extends EnvironmentComponent {
 
     private final File fifoFile;
     private final AtomicBoolean running = new AtomicBoolean(false);
-    private final AtomicBoolean paused = new AtomicBoolean(false);
+    private final Gate gate = new Gate();
 
     private volatile Thread worker;
 
@@ -85,7 +86,7 @@ public class MicrophoneComponent extends EnvironmentComponent {
         if (fifoFile == null) return;
         if (!running.compareAndSet(false, true)) return;
 
-        paused.set(false);
+        gate.setSuspended(false);
 
         Thread thread = new Thread(this::captureLoop, "GN-MicrophoneBridge");
         thread.setDaemon(true);
@@ -111,14 +112,74 @@ public class MicrophoneComponent extends EnvironmentComponent {
         Timber.tag(TAG).d("Stopped");
     }
 
-    /** Releases the microphone while the activity is in the background. */
+    /** Releases the microphone while the game is suspended. */
     public void pause() {
-        paused.set(true);
+        gate.setSuspended(true);
     }
 
-    /** Re-acquires the microphone when the activity comes back to the foreground. */
+    /** Re-acquires the microphone when the game continues. */
     public void resume() {
-        paused.set(false);
+        gate.setSuspended(false);
+    }
+
+    /**
+     * Releases the microphone for the Voice button's speech recognizer. {@code onReleased} runs once the
+     * recorder is closed, on the calling thread if it already is and on the capture thread otherwise.
+     */
+    public void pauseForDictation(Runnable onReleased) {
+        gate.startDictation(onReleased);
+    }
+
+    /** Re-acquires the microphone when dictation ends, unless something else keeps it closed. */
+    public void resumeAfterDictation() {
+        gate.endDictation();
+    }
+
+    /**
+     * Decides whether the recorder may be open. Each reason to keep it closed is separate, so the end of
+     * one never reopens a microphone another still needs closed.
+     */
+    static final class Gate {
+        private boolean suspended;
+        private boolean dictating;
+        private boolean open;
+        private Runnable onReleased;
+
+        synchronized void setSuspended(boolean suspended) {
+            this.suspended = suspended;
+        }
+
+        void startDictation(Runnable onReleased) {
+            synchronized (this) {
+                dictating = true;
+                this.onReleased = onReleased;
+                if (open) return;
+            }
+            released();
+        }
+
+        synchronized void endDictation() {
+            dictating = false;
+            onReleased = null;
+        }
+
+        /** Asked before every read. True: the recorder counts as open until {@link #released()}. */
+        synchronized boolean claim(boolean appInForeground) {
+            if (suspended || dictating || !appInForeground) return false;
+            open = true;
+            return true;
+        }
+
+        /** The recorder is closed: whoever waits for the microphone may take it. */
+        void released() {
+            Runnable waiting;
+            synchronized (this) {
+                open = false;
+                waiting = onReleased;
+                onReleased = null;
+            }
+            if (waiting != null) waiting.run();
+        }
     }
 
     private boolean hasPermission() {
@@ -149,8 +210,10 @@ public class MicrophoneComponent extends EnvironmentComponent {
 
         try {
             while (running.get() && !Thread.currentThread().isInterrupted()) {
-                if (paused.get()) {
+                // WoW's container never suspends, so XEnvironment.onPause() doesn't run when the player leaves the app.
+                if (!gate.claim(PluviaApp.Companion.isActivityInForeground())) {
                     recorder = releaseRecorder(recorder);
+                    gate.released();
                     sleep(150);
                     continue;
                 }
@@ -159,6 +222,7 @@ public class MicrophoneComponent extends EnvironmentComponent {
                     recorder = createRecorder();
                     if (recorder == null) {
                         // Another app may hold exclusive access; back off instead of spinning.
+                        gate.released();
                         sleep(1000);
                         continue;
                     }
@@ -187,6 +251,7 @@ public class MicrophoneComponent extends EnvironmentComponent {
             Timber.tag(TAG).e(t, "Microphone bridge terminated");
         } finally {
             releaseRecorder(recorder);
+            gate.released();
             closeQuietly(fd);
             running.set(false);
         }
