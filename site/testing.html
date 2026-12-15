@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>Test your device · ForeverGo</title>
+	<meta name="description" content="Help test ForeverGo on Android. Check your first launch, compare FPS and share a device report with or without an AI assistant.">
+	<link rel="icon" href="img/crest.svg" type="image/svg+xml">
+	<link rel="stylesheet" href="css/site.css">
+	<link rel="stylesheet" href="css/testing.css">
+	<script defer src="js/testing.js"></script>
+</head>
+<body>
+
+	<header class="top">
+		<div class="wrap">
+			<a class="brand" href="index.html"><img src="img/crest.svg" alt="">ForeverGo</a>
+
+			<nav aria-label="Main">
+				<a href="index.html">Home</a>
+				<a href="guides.html" aria-current="page">Guides</a>
+				<a href="devices.html">Devices</a>
+				<a href="upscaling.html">Upscaling</a>
+				<a href="addons.html">Addons</a>
+				<a href="faq.html">FAQ</a>
+				<a href="safety.html">Safety</a>
+				<a href="https://discord.gg/dxD5qAEGK">Discord</a>
+			</nav>
+
+			<a class="btn" href="https://github.com/racha/ForeverGo/releases/latest">Download</a>
+
+			<details class="menu">
+				<summary aria-label="Menu"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></summary>
+
+				<nav aria-label="Main, mobile">
+					<a href="index.html">Home</a>
+					<a href="guides.html" aria-current="page">Guides</a>
+					<a href="devices.html">Devices</a>
+					<a href="upscaling.html">Upscaling</a>
+					<a href="addons.html">Addons</a>
+					<a href="faq.html">FAQ</a>
+					<a href="safety.html">Safety</a>
+					<a href="https://discord.gg/dxD5qAEGK">Discord</a>
+				</nav>
+			</details>
+		</div>
+	</header>
+
+	<main class="testing">
+		<section class="pagehero center">
+			<div class="wrap">
+				<p class="kicker">Community testing</p>
+				<h1 class="title">Test your device</h1>
+				<p class="lede">Help get ForeverGo running on more Android phones and tablets. Tell us where the game stops or which driver keeps it running smoothly. No computer needed.</p>
+				<div class="actions">
+					<a class="btn" href="#start">Start the test</a>
+					<a class="btn alt" href="#agent">Use an AI assistant</a>
+				</div>
+				<p><a href="#drivers">Compare drivers</a> · <a href="#report">Share your results</a></p>
+			</div>
+		</section>
+
+		<div class="wrap page">
+			<section id="start">
+				<p class="kicker">Stage 1</p>
+				<h2 class="title">Get it working</h2>
+				<p>Start with your current installation. If you’re new, check <a href="devices.html">device requirements</a> and <a href="account-safety.html">account safety</a>, then follow the <a href="guides/install.html">install guide</a>. Keep your existing game and save your original settings.</p>
+				<ol>
+					<li><strong>Record the setup.</strong> Note the exact phone or tablet model, Android version, GPU if known and ForeverGo version. Find the build under <strong>Settings → Troubleshooting → Copy diagnostics</strong>.</li>
+					<li><strong>Set a starting point.</strong> In <strong>Settings → Graphics</strong> use Automatic for the wrapper, driver and advanced options. Choose 720p and turn off frame generation. Press Play and <a href="guides/sign-in.html">sign in privately</a>.</li>
+					<li><strong>Spend five minutes in the world.</strong> Walk, turn, open bags and check the terrain, sound and controls. Note any missing textures or stuck buttons. Exit the game normally.</li>
+					<li><strong>Check the result.</strong> Save the evidence below, then launch again with the same settings. If you can get back in and move, go to <a href="#performance">Stage 2</a>. If you can’t, report the last screen you reached.</li>
+				</ol>
+				<details class="panel">
+					<summary>What if the game won’t start?</summary>
+					<p>For a storage error, check file access, game folder and space. For a <a href="guides/addons-help.html">sign-in problem</a>, stop logging and handle it privately. Save the error number only.</p>
+					<p>If you see black or broken graphics, record the failure first. Exit and change one setting. On Adreno with Turnip, try the System driver. On Mali, Immortalis, Xclipse or PowerVR, keep System and try the Standard wrapper. Press Play again.</p>
+					<p>Use <strong>Restore last working</strong> if offered, or <strong>Settings → Graphics → Reset all graphics options</strong> to reset the wrapper, driver and advanced options. Check resolution and frame generation separately.</p>
+					<p>Skip experimental PanVK for this test. It can freeze or restart some phones. Stop testing after a device freeze, reboot or heat warning. <a href="#report">Share what happened</a> without trying to trigger it again.</p>
+				</details>
+			</section>
+
+			<section id="evidence">
+				<h3>Which driver ran?</h3>
+				<p>Before the next launch, paste <strong>Copy diagnostics</strong> into a private note. Compare your choice with <strong>Last graphics launch</strong> and <strong>Vulkan driver in the last launch</strong>. The game can fall back to another driver. If it says “unverified”, include that.</p>
+				<details class="panel">
+					<summary>How to collect a useful error</summary>
+					<p>After signing in, open <strong>Settings → Troubleshooting</strong>. If safe to repeat, select <strong>Debug logging on</strong>, reproduce once and use <strong>Share debug report</strong> to save a private copy before pressing Play again. Turn logging off afterwards. Skip logging if sign-in could appear.</p>
+					<p>Check <strong>summary.txt</strong> for GPU renderer, app and game versions, last graphics launch and exit reason. Check the time matches your attempt. Logs can contain details from earlier runs. Share only short, reviewed excerpts.</p>
+				</details>
+			</section>
+
+			<section id="performance">
+				<p class="kicker">Stage 2</p>
+				<h2 class="title">Find a steady frame rate</h2>
+				<p>Only continue after two successful entries. Four-finger tap to open <strong>Quick Menu → HUD</strong> and turn on the FPS display. Keep frame generation off. Note the FPS cap, any adaptive settings and whether you’re charging.</p>
+				<ol>
+					<li><strong>A · Your working setup.</strong> Let downloads finish. Walk a quiet route once, wait 30 seconds, then walk it for 90 seconds. Note FPS every 10 seconds and any stutters.</li>
+					<li><strong>B · Change one thing.</strong> Try a different compatible driver, switch from Fair to Low or raise 720p to 900p for sharper text. Relaunch for driver and resolution changes. Repeat with the same camera view, route, cap and similar starting temperature.</li>
+					<li><strong>A · Switch back.</strong> Repeat the original run. Sort each set of nine readings and compare the middle and lowest readings. If both original runs differ as much as the new one, try again after cooling down.</li>
+				</ol>
+				<p>Try the better setup for ten minutes if comfortable. Report heat, stutters, input lag, visual glitches and how it ran near the end. Restore your preferred settings. <a href="guides/graphics-battery.html">More about graphics and battery</a></p>
+			</section>
+
+			<section id="drivers">
+				<h3>Compare graphics drivers</h3>
+				<p>Once the game runs reliably, use the same A, B, A test to find a driver that works better on your GPU. Fewer crashes, smoother movement or correct textures count even if FPS stays the same.</p>
+				<ol>
+					<li><strong>Record A.</strong> Note the exact driver name and version, wrapper and settings that worked. Check which driver Automatic picked.</li>
+					<li><strong>Choose B.</strong> In <strong>Settings → Graphics</strong>, pick one other compatible driver. On some Adreno devices, <strong>Add drivers</strong> offers extra Turnip builds. Review the source and warnings before any optional download, then select the driver in the list. Keep the wrapper and other settings unchanged.</li>
+					<li><strong>Relaunch and check.</strong> Repeat the route, then <a href="#evidence">check which driver ran</a>. Record any fallback or uncertainty. Restore A and repeat if safe. Share both results, even if the original driver won.</li>
+				</ol>
+				<p>Only System available? Compare wrappers or graphics presets instead. Skip experimental PanVK and unknown ZIPs. Stop if your device freezes, reboots or warns about heat.</p>
+			</section>
+
+			<section id="report">
+				<p class="kicker">Share your findings</p>
+				<h2 class="title">Write a device report</h2>
+				<p>Edit the template here. Leave unknowns blank. A partial report helps us too. This page doesn’t submit or save your text.</p>
+				<label for="device-report">Your report for Discord or GitHub</label>
+				<textarea id="device-report" rows="12" autocomplete="off" spellcheck="false">Result (working / partial / blocked / regression) —
+Phone, chip or GPU, Android —
+ForeverGo version, game build, release or Dev —
+Touch or controller, addons —
+Steps, last screen reached, attempts and relaunch —
+Wrapper, driver name/version and observed driver per run —
+Resolution, preset, frame generation and cap —
+What failed, what helped and how to undo it —
+FPS test or reason skipped —
+Route, duration, A / B / A readings —
+Heat, stutters, graphics and controls —
+Redacted error or question —</textarea>
+				<p class="note">Remove accounts, codes, device IDs, private links, paths, names and chat. Keep raw ZIPs, logs and login screenshots private.</p>
+				<div class="copy-row">
+					<button type="button" class="btn" data-copy="device-report" hidden>Copy report</button>
+					<span role="status"></span>
+				</div>
+				<p>Paste the reviewed text into the <a href="https://discord.gg/dxD5qAEGK">Discord help forum</a>. For a reproducible bug, <a href="https://github.com/racha/ForeverGo/issues">check existing issues</a> or <a href="https://github.com/racha/ForeverGo/issues/new?template=bug_report.yml">open a GitHub bug report</a>.</p>
+			</section>
+
+			<section id="agent" class="panel">
+				<h2>Test with an AI assistant</h2>
+				<p>Paste this into ChatGPT, Codex, Claude Code or another assistant. A chat assistant can walk you through each step. A local agent can use Android Debug Bridge (ADB) with your permission.</p>
+				<textarea id="prompt" aria-label="Prompt for an AI assistant" rows="8" readonly>Help me test ForeverGo on my Android device. Read the whole guide at https://raw.githubusercontent.com/racha/ForeverGo/main/DEVICE-AGENT.md Start with what I can do on my phone. First get a repeatable working setup. Then compare compatible drivers and settings for sustained FPS. Record which driver actually ran, what failed and what helped. Leave sign-in and gameplay to me. Ask before using ADB, installing a Dev build or changing anything. Finish with a redacted report I can review and share. Keep any proposed changes limited to the app and its tests.</textarea>
+				<div class="copy-row">
+					<button type="button" class="btn" data-copy="prompt" hidden>Copy prompt</button>
+					<span role="status"></span>
+				</div>
+				<p>If links don’t work in your assistant, open the <a href="https://raw.githubusercontent.com/racha/ForeverGo/main/DEVICE-AGENT.md">full agent guide</a> and paste its contents. Handle sign-in yourself and keep raw diagnostics private.</p>
+			</section>
+
+			<section id="build">
+				<h3>Contribute an app fix</h3>
+				<p>Developers can <a href="https://github.com/racha/ForeverGo/blob/main/DEVICE-AGENT.md#build-forevergo-dev">build and verify ForeverGo Dev</a> to test a fix. It uses a separate package, but the two apps can share game files. Back up settings and addons before testing.</p>
+				<p>See the <a href="https://github.com/racha/ForeverGo/blob/main/CONTRIBUTING.md">full contributor guide</a> for troubleshooting, automated tests and how to submit an app fix. The ForeverGo team uses your reports to update the website and knowledge base.</p>
+			</section>
+		</div>
+	</main>
+
+	<footer>
+		<div class="wrap">
+			<div class="cols">
+				<div class="fbrand">
+					<img src="img/crest.svg" alt="">
+
+					<p>Made by <strong>HouseLegend</strong> · <a href="https://github.com/racha">github.com/racha</a> · <a href="https://www.curseforge.com/members/houselegend/projects">CurseForge</a>. Free and open source under GPL-3.0.</p>
+				</div>
+
+				<div>
+					<p class="coltitle">Play</p>
+					<ul><li><a href="https://github.com/racha/ForeverGo/releases/latest">Download</a></li><li><a href="guide.html">Guide</a></li><li><a href="devices.html">Devices</a></li><li><a href="faq.html">FAQ</a></li></ul>
+				</div>
+
+				<div>
+					<p class="coltitle">Explore</p>
+					<ul><li><a href="upscaling.html">Upscaling</a></li><li><a href="addons.html">Addons</a></li><li><a href="safety.html">Safety</a></li><li><a href="https://github.com/racha/ForeverGo">GitHub</a></li><li><a href="https://discord.gg/dxD5qAEGK">Discord</a></li></ul>
+				</div>
+
+				<div>
+					<p class="coltitle">Legal</p>
+					<ul><li><a href="privacy.html">Privacy</a></li><li><a href="terms.html">Terms</a></li><li><a href="legal.html">Legal</a></li><li><a href="https://github.com/racha/ForeverGo/blob/main/LICENSE">Licence (GPL-3.0)</a></li><li><a href="https://github.com/racha/ForeverGo/blob/main/THIRD_PARTY_NOTICES">Third-party notices</a></li></ul>
+				</div>
+			</div>
+
+			<div class="legal">
+				<p>ForeverGo is a fan project. It is not affiliated with or endorsed by Blizzard Entertainment. World of Warcraft, Battle.net and all game art are trademarks or copyrights of Blizzard Entertainment, Inc.</p>
+			</div>
+		</div>
+	</footer>
+</body>
+</html>

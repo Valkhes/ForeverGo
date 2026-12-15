@@ -1,5 +1,8 @@
 blank_issues_enabled: true
 contact_links:
+  - name: Test a device or share a working setup
+    url: https://racha.github.io/ForeverGo/testing.html
+    about: Use the phone checklist or AI guide, then share your results in Discord.
   - name: Help and support (Discord)
     url: https://discord.gg/dxD5qAEGK
     about: Ask setup and troubleshooting questions in the Discord help forum.

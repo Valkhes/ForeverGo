@@ -1,0 +1,31 @@
+.testing .pagehero .lede { max-width: 54ch; text-wrap: balance; }
+.testing .page { padding-top: 22px; }
+.testing section + section { margin-top: 42px; }
+.testing .page h2.title { margin: 0 0 16px; }
+.testing ol { padding-left: 1.4em; }
+.testing li { padding-left: .3em; margin-bottom: 14px; }
+.testing li::marker { color: var(--gold-hi); font-weight: bold; }
+.testing summary { color: var(--gold-hi); font-weight: 700; cursor: pointer; }
+.testing label { display: block; color: var(--gold-hi); font-weight: bold; margin-bottom: 8px; }
+.testing textarea {
+	display: block;
+	width: 100%;
+	padding: 14px;
+	resize: vertical;
+	color: var(--bone);
+	background: var(--deep);
+	border: 1px solid var(--rule);
+	border-radius: 4px;
+	font: 1rem/1.55 Manrope, system-ui, sans-serif;
+	overflow-wrap: anywhere;
+}
+.testing .copy-row { display: flex; gap: 8px 16px; flex-wrap: wrap; align-items: center; margin-top: 16px; }
+.testing button { font-family: inherit; cursor: pointer; }
+.testing button[hidden] { display: none; }
+.testing [role=status] { color: var(--gold-hi); font-size: .95rem; }
+@media (max-width: 600px) {
+	.testing .panel { padding: 16px; }
+	.testing .page { font-size: 1rem; }
+	.testing .copy-row button { width: 100%; }
+	.testing #prompt { height: 20rem; }
+}
