@@ -207,7 +207,7 @@ class AddonsController(val addonsDir: File, val version: GameVersion, private va
         }
     }
 
-    private fun show(items: List<AddonListing>) {
+    internal fun show(items: List<AddonListing>) {
         val q = query.trim().lowercase()
         listings = items.filter { listing ->
             (mode == Mode.BROWSE || category == null || category in listing.remote.categories) &&
