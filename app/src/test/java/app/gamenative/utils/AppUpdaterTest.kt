@@ -53,6 +53,12 @@ class AppUpdaterTest {
     }
 
     @Test
+    fun parseRelease_hidesBuildMetadataFromTheVersion() {
+        val json = """{"tag_name":"v0.0.1-beta.4.1+401","assets":[{"name":"ForeverGo-v0.0.1-beta.4.1+401.apk","browser_download_url":"https://example.com/a.apk"}]}"""
+        assertEquals("0.0.1-beta.4.1", AppUpdater.parseRelease(json, "0.0.1-beta.4")?.version)
+    }
+
+    @Test
     fun isNewer_devBuild_isNeverOffered() {
         listOf("0.0.1-beta.4-dev", "0.0.1-beta.3-alpha.3-dev", "0.0.1-beta.4.1+401-dev").forEach {
             assertFalse(AppUpdater.isNewer("v0.0.1-beta.4.2+402", it))

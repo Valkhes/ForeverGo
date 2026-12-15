@@ -77,7 +77,7 @@ object AppUpdater {
             val url = asset.optString("browser_download_url")
             if (name.endsWith(".apk", ignoreCase = true) && url.isNotBlank()) {
                 return Release(
-                    version = tag.trimStart('v', 'V'),
+                    version = tag.trimStart('v', 'V').substringBefore('+'),
                     name = json.optString("name", tag),
                     notes = json.optString("body"),
                     downloadUrl = url,
@@ -124,7 +124,7 @@ object AppUpdater {
         val tag = tagFromLatestRedirect(location) ?: error("No tag in redirect: $location")
         if (!isNewer(tag, currentVersion)) return@runCatching null
         Release(
-            version = tag.trimStart('v', 'V'),
+            version = tag.trimStart('v', 'V').substringBefore('+'),
             name = tag,
             notes = fetchReleaseNotes(tag),
             downloadUrl = "https://github.com/$REPO/releases/download/$tag/${fallbackApkName(tag)}",
