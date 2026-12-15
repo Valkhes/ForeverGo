@@ -48,6 +48,7 @@ import com.winlator.contents.ContentProfile
 import com.winlator.contents.ContentsManager
 import com.winlator.core.FileUtils
 import com.winlator.core.GPUInformation
+import com.winlator.core.KeyValueSet
 import com.winlator.core.TarCompressorUtils
 import com.winlator.xenvironment.ImageFs
 import com.winlator.xenvironment.ImageFsInstaller
@@ -126,7 +127,7 @@ internal const val ADRENO_8XX_DRIVER = "Turnip-V32-kgsl-RP6sched"
 
 private const val PROTON_VERSION = "proton-11.0-90624-arm64ec"
 /** The only DXVK the ARM64 game runs on, so it isn't a setting. */
-internal const val DXVK_VERSION = "2.4.1-wow-aarch64-test"
+internal const val DXVK_VERSION = "2.4.1-wow-aarch64-powervr1"
 
 internal data class GpuProfile(
     val driver: String,
@@ -209,6 +210,15 @@ internal data class GpuProfile(
                 model == "750" || chip.contains("SM8650", true) -> ADRENO_750
                 model == "740" || chip.contains("SM8550", true) -> ADRENO_740
                 renderer.contains("adreno", true) -> otherAdreno(model)
+                renderer.contains("powervr", true) -> GpuProfile(
+                    driver = GraphicsDrivers.SYSTEM,
+                    tuDebug = "",
+                    screenSize = "1280x720",
+                    label = renderer.trim(),
+                    edition = renderer.trim(),
+                    maxDeviceMemory = 2048,
+                    supported = false,
+                )
                 else -> GpuProfile(GraphicsDrivers.SYSTEM, "", "1280x720", renderer, renderer.ifBlank { "Unknown GPU" }, supported = false)
             }
         }
@@ -450,8 +460,10 @@ private fun containerConfig(gameRoot: File, product: WowProduct, plan: GraphicsP
         put("graphicsDriverVersion", plan.driver)
         put("graphicsDriverConfig", plan.config)
         put("displayRenderer", "vulkan")
+        val dxvkMemory = KeyValueSet(plan.config).get("maxDeviceMemory")
+        val memorySuffix = if (dxvkMemory.isNotEmpty() && dxvkMemory != "0") ",maxDeviceMemory=$dxvkMemory" else ""
         put("dxwrapper", "dxvk-$DXVK_VERSION-1")
-        put("dxwrapperConfig", "version=$DXVK_VERSION-1")
+        put("dxwrapperConfig", "version=$DXVK_VERSION-1$memorySuffix")
         put("wineVersion", "$PROTON_VERSION-1")
         put("containerVariant", "bionic")
         put("fexcoreVersion", "2609-0")
