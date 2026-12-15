@@ -48,6 +48,7 @@ import com.winlator.contents.ContentProfile
 import com.winlator.contents.ContentsManager
 import com.winlator.core.FileUtils
 import com.winlator.core.GPUInformation
+import com.winlator.core.KeyValueSet
 import com.winlator.core.TarCompressorUtils
 import com.winlator.xenvironment.ImageFs
 import com.winlator.xenvironment.ImageFsInstaller
@@ -125,8 +126,12 @@ internal const val DEFAULT_DRIVER = "Turnip-WoW-26.3.2-kgsl"
 internal const val ADRENO_8XX_DRIVER = "Turnip-V32-kgsl-RP6sched"
 
 private const val PROTON_VERSION = "proton-11.0-90624-arm64ec"
-/** The only DXVK the ARM64 game runs on, so it isn't a setting. */
-internal const val DXVK_VERSION = "2.4.1-wow-aarch64-test"
+
+/** The DXVK every GPU but PowerVR gets on Automatic, see [resolveDxvk][app.gamenative.wow.resolveDxvk]. */
+internal const val DXVK_STANDARD = "2.4.1-wow-aarch64-test"
+
+/** The same DXVK with tools/dxvk/powervr-bgra8-memcap.patch. */
+internal const val DXVK_PATCHED = "2.4.1-wow-aarch64-powervr1"
 
 internal data class GpuProfile(
     val driver: String,
@@ -209,6 +214,15 @@ internal data class GpuProfile(
                 model == "750" || chip.contains("SM8650", true) -> ADRENO_750
                 model == "740" || chip.contains("SM8550", true) -> ADRENO_740
                 renderer.contains("adreno", true) -> otherAdreno(model)
+                renderer.contains("powervr", true) -> GpuProfile(
+                    driver = GraphicsDrivers.SYSTEM,
+                    tuDebug = "",
+                    screenSize = "1280x720",
+                    label = renderer.trim(),
+                    edition = renderer.trim(),
+                    maxDeviceMemory = 2048,
+                    supported = false,
+                )
                 else -> GpuProfile(GraphicsDrivers.SYSTEM, "", "1280x720", renderer, renderer.ifBlank { "Unknown GPU" }, supported = false)
             }
         }
@@ -325,6 +339,7 @@ internal suspend fun prepareLaunch(
         }
         verified
     } else requested
+    if (plan.dxvk != DXVK_STANDARD) check(installDxvk(context, plan.dxvk, onStatus)) { context.getString(R.string.fw_tuning_dxvk_failed) }
 
     check(File(gameRoot, BUILD_INFO).exists()) { "Missing $BUILD_INFO in $gameRoot. Copy it from your WoW install." }
     val touch = product == WowProduct.FOREVER
@@ -369,7 +384,8 @@ internal suspend fun prepareLaunch(
         val log = app.gamenative.wow.debug.DevLog
         log.launch(log.device(runCatching { GPUInformation.getRenderer(context) }.getOrNull() ?: "?"))
         log.launch("profile=$gpu resolution=$screenSize")
-        log.launch("driver=${plan.driver} driverVersion=${log.driverVersion(context, plan.driver)} proton=$PROTON_VERSION dxvk=$DXVK_VERSION")
+        val driverVersion = log.driverVersion(context, plan.driver)
+        log.launch("driver=${plan.driver} driverVersion=$driverVersion proton=$PROTON_VERSION dxvk=${plan.dxvk}")
     }
     val config = containerConfig(gameRoot, product, plan, screenSize)
     val graphicsSummary = "profile=${gpu.label} chosenWrapper=$wrapper chosenDriver=${selectedDriver ?: "Automatic"} requested=${requested.driver} " +
@@ -384,7 +400,7 @@ internal suspend fun prepareLaunch(
             wrapper = plan.wrapper,
             chosen = selectedDriver ?: "Automatic",
             planned = plan.driver,
-            dxvk = DXVK_VERSION,
+            dxvk = plan.dxvk,
             resolution = screenSize,
             options = plan.overrides.entries.joinToString("+") { "${it.key.key}:${it.value}" }.ifEmpty { "none" },
             // The same conditions the container gets below.
@@ -459,6 +475,12 @@ internal fun graphicsEnvironment(
     return "$common$flags VKD3D_SHADER_MODEL=6_0 PULSE_LATENCY_MSEC=144"
 }
 
+/** DXVK's settings. Only the patched build gets the memory cap; Standard never had one, and other GPUs keep it that way. */
+internal fun dxwrapperConfig(plan: GraphicsPlan): String {
+    val memory = if (plan.dxvk == DXVK_PATCHED) KeyValueSet(plan.config).get("maxDeviceMemory") else ""
+    return "version=${plan.dxvk}-1" + if (memory.isEmpty()) "" else ",maxDeviceMemory=$memory"
+}
+
 private fun containerConfig(gameRoot: File, product: WowProduct, plan: GraphicsPlan, screenSize: String): JSONObject {
     return JSONObject().apply {
         put("id", CONTAINER_ID)
@@ -469,8 +491,8 @@ private fun containerConfig(gameRoot: File, product: WowProduct, plan: GraphicsP
         put("graphicsDriverVersion", plan.driver)
         put("graphicsDriverConfig", plan.config)
         put("displayRenderer", "vulkan")
-        put("dxwrapper", "dxvk-$DXVK_VERSION-1")
-        put("dxwrapperConfig", "version=$DXVK_VERSION-1")
+        put("dxwrapper", "dxvk-${plan.dxvk}-1")
+        put("dxwrapperConfig", dxwrapperConfig(plan))
         put("wineVersion", "$PROTON_VERSION-1")
         put("containerVariant", "bionic")
         put("fexcoreVersion", "2609-0")
@@ -709,14 +731,18 @@ private fun installBundledComponents(context: Context, gpu: GpuProfile, onStatus
         }
     }
 
-    val dxvkDir = File(ContentsManager.getContentTypeDir(context, ContentProfile.ContentType.CONTENT_TYPE_DXVK), DXVK_VERSION)
-    if (!File(dxvkDir, "profile.json").exists()) {
-        onStatus(context.getString(R.string.fw_extracting_dxvk))
-        if (!extractBundledWcp(context, "dxvk-$DXVK_VERSION.wcp", dxvkDir)) Timber.e("Failed to extract DXVK")
-    }
+    if (!installDxvk(context, DXVK_STANDARD, onStatus)) Timber.e("Failed to extract DXVK")
 
     ImageFsInstaller.ensureBionicLib(context, ImageFs.find(context).rootDir)
     ContentsManager(context).syncContents()
+}
+
+/** Extracts the bundled DXVK [version] unless it's there already. False if that failed. */
+private fun installDxvk(context: Context, version: String, onStatus: (String) -> Unit): Boolean {
+    val dxvkDir = File(ContentsManager.getContentTypeDir(context, ContentProfile.ContentType.CONTENT_TYPE_DXVK), version)
+    if (File(dxvkDir, "profile.json").exists()) return true
+    onStatus(context.getString(R.string.fw_extracting_dxvk))
+    return extractBundledWcp(context, "dxvk-$version.wcp", dxvkDir)
 }
 
 private fun installDriver(context: Context, driverName: String, assetZip: String, onStatus: (String) -> Unit) {

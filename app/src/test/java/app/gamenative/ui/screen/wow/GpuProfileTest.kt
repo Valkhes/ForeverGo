@@ -86,4 +86,14 @@ class GpuProfileTest {
         assertTrue(fitsSocketPath(xSocketPath(java.io.File("/data/user/0/app.wowforeverywhere/files/imagefs"))))
         assertFalse(fitsSocketPath(xSocketPath(java.io.File("/mnt/expand/daa02580-9885-4bde-b4ce-6073d0fc0351/user/0/app.wowforeverywhere/files/imagefs"))))
     }
+
+    @Test
+    fun powerVrDevicesGetSystemDriverAnd2GbMemoryCap() {
+        val pixel11 = GpuProfile.forRenderer("PowerVR C-Series CXTP-48-1536 MC1", 37)
+        assertEquals("System", pixel11.driver)
+        assertEquals("1280x720", pixel11.screenSize)
+        assertEquals(2048, pixel11.maxDeviceMemory)
+        assertFalse(pixel11.isAdreno)
+        assertFalse(pixel11.isMali)
+    }
 }
