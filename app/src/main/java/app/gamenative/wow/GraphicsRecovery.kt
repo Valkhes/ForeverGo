@@ -228,16 +228,18 @@ internal object GraphicsRecovery {
         } else {
             exitReport(processExits(context).filter { it.process == context.applicationInfo.processName })
         }
-        val prefs = prefs(context)
-        val status = if (prefs.contains(GUEST_STATUS)) prefs.getInt(GUEST_STATUS, 0).toString() else "none recorded"
-        return "$app\nLast game launch, Wine exit status: $status\n"
+        return "$app\nLast game launch, Wine exit status: ${guestStatus(context) ?: "none recorded"}\n"
     }
+
+    /** The status [guestExited] kept, or null when the last launch hasn't ended by itself. */
+    internal fun guestStatus(context: Context): Int? = prefs(context).run { if (contains(GUEST_STATUS)) getInt(GUEST_STATUS, 0) else null }
 
     internal fun exitReport(exits: List<ProcessExit>): String = buildString {
         appendLine("App exits (latest first)")
         val time = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US)
         exits.sortedByDescending { it.at }.take(REPORTED_EXITS).forEach {
-            appendLine("${time.format(Date(it.at))} ${exitReasonName(it.reason)} (reason ${it.reason}, status ${it.status})")
+            val reason = "${exitReasonName(it.reason)} (reason ${it.reason}, status ${it.status})"
+            appendLine("${time.format(Date(it.at))} $reason${exitDetails(it)}")
         }
         if (exits.isEmpty()) appendLine("none recorded")
     }
@@ -247,7 +249,7 @@ internal object GraphicsRecovery {
         return runCatching {
             context.getSystemService(ActivityManager::class.java)
                 .getHistoricalProcessExitReasons(context.packageName, pid, 0)
-                .map { ProcessExit(it.pid, it.processName, it.reason, it.status, it.timestamp) }
+                .map { ProcessExit(it.pid, it.processName, it.reason, it.status, it.timestamp, it.importance, it.pss, it.rss) }
         }.onFailure { Timber.w(it, "Couldn't read the app's exit reasons") }.getOrDefault(emptyList())
     }
 

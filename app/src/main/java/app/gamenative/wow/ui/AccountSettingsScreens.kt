@@ -31,12 +31,18 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
 import androidx.compose.material.icons.Icons
 import androidx.compose.runtime.produceState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
@@ -60,6 +66,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalConfiguration
@@ -93,6 +102,7 @@ import app.gamenative.wow.driverOrigin
 import app.gamenative.wow.resolveGraphics
 import app.gamenative.wow.touch.TouchSide
 import app.gamenative.wow.debug.DebugReport
+import app.gamenative.wow.debug.DeviceTestReport
 import app.gamenative.wow.touch.TouchOption
 import app.gamenative.wow.product.GameRegion
 import app.gamenative.wow.product.RenderSize
@@ -422,6 +432,8 @@ fun SettingsScreen(
 ) {
     var touchPage by rememberSaveable { mutableStateOf(false) }
     BackHandler(enabled = touchPage) { touchPage = false }
+    var deviceTestPage by rememberSaveable { mutableStateOf(false) }
+    BackHandler(enabled = deviceTestPage) { deviceTestPage = false }
     var selectedName by rememberSaveable { mutableStateOf(SettingsPane.App.name) }
     val panes = SettingsPane.entries
     val selected = panes.firstOrNull { it.name == selectedName } ?: panes.first()
@@ -429,6 +441,8 @@ fun SettingsScreen(
     Column(Modifier.fillMaxSize().background(Fw.Ground)) {
         if (touchPage) {
             TouchControlsPage(onClose = { touchPage = false })
+        } else if (deviceTestPage) {
+            DeviceTestPage(onClose = { deviceTestPage = false })
         } else {
             Row(Modifier.fillMaxSize()) {
                 Column(Modifier.width(paneWidth).fillMaxHeight().padding(horizontal = 8.dp, vertical = 12.dp)) {
@@ -488,7 +502,7 @@ fun SettingsScreen(
                             BatterySaverSection()
                         }
                         SettingsPane.Troubleshooting -> {
-                            TroubleshootingSection(launcher, onOpenControllerTest)
+                            TroubleshootingSection(launcher, onOpenControllerTest, onOpenDeviceTest = { deviceTestPage = true })
                             LayoutBackupSection(launcher)
                         }
                         SettingsPane.About -> {
@@ -616,9 +630,9 @@ private fun AppSection(launcher: LauncherController) {
     }
 }
 
-/** Settings, Troubleshooting: the controller test, debug logging and a report to attach to an issue. */
+/** Settings, Troubleshooting: the controller test, the device test report, debug logging and a debug report for the maintainers. */
 @Composable
-private fun TroubleshootingSection(launcher: LauncherController, onOpenControllerTest: () -> Unit) {
+private fun TroubleshootingSection(launcher: LauncherController, onOpenControllerTest: () -> Unit, onOpenDeviceTest: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var logging by remember { mutableStateOf(DebugLog.isEnabled(context)) }
@@ -628,7 +642,9 @@ private fun TroubleshootingSection(launcher: LauncherController, onOpenControlle
     FwSection(stringResource(R.string.fw_troubleshooting)) {
         Text(stringResource(R.string.fw_if_a_button_doesn_t_work_in), style = Fw.Secondary)
         FwButton(stringResource(R.string.fw_controller_test), onOpenControllerTest, kind = FwButtonKind.Ghost)
-        Text(stringResource(R.string.fw_debug_report_explanation), style = Fw.Secondary)
+        Text(stringResource(R.string.fw_device_test_explanation), style = Fw.Secondary)
+        FwButton(stringResource(R.string.fw_device_test), onOpenDeviceTest, kind = FwButtonKind.Ghost)
+        Text(stringResource(R.string.fw_debug_report_private_explanation), style = Fw.Secondary)
         FwSegmented(
             options = listOf(stringResource(R.string.fw_debug_logging_off), stringResource(R.string.fw_debug_logging_on)),
             selected = if (logging) 1 else 0,
@@ -653,12 +669,133 @@ private fun TroubleshootingSection(launcher: LauncherController, onOpenControlle
         if (failed) Text(stringResource(R.string.fw_couldn_t_put_the_report_together_try), style = Fw.Secondary.copy(color = Fw.Warn))
 
         FwButton(stringResource(R.string.fw_copy_diagnostics), {
-            val clipboard = context.getSystemService(ClipboardManager::class.java)
-            clipboard?.setPrimaryClip(ClipData.newPlainText("ForeverGo diagnostics", DebugReport.diagnostics(context)))
-            copied = clipboard != null
+            scope.launch { copied = copyText(context, withContext(Dispatchers.IO) { DebugReport.diagnostics(context) }) }
         }, kind = FwButtonKind.Ghost)
 
         if (copied) Text(stringResource(R.string.fw_diagnostics_copied), style = Fw.Secondary)
+    }
+}
+
+private fun copyText(context: Context, text: String): Boolean {
+    val clipboard = context.getSystemService(ClipboardManager::class.java) ?: return false
+    clipboard.setPrimaryClip(ClipData.newPlainText("ForeverGo report", text))
+    return true
+}
+
+/** An answer in the device test report. [report] is what the copied text says, in English for the maintainers. */
+private class TestAnswer(@StringRes val label: Int, val report: String)
+
+private val TEST_RESULTS = listOf(
+    TestAnswer(R.string.fw_device_test_works, "Works"),
+    TestAnswer(R.string.fw_device_test_partly, "Partly"),
+    TestAnswer(R.string.fw_device_test_fails, "Doesn't work"),
+)
+
+private val TEST_HEAT = listOf(
+    TestAnswer(R.string.fw_device_test_cool, "Cool"),
+    TestAnswer(R.string.fw_device_test_warm, "Warm"),
+    TestAnswer(R.string.fw_device_test_hot, "Hot"),
+)
+
+/** Troubleshooting, Device test report: the player's answers, the exact text to copy and two ways to copy it. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun DeviceTestPage(onClose: () -> Unit) {
+    val context = LocalContext.current
+    var result by rememberSaveable { mutableStateOf<String?>(null) }
+    var heat by rememberSaveable { mutableStateOf<String?>(null) }
+    var notes by rememberSaveable { mutableStateOf("") }
+    var copied by remember { mutableStateOf<Int?>(null) }
+    val report by produceState<DeviceTestReport?>(null) { value = withContext(Dispatchers.IO) { DeviceTestReport.of(context) } }
+    val text = remember(report, result, heat, notes) { report?.forDiscord(result, heat, notes) }
+    Column(Modifier.fillMaxSize().imePadding()) {
+        Row(Modifier.fillMaxWidth().height(52.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            SettingsBackButton(onClose)
+            Text(
+                stringResource(R.string.fw_device_test),
+                style = Fw.Title.copy(fontSize = 18.sp),
+                modifier = Modifier.weight(1f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(stringResource(R.string.fw_device_test_path), style = Fw.Data, modifier = Modifier.padding(end = 12.dp))
+        }
+        Box(Modifier.fillMaxWidth().height(1.dp).background(Fw.Rule))
+        Column(
+            Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Text(stringResource(R.string.fw_device_test_hint), style = Fw.Secondary)
+            TestAnswerRow(R.string.fw_device_test_result, TEST_RESULTS, result) { result = it }
+            TestAnswerRow(R.string.fw_device_test_heat, TEST_HEAT, heat) { heat = it }
+            OutlinedTextField(
+                notes,
+                { notes = it.take(DeviceTestReport.NOTES_LIMIT) },
+                Modifier.fillMaxWidth(),
+                label = { Text(stringResource(R.string.fw_device_test_notes)) },
+                textStyle = Fw.Text,
+                maxLines = 4,
+            )
+            CopiedText(R.string.fw_device_test_preview, text ?: stringResource(R.string.fw_preparing_report))
+            CopiedText(R.string.fw_device_test_prompt, DeviceTestReport.ASSISTANT_PROMPT)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                FwButton(stringResource(R.string.fw_device_test_copy), {
+                    if (copyText(context, text.orEmpty())) copied = R.string.fw_device_test_copied
+                }, enabled = text != null)
+                FwButton(stringResource(R.string.fw_device_test_copy_ai), {
+                    if (copyText(context, DeviceTestReport.ASSISTANT_PROMPT + "\n\n" + text)) copied = R.string.fw_device_test_copied_ai
+                }, kind = FwButtonKind.Ghost, enabled = text != null)
+            }
+            copied?.let { message ->
+                Text(
+                    stringResource(message),
+                    style = Fw.Secondary,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                )
+            }
+        }
+    }
+}
+
+/** One question of the device test report. Picking the chosen answer again takes it back. */
+@Composable
+private fun TestAnswerRow(@StringRes label: Int, answers: List<TestAnswer>, picked: String?, onPick: (String?) -> Unit) {
+    val question = stringResource(label)
+    FwSection(question) {
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            answers.forEach { answer ->
+                val name = stringResource(answer.label)
+                val on = answer.report == picked
+                FwChip(
+                    name,
+                    on,
+                    { onPick(if (on) null else answer.report) },
+                    Modifier.semantics {
+                        selected = on
+                        contentDescription = "$question, $name"
+                    },
+                )
+            }
+        }
+    }
+}
+
+/** A text as it will be copied. It takes focus, so a controller can scroll to it. */
+@Composable
+private fun CopiedText(@StringRes label: Int, text: String) {
+    val interaction = remember { MutableInteractionSource() }
+    FwSection(stringResource(label)) {
+        Text(
+            text,
+            style = Fw.Data,
+            modifier = Modifier
+                .fillMaxWidth()
+                .fwFocus(interaction, Fw.CardShape, lift = false)
+                .background(Fw.Stone, Fw.CardShape)
+                .border(1.dp, Fw.Rule, Fw.CardShape)
+                .focusable(interactionSource = interaction)
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+        )
     }
 }
 

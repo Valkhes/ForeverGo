@@ -1,5 +1,6 @@
 package app.gamenative.wow
 
+import android.app.ActivityManager.RunningAppProcessInfo
 import android.app.ApplicationExitInfo
 
 /** An exit later than this after the game started isn't a start-up problem. */
@@ -32,8 +33,20 @@ internal data class GraphicsSetup(
 /** A launch that reached the game: the app process it ran in and the wall-clock time. */
 internal data class LaunchAttempt(val setup: GraphicsSetup, val pid: Int, val startedAt: Long)
 
-/** The parts of Android's ApplicationExitInfo the app keeps. Its description and traces can hold paths, so they're never read. */
-internal data class ProcessExit(val pid: Int, val process: String, val reason: Int, val status: Int, val at: Long)
+/**
+ * The parts of Android's ApplicationExitInfo the app keeps. Its description and traces can hold paths, so they're never read.
+ * [importance], [pssKb] and [rssKb] are only for reports, and 0 when Android didn't say.
+ */
+internal data class ProcessExit(
+    val pid: Int,
+    val process: String,
+    val reason: Int,
+    val status: Int,
+    val at: Long,
+    val importance: Int = 0,
+    val pssKb: Long = 0,
+    val rssKb: Long = 0,
+)
 
 internal data class ExitStreak(val setup: GraphicsSetup, val count: Int, val lastAt: Long)
 
@@ -138,4 +151,20 @@ internal fun exitReasonName(reason: Int) = when (reason) {
     ApplicationExitInfo.REASON_PACKAGE_STATE_CHANGE -> "app state changed"
     ApplicationExitInfo.REASON_PACKAGE_UPDATED -> "app updated"
     else -> "unknown"
+}
+
+/** What the app was to Android when it ended and the memory it last used, e.g. ", foreground, PSS 812 MB, RSS 1024 MB". */
+internal fun exitDetails(exit: ProcessExit): String = listOfNotNull(
+    importanceName(exit.importance),
+    exit.pssKb.takeIf { it > 0 }?.let { "PSS ${it / 1024} MB" },
+    exit.rssKb.takeIf { it > 0 }?.let { "RSS ${it / 1024} MB" },
+).joinToString("") { ", $it" }
+
+private fun importanceName(importance: Int) = when {
+    importance <= 0 -> null
+    importance <= RunningAppProcessInfo.IMPORTANCE_FOREGROUND -> "foreground"
+    importance <= RunningAppProcessInfo.IMPORTANCE_FOREGROUND_SERVICE -> "foreground service"
+    importance <= RunningAppProcessInfo.IMPORTANCE_PERCEPTIBLE -> "visible"
+    importance < RunningAppProcessInfo.IMPORTANCE_CACHED -> "service"
+    else -> "cached"
 }
