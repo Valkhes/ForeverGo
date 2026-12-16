@@ -37,6 +37,43 @@ class BrowserAuthUrlTest {
     }
 
     @Test
+    fun acceptsExactThirdPartyAuthHostsOnlyForNavigation() {
+        listOf(
+            "https://accounts.google.com/o/oauth2/auth",
+            "https://accounts.youtube.com/accounts/SetSID",
+            "https://gds.google.com/web/chip",
+            "https://appleid.apple.com/auth/authorize",
+            "https://idmsa.apple.com/appleauth/auth/signin",
+            "https://discord.com/oauth2/authorize",
+            "https://www.facebook.com/v18.0/dialog/oauth",
+            "https://m.facebook.com/login.php",
+            "https://login.live.com/oauth20_authorize.srf",
+            "https://login.microsoftonline.com/consumers/oauth2/v2.0/authorize",
+            "https://accounts.nintendo.com/connect/1.0.0/authorize",
+            "https://ca.account.sony.com/api/authz/v3/oauth/authorize",
+            "https://steamcommunity.com/openid/login",
+        ).forEach { url ->
+            assertTrue(url, BrowserAuthUrl.isNavigationUrl(url))
+            assertFalse(url, BrowserAuthUrl.isInitialUrl(url))
+        }
+
+        // Exact host match only: arbitrary subdomains, lookalikes, non-HTTPS, and non-443 ports stay refused.
+        listOf(
+            "http://accounts.google.com/o/oauth2/auth",
+            "https://evil.accounts.google.com/o/oauth2/auth",
+            "https://accounts.google.com.evil.example/o/oauth2/auth",
+            "https://accounts.google.com:8443/o/oauth2/auth",
+            "https://www.google.com/",
+            "https://www.youtube.com/",
+            "https://evil.discord.com/oauth2/authorize",
+        ).forEach { assertFalse(it, BrowserAuthUrl.isNavigationUrl(it)) }
+
+        // Third-party hosts must never be treated as Battle.net login steps.
+        assertFalse(BrowserAuthUrl.isLoginStep("https://accounts.google.com/login/password", "password"))
+        assertFalse(BrowserAuthUrl.isLoginStep("https://discord.com/login/authenticator", "authenticator"))
+    }
+
+    @Test
     fun recognizesLoginStepsWithOrWithoutLocale() {
         assertTrue(BrowserAuthUrl.isLoginStep("https://eu.account.battle.net/login/authenticator", "authenticator"))
         assertTrue(BrowserAuthUrl.isLoginStep("https://eu.account.battle.net/login/en-us/authenticator", "authenticator"))

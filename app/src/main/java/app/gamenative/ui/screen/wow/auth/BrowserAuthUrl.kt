@@ -11,15 +11,50 @@ internal object BrowserAuthUrl {
     private const val MAX_TICKET_LENGTH = 2_048
     private val navigationDomains = listOf("battle.net", "blizzard.com", "battlenet.com.cn", "blizzard.cn")
 
+    // Exact HTTPS auth hosts for Battle.net's third-party sign-in providers (Google, Apple, Discord, Facebook,
+    // Microsoft/Xbox, Nintendo, PlayStation, Steam). Exact host match only — never wildcard subdomains.
+    private val thirdPartyAuthHosts = setOf(
+        // Google (including cross-domain SetSID cookie sync and account prompts)
+        "accounts.google.com",
+        "accounts.youtube.com",
+        "gds.google.com",
+        // Apple
+        "appleid.apple.com",
+        "idmsa.apple.com",
+        // Discord
+        "discord.com",
+        // Facebook
+        "facebook.com",
+        "www.facebook.com",
+        "m.facebook.com",
+        // Xbox / Microsoft
+        "login.live.com",
+        "login.microsoftonline.com",
+        "account.live.com",
+        // Nintendo
+        "accounts.nintendo.com",
+        // PlayStation
+        "ca.account.sony.com",
+        "my.account.sony.com",
+        "auth.api.sonyentertainmentnetwork.com",
+        // Steam
+        "steamcommunity.com",
+        "login.steampowered.com",
+    )
+
     fun isInitialUrl(value: String): Boolean = httpsHost(value)?.let { belongsTo(it, "battle.net") } == true
 
-    fun isNavigationUrl(value: String): Boolean = httpsHost(value)?.let { host ->
+    private fun isBlizzardUrl(value: String): Boolean = httpsHost(value)?.let { host ->
         navigationDomains.any { belongsTo(host, it) }
+    } == true
+
+    fun isNavigationUrl(value: String): Boolean = httpsHost(value)?.let { host ->
+        navigationDomains.any { belongsTo(host, it) } || host in thirdPartyAuthHosts
     } == true
 
     /** Whether [address] is Battle.net's login [step] page (`/login/authenticator`, `/login/en-us/password`, ...). */
     fun isLoginStep(address: String, step: String): Boolean {
-        if (!isNavigationUrl(address)) return false
+        if (!isBlizzardUrl(address)) return false
         val segments = parse(address)?.path?.split('/')?.filter { it.isNotEmpty() } ?: return false
         return segments.size in 2..3 && segments.first() == "login" && segments.last() == step
     }
