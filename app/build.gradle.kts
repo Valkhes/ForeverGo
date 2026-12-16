@@ -83,7 +83,7 @@ android {
         manifestPlaceholders["appLabel"] = if (dev) "ForeverGo Dev" else "@string/app_name"
         if (dev) {
             applicationIdSuffix = ".dev"
-            versionCode = 128
+            versionCode = 129
             versionNameSuffix = "-test.3-dev"
         }
         val iconValue = if (dev) "@mipmap/ic_launcher_dev" else "@mipmap/ic_launcher"
