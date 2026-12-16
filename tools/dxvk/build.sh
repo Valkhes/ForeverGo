@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds dxvk-2.4.1-wow-aarch64-powervr1.wcp: DXVK v2.4.1 with powervr-bgra8-memcap.patch, for plain Windows ARM64.
+# Builds dxvk-2.6.2-wow-aarch64-powervr1.wcp: DXVK v2.6.2 with powervr-bgra8-memcap.patch, for plain Windows ARM64.
 # Usage: tools/dxvk/build.sh [output directory]. Needs Docker; everything else is installed in the container.
 set -euo pipefail
 
@@ -12,9 +12,9 @@ OUT="$(cd "$OUT" && pwd)"
 docker run --rm -i --platform linux/amd64 -v "$SCRIPT_DIR:/patches:ro" -v "$OUT:/out" \
     ubuntu@sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391 bash -s <<'CONTAINER'
 set -euo pipefail
-VERSION=2.4.1-wow-aarch64-powervr1
-DXVK_TAG=v2.4.1
-DXVK_COMMIT=0cf05780abd7250c2cd713b7749cf32180157cf5
+VERSION=2.6.2-wow-aarch64-powervr1
+DXVK_TAG=v2.6.2
+DXVK_COMMIT=9d6f54a1ade20d1d27dd421024717a636f3d8c68
 LLVM_MINGW=llvm-mingw-20261104-ucrt-ubuntu-22.04-x86_64
 LLVM_MINGW_SHA256=919380403de87dca3c581c2053230cd298af5e891286628ba0613b7fed370926
 
@@ -31,7 +31,7 @@ export PATH="/build/$LLVM_MINGW/bin:$PATH"
 git -c advice.detachedHead=false clone -q --depth 1 --branch "$DXVK_TAG" --recurse-submodules --shallow-submodules \
     https://github.com/doitsujin/dxvk.git dxvk
 [ "$(git -C dxvk rev-parse HEAD)" = "$DXVK_COMMIT" ] || { echo "$DXVK_TAG is not $DXVK_COMMIT" >&2; exit 1; }
-# The first one only makes DXVK 2.4.1 compile with this toolchain's libc++.
+# The first one only makes DXVK 2.6.2 compile with this toolchain's libc++.
 git -C dxvk apply /patches/llvm-23-build.patch /patches/powervr-bgra8-memcap.patch
 
 cat > cross.txt <<'CROSS'
@@ -70,7 +70,7 @@ cat > wcp/profile.json <<PROFILE
   "type": "DXVK",
   "versionName": "$VERSION",
   "versionCode": 1,
-  "description": "DXVK 2.4.1 for Windows ARM64, patched for PowerVR GPUs.",
+  "description": "DXVK 2.6.2 for Windows ARM64, patched for PowerVR GPUs.",
   "files": [
     {
       "source": "system32/dxgi.dll",
