@@ -77,6 +77,14 @@ local function bind()
 	end
 end
 
+-- Escape clicks the button named [target] until a call without one. The owner frame never takes the keyboard itself.
+function ns.BindEscape(owner, target)
+	if InCombatLockdown() then return ns.AfterCombat("escape-bind", function() ns.BindEscape(owner, target) end) end
+
+	ClearOverrideBindings(owner)
+	if target then SetOverrideBindingClick(owner, true, "ESCAPE", target) end
+end
+
 -- Runtime values go in as temp CVars where the client has C_CVar.SetTempCVar (looked up at the call, not by version): the
 -- client never saves a temp value, so a crash cannot leave one in Config.wtf (Touchbars, MIT, Straw Dynamics / rollarz).
 -- Without it, or when it refuses, the plain SetCVar as before.

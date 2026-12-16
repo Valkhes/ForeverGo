@@ -8,6 +8,7 @@ local noop = function() end
 local made = {}
 local frame
 local methods = {
+	EnableKeyboard = function(self, on) self.keyboard = on end,
 	Show = function(self) self.shown = true end,
 	Hide = function(self) self.shown = false end,
 	IsShown = function(self) return self.shown end,
@@ -69,8 +70,9 @@ SlashCmdList = {}
 UIParent = frame()
 UIParent.h, UIParent.w = 768, 1664
 UIParent.GetEffectiveScale = function() return 1 end
-function ClearOverrideBindings() end
-function SetOverrideBindingClick() end
+local binds = {}
+function ClearOverrideBindings(owner) binds[owner] = {} end
+function SetOverrideBindingClick(owner, _, key, target) binds[owner][key] = target end
 function GetCVar() end
 local tooltip = { shown = false }
 GameTooltip = {
@@ -170,6 +172,16 @@ assert(not rows.pressed, "the lift's own click is ignored")
 Hub.Track(false, false, 130)
 rows.button.button:Click()
 assert(rows.pressed, "taps work again")
+
+-- Escape closes the hub through a binding that goes with it: with the keyboard enabled the app's Reload key did nothing.
+assert(not hub.keyboard, "the hub leaves the keyboard alone")
+hub.scripts.OnShow(hub)
+assert(binds[hub].ESCAPE == "ForeverGoHubEscape", "Escape is bound while the hub shows")
+for _, f in ipairs(made) do if f.name == "ForeverGoHubEscape" then f:Click() end end
+assert(not Hub.IsOpen(), "Escape closes the hub")
+hub.scripts.OnHide(hub)
+assert(next(binds[hub]) == nil, "Escape goes back to the game")
+Hub.Open()
 
 -- Close, then reopen on the last page.
 Hub.Close()

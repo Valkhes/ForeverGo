@@ -473,13 +473,10 @@ local function build()
 	scroll.strip = strip
 
 	column = CreateFrame("Frame", nil, hub)
-	hub:EnableKeyboard(true)
-	hub:SetScript("OnKeyDown", function(self, key)
-		if InCombatLockdown() then return end
-
-		self:SetPropagateKeyboardInput(key ~= "ESCAPE")
-		if key == "ESCAPE" then Hub.Close() end
-	end)
+	-- Escape through a binding: with the keyboard enabled here, the app's Reload key did nothing while the hub was open.
+	CreateFrame("Button", "ForeverGoHubEscape", hub):SetScript("OnClick", Hub.Close)
+	hub:SetScript("OnShow", function() ns.BindEscape(hub, "ForeverGoHubEscape") end)
+	hub:SetScript("OnHide", function() ns.BindEscape(hub) end)
 end
 
 -- Tabs hang off the sheet's right edge; a short sheet packs them closer. The tap area reaches into the gap below and outward.
