@@ -4,11 +4,15 @@ import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Typeface
+import android.os.SystemClock
 import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.View
 
-/** One round key button (Jump / Use). Rim only: the addon draws the Blizzard icon under it. Fires on down, a jump must be instant. */
+/**
+ * One round key button (Jump / Use / Chat). Rim only: the addon draws the Blizzard icon under it.
+ * Everything fires on down. Jump then holds its key until the finger lifts, to keep swimming or flying up; the others tap theirs.
+ */
 class KeyButtonsView(context: Context, private val sink: TouchSink, private val button: KeyButton, scale: Float = 1f) : View(context) {
     private val density = resources.displayMetrics.density * scale
     private val radius = TouchSpec.KEY_BTN_R_DP * density
@@ -19,6 +23,9 @@ class KeyButtonsView(context: Context, private val sink: TouchSink, private val 
         setShadowLayer(1.5f * density, 0f, 0f, 0xFF000000.toInt())
     }
     private var pressed = false
+    private var held = false
+    private var downAt = 0L
+    private val release = Runnable { letGo() }
     private var unsubscribe: (() -> Unit)? = null
 
     override fun onAttachedToWindow() {
@@ -29,7 +36,22 @@ class KeyButtonsView(context: Context, private val sink: TouchSink, private val 
     override fun onDetachedFromWindow() {
         unsubscribe?.invoke()
         unsubscribe = null
+        letGo()
         super.onDetachedFromWindow()
+    }
+
+    override fun onWindowFocusChanged(hasWindowFocus: Boolean) {
+        super.onWindowFocusChanged(hasWindowFocus)
+        if (!hasWindowFocus) letGo()
+    }
+
+    private fun letGo() {
+        removeCallbacks(release)
+        if (!held) return
+        held = false
+        pressed = false
+        sink.keyUp(button.chord.key)
+        invalidate()
     }
 
     override fun onMeasure(widthSpec: Int, heightSpec: Int) {
@@ -51,11 +73,27 @@ class KeyButtonsView(context: Context, private val sink: TouchSink, private val 
     override fun onTouchEvent(event: MotionEvent): Boolean {
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
+                letGo()
                 pressed = true
                 tick(HapticFeedbackConstants.KEYBOARD_TAP)
-                sink.tap(button.chord)
+                if (button == KeyButton.JUMP) {
+                    held = true
+                    downAt = SystemClock.uptimeMillis()
+                    sink.keyDown(button.chord.key)
+                } else {
+                    sink.tap(button.chord)
+                }
             }
-            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> pressed = false
+            MotionEvent.ACTION_UP -> {
+                pressed = false
+                // The game only sees a key that stays down for a frame, so a quick tap is held a little longer.
+                val left = downAt + TouchSpec.TAP_HOLD_MS - SystemClock.uptimeMillis()
+                if (held && left > 0) postDelayed(release, left) else letGo()
+            }
+            MotionEvent.ACTION_CANCEL -> {
+                pressed = false
+                letGo()
+            }
         }
         invalidate()
 
