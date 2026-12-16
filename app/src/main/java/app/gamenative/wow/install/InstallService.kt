@@ -15,7 +15,9 @@ import android.os.PowerManager
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import app.gamenative.PluviaApp
+import app.gamenative.PrefManager
 import app.gamenative.R
+import app.gamenative.utils.LocaleHelper
 import app.gamenative.wow.product.GameInstall
 import app.gamenative.wow.product.InstallRegistry
 import app.gamenative.wow.product.WowProduct
@@ -86,6 +88,11 @@ object InstallController {
 }
 
 class InstallService : Service() {
+    override fun attachBaseContext(newBase: Context) {
+        PrefManager.init(newBase)
+        super.attachBaseContext(LocaleHelper.applyLanguage(newBase, PrefManager.appLanguage))
+    }
+
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var job: Job? = null
     private var request: InstallRequest? = null
@@ -205,7 +212,7 @@ class InstallService : Service() {
      * and pause. The limit doesn't apply while the app is on screen, which is what Overnight mode is for.
      */
     override fun onTimeout(startId: Int, fgsType: Int) {
-        pause("Android paused the download after several hours in the background. Resume it, and use Overnight mode to keep the app open for long downloads.")
+        pause(getString(R.string.fw_install_notif_timeout))
     }
 
     private fun finish() {
@@ -235,13 +242,18 @@ class InstallService : Service() {
     private fun ensureChannel() {
         val manager = getSystemService(NotificationManager::class.java)
         if (manager.getNotificationChannel(CHANNEL) == null) {
-            manager.createNotificationChannel(NotificationChannel(CHANNEL, "Game downloads", NotificationManager.IMPORTANCE_LOW))
+            manager.createNotificationChannel(
+                NotificationChannel(CHANNEL, getString(R.string.fw_install_notif_channel), NotificationManager.IMPORTANCE_LOW),
+            )
         }
     }
 
     private fun placeholderNotification(): Notification {
         ensureChannel()
-        return NotificationCompat.Builder(this, CHANNEL).setSmallIcon(R.drawable.fw_ic_download).setContentTitle("Game download").build()
+        return NotificationCompat.Builder(this, CHANNEL)
+            .setSmallIcon(R.drawable.fw_ic_download)
+            .setContentTitle(getString(R.string.fw_install_notif_title_generic))
+            .build()
     }
 
     private fun notification(req: InstallRequest, progress: InstallProgress?): Notification {
@@ -258,14 +270,20 @@ class InstallService : Service() {
         val done = progress?.doneBytes ?: 0
         return NotificationCompat.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.fw_ic_download)
-            .setContentTitle(if (req.full) "Downloading all ${req.product.displayName} game data" else "Installing ${req.product.displayName}")
-            .setContentText(progress?.takeIf { total > 0 }?.sizeText ?: "Preparing download…")
+            .setContentTitle(
+                if (req.full) {
+                    getString(R.string.fw_install_notif_downloading_all, req.product.displayName)
+                } else {
+                    getString(R.string.fw_install_notif_installing, req.product.displayName)
+                },
+            )
+            .setContentText(progress?.takeIf { total > 0 }?.sizeText ?: getString(R.string.fw_install_notif_preparing))
             .setProgress(1000, if (total > 0) (done * 1000 / total).toInt() else 0, total <= 0)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setContentIntent(open)
-            .addAction(action(ACTION_PAUSE, "Pause"))
-            .addAction(action(ACTION_CANCEL, "Cancel"))
+            .addAction(action(ACTION_PAUSE, getString(R.string.fw_pause)))
+            .addAction(action(ACTION_CANCEL, getString(R.string.fw_cancel)))
             .build()
     }
 
