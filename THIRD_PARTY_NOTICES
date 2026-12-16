@@ -514,6 +514,13 @@ https://github.com/racha/ForeverGo/releases/tag/components-v2. The last patch ad
 https://github.com/whitebelyash/mesa-unified/pull/12 by Aydar Kamaltdinov. Mesa is MIT licensed. The complete
 notices ship as NOTICE.txt inside the driver ZIP.
 
+## DXVK 2.4.1 (persistent VkPipelineCache)
+
+dxvk-2.4.1-wow-aarch64-vkcache1.wcp is DXVK v2.4.1 (https://github.com/doitsujin/dxvk, zlib/libpng license)
+built for Windows ARM64 with tools/dxvk/vk-pipeline-cache.patch. When DXVK_VK_PIPELINE_CACHE=1 is set
+(used on proprietary/System Vulkan drivers that do not use Mesa's disk shader cache under Wine), it persists
+the Vulkan binary VkPipelineCache alongside the DXVK state cache.
+
 ## Optional driver downloads
 
 Settings can download more Turnip builds when the player asks for one. They are not part of the APK. They come from

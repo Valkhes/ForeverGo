@@ -305,6 +305,20 @@ class GraphicsPolicyTest {
         assertEquals("1536", KeyValueSet(graphicsDriverConfig(GpuProfile.QUEST, options = mapOf(GraphicsOption.MEMORY to "4096"))).get("maxDeviceMemory"))
     }
 
+    @Test fun vkPipelineCacheIsEnabledOnlyForNonMesaDrivers() {
+        // System / proprietary Vulkan drivers (Quest 3, Adreno 722/850, Mali System, Xclipse, PowerVR, custom vendor .so)
+        listOf(GpuProfile.QUEST, GpuProfile.ADRENO_722, GpuProfile.ADRENO_85X, oldMali, immortalis, xclipse, powerVr).forEach { gpu ->
+            assertEquals(gpu.label, "1", plan(gpu).env("DXVK_VK_PIPELINE_CACHE"))
+        }
+        assertEquals("1", plan(GpuProfile.ADRENO_740, GraphicsDrivers.SYSTEM).env("DXVK_VK_PIPELINE_CACHE"))
+
+        // Mesa drivers (Turnip and PanVK) already persist shaders via mesa_shader_cache_db
+        listOf(GpuProfile.ADRENO_740, GpuProfile.ADRENO_750, GpuProfile.ADRENO_830, GpuProfile.ADRENO_840).forEach { gpu ->
+            assertFalse(gpu.label, plan(gpu).env.contains("DXVK_VK_PIPELINE_CACHE"))
+        }
+        assertFalse(plan(panVkMali, GraphicsDrivers.PANVK).env.contains("DXVK_VK_PIPELINE_CACHE"))
+    }
+
     @Test fun adreno830And840AreNamedButKeepThe8xxSettings() {
         for (profile in listOf(GpuProfile.ADRENO_830, GpuProfile.ADRENO_840)) {
             assertEquals(GpuProfile.ADRENO_8XX, profile.copy(label = GpuProfile.ADRENO_8XX.label, edition = GpuProfile.ADRENO_8XX.edition))

@@ -126,7 +126,7 @@ internal const val ADRENO_8XX_DRIVER = "Turnip-V32-kgsl-RP6sched"
 
 private const val PROTON_VERSION = "proton-11.0-90624-arm64ec"
 /** The only DXVK the ARM64 game runs on, so it isn't a setting. */
-internal const val DXVK_VERSION = "2.4.1-wow-aarch64-test"
+internal const val DXVK_VERSION = "2.4.1-wow-aarch64-vkcache1"
 
 internal data class GpuProfile(
     val driver: String,
@@ -427,6 +427,8 @@ internal fun graphicsEnvironment(
         "MESA_SHADER_CACHE_DISABLE=${options[GraphicsOption.SHADER_CACHE] == "off"} MESA_SHADER_CACHE_MAX_SIZE=512MB mesa_glthread=true WINEESYNC=0"
     val flags = buildString {
         if (!gpu.isMali) append(" MESA_VK_WSI_PRESENT_MODE=mailbox")
+        // Proprietary/System Vulkan drivers don't use Mesa's disk shader cache under Wine; persist DXVK's VkPipelineCache instead.
+        if (kind == DriverKind.OTHER) append(" DXVK_VK_PIPELINE_CACHE=1")
         if (kind == DriverKind.TURNIP) {
             val render = options[GraphicsOption.RENDER]
             val debug = gpu.tuDebug.split(",").filter { it.isNotEmpty() && (render == null || (it != "sysmem" && it != "gmem")) } +
