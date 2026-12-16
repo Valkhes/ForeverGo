@@ -530,8 +530,8 @@ private val NARRATOR_KEYS = setOf("showScreenNarrationDialog", "accessibilityScr
 private const val WORK_OPTIMS_KEY = "ClientSettings_WORK_OPTIMS_BY_API_MASK"
 internal const val WORK_OPTIMS_LINE = "SET $WORK_OPTIMS_KEY \"16001,0xe,0x0,0x1ff\""
 
-/** Retail only gets what it needs to start and use a controller; the rest is a Classic-era handheld preset. */
-private val RETAIL_DEFAULTS = setOf("portal", "agentUID", "gxApi", "textLocale", "audioLocale", "GamePadEnable", "InputDeviceInterfaceStyle") + NARRATOR_KEYS
+/** Retail only gets what it needs to start, fill the screen and use a controller; the rest is a Classic-era handheld preset. */
+private val RETAIL_DEFAULTS = setOf("portal", "agentUID", "gxApi", "textLocale", "audioLocale", "gxMaximize", "GamePadEnable", "InputDeviceInterfaceStyle") + NARRATOR_KEYS
 
 /**
  * The text language to give the game for [locale]. With Italian text, client 1.60.1.70862 stops at start-up with
@@ -612,11 +612,12 @@ private fun ensureGameConfig(root: File, product: WowProduct, screenSize: String
 
 /**
  * Returns the Config.wtf lines to write, or null when [existing] needs no change.
- * Handheld defaults are only written on first boot so in-game changes stick, with two exceptions.
+ * Handheld defaults are only written on first boot so in-game changes stick, with three exceptions.
  * gxApi is always forced: DXVK only works with D3D11, and a config copied from a Mac would otherwise
  * select Metal. Resolutions always match the container, which the launcher sizes from Settings, Resolution:
  * WoW's "auto" picks a 720p size because it sees a low-end Intel GPU via Wine, and saves that size on exit
- * as if the player chose it (found by upstream). A [gameAccount] picked in Account is marked as the one to
+ * as if the player chose it (found by upstream). gxMaximize is always fullscreen: once the game saves itself as a
+ * window, it would stay a small one on every launch. A [gameAccount] picked in Account is marked as the one to
  * log into, for a Battle.net login with several WoW accounts.
  */
 internal fun buildConfigWtf(
@@ -644,6 +645,7 @@ internal fun buildConfigWtf(
     // BLZ51914400, and clearing it (by editing the username) let the same login through (#62).
     val savedAccountList = gameAccount == null && existing.any { it.startsWith(ACCOUNT_LIST, ignoreCase = true) }
     val staleResolutionKeys = RESOLUTION_KEYS.filter { key -> existing.none { it == "SET $key \"$screenSize\"" } }
+    val wrongWindow = existing.filter { it.startsWith("SET gxMaximize ", ignoreCase = true) } != listOf(GX_MAXIMIZE_LINE)
     // A config carried over from another product (e.g. beta to launch) gets this product's portal and agent.
     // Once the player has picked a region ([forcePortal]) the portal follows it; before that a hand-edited one stays.
     val portalLine = "SET portal \"$portal\""
@@ -663,9 +665,10 @@ internal fun buildConfigWtf(
     val wrongLocale = forceLocale && (existing.none { it.trim() == textLine } || existing.none { it.trim() == audioLine })
     val gamePadLine = gamePadEnable?.let { "SET GamePadEnable \"$it\"" }
     val wrongGamePad = gamePadLine != null && existing.none { it.trim() == gamePadLine }
-    if (!wrongGamePad && existing.any { it == GX_API_LINE } && staleResolutionKeys.isEmpty() && !missingPortal && !wrongPortal && !wrongAgent && missingNarrator.isEmpty() && !staleAccount && !savedAccountList && !brokenText && !wrongLocale && !missingWorkOptims) return null
+    if (!wrongGamePad && !wrongWindow && existing.any { it == GX_API_LINE } && staleResolutionKeys.isEmpty() && !missingPortal && !wrongPortal && !wrongAgent && missingNarrator.isEmpty() && !staleAccount && !savedAccountList && !brokenText && !wrongLocale && !missingWorkOptims) return null
     return existing.filterNot { line ->
         line.startsWith("SET gxApi ", ignoreCase = true) ||
+            line.startsWith("SET gxMaximize ", ignoreCase = true) ||
             (wrongGamePad && line.startsWith("SET GamePadEnable ", ignoreCase = true)) ||
             (wrongPortal && line.startsWith("SET portal ", ignoreCase = true)) ||
             (wrongAgent && line.startsWith("SET agentUID ", ignoreCase = true)) ||
@@ -675,6 +678,7 @@ internal fun buildConfigWtf(
             staleResolutionKeys.any { line.startsWith("SET $it ", ignoreCase = true) }
     } + listOfNotNull(
         GX_API_LINE,
+        GX_MAXIMIZE_LINE,
         portalLine.takeIf { missingPortal },
         newPortalLine.takeIf { wrongPortal },
         agentLine.takeIf { wrongAgent },
@@ -715,6 +719,7 @@ internal fun installPortal(root: File, product: WowProduct): String {
     return GameRegions.chosen?.portal ?: GameRegion.fromCode(branch)?.portal ?: branch?.takeIf { it.length == 2 }?.uppercase() ?: product.portal
 }
 
+private const val GX_MAXIMIZE_LINE = "SET gxMaximize \"1\""
 private val RESOLUTION_KEYS = listOf("gxFullscreenResolution", "gxWindowedResolution")
 
 private fun installBundledComponents(context: Context, gpu: GpuProfile, onStatus: (String) -> Unit) {

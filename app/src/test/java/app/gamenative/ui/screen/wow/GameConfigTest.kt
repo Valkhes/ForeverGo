@@ -13,7 +13,8 @@ class GameConfigTest {
         val keys = buildConfigWtf(null, WowProduct.RETAIL, "1920x1080")!!.map { it.split(" ")[1] }
         assertEquals(
             listOf(
-                "portal", "agentUID", "gxApi", "textLocale", "audioLocale", "GamePadEnable", "InputDeviceInterfaceStyle",
+                "portal", "agentUID", "gxApi", "textLocale", "audioLocale", "gxMaximize", "GamePadEnable",
+                "InputDeviceInterfaceStyle",
                 "showScreenNarrationDialog", "accessibilityScreenNarrationEnabled", "gxFullscreenResolution", "gxWindowedResolution",
             ),
             keys,
@@ -115,6 +116,7 @@ class GameConfigTest {
     @Test
     fun deadTaiwanPortalIsReplacedWithKorea() {
         val existing = listOf(
+            "SET gxMaximize \"1\"",
             "SET gxApi \"D3D11\"", "SET portal \"TW\"", "SET agentUID \"wowf\"", "SET gxFullscreenResolution \"1920x1080\"",
             "SET gxWindowedResolution \"1920x1080\"", "SET showScreenNarrationDialog \"0\"", "SET accessibilityScreenNarrationEnabled \"0\"",
             WORK_OPTIMS_LINE,
@@ -131,6 +133,7 @@ class GameConfigTest {
     @Test
     fun forcedPortalReplacesAnExistingOne() {
         val existing = listOf(
+            "SET gxMaximize \"1\"",
             "SET gxApi \"D3D11\"", "SET portal \"US\"", "SET agentUID \"wowf\"", "SET gxFullscreenResolution \"1920x1080\"",
             "SET gxWindowedResolution \"1920x1080\"", "SET showScreenNarrationDialog \"0\"", "SET accessibilityScreenNarrationEnabled \"0\"",
             WORK_OPTIMS_LINE,
@@ -160,6 +163,7 @@ class GameConfigTest {
         assertTrue(WORK_OPTIMS_LINE in buildConfigWtf(null, WowProduct.FOREVER, "1920x1080")!!)
         assertTrue(buildConfigWtf(null, WowProduct.CLASSIC_ERA, "1920x1080")!!.none { it.startsWith("SET ClientSettings_") })
         val old = listOf(
+            "SET gxMaximize \"1\"",
             "SET gxApi \"D3D11\"", "SET portal \"US\"", "SET agentUID \"wowf\"", "SET gxFullscreenResolution \"1920x1080\"",
             "SET gxWindowedResolution \"1920x1080\"", "SET showScreenNarrationDialog \"0\"", "SET accessibilityScreenNarrationEnabled \"0\"",
         )
@@ -216,6 +220,21 @@ class GameConfigTest {
     }
 
     @Test
+    fun aGameSavedAsAWindowStartsFullscreenAgain() {
+        for (product in listOf(WowProduct.FOREVER, WowProduct.RETAIL)) {
+            val good = buildConfigWtf(null, product, "1920x1080")!!
+            assertNull(buildConfigWtf(good, product, "1920x1080"))
+            val others = good.filterNot { it.startsWith("SET gxMaximize ") } + "SET graphicsQuality \"7\""
+            for (saved in listOf(listOf("SET gxMaximize \"0\""), listOf("set gxmaximize \"0\""), emptyList(), listOf("SET gxMaximize \"1\"", "SET gxMaximize \"0\""))) {
+                val fixed = buildConfigWtf(others + saved, product, "1920x1080")!!
+                assertEquals(others.toSet() + "SET gxMaximize \"1\"", fixed.toSet())
+                assertEquals(1, fixed.count { it.startsWith("SET gxMaximize ", ignoreCase = true) })
+                assertNull(buildConfigWtf(fixed, product, "1920x1080"))
+            }
+        }
+    }
+
+    @Test
     fun carriedOverConfigGetsProductPortalAndAgent() {
         val existing = listOf(
             "SET agentUID \"wow_classic_beta\"",
@@ -240,6 +259,7 @@ class GameConfigTest {
     @Test
     fun unchangedConfigReturnsNull() {
         val existing = listOf(
+            "SET gxMaximize \"1\"",
             "SET portal \"US\"",
             "SET gxApi \"D3D11\"",
             "SET gxFullscreenResolution \"1920x1080\"",
@@ -266,6 +286,7 @@ class GameConfigTest {
         assertTrue("SET accountList \"!WoW2|\"" in buildConfigWtf(null, WowProduct.FOREVER, "1920x1080", gameAccount = "WoW2")!!)
 
         val existing = listOf(
+            "SET gxMaximize \"1\"",
             "SET gxApi \"D3D11\"", "SET portal \"US\"", "SET agentUID \"wowf\"", "SET gxFullscreenResolution \"1920x1080\"",
             "SET gxWindowedResolution \"1920x1080\"", "SET showScreenNarrationDialog \"0\"", "SET accessibilityScreenNarrationEnabled \"0\"",
             "SET accountList \"!WoW1|WoW2|\"", WORK_OPTIMS_LINE,
@@ -282,6 +303,7 @@ class GameConfigTest {
     @Test
     fun aPickedLanguageReplacesTheGamesTextAndAudioLanguage() {
         val existing = listOf(
+            "SET gxMaximize \"1\"",
             "SET gxApi \"D3D11\"", "SET portal \"EU\"", "SET agentUID \"wowf\"", "SET gxFullscreenResolution \"1920x1080\"",
             "SET gxWindowedResolution \"1920x1080\"", "SET showScreenNarrationDialog \"0\"", "SET accessibilityScreenNarrationEnabled \"0\"",
             "SET textLocale \"enUS\"", "SET audioLocale \"enUS\"", WORK_OPTIMS_LINE,
