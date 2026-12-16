@@ -123,6 +123,11 @@
             android:name="app.gamenative.wow.install.InstallService"
             android:exported="false"
             android:foregroundServiceType="dataSync" />
+
+        <service
+            android:name="app.gamenative.wow.install.GameTransferService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
     </application>
 
 </manifest>

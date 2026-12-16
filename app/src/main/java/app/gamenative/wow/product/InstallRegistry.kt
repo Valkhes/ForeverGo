@@ -46,6 +46,9 @@ class InstallRegistry(context: Context) {
         }
     }
 
+    /** Waits until every change so far is on the disk; false if it couldn't be written. */
+    fun flush(): Boolean = prefs.edit().commit() && legacyPrefs.edit().commit()
+
     /** Every version's installs. */
     private fun stored(): List<GameInstall> {
         val stored = prefs.getString(KEY_INSTALLS, null)

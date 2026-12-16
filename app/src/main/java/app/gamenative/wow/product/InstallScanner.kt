@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.Build
 import android.os.Environment
 import android.os.storage.StorageManager
+import app.gamenative.wow.install.GameTransfer
 import java.io.File
 import kotlinx.serialization.Serializable
 
@@ -26,7 +27,7 @@ object InstallScanner {
             }
             if (depth >= maxDepth) return
             dir.listFiles()
-                ?.filter { it.isDirectory && !it.name.startsWith(".") && it.name != "Android" }
+                ?.filter { it.isDirectory && !it.name.startsWith(".") && it.name != "Android" && !it.name.endsWith(GameTransfer.SUFFIX) }
                 ?.sortedBy { it.name }
                 ?.forEach { visit(it, depth + 1) }
         }

@@ -50,6 +50,7 @@ object InstallController {
     }
 
     fun start(context: Context, req: InstallRequest) {
+        if (GameTransferController.isRunning) return
         val intent = Intent(context, InstallService::class.java)
             .setAction(InstallService.ACTION_START)
             .putExtra(InstallService.EXTRA_ROOT, req.root.absolutePath)

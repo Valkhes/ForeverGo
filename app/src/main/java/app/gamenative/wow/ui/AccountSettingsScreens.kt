@@ -417,6 +417,7 @@ private fun GameAccountSection(launcher: LauncherController) {
 private enum class SettingsPane(@StringRes val label: Int) {
     App(R.string.fw_app),
     Game(R.string.fw_settings_game),
+    Storage(R.string.fw_storage),
     Controls(R.string.fw_controls),
     Graphics(R.string.fw_settings_graphics),
     Troubleshooting(R.string.fw_troubleshooting),
@@ -479,6 +480,7 @@ fun SettingsScreen(
                             RegionSection(launcher)
                             LanguageSection(launcher)
                         }
+                        SettingsPane.Storage -> StorageSection(launcher)
                         SettingsPane.Controls -> {
                             ControlsSection()
                             PhysicalKeyboardSection()

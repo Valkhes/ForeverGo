@@ -21,6 +21,9 @@ import app.gamenative.ui.screen.wow.fitScreenSizeToWindow
 import app.gamenative.ui.screen.wow.installLocale
 import app.gamenative.wow.install.GameData
 import app.gamenative.wow.install.GameInstaller
+import app.gamenative.wow.install.GameTransfer
+import app.gamenative.wow.install.GameTransferController
+import app.gamenative.wow.install.TransferState
 import app.gamenative.wow.debug.DebugLog
 import app.gamenative.wow.install.DownloadSpeed
 import app.gamenative.wow.install.InstallProgress
@@ -30,6 +33,7 @@ import app.gamenative.ui.screen.wow.prepareLaunch
 import app.gamenative.utils.AppUpdater
 import app.gamenative.utils.StorageUtils
 import app.gamenative.wow.product.GameInstall
+import app.gamenative.wow.product.InstallScanner
 import app.gamenative.wow.product.GameVersion
 import app.gamenative.wow.product.GameRegions
 import app.gamenative.wow.product.RenderSizes
@@ -149,6 +153,13 @@ class LauncherController(
     var isClearingData by mutableStateOf(false)
         private set
 
+    /** A copy to another storage runs. Follows [GameTransferController], which Compose can't observe by itself. */
+    private var isTransferring by mutableStateOf(GameTransferController.isRunning)
+
+    /** A copy that isn't in use is being deleted. */
+    var isDeletingCopy by mutableStateOf(false)
+        private set
+
     private var launchJob: Job? = null
     // A canceled preparation may still be finishing a blocking file operation.
     private val launchPreparationLock = Mutex()
@@ -156,7 +167,7 @@ class LauncherController(
 
     val filesMissing get() = !(files.dataExists && files.buildInfoExists)
     val canPlay get() = !busy && !filesMissing && !files.isWrongGame
-    val busy get() = isLaunching || isUpdating || isClearingData
+    val busy get() = isLaunching || isUpdating || isClearingData || isTransferring || isDeletingCopy
 
     /** Deletes the world data so the game downloads it again. The caller has checked the game and downloads are stopped. */
     fun clearGameData() {
@@ -175,6 +186,34 @@ class LauncherController(
                 isClearingData = false
             }
         }
+    }
+
+    /** Deletes a copy in app storage, which a file manager can't reach. Never the one in use, and nothing outside the app's own folders. */
+    fun deleteCopy(root: String) {
+        val folder = File(root).canonicalFile
+        val inUse = listOfNotNull(gamePath, registry.active()?.root).any { File(it).canonicalFile.startsWith(folder) }
+        val deletable = InstallScanner.appRoots(context).any { folder != it.canonicalFile && folder.startsWith(it.canonicalFile) }
+        if (busy || inUse || !deletable || !GameTransfer.isGameFolder(folder) || PluviaApp.xEnvironment != null) return
+        isDeletingCopy = true
+        errorMessage = null
+        scope.launch {
+            try {
+                withContext(Dispatchers.IO) { GameTransfer.discard(folder) }
+                registry.remove(root)
+            } catch (e: Exception) {
+                Timber.e(e, "Error deleting a game copy")
+                errorMessage = context.getString(R.string.fw_storage_delete_failed, e.message)
+            } finally {
+                isDeletingCopy = false
+            }
+        }
+    }
+
+    private fun onTransfer(state: TransferState) {
+        val running = state is TransferState.Running
+        if (running || isTransferring) statusText = if (running) context.getString(R.string.fw_storage_copying) else READY
+        isTransferring = running
+        if (state is TransferState.Done && GameTransferController.claim(state)) selectInstall(state.install)
     }
 
     fun checkFiles(): Boolean {
@@ -253,6 +292,7 @@ class LauncherController(
     fun launchGame(confirmedUnsupported: Boolean = false, confirmedRestart: Boolean = false) {
         val product = files.product
         if (isLaunching || product == null) return
+        if (GameTransferController.isRunning) return onPreparation(null, -1f)
         if (!supportedGpu && !confirmedUnsupported) {
             onPreparation(null, -1f)
             unsupportedDeviceWarning = true
@@ -547,6 +587,7 @@ class LauncherController(
         if (GraphicsDrivers.chosen(context) != null) WrapperSettings.clearUnconfirmedDriver(context, gpu)
         graphicsRecovery = GraphicsRecovery.review(context) { gpu }
         checkFiles()
+        scope.launch { GameTransferController.state.collect(::onTransfer) }
     }
 
     /** The answer to [graphicsRecovery]. The game doesn't start by itself afterwards. */

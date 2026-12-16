@@ -589,10 +589,11 @@ private fun SignIn(launcher: LauncherController, onEditLogin: () -> Unit, onDone
 }
 
 @Composable
-private fun RadioCard(
+internal fun RadioCard(
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
     content: @Composable RowScope.() -> Unit,
 ) {
     val interaction = remember { MutableInteractionSource() }
@@ -602,7 +603,7 @@ private fun RadioCard(
             .fwFocus(interaction, ChoiceShape, lift = false)
             .background(if (selected) Fw.Selected else Fw.Stone, ChoiceShape)
             .border(1.dp, if (selected) Fw.Accent else Fw.Rule, ChoiceShape)
-            .clickable(interactionSource = interaction, indication = null, onClick = onClick)
+            .clickable(enabled = enabled, interactionSource = interaction, indication = null, onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -611,7 +612,7 @@ private fun RadioCard(
 }
 
 @Composable
-private fun RadioDot(selected: Boolean) {
+internal fun RadioDot(selected: Boolean) {
     Box(
         Modifier.size(18.dp).border(1.5.dp, if (selected) Fw.Accent else Fw.Control, CircleShape),
         contentAlignment = Alignment.Center,
