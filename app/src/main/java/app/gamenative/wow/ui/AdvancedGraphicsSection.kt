@@ -20,7 +20,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.gamenative.R
-import app.gamenative.ui.screen.wow.DXVK_VERSION
 import app.gamenative.ui.screen.wow.GpuProfile
 import app.gamenative.wow.GAMENATIVE_WRAPPER
 import app.gamenative.wow.GraphicsDrivers
@@ -58,7 +57,7 @@ internal fun AdvancedGraphicsSection(gpu: GpuProfile, driver: String?, wrapper: 
             val flags = remember(plan) { EnvVars(plan.env).get("TU_DEBUG") }
             Text(stringResource(R.string.fw_tuning_gpu, gpu.label), style = Fw.Data)
             Text(stringResource(R.string.fw_tuning_driver, driverName, wrapperName), style = Fw.Data)
-            Text(stringResource(R.string.fw_tuning_dxvk, DXVK_VERSION), style = Fw.Data)
+            Text(stringResource(R.string.fw_tuning_dxvk, plan.dxvk), style = Fw.Data)
             if (flags.isNotEmpty()) Text(stringResource(R.string.fw_tuning_flags, flags), style = Fw.Data)
             if (plan.driver == GraphicsDrivers.PANVK) Text(stringResource(R.string.fw_tuning_panvk), style = Fw.Secondary)
             Text(stringResource(R.string.fw_tuning_explanation), style = Fw.Secondary)

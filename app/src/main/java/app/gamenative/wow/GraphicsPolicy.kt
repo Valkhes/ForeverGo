@@ -2,6 +2,7 @@ package app.gamenative.wow
 
 import app.gamenative.ui.screen.wow.DXVK_VERSION
 import app.gamenative.ui.screen.wow.GpuProfile
+import app.gamenative.ui.screen.wow.dxvkVersionFor
 import app.gamenative.ui.screen.wow.graphicsDriverConfig
 import app.gamenative.ui.screen.wow.graphicsEnvironment
 import java.io.File
@@ -20,7 +21,7 @@ private val GAMENATIVE_VENDORS = Regex("""\b(Xclipse|PowerVR)\b""", RegexOption.
 internal fun resolveWrapper(gpu: GpuProfile, choice: GraphicsWrapper): String = when (choice) {
     GraphicsWrapper.STANDARD -> STANDARD_WRAPPER
     GraphicsWrapper.GAMENATIVE -> GAMENATIVE_WRAPPER
-    GraphicsWrapper.AUTO -> if (!gpu.isAdreno && (gpu.isMali || GAMENATIVE_VENDORS.containsMatchIn(gpu.label))) GAMENATIVE_WRAPPER else STANDARD_WRAPPER
+    GraphicsWrapper.AUTO -> if (!gpu.isAdreno && (gpu.isMali || gpu.isPowerVr || GAMENATIVE_VENDORS.containsMatchIn(gpu.label))) GAMENATIVE_WRAPPER else STANDARD_WRAPPER
 }
 
 /** PanVK r10 only for the Mali models [PanVk.profile] marked supported on Android 12+. */
@@ -103,6 +104,7 @@ internal data class GraphicsPlan(
     val env: String,
     val config: String,
     val summary: String,
+    val dxvk: String = DXVK_VERSION,
     /** What Advanced can offer for this driver and wrapper. */
     val choices: Map<GraphicsOption, List<String>> = emptyMap(),
     /** The saved overrides that take effect. */
@@ -122,6 +124,7 @@ internal fun planGraphics(
     val metadata = runCatching { JSONObject(File(driversDir, "${selected.driver}/meta.json").readText()) }.getOrNull()
     val kind = driverKind(selected, metadata)
     val wrapperId = resolveWrapper(selected, wrapper)
+    val dxvk = dxvkVersionFor(selected)
     val choices = GraphicsOption.entries.associateWith {
         supportedOverrides(driversDir, it, gpu, selected.driver, kind, wrapperId, manufacturer)
     }
@@ -134,7 +137,8 @@ internal fun planGraphics(
         wrapper = wrapperId,
         env = graphicsEnvironment(selected, manufacturer, overrides, kind),
         config = graphicsDriverConfig(selected, wrapper, overrides),
-        summary = "driver=${selected.driver} kind=$kind wrapper=$wrapperId dxvk=$DXVK_VERSION overrides=${label(used)} unused=${label(unused)}",
+        summary = "driver=${selected.driver} kind=$kind wrapper=$wrapperId dxvk=$dxvk overrides=${label(used)} unused=${label(unused)}",
+        dxvk = dxvk,
         choices = choices,
         overrides = overrides,
     )

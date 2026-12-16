@@ -1,6 +1,8 @@
 package app.gamenative.wow
 
+import app.gamenative.ui.screen.wow.DXVK_VERSION
 import app.gamenative.ui.screen.wow.GpuProfile
+import app.gamenative.ui.screen.wow.POWERVR_DXVK_VERSION
 import app.gamenative.ui.screen.wow.graphicsDriverConfig
 import app.gamenative.ui.screen.wow.graphicsEnvironment
 import com.winlator.core.KeyValueSet
@@ -310,10 +312,23 @@ class GraphicsPolicyTest {
         val p = plan(pixel11)
         assertEquals(GAMENATIVE_WRAPPER, p.wrapper)
         assertEquals(GraphicsDrivers.SYSTEM, p.driver)
+        assertEquals(POWERVR_DXVK_VERSION, p.dxvk)
+        assertTrue(p.summary.contains("dxvk=$POWERVR_DXVK_VERSION"))
+        assertEquals("1", p.env("WRAPPER_DXVK_IMAGINATION_TILER"))
         assertEquals("2048", KeyValueSet(p.config).get("maxDeviceMemory"))
         assertEquals(listOf("1024", "1536"), p.choices[GraphicsOption.MEMORY])
         assertEquals("2048", KeyValueSet(plan(pixel11, saved = mapOf(GraphicsOption.MEMORY to "4096")).config).get("maxDeviceMemory"))
         assertEquals("1536", KeyValueSet(plan(pixel11, saved = mapOf(GraphicsOption.MEMORY to "1536")).config).get("maxDeviceMemory"))
+    }
+
+    @Test fun nonPowerVrGpusKeepDefaultDxvkAndNoImaginationTilerFlag() {
+        (all - powerVr).forEach { gpu ->
+            val p = plan(gpu)
+            assertFalse(gpu.label, gpu.isPowerVr)
+            assertEquals(gpu.label, DXVK_VERSION, p.dxvk)
+            assertTrue(gpu.label, p.summary.contains("dxvk=$DXVK_VERSION"))
+            assertFalse(gpu.label, p.env.contains("WRAPPER_DXVK_IMAGINATION_TILER"))
+        }
     }
 
     @Test fun adreno830And840AreNamedButKeepThe8xxSettings() {

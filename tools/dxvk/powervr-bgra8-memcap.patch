@@ -1,8 +1,8 @@
 diff --git a/src/d3d11/d3d11_context.cpp b/src/d3d11/d3d11_context.cpp
-index ba3dd10..e2e007b 100644
+index 997d3c6..467d2e3 100644
 --- a/src/d3d11/d3d11_context.cpp
 +++ b/src/d3d11/d3d11_context.cpp
-@@ -585,6 +585,15 @@ namespace dxvk {
+@@ -604,6 +604,15 @@ namespace dxvk {
      clearValue.color.float32[2] = Values[2];
      clearValue.color.float32[3] = Values[3];
  
@@ -19,10 +19,10 @@ index ba3dd10..e2e007b 100644
        EmitCs([
          cClearValue = clearValue,
 diff --git a/src/d3d11/d3d11_texture.cpp b/src/d3d11/d3d11_texture.cpp
-index 13e2c00..0e41009 100644
+index 81742be..794ba48 100644
 --- a/src/d3d11/d3d11_texture.cpp
 +++ b/src/d3d11/d3d11_texture.cpp
-@@ -76,6 +76,28 @@ namespace dxvk {
+@@ -77,6 +77,28 @@ namespace dxvk {
        formatFamily.Add(VK_FORMAT_R32_SINT);
      }
  
@@ -51,7 +51,7 @@ index 13e2c00..0e41009 100644
      // The image must be marked as mutable if it can be reinterpreted
      // by a view with a different format. Depth-stencil formats cannot
      // be reinterpreted in Vulkan, so we'll ignore those.
-@@ -123,6 +145,10 @@ namespace dxvk {
+@@ -124,6 +146,10 @@ namespace dxvk {
        // but we can still create linear views for the image
        if (formatProperties->flags.test(DxvkFormatFlag::ColorSpaceSrgb))
          imageInfo.flags |= VK_IMAGE_CREATE_EXTENDED_USAGE_BIT;
@@ -62,7 +62,7 @@ index 13e2c00..0e41009 100644
      }
  
      // Multi-plane formats need views to be created with color formats, and
-@@ -378,7 +404,10 @@ namespace dxvk {
+@@ -329,7 +355,10 @@ namespace dxvk {
      DXGI_VK_FORMAT_MODE formatMode = GetFormatMode();
      DXGI_VK_FORMAT_INFO viewFormat = m_device->LookupFormat(Format,        formatMode);
      DXGI_VK_FORMAT_INFO baseFormat = m_device->LookupFormat(m_desc.Format, formatMode);
@@ -74,12 +74,10 @@ index 13e2c00..0e41009 100644
      // Check whether the plane index is valid for the given format
      uint32_t planeCount = GetPlaneCount();
  
-@@ -422,6 +451,30 @@ namespace dxvk {
-       return viewFormat.Format == baseFormat.Format && planeCount == 1;
-     }
+@@ -375,6 +404,30 @@ namespace dxvk {
    }
-+
-+
+ 
+ 
 +  VkFormat D3D11CommonTexture::GetUavViewFormat(VkFormat ViewFormat) const {
 +    if (ViewFormat != VK_FORMAT_B8G8R8A8_UNORM && ViewFormat != VK_FORMAT_B8G8R8A8_SRGB)
 +      return ViewFormat;
@@ -102,14 +100,16 @@ index 13e2c00..0e41009 100644
 +
 +    return ViewFormat;
 +  }
-   
-   
-   HRESULT D3D11CommonTexture::NormalizeTextureProperties(D3D11_COMMON_TEXTURE_DESC* pDesc) {
++
++
+   void D3D11CommonTexture::SetDebugName(const char* pName) {
+     if (m_image) {
+       m_device->GetContext()->InjectCs(DxvkCsQueue::HighPriority, [
 diff --git a/src/d3d11/d3d11_texture.h b/src/d3d11/d3d11_texture.h
-index 3708d14..7cd48d5 100644
+index b052bfd..a6c033c 100644
 --- a/src/d3d11/d3d11_texture.h
 +++ b/src/d3d11/d3d11_texture.h
-@@ -436,6 +436,18 @@ namespace dxvk {
+@@ -516,6 +516,18 @@ namespace dxvk {
              UINT                BindFlags,
              DXGI_FORMAT         Format,
              UINT                Plane) const;
@@ -129,23 +129,23 @@ index 3708d14..7cd48d5 100644
      /**
       * \brief Retrieves D3D11on12 resource info
 diff --git a/src/d3d11/d3d11_view_uav.cpp b/src/d3d11/d3d11_view_uav.cpp
-index 164a04c..f051ff1 100644
+index f3643db..657250c 100644
 --- a/src/d3d11/d3d11_view_uav.cpp
 +++ b/src/d3d11/d3d11_view_uav.cpp
-@@ -58,7 +58,7 @@ namespace dxvk {
+@@ -57,7 +57,7 @@ namespace dxvk {
        auto formatInfo = pDevice->LookupFormat(pDesc->Format, texture->GetFormatMode());
        
-       DxvkImageViewCreateInfo viewInfo;
--      viewInfo.format  = formatInfo.Format;
-+      viewInfo.format  = texture->GetUavViewFormat(formatInfo.Format);
-       viewInfo.aspect  = formatInfo.Aspect;
-       viewInfo.usage   = VK_IMAGE_USAGE_STORAGE_BIT;
+       DxvkImageViewKey viewInfo;
+-      viewInfo.format = formatInfo.Format;
++      viewInfo.format = texture->GetUavViewFormat(formatInfo.Format);
+       viewInfo.aspects = formatInfo.Aspect;
+       viewInfo.usage = VK_IMAGE_USAGE_STORAGE_BIT;
  
 diff --git a/src/dxgi/dxgi_adapter.cpp b/src/dxgi/dxgi_adapter.cpp
-index 92bfd8c..b4f092d 100644
+index 27152e6..9eac728 100644
 --- a/src/dxgi/dxgi_adapter.cpp
 +++ b/src/dxgi/dxgi_adapter.cpp
-@@ -438,6 +438,17 @@ namespace dxvk {
+@@ -287,6 +287,17 @@ namespace dxvk {
        pVideoMemoryInfo->AvailableForReservation += memInfo.heaps[i].heapSize / 2;
      }
  

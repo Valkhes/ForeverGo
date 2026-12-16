@@ -126,8 +126,13 @@ internal const val DEFAULT_DRIVER = "Turnip-WoW-26.3.2-kgsl"
 internal const val ADRENO_8XX_DRIVER = "Turnip-V32-kgsl-RP6sched"
 
 private const val PROTON_VERSION = "proton-11.0-90624-arm64ec"
-/** The only DXVK the ARM64 game runs on, so it isn't a setting. */
-internal const val DXVK_VERSION = "2.4.1-wow-aarch64-powervr1"
+/** The default DXVK the ARM64 game runs on for Adreno, Mali and Xclipse. */
+internal const val DXVK_VERSION = "2.4.1-wow-aarch64-test"
+/** Patched DXVK 2.6.2 for PowerVR (BGRA8 UAV fallback, VRAM cap, TBDR tiler mode). */
+internal const val POWERVR_DXVK_VERSION = "2.6.2-wow-aarch64-powervr1"
+
+internal fun dxvkVersionFor(gpu: GpuProfile): String =
+    if (gpu.isPowerVr) POWERVR_DXVK_VERSION else DXVK_VERSION
 
 internal data class GpuProfile(
     val driver: String,
@@ -138,6 +143,7 @@ internal data class GpuProfile(
     /** MB of video memory the game is told it has; 0 leaves it to the driver. */
     val maxDeviceMemory: Int = 0,
     val isMali: Boolean = false,
+    val isPowerVr: Boolean = false,
     val supported: Boolean = true,
 ) {
     /** Every supported non-Mali profile is a Snapdragon one; unknown GPUs come back unsupported. */
@@ -217,6 +223,7 @@ internal data class GpuProfile(
                     label = renderer.trim(),
                     edition = renderer.trim(),
                     maxDeviceMemory = 2048,
+                    isPowerVr = true,
                     supported = false,
                 )
                 else -> GpuProfile(GraphicsDrivers.SYSTEM, "", "1280x720", renderer, renderer.ifBlank { "Unknown GPU" }, supported = false)
@@ -379,7 +386,7 @@ internal suspend fun prepareLaunch(
         val log = app.gamenative.wow.debug.DevLog
         log.launch(log.device(runCatching { GPUInformation.getRenderer(context) }.getOrNull() ?: "?"))
         log.launch("profile=$gpu resolution=$screenSize")
-        log.launch("driver=${plan.driver} driverVersion=${log.driverVersion(context, plan.driver)} proton=$PROTON_VERSION dxvk=$DXVK_VERSION")
+        log.launch("driver=${plan.driver} driverVersion=${log.driverVersion(context, plan.driver)} proton=$PROTON_VERSION dxvk=${plan.dxvk}")
     }
     val config = containerConfig(gameRoot, product, plan, screenSize)
     val graphicsSummary = "profile=${gpu.label} chosenWrapper=$wrapper chosenDriver=${selectedDriver ?: "Automatic"} requested=${requested.driver} " +
@@ -437,6 +444,8 @@ internal fun graphicsEnvironment(
         "MESA_SHADER_CACHE_DISABLE=${options[GraphicsOption.SHADER_CACHE] == "off"} MESA_SHADER_CACHE_MAX_SIZE=512MB mesa_glthread=true WINEESYNC=0"
     val flags = buildString {
         if (!gpu.isMali) append(" MESA_VK_WSI_PRESENT_MODE=mailbox")
+        // Expose Imagination's vendor/driver ID so DXVK 2.6.2 enables its TBDR tiler path on PowerVR.
+        if (gpu.isPowerVr) append(" WRAPPER_DXVK_IMAGINATION_TILER=1")
         if (kind == DriverKind.TURNIP) {
             val render = options[GraphicsOption.RENDER]
             val debug = gpu.tuDebug.split(",").filter { it.isNotEmpty() && (render == null || (it != "sysmem" && it != "gmem")) } +
@@ -462,8 +471,8 @@ private fun containerConfig(gameRoot: File, product: WowProduct, plan: GraphicsP
         put("displayRenderer", "vulkan")
         val dxvkMemory = KeyValueSet(plan.config).get("maxDeviceMemory")
         val memorySuffix = if (dxvkMemory.isNotEmpty() && dxvkMemory != "0") ",maxDeviceMemory=$dxvkMemory" else ""
-        put("dxwrapper", "dxvk-$DXVK_VERSION-1")
-        put("dxwrapperConfig", "version=$DXVK_VERSION-1$memorySuffix")
+        put("dxwrapper", "dxvk-${plan.dxvk}-1")
+        put("dxwrapperConfig", "version=${plan.dxvk}-1$memorySuffix")
         put("wineVersion", "$PROTON_VERSION-1")
         put("containerVariant", "bionic")
         put("fexcoreVersion", "2609-0")
@@ -702,10 +711,11 @@ private fun installBundledComponents(context: Context, gpu: GpuProfile, onStatus
         }
     }
 
-    val dxvkDir = File(ContentsManager.getContentTypeDir(context, ContentProfile.ContentType.CONTENT_TYPE_DXVK), DXVK_VERSION)
+    val dxvkVersion = dxvkVersionFor(gpu)
+    val dxvkDir = File(ContentsManager.getContentTypeDir(context, ContentProfile.ContentType.CONTENT_TYPE_DXVK), dxvkVersion)
     if (!File(dxvkDir, "profile.json").exists()) {
         onStatus(context.getString(R.string.fw_extracting_dxvk))
-        if (!extractBundledWcp(context, "dxvk-$DXVK_VERSION.wcp", dxvkDir)) Timber.e("Failed to extract DXVK")
+        if (!extractBundledWcp(context, "dxvk-$dxvkVersion.wcp", dxvkDir)) Timber.e("Failed to extract DXVK")
     }
 
     ImageFsInstaller.ensureBionicLib(context, ImageFs.find(context).rootDir)

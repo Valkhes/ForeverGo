@@ -514,13 +514,14 @@ https://github.com/racha/ForeverGo/releases/tag/components-v2. The last patch ad
 https://github.com/whitebelyash/mesa-unified/pull/12 by Aydar Kamaltdinov. Mesa is MIT licensed. The complete
 notices ship as NOTICE.txt inside the driver ZIP.
 
-## DXVK 2.4.1 (patched for PowerVR)
+## DXVK 2.6.2 (patched for PowerVR)
 
-dxvk-2.4.1-wow-aarch64-powervr1.wcp is DXVK v2.4.1 (https://github.com/doitsujin/dxvk, zlib/libpng license)
+dxvk-2.6.2-wow-aarch64-powervr1.wcp is DXVK v2.6.2 (https://github.com/doitsujin/dxvk, zlib/libpng license)
 built for Windows ARM64 with tools/dxvk/powervr-bgra8-memcap.patch, adapted from
-https://github.com/Droid-Deck/DroidDeck/pull/3365 by fsiu38. It falls back to RGBA8 storage views for BGRA8
-UAVs on GPUs without BGRA8 storage-image support (such as PowerVR) and honours dxgi.maxDeviceMemory and
-dxgi.maxSharedMemory in QueryVideoMemoryInfo.
+https://github.com/Droid-Deck/DroidDeck/pull/3365 by fsiu38. Used only on PowerVR GPUs (Adreno, Mali and
+Xclipse remain on dxvk-2.4.1-wow-aarch64-test.wcp). It falls back to RGBA8 storage views for BGRA8 UAVs
+on GPUs without BGRA8 storage-image support and honours dxgi.maxDeviceMemory and dxgi.maxSharedMemory
+in QueryVideoMemoryInfo.
 
 ## Optional driver downloads
 

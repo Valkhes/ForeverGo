@@ -93,7 +93,10 @@ class GpuProfileTest {
         assertEquals("System", pixel11.driver)
         assertEquals("1280x720", pixel11.screenSize)
         assertEquals(2048, pixel11.maxDeviceMemory)
+        assertTrue(pixel11.isPowerVr)
         assertFalse(pixel11.isAdreno)
         assertFalse(pixel11.isMali)
+        assertEquals(POWERVR_DXVK_VERSION, dxvkVersionFor(pixel11))
+        assertEquals(DXVK_VERSION, dxvkVersionFor(GpuProfile.ADRENO_740))
     }
 }
