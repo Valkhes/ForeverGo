@@ -199,6 +199,21 @@ function ns.AddQuick(entry)
 	return n + 1
 end
 
+-- Inverse of a quick-to-wheel move. Put each later entry back at its previous number and preserve its screen position.
+function api.RestoreQuick(i, entry, place)
+	if i < 1 or i > quickCount() + 1 or not place then return false end
+	local last = ns.AddQuick()
+	if not last then return false end
+	for j = last, i, -1 do
+		ns.char.layout[quickId(j)] = j == i and place or ns.Place(quickId(j - 1))
+		local action = entry
+		if j ~= i then action = api.QuickEntry(j - 1) end
+		api.SetQuick(j, action)
+		ns.Fire("FWT_LAYOUT", quickId(j))
+	end
+	return true
+end
+
 -- Removes button i: later buttons renumber down, each keeping its entry and place together, so nothing else moves on screen.
 function ns.RemoveQuick(i)
 	local n = quickCount()
@@ -826,7 +841,8 @@ for _, event in ipairs({ "FWT_READY", "FWT_SCREEN", "PLAYER_ENTERING_WORLD" }) d
 -- The app draws no other icons. Edit Mode's Save hands a moved or resized key to onSave, which writes ForeverGoDB.keys with a rising stamp. The app reads that from SavedVariables, which reach disk only on a reload or
 -- logout, and moves its rect. Until the app has applied the stamp (Settings.lua keysStamp) the holder keeps the saved place.
 
-local KEY_NAMES = { JUMP = "Jump", USE = "Use", MIC = "Voice", STICK = "Movement stick", LATCH = "Shift, Ctrl, Alt", CHAT = "Chat" }
+-- Use follows the actual main button through Beacon.lua. It has no separate Edit Mode position.
+local KEY_NAMES = { JUMP = "Jump", MIC = "Voice", STICK = "Movement stick", LATCH = "Shift, Ctrl, Alt", CHAT = "Chat" }
 local keyFrames = {}
 api.keyFrames = keyFrames
 

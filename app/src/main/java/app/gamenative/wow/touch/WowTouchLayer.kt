@@ -16,6 +16,7 @@ import androidx.core.view.children
 import com.winlator.widget.TouchpadView
 import com.winlator.xserver.XServer
 import kotlin.math.hypot
+import kotlin.math.roundToInt
 
 /**
  * Thin touch overlay over the game surface. XServerScreen routes every touch by hand instead of through the view tree,
@@ -47,6 +48,7 @@ object WowTouchLayer {
         layer.beaconMask = View(context).apply { setBackgroundColor(Color.BLACK); isClickable = false; isFocusable = false }
         layer.xWidth = xServer.screenInfo.width.toInt()
         layer.xHeight = xServer.screenInfo.height.toInt()
+        layer.fullscreen = { xServer.renderer.isFullscreen }
         layer.addView(layer.beaconMask)
         layer.shield = View(context).apply { visibility = View.INVISIBLE; setOnTouchListener { _, _ -> true } }
         layer.addView(layer.shield)
@@ -55,7 +57,8 @@ object WowTouchLayer {
             .sortedBy { ORDER.indexOf(it.id) }
             .mapNotNull { p -> viewFor(context, p, sink, typeText)?.let { p.id to it.apply { tag = p } } }
         controls.forEach { (_, view) -> layer.addView(view) }
-        layer.shielded = controls.filter { (id) -> id != "mic" }.map { (_, view) -> view }
+        // The wheel already partitions the space around Use. A second shield here swallows neighbouring taps.
+        layer.shielded = controls.filter { (id) -> id != "mic" && id != "key:USE" }.map { (_, view) -> view }
 
         TouchSession.attach(context, sink)
         BeaconReader.arm(xServer.screenInfo.width.toInt())
@@ -157,6 +160,17 @@ object WowTouchLayer {
         else -> true
     }
 
+    internal fun useBounds(box: BeaconUi.Box, w: Int, h: Int, gameW: Int, gameH: Int, fullscreen: Boolean): IntArray {
+        val fit = !fullscreen && gameW > 0 && gameH > 0
+        val scale = if (fit) minOf(w.toFloat() / gameW, h.toFloat() / gameH) else 1f
+        val width = if (fit) gameW * scale else w.toFloat()
+        val height = if (fit) gameH * scale else h.toFloat()
+        val x = (w - width) / 2
+        val y = (h - height) / 2
+        return intArrayOf((x + width * box.left).roundToInt(), (y + height * box.top).roundToInt(),
+            (x + width * box.right).roundToInt(), (y + height * box.bottom).roundToInt())
+    }
+
     /** Session and beacon → which Android controls show, plus the IME following the addon's edit-box focus. */
     private class Sync(private val context: Context, private val sink: TouchSink, private val controls: List<Pair<String, View>>, private val layer: Layer, private val host: View) {
         private var following = true
@@ -209,7 +223,11 @@ object WowTouchLayer {
             handler.removeCallbacks(panPoll)
             panPoll.run()
             val padVoice = TouchSettings.bool(context, TouchOption.PAD_VOICE)
-            controls.forEach { (id, view) -> view.visibility = if ((view.tag as? Placed)?.visible != false && shown(id, mode, beacon, padVoice)) View.VISIBLE else View.GONE }
+            layer.use = TouchSession.ui?.use
+            controls.forEach { (id, view) ->
+                val visible = (view.tag as? Placed)?.visible != false && shown(id, mode, beacon, padVoice)
+                view.visibility = if (visible && (id != "key:USE" || layer.use != null)) View.VISIBLE else View.GONE
+            }
         }
     }
 
@@ -218,6 +236,13 @@ object WowTouchLayer {
         private val density = resources.displayMetrics.density
         private val margin = TouchSpec.SHIELD_DP * density
         var beaconMask: View? = null
+        var fullscreen: () -> Boolean = { true }
+        var use: BeaconUi.Box? = null
+            set(value) {
+                if (field == value) return
+                field = value
+                requestLayout()
+            }
         var shield: View? = null
         var shielded: List<View> = emptyList()
         var xWidth = 0
@@ -279,6 +304,11 @@ object WowTouchLayer {
                 }
                 val p = child.tag as? Placed
                 if (p == null) return@forEach child.layout(0, 0, w, h)
+                if (p.id == "key:USE") {
+                    val rect = use ?: return@forEach child.layout(0, 0, 0, 0)
+                    val (l, t, r, b) = useBounds(rect, w, h, xWidth, xHeight, fullscreen())
+                    return@forEach child.layout(l, t, r, b)
+                }
                 val (l, t) = TouchLayoutStore.bounds(p, w.toFloat(), h.toFloat(), density, safe)
                 child.layout(l.toInt(), t.toInt(), l.toInt() + child.measuredWidth, t.toInt() + child.measuredHeight)
             }

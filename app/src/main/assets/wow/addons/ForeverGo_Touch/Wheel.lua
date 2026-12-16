@@ -482,7 +482,7 @@ local function build(cfg)
 		outer = { r = outerR, n = cfg.outerN, slot = outerSlot, start = cfg.arcStart, sector = cfg.arcSpan },
 		start = 176, sector = 96,                          -- page dots, tucked up-left of the main button
 		pages = cfg.pages, dot = 6, dotOn = 8, dotHit = 18, dotR = main / 2 + 13,
-		turn = 0.15, turnDeg = 14,                         -- page turn: each icon slides this far along its arc, in seconds
+		turn = 0.10, turnDeg = 14,                         -- page turn duration and angle
 		target = TARGET,
 	}
 end
@@ -694,34 +694,52 @@ self:SetAttribute("own", own and 1 or 0)
 -- _onclick on a page dot (self = dot, its ID = its page).
 Wheel.DOT_SNIPPET = [[self:GetFrameRef("wheel"):SetAttribute("state-page", self:GetID())]]
 
--- Wrapped OnEnter / OnDragStart of each wheel button (owner = header, a square box: normalised positions are isotropic, y up).
--- along = cross(entry - centre, move): > 0 is a counter-clockwise move on screen (from the top of the arc toward its left end).
+-- Keep the press and drag in the same slot's secure environment. OnEnter can be stale on a repeat touch or fire on
+-- a neighbouring slot before OnDragStart. The slot centre sets the radial direction even for an off-centre press.
+-- along = cross(slot - centre, move): > 0 is a counter-clockwise move on screen (from the top of the arc toward its left end).
 -- The page follows the finger: page dots run 1 (left) to 4 (top), so a counter-clockwise swipe pulls the next page in from
--- the top and a clockwise one the previous page from the left. An outward radial drag on a filled button of our own set lifts
+-- the top and a clockwise one the previous page from the left. With hold-to-move off, an outward drag on a filled slot lifts
 -- it: nothing goes on the cursor, "lift" gets the button's number and the drag is ours (Spellbook.lua Book.LiftTick). Inward
 -- does nothing. Unlocked bars, Edit Mode ("flick" 0) or the pickup modifier leave the drag alone. With lockButtons on ("lock" 1)
 -- a radial drag does nothing and unlocked bars no longer pick up; the pickup modifier still does. The page count is the header's
 -- "pages" attribute (set out of combat by the layout); one page turns nothing.
-Wheel.ENTER_SNIPPET = [[enterX, enterY = owner:GetMousePosition()]]
+Wheel.PRESS_SNIPPET = [[
+-- Android sends a right click for a stationary hold, then a left down at the same point when movement starts.
+if button == "RightButton" then
+	armed = true
+	return
+end
+if button == "LeftButton" then
+	held, armed = armed, nil
+	pressX, pressY = self:GetFrameRef("wheel"):GetFrameRef("travel"):GetMousePosition()
+end
+]]
+Wheel.DISARM_SNIPPET = [[armed = nil]]
 Wheel.DRAG_SNIPPET = [[
 if IsModifiedClick("PICKUPACTION") then return end
-local lock = owner:GetAttribute("lock") == 1
-if owner:GetAttribute("flick") ~= 1 and not lock then return end
-local x, y = owner:GetMousePosition()
-if not (x and enterX) then return false end
-local cx, cy = owner:GetAttribute("cx"), owner:GetAttribute("cy")
-local ax, ay, mx, my = enterX - cx, enterY - cy, x - enterX, y - enterY
+local wheel = self:GetFrameRef("wheel")
+local lock = wheel:GetAttribute("lock") == 1
+local requireHold = wheel:GetAttribute("holdMove") == 1
+if wheel:GetAttribute("flick") ~= 1 and not lock and not requireHold then return end
+local x, y = wheel:GetFrameRef("travel"):GetMousePosition()
+local sx, sy, wasHeld = pressX, pressY, held
+pressX, pressY, held = nil, nil, nil
+if not (x and sx) or (x == sx and y == sy) then return false end
+local ax, ay = self:GetAttribute("axisX"), self:GetAttribute("axisY")
+local mx, my = x - sx, y - sy
 local along, across = ax * my - ay * mx, ax * mx + ay * my
-if abs(along) <= abs(across) then
+local n = tonumber(wheel:GetAttribute("pages")) or 1
+-- With multiple pages, favour a turn unless the radial component dominates by 1.6x (within 32 degrees of radial).
+if requireHold and wasHeld or abs(along) * (n > 1 and 1.6 or 1) <= abs(across) then
 	local kind = self:GetAttribute("type")
-	if lock or across <= 0 or PlayerInCombat() or not kind or kind == "action" then return false end
-	owner:SetAttribute("lift", self:GetAttribute("fgindex"))
+	if lock or PlayerInCombat() or not kind or kind == "action" then return false end
+	if requireHold and not wasHeld or not requireHold and across <= 0 then return false end
+	wheel:SetAttribute("lift", self:GetAttribute("fgindex"))
 	return false
 end
-local n = tonumber(owner:GetAttribute("pages")) or 1
 if n < 2 then return false end
-local page = tonumber(owner:GetAttribute("state-page")) or 1
-owner:SetAttribute("state-page", along > 0 and page % n + 1 or (page + n - 2) % n + 1)
+local page = tonumber(wheel:GetAttribute("state-page")) or 1
+wheel:SetAttribute("state-page", along > 0 and page % n + 1 or (page + n - 2) % n + 1)
 return false
 ]]
 
@@ -733,6 +751,11 @@ Wheel.CTX_SNIPPET = table.concat(ctx, "\n")
 local header = CreateFrame("Frame", "ForeverywhereTouchWheel", ns.Secure, "SecureHandlerStateTemplate")
 local inner = CreateFrame("Frame", nil, header, "SecureFrameTemplate")
 local outer = CreateFrame("Frame", nil, header, "SecureFrameTemplate")
+-- GetMousePosition returns nil outside the sampled frame. Leave room for a fast swipe past either end of the arc.
+local travel = CreateFrame("Frame", nil, header, "SecureFrameTemplate")
+travel:EnableMouse(false)
+travel:SetPoint("CENTER", header, "CENTER")
+header:SetFrameRef("travel", travel)
 local buttons, dots = {}, {}
 Wheel.header, Wheel.inner, Wheel.outer, Wheel.buttons, Wheel.dots = header, inner, outer, buttons, dots
 
@@ -774,8 +797,13 @@ for i = 1, SLOTS do
 	button.fwtTurn = turnParts(s.shadow, s.backdrop, s.icon, s.mask, s.border, s.selected, s.hover, s.dot, button.Count or (overlay and overlay.Count),
 		button.Name, button.Border, button.CheckedTexture, button.SpellHighlightTexture, button.Flash, button.cooldown, button.chargeCooldown, button.lossOfControlCooldown)
 	header:SetFrameRef("b" .. i, button)
-	header:WrapScript(button, "OnEnter", Wheel.ENTER_SNIPPET)
-	header:WrapScript(button, "OnDragStart", Wheel.DRAG_SNIPPET)
+	SecureHandlerSetFrameRef(button, "wheel", header)
+	button:SetAttribute("_onmousedown", Wheel.PRESS_SNIPPET)
+	-- The secure OnLeave wrapper runs only after a wrapped OnEnter.
+	SecureHandlerWrapScript(button, "OnEnter", button, Wheel.DISARM_SNIPPET)
+	SecureHandlerWrapScript(button, "OnLeave", button, Wheel.DISARM_SNIPPET)
+	SecureHandlerWrapScript(button, "OnHide", button, Wheel.DISARM_SNIPPET)
+	SecureHandlerWrapScript(button, "OnDragStart", button, Wheel.DRAG_SNIPPET)
 	buttons[i] = button
 end
 
@@ -907,6 +935,75 @@ for _, kind in ipairs({ "enemy", "friend", "clear" }) do
 end
 Wheel.targets = targets
 
+-- The masks are round, but the client's hit tests use rectangles. Work in unscaled wheel dp.
+-- Keep the page buttons untouched. Trim only edges that cross, along the shallower axis.
+function Wheel.HitAreas(geo, scale)
+	local spec = Wheel.Layout(geo, function(v) return v end)
+	local areas = {}
+	local function add(frame, name, x, y, size, factor)
+		areas[#areas + 1] = { frame = frame, name = name, x = x, y = y, size = size, factor = factor or 1,
+			left = 0, right = 0, top = 0, bottom = 0 }
+	end
+	local m = spec.main
+	add(main, "Main button", m.x, m.y, m.size)
+	for _, s in ipairs(spec.slots) do add(buttons[s.i], "Slot " .. s.i, s.x, s.y, s.size) end
+	for _, kind in ipairs({ "enemy", "friend", "clear" }) do
+		local p = ns.Place("target:" .. kind)
+		if p and p.link == "wheel" and p.visible ~= false then
+			local factor = (p.scale or 1) / scale
+			add(targets[kind], TARGET_NAMES[kind], m.x + p.x, m.y + p.y, geo.target.size * factor, factor)
+		end
+	end
+	if geo.pages > 1 then
+		for _, d in ipairs(spec.dots) do add(nil, "Page button", d.x, d.y, d.hit) end
+	end
+	local problem
+	for i, a in ipairs(areas) do
+		if not a.frame then break end
+		for j = i + 1, #areas do
+			local b = areas[j]
+			local reach = (a.size + b.size) / 2
+			local x, y = reach - math.abs(a.x - b.x), reach - math.abs(a.y - b.y)
+			if x > 0 and y > 0 then
+				local side, other
+				if x < y then
+					side, other = "left", "right"
+					if a.x < b.x then side, other = other, side end
+				else
+					side, other = "bottom", "top"
+					if a.y < b.y then side, other = other, side end
+				end
+				local trim = (math.min(x, y) + 0.25) / (a.size + (b.frame and b.size or 0))
+				if trim > 0.25 then
+					problem = problem or (a.name .. " and " .. b.name .. " overlap. Move them apart.")
+				else
+					a[side] = math.max(a[side], trim * a.size)
+					if b.frame then b[other] = math.max(b[other], trim * b.size) end
+				end
+			end
+		end
+	end
+	return areas, problem
+end
+
+local function syncHits()
+	local areas = Wheel.HitAreas(Wheel.GEO, wheelScale())
+	for _, a in ipairs(areas) do
+		if a.frame then
+			local unit = ns.Dp(1) / a.factor
+			local l, r, t, b = a.left * unit, a.right * unit, a.top * unit, a.bottom * unit
+			a.frame:SetHitRectInsets(l, r, t, b)
+			if a.frame == main then Wheel.mainInsets = { left = l, right = r, top = t, bottom = b } end
+		end
+	end
+	if ns.BeaconRefresh then ns.BeaconRefresh() end
+end
+
+local syncingLinks
+ns.Listen("FWT_LAYOUT", function(id)
+	if not syncingLinks and id and id:match("^target:") then ns.AfterCombat("wheel:hits", syncHits) end
+end)
+
 -- On the header, not the inner row: the dots stay while a row folds away with no target.
 for p = 1, MAX_PAGES do
 	local dot = CreateFrame("Button", "ForeverywhereTouchWheelDot" .. p, header, "SecureHandlerClickTemplate")
@@ -986,8 +1083,7 @@ local function layout()
 	local spec = Wheel.Layout(geo, ns.Dp)
 	local box, m = spec.box, spec.main
 	header:SetSize(box, box)
-	header:SetAttribute("cx", m.x / box)
-	header:SetAttribute("cy", m.y / box)
+	travel:SetSize(box * 3, box * 3)
 	header:SetAttribute("pages", geo.pages)
 	if (tonumber(header:GetAttribute("state-page")) or 1) > geo.pages then header:SetAttribute("state-page", 1) end
 	inner:SetAllPoints(header)
@@ -998,6 +1094,8 @@ local function layout()
 		button:SetSize(slot.size, slot.size)
 		button:ClearAllPoints()
 		button:SetPoint("CENTER", header, "BOTTOMLEFT", slot.x, slot.y)
+		button:SetAttribute("axisX", (slot.x - m.x) / box)
+		button:SetAttribute("axisY", (slot.y - m.y) / box)
 		button.fwtArc = slot
 		Slot.Size(button, slot.size)
 	end
@@ -1029,10 +1127,11 @@ local function paint(button)
 	local has = button.fgEntry ~= nil
 	local book = ns.Book
 	local dragging = GetCursorInfo() ~= nil or book and book.Lifting and book.Lifting()
+	local assigning = book and book.IsOpen and book.IsOpen()
 	Slot.Empty(button, not has)
-	if has or dragging and button:IsMouseOver() then return button:SetAlpha(1) end
+	if has or (dragging and button:IsMouseOver()) or (assigning and book.Chosen and book.Chosen(button)) then return button:SetAlpha(1) end
 
-	button:SetAlpha((ns.Get("wheelEmptyFade") or dragging) and EMPTY_ALPHA or 0)
+	button:SetAlpha((ns.Get("wheelEmptyFade") or dragging or assigning) and EMPTY_ALPHA or 0)
 end
 
 local function paintAll()
@@ -1117,19 +1216,57 @@ local function reapply()
 	showSet()
 end
 
--- Stores entry (nil clears) in set's button i. False in combat or for a set that is not ours, nothing changed.
-function Wheel.SetEntry(set, i, entry)
-	if InCombatLockdown() or not ns.char or not set or set < 1 or set > OWN_SETS or i < 1 or i > SLOTS then return false end
-
+-- One undo per user action. Both halves of a swap are written before the secure page is refreshed.
+local undo
+local function validSlot(set, i) return set and set >= 1 and set <= OWN_SETS and i and i >= 1 and i <= SLOTS end
+local function replace(set, i, entry)
 	local all = sets()
 	all[set] = all[set] or {}
+	local old = all[set][i]
 	all[set][i] = entry
 	-- An edit before the migration ran (bars that never loaded): the old slots are not read over it later.
 	all.v, all.migrated = (all.v or 0) + 1, 1
 	ns.Dirty(true)
 	writeAttrs(set, i, entry)
+	return { set = set, i = i, entry = old }
+end
+
+-- A partner is either a second wheel slot or the previous state of a quick button changed by the same drop.
+function Wheel.SetEntry(set, i, entry, partner)
+	if InCombatLockdown() or not ns.char or not validSlot(set, i) then return false end
+	if partner and not partner.quick and not validSlot(partner.set, partner.i) then return false end
+	undo = replace(set, i, entry)
+	if partner and partner.quick then
+		undo.quick, undo.version = partner, ns.char.quick.v
+	elseif partner then
+		undo.other = replace(partner.set, partner.i, partner.entry)
+	end
 	reapply()
 	ns.Fire("FWT_WHEEL", set, i)
+	return true
+end
+
+function Wheel.CanUndo()
+	return undo ~= nil and not InCombatLockdown() and (not undo.quick or ns.char.quick.v == undo.version)
+end
+
+function Wheel.Undo()
+	if not Wheel.CanUndo() then return false end
+	local change, q = undo, undo.quick
+	if q then
+		-- Refuse a stale quick-button index after a later add, edit or removal.
+		if q.added then
+			if not ns.RemoveQuick(q.quick) then return false end
+		elseif q.removed then
+			if not ns.Buttons.RestoreQuick(q.quick, q.entry, q.place) then return false end
+		elseif not ns.Buttons.SetQuick(q.quick, q.entry) then return false end
+	end
+	undo = nil
+	replace(change.set, change.i, change.entry)
+	local other = change.other
+	if other then replace(other.set, other.i, other.entry) end
+	reapply()
+	ns.Fire("FWT_WHEEL", change.set, change.i)
 	return true
 end
 
@@ -1152,6 +1289,8 @@ local function copyBars(checkMax)
 		end
 	end
 	all.migrated, all.v = 1, (all.v or 0) + 1
+	-- Undoing a single slot would put a spell from before the copy back.
+	undo = nil
 	ns.Dirty(true)
 	for set = 1, OWN_SETS do
 		for i = 1, SLOTS do writeAttrs(set, i, Wheel.Entry(set, i)) end
@@ -1206,6 +1345,7 @@ header:HookScript("OnAttributeChanged", function(_, name, value)
 	if not restored or last == page then return end
 
 	ns.Fire("FWT_PAGE", page)
+	if ns.HapticTap then ns.HapticTap() end
 	local n = Wheel.GEO.pages
 	local prev = last == page % n + 1
 	Wheel.Turn((page == last % n + 1 or (page > last and not prev)) and 1 or -1)
@@ -1233,7 +1373,11 @@ local function syncDrivers()
 	for p, dot in ipairs(dots) do RegisterStateDriver(dot, "visibility", (geo.pages > 1 and p <= geo.pages) and "show" or "hide") end
 	header:SetAttribute("flick", (GetCVarBool("lockActionBars") and not editing) and 1 or 0)
 	header:SetAttribute("lock", (ns.Get("lockButtons") and not editing) and 1 or 0)
+	header:SetAttribute("holdMove", (ns.Get("wheelHoldMove") and not editing) and 1 or 0)
+	syncingLinks = true
 	for _, id in ipairs(Link.ids) do ns.Fire("FWT_LAYOUT", id) end
+	syncingLinks = false
+	syncHits()
 end
 
 local function queueDrivers() ns.AfterCombat("wheel:drivers", syncDrivers) end
@@ -1267,6 +1411,8 @@ function Wheel.SetGeo(partial)
 	for key, v in pairs(partial or {}) do cfg[key] = v end
 	local geo, ok, why = Wheel.Validate(cfg)
 	if not ok then return false, why end
+	local _, overlap = Wheel.HitAreas(build(geo), geo.scale)
+	if overlap then return false, overlap end
 
 	local saved = {}
 	for key, v in pairs(geo) do
@@ -1284,7 +1430,7 @@ end
 
 function Wheel.ResetGeo() return Wheel.SetGeo(DEFAULTS) end
 
-local OPTION_KEYS = { wheel = true, wheelFold = true, wheelRow3Hide = true, lockButtons = true }
+local OPTION_KEYS = { wheel = true, wheelFold = true, wheelRow3Hide = true, lockButtons = true, wheelHoldMove = true }
 
 ns.Listen("FWT_SETTING", function(key)
 	if OPTION_KEYS[key] then queueDrivers() end
@@ -1328,6 +1474,7 @@ ns.Listen("CURSOR_CHANGED", syncGrid)
 -- Windows.lua's poller fires this when a docked panel opens or closes; GoActions' poller when the Spellbook page shows or goes.
 ns.Listen("FWT_DOCK_CHANGED", syncGrid)
 ns.Listen("FWT_SPELLBOOK", syncGrid)
+ns.Listen("FWT_PICK", paintAll)
 
 ns.Listen("FWT_READY", function()
 	-- Always page 1, the main bar. The page isn't saved: the app stops the game without a logout, so it would go stale.

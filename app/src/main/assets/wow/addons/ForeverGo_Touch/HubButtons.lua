@@ -9,7 +9,7 @@ local Buttons = ns.Buttons
 local HINT = "Tap a button to change it."
 local DOES = {
 	menu = "Opens the menu", stance = "Your stances and forms", pet = "Your pet's actions",
-	["key:JUMP"] = "Jump", ["key:USE"] = "Use and interact", ["key:MIC"] = "Voice chat",
+	["key:JUMP"] = "Jump", ["key:MIC"] = "Voice chat",
 }
 
 local selected, register

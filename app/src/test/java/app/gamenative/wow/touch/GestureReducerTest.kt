@@ -35,9 +35,17 @@ class GestureReducerTest {
         assertEquals(listOf<Out>(left(false), AfterClick), tick(100 + TouchSpec.CLICK_MS))
     }
 
-    @Test fun slowReleaseWithoutHoldIsNoClick() {
+    @Test fun stillReleaseUpToHoldThresholdClicksExactlyOnce() {
+        for (time in listOf(300L, 301L, 400L, 449L)) {
+            down(0, 10f, 10f, 0)
+            assertEquals(listOf(left(true)), up(0, 10f, 10f, time))
+            assertEquals(listOf(left(false), AfterClick), tick(time + TouchSpec.CLICK_MS))
+            r.cancel()
+        }
         down(0, 10f, 10f, 0)
-        assertEquals(emptyList<Out>(), up(0, 10f, 10f, 400))
+        val held = up(0, 10f, 10f, 450)
+        assertTrue(held.contains(right(true)))
+        assertFalse(held.contains(left(true)))
     }
 
     @Test fun holdIsRightClickWithHapticAndRestIgnored() {
@@ -189,6 +197,20 @@ class GestureReducerTest {
         assertEquals(listOf<Out>(left(false)), up(0, 160f, 100f, 400))
     }
 
+    @Test fun liftingCameraDuringSpellTapReleasesLeftWithoutResuming() {
+        for (autoRun in listOf(false, true)) {
+            r.steer = { autoRun }
+            r.beacon = Beacon(false, false, 50)
+            down(0, 100f, 100f, 10)
+            move(0, 130f, 100f, 60)
+            down(1, 500f, 300f, 100)
+            assertTrue(up(1, 500f, 300f, 180).contains(left(true)))
+            assertEquals(listOf(left(false), AfterClick), up(0, 130f, 100f, 190))
+            assertTrue(tick(180 + TouchSpec.CLICK_MS).isEmpty())
+            assertTrue(r.cancel().isEmpty())
+        }
+    }
+
     @Test fun slowSecondFingerDoesNotPreempt() {
         r.beacon = Beacon(false, false, 50)
         down(0, 100f, 100f, 10)
@@ -326,6 +348,14 @@ class GestureReducerTest {
         assertEquals(listOf<Out>(right(false), AfterClick, left(true), MoveTo(40f, 10f)), move(0, 40f, 10f, TouchSpec.HOLD_RIGHT_CLICK_MS + 10L))
         assertEquals(listOf<Out>(MoveTo(80f, 10f)), move(0, 80f, 10f, 600))
         assertTrue(up(0, 80f, 10f, 700).contains(left(false)))
+    }
+
+    @Test fun releasingAStationaryHoldDisarmsPickupWithTheBookOpen() {
+        r.beacon = Beacon(uiHover = true, window = true, at = 5)
+        down(0, 10f, 10f, 0)
+        tick(450)
+        tick(500)
+        assertEquals(listOf(MoveTo(0f, 0f)), up(0, 10f, 10f, 600))
     }
 
     @Test fun heldFingerMovingOverTheWorldStaysStill() {

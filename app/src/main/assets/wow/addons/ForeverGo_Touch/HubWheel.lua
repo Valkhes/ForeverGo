@@ -40,6 +40,10 @@ end
 local function build(_, ui)
 	ui.Section("Spellwheel")
 	ui.Toggle("wheel", "Spellwheel", { desc = "Also in the quick menu" })
+	ui.Button("Assign spells", function() ns.Book.Open() end, { parent = "wheel" })
+	ui.Info("Tap a wheel slot, then a spell", nil, { desc = "Tap the same slot again to cancel." })
+	ui.Button("Undo last wheel change", function() Wheel.Undo() ns.Hub.Refresh() end,
+		{ disabled = function() if not Wheel.CanUndo() then return "" end end })
 	stepper(ui, "scale", "Cluster scale", { unit = "%", fmt = "%.0f" }, 100)
 	ui.Button("Sync from Action Bars", function() ns.Confirm(SYNC_TEXT, sync, "Sync", CANCEL) end)
 
@@ -54,7 +58,8 @@ local function build(_, ui)
 	end
 	stepper(ui, "innerN", "Inner row buttons", {})
 	stepper(ui, "outerN", "Outer row buttons", { desc = "0 turns the row off" })
-	ui.Toggle("lockButtons", "Lock wheel and quick buttons", { desc = "Long press no longer drags spells out. Hold Shift to move one." })
+	ui.Toggle("wheelHoldMove", "Hold to move wheel spells", { desc = "Hold for the tooltip, then drag. Turn off for outward drags." })
+	ui.Toggle("lockButtons", "Lock wheel and quick buttons", { desc = "Blocks moving actions even after a hold. Shift overrides the lock." })
 
 	ui.Section("Shape")
 	dp(ui, "innerGap", "Main to inner row", "Gap, edge to edge")

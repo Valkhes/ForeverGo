@@ -52,6 +52,7 @@ local ROWS = {
 	check("wheelFold", "Hide the 1st row (inner 5) with no target"),
 	check("wheelRow3Hide", "Hide the 2nd row (outer 7) with no target"),
 	check("wheelEmptyFade", "Show empty slots faintly"),
+	check("wheelHoldMove", "Hold to move wheel spells"),
 	check("quickButtons", "Quick buttons"),
 	check("lockButtons", "Lock the wheel and quick buttons"),
 	check("petCluster", "Pet button ring"),

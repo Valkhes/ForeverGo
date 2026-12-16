@@ -83,6 +83,7 @@ local geo = { mainSize = 64, innerSlot = 32.4, outerSlot = 32.4, linkSlots = tru
 local calls, refuse, resets = {}, nil, 0
 local syncs, syncRefuse = 0, nil
 ns.Wheel = {
+	CanUndo = function() return false end,
 	LIMITS = { mainSize = { 50, 70, 4 }, innerSlot = { 30, 34, 0.8 }, outerSlot = { 30, 34, 0.8 }, innerN = { 3, 5, 1 }, outerN = { 0, 7, 1 },
 		innerGap = { 4, 40, 0.4 }, rowGap = { 4, 40, 0.4 }, arcStart = { 140, 200, 2 }, arcSpan = { 90, 150, 2 }, pages = { 1, 4, 1 },
 		scale = { 0.6, 1.4, 0.05 } },
@@ -212,6 +213,9 @@ assert(ns.Get("wheelShadow") == false, "wheelShadow off")
 row("Spellwheel"):Click()
 assert(ns.Get("wheel") == false, "wheel off")
 assert(row("Lock wheel and quick buttons"), "lockButtons toggle")
+assert(ns.Get("wheelHoldMove") == true, "hold to move by default")
+row("Hold to move wheel spells"):Click()
+assert(ns.Get("wheelHoldMove") == false, "outward drag available")
 assert(ns.Get("lockButtons") == false, "lock off by default")
 row("Lock wheel and quick buttons"):Click()
 assert(ns.Get("lockButtons") == true, "lockButtons on")

@@ -357,8 +357,8 @@ for _ = 24, 1, -1 do assert(ns.RemoveQuick(1)) end
 eq(ns.char.quick.n, 0) eq(ns.RemoveQuick(1), false, "remove from empty") eq(ns.RemoveQuick(0), false, "remove 0")
 eq(quickBtn(1).shown, false)
 for i = 1, 12 do assert(not ids["quick:" .. i] or true) end
-eq(#elements, 8, "standing elements stay after quick buttons are removed")
-assert(ns.AddQuick() == 1) eq(#elements, 9, "re-added element listed again") eq(quickBtn(1).shown, true)
+eq(#elements, 7, "standing elements stay after quick buttons are removed")
+assert(ns.AddQuick() == 1) eq(#elements, 8, "re-added element listed again") eq(quickBtn(1).shown, true)
 
 -- remove shifts places and entries together
 local REND, SUNDER, CHARGE = { kind = "spell", id = 772, name = "Rend" }, { kind = "spell", id = 7386, name = "Sunder Armor" }, { kind = "spell", id = 100, name = "Charge" }
@@ -382,6 +382,10 @@ assert(ns.RemoveQuick(2))
 eq(api.QuickEntry(1), REND) eq(rawget(quickBtn(1), "entry"), REND) eq(layout["quick:1"].x, 1, "first: same spell, same place")
 eq(api.QuickEntry(2), CHARGE) eq(rawget(quickBtn(2), "entry"), CHARGE) eq(layout["quick:2"].x, 3, "third, now second: spell and place together")
 eq(api.QuickEntry(3), nil) eq(rawget(quickBtn(3), "entry"), nil, "the freed button holds nothing") eq(ns.char.quick.n, 2)
+assert(api.RestoreQuick(2, SUNDER, { point = "BOTTOMRIGHT", x = 2, y = 2, scale = 1, visible = true }))
+eq(api.QuickEntry(2), SUNDER) eq(layout["quick:2"].x, 2)
+eq(api.QuickEntry(3), CHARGE) eq(layout["quick:3"].x, 3, "undo restores numbering and positions")
+assert(ns.RemoveQuick(2))
 eq(ns.AddQuick(), 3) eq(rawget(quickBtn(3), "entry"), nil, "a new button starts empty")
 eq(#picked, 0, "no action slot read, picked up or placed in the quick path")
 -- A native drop on a button stores its entry.
@@ -443,11 +447,11 @@ end
 local function near(a, b, msg) if math.abs(a - b) > 1e-6 then fail((msg or "") .. " expected " .. b .. " got " .. a) end end
 local function centreOf(frame) local p = frame.points[#frame.points] return p[4] * (frame.scale or 1), -p[5] * (frame.scale or 1) end
 
--- Android keys: Jump, Use and the mic are Edit Mode elements; unknown keys and old entries without a place are skipped.
-eq(#api.keyFrames, 4)
-local jumpKey, useKey, micKey = api.keyFrames[1], api.keyFrames[2], api.keyFrames[3]
-eq(jumpKey.key, "JUMP") eq(useKey.key, "USE")
-assert(ids["key:JUMP"] and ids["key:USE"] and not ids["key:NOPE"], "key elements")
+-- Android keys: Use follows the live wheel, never an independently draggable element.
+eq(#api.keyFrames, 3)
+local jumpKey, micKey = api.keyFrames[1], api.keyFrames[2]
+eq(jumpKey.key, "JUMP")
+assert(ids["key:JUMP"] and not ids["key:USE"] and not ids["key:NOPE"], "key elements")
 -- Jump: the crossbar's reserved Jump glyph on the black disc. The mic: no face, the app draws it. One voice element only.
 eq(slotOf(jumpKey.face).icon.atlas, "gamepad-ability-icon-jump", "native Jump icon")
 eq(micKey.key, "MIC") assert(ids["key:MIC"], "mic element")
@@ -457,10 +461,9 @@ eq(voices, 1, "one voice element")
 eq(micKey.frame.w, ns.Dp(26), "mic holder fills the app's 26 dp rect") assert(not micKey.face, "the app draws the mic")
 local jumpPlace, jumpDef = placed("key:JUMP")
 eq(jumpPlace.link, "wheel", "Jump linked to the cluster") eq(jumpPlace.x, -98.5) eq(jumpPlace.y, -62)
-eq(jumpDef.link, "wheel") eq(jumpDef.minScale, 0.7) eq(jumpDef.maxScale, 1.2) eq(placed("key:USE").scale, 1.68)
+eq(jumpDef.link, "wheel") eq(jumpDef.minScale, 0.7) eq(jumpDef.maxScale, 1.2)
 local micPlace = placed("key:MIC")
 eq(micPlace.link, "wheel") eq(micPlace.x, -64) eq(micPlace.y, -82)
-eq(placed("key:USE").point, "BOTTOMRIGHT", "Use stays a screen place over the main button")
 eq(jumpKey.frame.parent, ns.Secure, "key frames under the session header")
 eq(jumpKey.frame.strata, "LOW")
 eq(jumpKey.frame.w, ns.Dp(42), "holder is the app rect's base size")
@@ -470,7 +473,6 @@ eq(jl.link, "wheel") near(jl.x, -98.5) near(jl.y, -62)
 local jx, jy = centreOf(jumpKey.frame)
 near(jx, 1664 - ns.Dp(168.5 + 21)) near(jy, 768 - ns.Dp(22 + 21), "Jump drawn on the app's rect")
 assert(jumpKey.face and jumpKey.face.w == ns.Dp(42) * 0.9, "Jump icon inside the holder")
-assert(not useKey.face, "Use has no icon: it lies over the main button")
 -- Jump presses like a wheel slot: the JUMP binding's functions still run, the face shows press depth, pushed frame, highlight
 -- and the press flash until AscendStop; the face never takes the touch.
 eq(jumpKey.face.mouse, false, "the app owns the touch")
@@ -479,7 +481,6 @@ local js = slotOf(jumpKey.face)
 eq(jumped, 1, "Blizzard's jump still runs") eq(js.down, true, "pressed") eq(js.flash, true, "press flash") eq(jumpKey.face.lit, true, "highlight")
 AscendStop()
 eq(js.down, false, "released") eq(js.flash, false) eq(jumpKey.face.lit, false)
-eq(useKey.frame.scale, 1.68) eq(useKey.frame.w, ns.Dp(38))
 local ml = layout["key:MIC"]
 near(ml.x, (ns.Dp(192 + 13) - center[1]) / 2) near(ml.y, (center[2] - (768 - ns.Dp(10 + 13))) / 2, "mic keeps the app's place")
 -- Linked and screen places convert both ways; the app gets a screen place.
@@ -490,7 +491,7 @@ eq(micBack.point, "BOTTOMLEFT") near(micBack.x, 192) near(micBack.y, 10)
 
 -- The stick zone: an unlinked element with no icon, its holder the zone's own width and height. A move and a resize in Edit Mode
 -- go to ForeverGoDB.keys like a key (guard.lua fails any C_EditMode write).
-local stickKey = api.keyFrames[4]
+local stickKey = api.keyFrames[3]
 eq(stickKey.key, "STICK") assert(ids["key:STICK"], "stick element") assert(not stickKey.face, "the app draws the stick")
 assert(stickKey.def.option.key == "stickLock" and stickKey.def.option.label == "Lock stick", "the stick's panel gets Lock stick")
 assert(jumpKey.def.option == nil, "no option on Jump")

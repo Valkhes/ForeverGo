@@ -866,6 +866,10 @@ end
 
 function EM.Save()
 	if not S.open then return end
+	if ns.Wheel and ns.Wheel.HitAreas and ns.Wheel.Shown() then
+		local _, overlap = ns.Wheel.HitAreas(ns.Wheel.GEO, ns.Place("wheel").scale or 1)
+		if overlap then return ns.Print(overlap) end
+	end
 
 	local moved = handOff()
 	dropDraft()

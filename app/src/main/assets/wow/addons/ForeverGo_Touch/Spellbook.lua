@@ -234,6 +234,37 @@ local query, press, drag, lifted, tipOwner, swallowUntil = "", nil, nil, nil, ni
 -- hover: where the cursor last was with the button up (the finger's landing point); fling: the coast's speed (book units / s);
 -- heldCell: the cell a long press is on (the app's right click), so the move after it drags whatever its direction.
 local hover, fling, heldCell
+local chosen
+function Book.Chosen(button) return chosen == button end
+
+local function cancelChoice()
+	if not chosen then return end
+	ns.Slot.Selected(chosen, false)
+	chosen = nil
+	Actions.Pick()
+end
+
+-- Choose an actual wheel slot while the touch book is open. Keep the book open for repeated edits and Undo.
+function Book.ChooseSlot(button)
+	if not Book.IsOpen() or InCombatLockdown() then return false end
+	local wheel = ns.Wheel
+	if drag or lifted or not wheel.Own() or (Actions.Picking() and not chosen) then return true end
+	local repeatTap = chosen == button
+	cancelChoice()
+	if repeatTap then return true end
+	local set, page, i = wheel.Ap(), wheel.page, button.fwtIndex
+	chosen = button
+	ns.Slot.Selected(button, true)
+	Actions.Pick(("slot %d"):format(i), function(item)
+		ns.Slot.Selected(button, false)
+		chosen = nil
+		if InCombatLockdown() or not wheel.Own() or wheel.Ap() ~= set or wheel.page ~= page then return end
+		local entry = ns.Slotless.FromBook(item)
+		if entry then wheel.SetEntry(set, i, entry) else ns.Print("This action could not be placed.") end
+	end)
+	return true
+end
+ns.Listen("FWT_PAGE", cancelChoice)
 
 local function atlas(tex, name, fallback)
 	if ns.Slot and ns.Slot.Atlas(name) then return tex:SetAtlas(name) end
@@ -542,6 +573,7 @@ local function makeCell()
 		if press and press.scrolling or drag or GetTime() < swallowUntil then return end
 
 		local entry = self.entry
+		if chosen then Actions.Use(entry) return end
 		if Actions.Use(entry) then return Book.Close() end
 
 		describe(self)
@@ -652,6 +684,7 @@ end
 
 function Book.Paint()
 	if not (book and book:IsShown()) then return end
+	tool.undo:SetEnabled(ns.Wheel.CanUndo())
 
 	pages = Book.Pages(all, query)
 	local page = pages[1]
@@ -711,6 +744,7 @@ end
 
 local function paintCombat()
 	local combat = InCombatLockdown()
+	tool.undo:SetEnabled(ns.Wheel.CanUndo())
 	banner:SetShown(combat)
 	tool.edit:SetEnabled(not combat)
 end
@@ -991,10 +1025,19 @@ local function build()
 		Book.Close()
 		if ns.EditMode then ns.EditMode.Enter(Book.Open) end
 	end)
+	tool.undo = CreateFrame("Button", nil, tool, "UIPanelButtonTemplate")
+	tool.undo:SetSize(72, L.field)
+	tool.undo:SetPoint("RIGHT", tool.edit, "LEFT", -L.gap, 0)
+	tool.undo:SetHitRectInsets(0, 0, (L.field - L.btn) / 2, (L.field - L.btn) / 2)
+	tool.undo:SetText(UNDO or "Undo")
+	tool.undo:SetScript("OnClick", function()
+		cancelChoice()
+		ns.Wheel.Undo()
+	end)
 	local search = CreateFrame("EditBox", nil, tool, "SearchBoxTemplate")
 	search:SetHeight(L.field)
 	search:SetPoint("LEFT", 8, 0)
-	search:SetPoint("RIGHT", tool.edit, "LEFT", -L.gap, 0)
+	search:SetPoint("RIGHT", tool.undo, "LEFT", -L.gap, 0)
 	borrowBorder(tool.edit, search)
 	search:SetAutoFocus(false)
 	-- Our own box: its script is ours to replace; the template's handler still runs (placeholder, clear button).
@@ -1044,10 +1087,13 @@ local function build()
 		paintTitle()
 		paintCombat()
 		Book.Reload()
+		ns.Fire("FWT_SPELLBOOK")
 	end)
 	book:SetScript("OnHide", function()
+		cancelChoice()
 		press, hover, fling, heldCell = nil, nil, nil, nil
 		hideTip()
+		ns.Fire("FWT_SPELLBOOK")
 	end)
 
 	ghost = CreateFrame("Frame", "ForeverGoBookGhost", UIParent)
@@ -1097,7 +1143,7 @@ end
 
 -- Quick buttons and wheel lifts ---------------------------------------------------------------------------------------------
 
--- A quick button dragged outside Edit Mode and out of combat, or a wheel action lifted (an outward drag, Wheel.lua): nothing
+-- A quick button dragged outside Edit Mode and out of combat, or a wheel action lifted (hold then drag by default): nothing
 -- goes on the cursor. The quick wrapper on its OnDragStart only marks "lift" with its number, the wheel's fires FWT_LIFT
 -- with its button's; the drag is ours, carrying the entry (Buttons.QuickEntry, Wheel.Entry). The release (Book.LiftTick): on
 -- the Remove pill it goes; on a wheel slot of our own set it goes there and what the slot held comes back to where the lift
@@ -1126,18 +1172,22 @@ local function dropOnWheel(lift, button)
 	if not (wheel.Own() and j) or lift.wheel and lift.set == set and lift.i == j then return end
 
 	local held = wheel.Entry(set, j)
-	wheel.SetEntry(set, j, lift.entry)
-	if lift.wheel then return wheel.SetEntry(lift.set, lift.i, held) end
-	if held then return ns.Buttons.SetQuick(lift.i, held) end
-
-	ns.RemoveQuick(lift.i)
+	if lift.wheel then return wheel.SetEntry(set, j, lift.entry, { set = lift.set, i = lift.i, entry = held }) end
+	local old = { quick = lift.i, entry = lift.entry }
+	if held then
+		if not ns.Buttons.SetQuick(lift.i, held) then return end
+	else
+		old.removed, old.place = true, ns.Place("quick:" .. lift.i)
+		if not ns.RemoveQuick(lift.i) then return end
+	end
+	wheel.SetEntry(set, j, lift.entry, old)
 end
 
 -- A wheel lift onto quick button j: they swap, so nothing is lost; the slot gets the quick button's entry, or empties.
 local function wheelToQuick(lift, j)
 	local held = ns.Buttons.QuickEntry(j)
-	ns.Buttons.SetQuick(j, lift.entry)
-	ns.Wheel.SetEntry(lift.set, lift.i, held)
+	if not ns.Buttons.SetQuick(j, lift.entry) then return end
+	ns.Wheel.SetEntry(lift.set, lift.i, held, { quick = j, entry = held })
 end
 
 -- A wheel lift on open world: a new quick button there takes it and the slot empties. Full: a native error, nothing moves.
@@ -1148,7 +1198,7 @@ local function wheelToWorld(lift)
 	if not i then return fail(T.quickFull) end
 
 	moveQuick(i, lift.x, lift.y)
-	ns.Wheel.SetEntry(lift.set, lift.i, nil)
+	ns.Wheel.SetEntry(lift.set, lift.i, nil, { quick = i, added = true })
 end
 
 function Book.LiftTick()
@@ -1308,6 +1358,7 @@ function Book.frames() return { book = book, scroll = scroll, grid = grid, tool 
 -- A wheel button changed (a drop, a lift, the migration): the placed markers follow.
 ns.Listen("FWT_WHEEL", function() if Book.IsOpen() then Book.Paint() end end)
 ns.Listen("PLAYER_REGEN_DISABLED", function()
+	cancelChoice()
 	if drag then endDrag(false) end
 	if book then paintCombat() end
 end)

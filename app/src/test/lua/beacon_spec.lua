@@ -402,6 +402,22 @@ reset({})
 fire("FWT_SETTING", "v2")
 assert(v2decode(strip()).payload[1] == 0, "rect gone when focus goes")
 
+-- One live hit rectangle, including trimmed corners, regardless of the old saved Android position.
+ns.Wheel = { Shown = function() return true end, main = box, mainInsets = { left = 10, right = 12, top = 3, bottom = 4 } }
+fire("FWT_SETTING", "wheel")
+local use = v2decode(strip())
+assert(use.count == 1 and use.payload[1] == 4)
+assert(close(u16(use.payload, 2), 106 / 1920) and close(u16(use.payload, 6), 564 / 1920))
+assert(close(u16(use.payload, 4), 1 - 137.4 / 1080) and close(u16(use.payload, 8), 1 - 112 / 1080))
+reset({ keyFocus = box })
+fire("FWT_SETTING", "wheel")
+assert(v2decode(strip()).payload[1] == 2, "typing has priority")
+reset({})
+ns.Wheel.Shown = function() return false end
+fire("FWT_SETTING", "wheel")
+assert(v2decode(strip()).payload[1] == 0, "hidden wheel has no Use area")
+ns.Wheel = nil
+
 -- Movie: UIParent hides, the strip has no parent and keeps ticking. Escape's "skip?" dialog clears the flag so the next tap
 -- reaches its buttons; the OnUpdate stops once the movie frame is gone.
 _G.MovieFrame = newFrame("MovieFrame")

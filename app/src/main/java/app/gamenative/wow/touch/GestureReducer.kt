@@ -129,7 +129,8 @@ class GestureReducer(private val density: Float, var twoFingerTurn: Boolean = tr
             Phase.PENDING -> if (id == pid) {
                 holdAt = 0
                 phase = Phase.IGNORE
-                if (t - f.downT <= TouchSpec.TAP_MAX_MS && travel(f) <= TouchSpec.TAP_MAX_TRAVEL_DP * density) click(MouseButton.LEFT, t)
+                // due() promotes a hold first. Every still single-finger release before that is a tap.
+                if (travel(f) <= TouchSpec.TAP_MAX_TRAVEL_DP * density) click(MouseButton.LEFT, t)
             }
             Phase.WAIT -> if (id == pid) {
                 decide(t, force = true)
@@ -147,10 +148,11 @@ class GestureReducer(private val density: Float, var twoFingerTurn: Boolean = tr
         fingers.remove(id)
         if (fingers.isNotEmpty()) return@run
         if (multi && tapOk) multiTap()
-        val wasHeld = held
+        val parkNow = held && (phase == Phase.HELD || beacon?.window != true)
         reset()
-        parkAt = t + if (wasHeld) 0L else TouchSpec.PARK_MS
-        if (wasHeld) due(t)
+        // A stationary hold must leave its slot to disarm pickup, even with the book open.
+        parkAt = if (parkNow) 0L else t + TouchSpec.PARK_MS
+        if (parkNow) out.add(Out.MoveTo(0f, 0f))
     }
 
     /** CANCEL, detach, focus loss: nothing stays pressed. */
@@ -158,6 +160,8 @@ class GestureReducer(private val density: Float, var twoFingerTurn: Boolean = tr
         out.clear()
         button(MouseButton.LEFT, false)
         button(MouseButton.RIGHT, false)
+        if (phase == Phase.HELD) out.add(Out.MoveTo(0f, 0f))
+        releaseAt = 0
         reset()
         parkAt = 0
         return drain()
@@ -295,11 +299,13 @@ class GestureReducer(private val density: Float, var twoFingerTurn: Boolean = tr
     }
 
     private fun finishDrag() {
-        val wasUi = phase == Phase.UI
+        // During a second-finger tap the camera button is already up. Finish the tap
+        // even if the steering finger lifts before resume() (the camera may use RIGHT).
+        val tapping = resumeAt != 0L
         resumeAt = 0
-        button(dragButton, false)
+        button(if (tapping) MouseButton.LEFT else dragButton, false)
+        if (tapping || phase == Phase.UI) out.add(Out.AfterClick)
         phase = Phase.IGNORE
-        if (wasUi) out.add(Out.AfterClick)
     }
 
     /** D11: a quick tap of a second finger during a camera drag clicks there, then the drag carries on. */

@@ -57,15 +57,17 @@ object BeaconCodec {
     }
 }
 
-/** Strip v2 message (Beacon.lua payload): a cinematic is up, and the focused edit box as top-down screen fractions. */
-data class BeaconUi(val movie: Boolean, val edit: Box?) {
+/** Shared v2 rect: keyboard focus takes precedence over the live Use button. */
+data class BeaconUi(val movie: Boolean, val edit: Box?, val use: Box? = null) {
     data class Box(val left: Float, val top: Float, val right: Float, val bottom: Float)
 
     companion object {
         fun of(bytes: ByteArray): BeaconUi {
             fun u16(at: Int) = ((bytes[at].toInt() and 255) shl 8 or (bytes[at + 1].toInt() and 255)) / 65535f
             val flags = bytes[0].toInt()
-            return BeaconUi(flags and 1 != 0, if (flags and 2 != 0) Box(u16(1), u16(3), u16(5), u16(7)) else null)
+            val rect = if (flags and 6 != 0) Box(u16(1), u16(3), u16(5), u16(7)) else null
+            val use = rect?.takeIf { flags and 6 == 4 && it.left < it.right && it.top < it.bottom }
+            return BeaconUi(flags and 1 != 0, if (flags and 2 != 0) rect else null, use)
         }
     }
 }

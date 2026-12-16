@@ -24,7 +24,8 @@ local KEYS = { "type", "spell", "item", "macro", "action" }
 local NO_MANA, UNUSABLE, OUT = { 0.5, 0.5, 1 }, { 0.4, 0.4, 0.4 }, { 0.8, 0.1, 0.1 }
 -- The retail-style alert (ActionButtonSpellAlertManager's) first, then the classic overlay glow (ActionButton_ShowOverlayGlow's).
 local ALERT_TEMPLATES = { "ActionButtonSpellAlertTemplate", "ActionBarButtonSpellActivationAlert" }
-local ACTION_TEMPLATE = "ActionButtonTemplate, SecureActionButtonTemplate"
+-- The mouse handler must come last: ActionButtonTemplate inherits FlyoutButtonTemplate's OnMouseDown.
+local ACTION_TEMPLATE = "ActionButtonTemplate, SecureActionButtonTemplate, SecureHandlerMouseUpDownTemplate"
 
 -- The client's API under its modern name (C_Spell, C_Item, C_Container) or the classic global.
 local function api(space, name, global) return (space and space[name]) or _G[global or name] end
@@ -424,9 +425,14 @@ function S.Make(name, parent, onSet, action)
 	button:RegisterForDrag("LeftButton")
 	button.fgOnSet = onSet
 	button:SetScript("OnReceiveDrag", receive)
-	-- A click while holding something places it instead of casting: no type for that one click, back in PostClick.
-	button:SetScript("PreClick", function(self)
-		if not (GetCursorInfo() and not InCombatLockdown() and receive(self)) then return end
+	-- A drop or a tap on a wheel slot with the touch book open edits that slot. Suppress casting for this click only.
+	button:SetScript("PreClick", function(self, mouse)
+		if InCombatLockdown() then return end
+		if GetCursorInfo() then
+			if not receive(self) then return end
+		elseif not (mouse == "LeftButton" and self.fwtIndex and ns.Book and ns.Book.ChooseSlot(self)) then
+			return
+		end
 
 		self.fgDropped = true
 		self:SetAttribute("type", nil)

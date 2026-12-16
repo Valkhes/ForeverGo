@@ -136,7 +136,7 @@ local function encode()
 	put(18, alertKind % 2 == 1)
 	-- UI state, not combat: the main button's icon says "interact" (Context.lua: a soft interact in reach, or a lootable or
 	-- interactable target, native's rows 2-5), so the app puts the real Interact key over it.
-	put(19, ns.Context and ns.Context.Kind() == "interact" or not ns.Context and select(2, pcall(UnitExists, "softinteract")) == true)
+	put(19, (not ns.Wheel or ns.Wheel.Shown()) and (ns.Context and ns.Context.Kind() == "interact" or not ns.Context and select(2, pcall(UnitExists, "softinteract")) == true))
 	put(20, ns.Hub and ns.Hub.IsOpen())
 	-- Hub edits reach SavedVariables only on a reload or logout: the app reloads before it stops the game.
 	put(21, ns.IsDirty())
@@ -232,10 +232,15 @@ local function u16(v)
 end
 
 -- Focused edit box as screen fractions, y from the top: left, top, right, bottom. The app pans the game over the keyboard.
-local function boxBytes(box)
+local function boxBytes(box, insets)
 	local ok, l, b, w, h = pcall(function() return box:GetRect() end)
 	if not (ok and l and h) or issecretvalue and issecretvalue(l) then return nil end
 
+	if insets then
+		l, b = l + insets.left, b + insets.bottom
+		w, h = w - insets.left - insets.right, h - insets.top - insets.bottom
+	end
+	if w <= 0 or h <= 0 then return end
 	local k, scale = box:GetEffectiveScale(), UIParent:GetEffectiveScale()
 	local sw, sh = UIParent:GetWidth() * scale, UIParent:GetHeight() * scale
 	local out = {}
@@ -247,10 +252,15 @@ local function boxBytes(box)
 	return out
 end
 
--- Payload: flags (1 = movie playing, 2 = edit box rect follows), then the rect as four big-endian 16-bit fractions.
+-- One chunk. The focused field (2) has priority over the wheel's Use hit area (4). Movie is bit 0.
 local function payload()
 	local rect = typing() and boxBytes(focused())
-	local bytes = { (movie() and 1 or 0) + (rect and 2 or 0) }
+	local flag = rect and 2 or 0
+	if not rect and ns.Wheel and ns.Wheel.Shown() then
+		rect = boxBytes(ns.Wheel.main, ns.Wheel.mainInsets)
+		if rect then flag = 4 end
+	end
+	local bytes = { (movie() and 1 or 0) + flag }
 	for n = 1, 8 do bytes[n + 1] = rect and rect[n] or 0 end
 
 	return bytes

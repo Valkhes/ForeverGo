@@ -63,6 +63,10 @@ function Frame:Hide() self.shown = false end
 function Frame:IsShown() return self.shown end
 function Frame:IsVisible() return self.shown ~= false end
 function Frame:SetSize(w, h) self.w, self.h = w, h end
+function Frame:SetHitRectInsets(l, r, t, b)
+	assert(not combat, "no touch area changes in combat")
+	self.hit = { l, r, t, b }
+end
 function Frame:SetPoint(...)
 	self.point = { ... }
 	local pts = rawget(self, "pts") or {}
@@ -78,6 +82,11 @@ function Frame:SetVertexColor(...) self.vertex = { ... } end
 function Frame:GetWidth() return self.w or 0 end
 function Frame:SetScale(s) self.scale = s end
 function Frame:WrapScript(frame, script, body) frame.wraps[script] = body end
+SecureHandlerSetFrameRef = Frame.SetFrameRef
+function SecureHandlerWrapScript(frame, script, owner, body)
+	assert(frame == owner, "press and drag share the same secure slot environment")
+	owner:WrapScript(frame, script, body)
+end
 function Frame:HookScript(script, fn)
 	local old = self.hooks[script]
 	self.hooks[script] = old and function(...) old(...) fn(...) end or fn
@@ -415,7 +424,31 @@ assert(worst + 1e-3 >= 12, "Jump keeps 12 dp clear of the wheel (" .. worst .. "
 assert(element.id == "wheel" and element.frame == header and element.default.point == "BOTTOMRIGHT" and element.default.x == 0)
 element.apply(element.default)
 assert(header.w == spec2.box and buttons[1].w == 2 * G.slot and main.w == 2 * G.main, "sizes in dp")
-assert(math.abs(header.attrs.cx - (spec.box - G.insetX) / spec.box) < 1e-9 and header.attrs.flick == 1)
+assert(header.attrs.flick == 1)
+assert(header.refs.travel.w == 3 * header.w and header.refs.travel.h == 3 * header.h and header.refs.travel.mouse == false)
+do
+	for _, scale in ipairs({ 0.6, 0.8, 1, 1.4 }) do
+		local rects, problem = W.HitAreas(G, scale)
+		assert(not problem, problem)
+		for i, a in ipairs(rects) do
+			if a.frame then
+				for j = i + 1, #rects do
+					local b = rects[j]
+					local reach = (a.size + b.size) / 2
+					local dx = math.abs(a.x - b.x) + (a.x < b.x and a.right + b.left or a.left + b.right)
+					local dy = math.abs(a.y - b.y) + (a.y < b.y and a.top + b.bottom or a.bottom + b.top)
+					assert(math.max(dx, dy) >= reach, a.name .. " still overlaps " .. b.name)
+				end
+			else
+				assert(a.left + a.right + a.top + a.bottom == 0, "page buttons stay untouched")
+			end
+		end
+	end
+	assert(main.hit[1] > 0 and W.mainInsets.left == main.hit[1], "Use follows the trimmed main button")
+	ns.char.layout["target:clear"] = { link = "wheel", x = 0, y = 0, scale = 1 }
+	assert(not W.SetGeo({ scale = 1.1 }), "refuse a saved target covering the main button")
+	ns.char.layout["target:clear"] = nil
+end
 
 -- Slot-free sets: page 1 shows the main bar's set (1-6) or the stance / form set (bonus page 7-10), 2/3/4 the sets numbered as
 -- bars 6/5/3. The page snippet copies the set's stored attributes onto the buttons, in combat too. A vehicle, override or
@@ -522,8 +555,13 @@ for p, dot in ipairs(dots) do c[p] = table.concat(dot.pip.color, ",") end
 assert(c[1] == "0.9,0.8,0.5,1" and c[2] == "0,0.44,0.87,1" and c[3] == "0.12,1,0,1" and c[4] == "0.64,0.21,0.93,1", "gold, blue, green, purple")
 
 -- Dots: secure click snippet, works in combat.
+local pageTicks = 0
+ns.HapticTap = function() pageTicks = pageTicks + 1 end
 combat = true
 restricted(run, dots[1], dots[1].attrs._onclick, "self, button, down", dots[1], "LeftButton", false)
+restricted(run, dots[1], dots[1].attrs._onclick, "self, button, down", dots[1], "LeftButton", false)
+assert(pageTicks == 1 and G.turn == 0.1, "100 ms animation and a single tick when the page changes")
+ns.HapticTap = nil
 assert(header.attrs["state-page"] == 1, "dot 1 -> page 1")
 assert(fired[#fired][1] == "FWT_PAGE" and fired[#fired][2] == 1)
 assert(W.page == 1, "page 1")
@@ -549,15 +587,21 @@ do
 	assert(t.jump.offset[2] < 0, "previous page comes in from below on the left slot")
 end
 
--- Flick: entry point stored on enter. The page follows the finger: along the arc toward its top (clockwise) = previous,
+-- Flick: start stored on each press. The page follows the finger: along the arc toward its top (clockwise) = previous,
 -- toward its left end (counter-clockwise) = next; wraps both ways. Outward radial lifts the action, inward does nothing.
 local function at(slot) return slot.x / spec.box, slot.y / spec.box end
-local function flick(from, to, mod)
+local function sample(point)
+	local travel = header.refs.travel
+	travel.mouseX, travel.mouseY = (point[1] + 1) / 3, (point[2] + 1) / 3
+	if travel.mouseX < 0 or travel.mouseX > 1 or travel.mouseY < 0 or travel.mouseY > 1 then travel.mouseX, travel.mouseY = nil, nil end
+end
+local function flick(from, to, mod, b)
+	b = b or buttons[1]
 	modified = mod
-	header.mouseX, header.mouseY = from[1], from[2]
-	restricted(run, header, W.ENTER_SNIPPET, "self", buttons[1])
-	header.mouseX, header.mouseY = to[1], to[2]
-	local out, slot = restricted(run, header, W.DRAG_SNIPPET, "self, button, kind, value", buttons[1], "LeftButton")
+	sample(from)
+	restricted(run, b, b.attrs._onmousedown, "self, button", b, "LeftButton")
+	sample(to)
+	local out, slot = restricted(run, b, b.wraps.OnDragStart, "self, button, kind, value", b, "LeftButton")
 	modified = false
 	return out, slot
 end
@@ -583,9 +627,29 @@ assert(flick(left, up, true) == nil and header.attrs["state-page"] == 4, "pickup
 header.attrs.flick = 0
 assert(flick(left, up) == nil and header.attrs["state-page"] == 4, "unlocked / Edit Mode leaves Blizzard's drag")
 header.attrs.flick = 1
-header.mouseX = nil
-assert(restricted(run, header, W.DRAG_SNIPPET, "self, button, kind, value", buttons[1], "LeftButton") == false, "outside the wheel: nothing")
+assert(flick(left, { -2, 0 }) == false and header.attrs["state-page"] == 4, "outside the measurement frame: nothing")
+assert(flick(left, left) == false and header.attrs["state-page"] == 4, "no movement: no page")
 combat = false
+
+-- An imperfect thumb swipe has a bit more radial travel than tangential. Formerly it lifted a spell or did nothing.
+do
+	local before = #fired
+	for i, slot in ipairs(spec.slots) do
+		local x, y = at(slot)
+		local ax, ay = (slot.x - cx) / slot.r, (slot.y - cy) / slot.r
+		for _, sign in ipairs({ 1, -1 }) do
+			local start = { x + sign * 0.03, y - sign * 0.025 }
+			local finish = { start[1] + sign * (1.25 * ax - ay) * 0.05, start[2] + sign * (1.25 * ay + ax) * 0.05 }
+			assert(flick(start, finish, false, buttons[i]) == false)
+			assert(header.attrs["state-page"] == (sign == 1 and 1 or 4), "diagonal swipe on button " .. i)
+		end
+	end
+	for i = before + 1, #fired do assert(fired[i][1] ~= "FWT_LIFT", "diagonal swipes never move a spell") end
+	local top = { at(spec.slots[12]) }
+	assert(flick(top, { top[1] - 0.2, top[2] + 0.1 }, false, buttons[12]) == false and header.attrs["state-page"] == 1, "fast flick beyond header")
+	assert(restricted(run, buttons[12], W.DRAG_SNIPPET, "self, button", buttons[12], "LeftButton") == false and header.attrs["state-page"] == 1, "press consumed once")
+	restricted(header.SetAttribute, header, "state-page", 4)
+end
 
 -- Tap casts, swipe, drag and long press never do. What the app sends (GestureReducer.kt, its own tests): a tap is a left down
 -- and up at release; a finger past the 10 dp slop gets its left down then, on the button it landed on, and WoW starts the drag
@@ -631,6 +695,37 @@ assert(flick(left, outward) == false and cursor == nil and header.attrs.lift == 
 local liftFired
 for _, f in ipairs(fired) do if f[1] == "FWT_LIFT" then liftFired = f[2] end end
 assert(liftFired == 1, "FWT_LIFT with button 1")
+do
+	flags.wheelHoldMove = true
+	ns.Fire("FWT_SETTING", "wheelHoldMove")
+	local b = buttons[1]
+	local function arm() restricted(run, b, b.attrs._onmousedown, "self, button", b, "RightButton") end
+	local function lifts(to)
+		local count = #fired
+		flick(left, to)
+		for j = count + 1, #fired do if fired[j][1] == "FWT_LIFT" then return true end end
+		return false
+	end
+	assert(not lifts(outward), "no pickup on an outward swipe")
+	arm()
+	restricted(run, b, b.wraps.OnLeave, "self", b)
+	assert(not lifts(outward), "releasing a tooltip disarms the next drag")
+	arm()
+	assert(lifts(up) and header.attrs["state-page"] == 4, "held drag in any direction moves instead of paging")
+	assert(not lifts(outward), "a hold only applies once")
+	assert(not lifts(down) and header.attrs["state-page"] == 1, "swipe still pages")
+	flick(left, up)
+	fighting = true
+	arm()
+	assert(not lifts(outward), "no held pickup in combat")
+	fighting = false
+	flags.lockButtons = true
+	ns.Fire("FWT_SETTING", "lockButtons")
+	arm()
+	assert(not lifts(outward), "lock beats hold")
+	flags.lockButtons, flags.wheelHoldMove = false, false
+	ns.Fire("FWT_SETTING", "wheelHoldMove")
+end
 -- Empty, or the game's vehicle slot: nothing to lift.
 local was = buttons[1].attrs.type
 buttons[1].attrs.type = nil
@@ -743,7 +838,7 @@ assert(buttons[1].NormalTexture.alpha == 0 and buttons[1].SlotArt.alpha == 0 and
 assert(buttons[1].HotKey.alpha == 1 and buttons[1].Name.alpha == 1, "range dot and macro name shown, as native")
 assert(created.ForeverywhereTouchWheel1 and created.ForeverywhereTouchWheel12 and created.ForeverywhereTouchWheelMain and created.ForeverywhereTouchWheelDot4)
 assert(buttons[1].parent == W.inner and buttons[6].parent == W.outer and header.parent == ns.Secure)
-assert(buttons[1].wraps.OnEnter and buttons[1].wraps.OnDragStart)
+assert(buttons[1].template:find("SecureHandlerMouseUpDownTemplate$") and buttons[1].attrs._onmousedown and buttons[1].wraps.OnDragStart)
 -- A flick or a lift starts with a touch-down: wheel buttons act on release only, so neither casts.
 assert(#buttons[1].clicks == 1 and buttons[1].clicks[1] == "LeftButtonUp" and buttons[1].attrs.useOnKeyDown == false, "release only")
 
@@ -1023,7 +1118,7 @@ do
 	assert(drivers[buttons[4]].visibility == "show" and drivers[buttons[12]].visibility == "show" and drivers[W.outer].visibility ~= "hide", "slots come back")
 
 	-- Pages: the header attribute drives the snippet; pages past N hide and an out-of-range page goes to 1.
-	assert(not W.DRAG_SNIPPET:find("[3-9]") and W.DRAG_SNIPPET:find('GetAttribute("pages")', 1, true), "no page count baked into the drag snippet")
+	assert(W.DRAG_SNIPPET:find('GetAttribute("pages")', 1, true), "drag reads the configured page count")
 	header:SetAttribute("state-page", 3)
 	assert(W.SetGeo({ pages = 2 }))
 	relayout()
@@ -1031,12 +1126,7 @@ do
 	assert(drivers[dots[2]].visibility == "show" and drivers[dots[3]].visibility == "hide" and drivers[dots[4]].visibility == "hide", "2 badges")
 	local l2 = W.Layout(W.GEO, dp1)
 	assert(#l2.dots == 2 and math.abs(math.deg(math.atan(l2.dots[1].y - l2.main.y, l2.dots[1].x - l2.main.x)) % 360 - (360 - 200)) < 1e-6, "2 badges spread over the badge arc")
-	local function swipe(to)
-		header.mouseX, header.mouseY = left[1], left[2]
-		restricted(run, header, W.ENTER_SNIPPET, "self", buttons[1])
-		header.mouseX, header.mouseY = to[1], to[2]
-		return restricted(run, header, W.DRAG_SNIPPET, "self, button, kind, value", buttons[1], "LeftButton")
-	end
+	local function swipe(to) return flick(left, to) end
 	swipe(down)
 	assert(header.attrs["state-page"] == 2, "next of 2")
 	swipe(down)
@@ -1181,7 +1271,9 @@ do
 	assert(W.SetEntry(1, 4, spellAt(1, 4)))
 	oldSlots[3], oldSlots[4], oldSlots[5], oldSlots[86] = nil, { "flyout", 1 }, { "spell", 7384 }, { "spell", 2458 }
 	dirtyAt = dirtyCount
+	assert(W.SetEntry(1, 1, W.Entry(1, 1)) and W.CanUndo(), "an edit to undo")
 	assert(W.SyncBars() == true and char.wheelSets.migrated == 1, "synced after the migration")
+	assert(not W.CanUndo(), "a sync leaves no older edit to undo")
 	assert(dirtyCount > dirtyAt, "a sync marks the data dirty")
 	assert(e(1, 1).id == 99 and buttons[1].attrs.spell == 99 and buttons[1].fgEntry.id == 99, "a changed slot, on the button too")
 	assert(e(1, 2).max and buttons[2].attrs.spell == "Rend", "a matching Max record is kept")
@@ -1253,6 +1345,47 @@ do
 	ns.Slot.SetCooldown(cd, 10, 6, 0) assert(cd.cd == nil, "disabled: cleared")
 	ns.Slot.SetCooldown(cd, 10, 6) assert(cd.cd[2] == 6) ns.Slot.SetCooldown(cd, 0, 0) assert(cd.cd == nil, "no duration: cleared")
 	ns.Slot.SetCooldown(nil, 1, 2)
+end
+
+-- A spellbook slot tap suppresses the secure action for one click. Closing the book restores casting.
+do
+	local b, picked = buttons[1], nil
+	ns.Book = { ChooseSlot = function(slot) picked = slot return true end }
+	b.scripts.PreClick(b, "LeftButton")
+	assert(picked == b and b.attrs.type == nil, "no cast during assignment")
+	b.hooks.PostClick(b)
+	assert(b.attrs.type == "spell", "restore the spell after the tap")
+	ns.Book = nil
+	b.scripts.PreClick(b, "LeftButton")
+	assert(b.attrs.type == "spell", "tap still casts outside the book")
+end
+
+-- Undo one completed change, including both ends of moves and swaps, never a later unrelated quick button.
+do
+	local a, b = W.Entry(1, 1), W.Entry(1, 2)
+	assert(W.SetEntry(1, 1, b, { set = 1, i = 2, entry = a }))
+	assert(W.Entry(1, 1) == b and W.Entry(1, 2) == a)
+	combat = true
+	assert(not W.CanUndo() and not W.Undo(), "no protected changes in combat")
+	combat = false
+	assert(W.Undo() and not W.CanUndo() and not W.Undo(), "single step")
+	assert(W.Entry(1, 1) == a and W.Entry(1, 2) == b and buttons[2].attrs.spell == "Rend")
+	assert(W.SetEntry(1, 1, nil) and W.Undo() and W.Entry(1, 1) == a)
+	assert(W.SetEntry(1, 1, b) and W.Undo() and W.Entry(1, 1) == a)
+	local quick, saved = a
+	ns.char.quick = { v = 3 }
+	ns.Buttons = { SetQuick = function(i, entry) assert(i == 2) quick = entry return true end }
+	assert(W.SetEntry(1, 1, b, { quick = 2, entry = b }) and W.Undo())
+	assert(quick == b and W.Entry(1, 1) == a, "swap with a quick button")
+	ns.RemoveQuick = function(i) assert(i == 3) quick = nil return true end
+	assert(W.SetEntry(1, 1, nil, { quick = 3, added = true }) and W.Undo())
+	assert(quick == nil and W.Entry(1, 1) == a, "undo a drop on the world")
+	ns.Buttons.RestoreQuick = function(i, entry, place) assert(i == 1) quick, saved = entry, place return true end
+	assert(W.SetEntry(1, 1, b, { quick = 1, removed = true, entry = b, place = { x = 34 } }) and W.Undo())
+	assert(quick == b and saved.x == 34 and W.Entry(1, 1) == a)
+	assert(W.SetEntry(1, 1, b, { quick = 2, entry = b }))
+	ns.char.quick.v = 4
+	assert(not W.CanUndo() and not W.Undo() and W.Entry(1, 1) == b, "refuse stale quick reference")
 end
 
 print("wheel_spec: ok")

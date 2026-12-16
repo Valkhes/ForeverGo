@@ -179,6 +179,7 @@ UIErrorsFrame = { AddMessage = function(_, msg) uiErrors[#uiErrors + 1] = msg en
 local hubOpen, hubPages, entered, editBack = false, {}, 0, nil
 local ns = {
 	app = {}, char = {},
+	Place = function() return { point = "CENTER", x = 0, y = 0 } end,
 	Dp = function(v) return v * DP end, Unit = function(v) return v / DP end, Print = noop,
 	Get = function(key) if key == "lockButtons" then return lockButtons end end,
 	CrestPortrait = function(owner) local crest = owner:CreateTexture() crest.isCrest = true return crest end,
@@ -221,13 +222,15 @@ function W.Ap() return 1 end
 function W.Own() return wheelOwn end
 function W.PageSet(page) return page == 1 and 1 or W.PAGE_BARS[page] end
 function W.Entry(set, i) return wheelSets[set] and wheelSets[set][i] end
-function W.SetEntry(set, i, entry)
+function W.SetEntry(set, i, entry, partner)
 	if combat then return false end
 	wheelSets[set] = wheelSets[set] or {}
 	wheelSets[set][i] = entry
+	if partner and partner.set then wheelSets[partner.set][partner.i] = partner.entry end
 	fire("FWT_WHEEL", set, i)
 	return true
 end
+function W.CanUndo() return false end
 ForeverGoUI = ns
 assert(loadfile("app/src/main/assets/wow/addons/ForeverGo_Touch/Slotless.lua"))("ForeverGo", ns)
 for i, b in ipairs(wheelButtons) do
@@ -382,7 +385,7 @@ eq(hsMax.checkShadow.vertex[1], 0, "a dark shadow behind it") eq(hsMax.checkShad
 local search, edit = f.tool.search, f.tool.edit
 eq(search.h, edit.h, "equal heights") eq(edit.h, 32)
 eq(search.points[1][1], "LEFT") eq(search.points[1][3], 0) eq(edit.points[1][1], "RIGHT") eq(edit.points[1][3], 0, "both centred on the row: tops align")
-eq(search.points[2][2], edit) eq(search.points[2][4], -10, "8 dp gap") eq(edit.hit[3], -4, "a 40-unit touch target")
+eq(search.points[2][2], f.tool.undo) eq(f.tool.undo.points[1][2], edit) eq(search.points[2][4], -10, "8 dp gap") eq(edit.hit[3], -4, "a 40-unit touch target")
 eq(edit.textures[1].texture, [[Interface\Common\Common-Input-Border]], "the search box's border") eq(#edit.textures, 3) eq(edit.text, "Edit UI")
 
 -- A tab switches pages: only that page's cells, no headers on a plain page, its tab lit.
@@ -666,6 +669,31 @@ combat = false fire("PLAYER_REGEN_ENABLED")
 eq(f.banner.shown, false) eq(f.tool.edit.enabled, true)
 
 -- Edit UI: closes the book, enters our Edit Mode; its Exit reopens the book, not the hub.
+do
+	local button = wheelButtons[6]
+	now = now + 1
+	assert(Book.ChooseSlot(button) and Book.Chosen(button) and selected[button])
+	eq(bookFrame.title.text, "Choose for slot 6")
+	assert(Book.ChooseSlot(button) and not Actions.Picking(), "tap the same slot to cancel")
+	Book.ChooseSlot(button)
+	fire("FWT_PAGE", 2)
+	assert(not Actions.Picking() and not selected[button], "page change cancels the choice")
+	Book.ChooseSlot(button)
+	hsMax.scripts.OnClick(hsMax)
+	assert(W.Entry(1, 6).max and W.Entry(1, 6).id == 284 and not selected[button])
+	assert(Book.IsOpen() and not Actions.Picking(), "stay open for another assignment")
+	Book.ChooseSlot(button)
+	hs1.scripts.OnClick(hs1)
+	assert(not W.Entry(1, 6).max and W.Entry(1, 6).id == hs1.entry.spell, "fixed rank replaces Max")
+	Book.ChooseSlot(button)
+	combat = true fire("PLAYER_REGEN_DISABLED")
+	assert(not Actions.Picking() and not Book.ChooseSlot(button), "combat cancels the selection")
+	combat = false fire("PLAYER_REGEN_ENABLED")
+	Book.ChooseSlot(button)
+	Book.Close(true)
+	assert(not Actions.Picking() and not hubOpen, "closing a wheel pick does not open the Buttons hub")
+	Book.Open()
+end
 local pages = #hubPages
 f.tool.edit.scripts.OnClick()
 eq(bookFrame.shown, false) eq(entered, 1)
