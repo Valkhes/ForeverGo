@@ -447,6 +447,72 @@ assert(setCalls == 1, "no option on this element: nothing set")
 EM.Exit()
 list[#list] = nil
 
+-- The stance bar's option is a flag in its own place: a layout edit, with Undo, Cancel and the draft, never a setting.
+do
+	local stance = { id = "stance", name = "Stances", frame = frame(), link = "wheel", linkPoint = "BOTTOMRIGHT", option = { place = "vertical", label = "Vertical layout" },
+		default = { link = "wheel", x = -155, y = -39, scale = 1, visible = true } }
+	defs.stance, setCalls = stance, 0
+	list[#list + 1] = stance
+	-- A row of three just below the panel, or a column up from the same corner, reaching under it.
+	local function shape() rects.stance = layout.stance and layout.stance.vertical and { 170, 194, 200, 300 } or { 94, 270, 200, 300 } end
+	table.insert(handlers.FWT_LAYOUT, 1, shape)
+	shape()
+	local function tick(on) box.option.checked = on box.option.OnClick(box.option) end
+	local function vertical() return layout.stance and layout.stance.vertical end
+	local function open() EM.Enter() EM.Select("stance") EM.ShowBox(stance) end
+	local function side() return box.points[#box.points][1] end
+	open()
+	assert(box.option.shown and box.optionText.text == "Vertical layout" and box.option.checked == false and not box.remove.shown, "Vertical layout, unchecked")
+	assert(side() == "TOPLEFT", "the row is below the panel")
+	tick(true)
+	assert(vertical() == true and EM.IsDirty() and EM.CanUndo(), "on: in the place, a layout edit")
+	assert(side() == "TOPRIGHT", "the column reaches under the panel: it moves aside")
+	local mover
+	for _, f in ipairs(made) do if rawget(f, "def") == stance and rawget(f, "OnMouseDown") then mover = f end end
+	assert(mover.w == 30 and mover.h == 106, "the selection box takes the column's shape at once")
+	EM.SetScale("stance", 120)
+	assert(vertical() == true and layout.stance.scale == 1.2, "scaling keeps the column")
+	EM.MoveTo("stance", 300, 100)
+	assert(vertical() == true, "so does moving")
+	EM.ShowBox(stance)
+	assert(box.option.checked == true, "the panel shows the flag")
+	tick(false)
+	assert(vertical() == nil and layout.stance.scale == 1.2, "off: the flag is cleared, the rest stays")
+	EM.Undo()
+	assert(vertical() == true and box.option.checked == true, "Undo brings it back, in the panel too")
+	EM.Undo()
+	EM.Undo()
+	assert(layout.stance == nil and box.option.checked == false, "Undo to the start: a row")
+	tick(true)
+	EM.Cancel()
+	assert(layout.stance == nil and not EM.IsDirty(), "Cancel: a row again")
+	EM.Exit()
+
+	-- With a saved place of its own the flag is the only difference, so the draft depends on it.
+	local function savedRow() layout.stance = { link = "wheel", x = -200, y = -39, scale = 1, visible = true } shape() end
+	savedRow()
+	open()
+	tick(true)
+	assert(EM.Exit() == true and ns.char.draft.layout.stance.vertical == true and vertical() == nil, "a draft with only this change is kept")
+	open()
+	assert(vertical() == true and box.option.checked == true, "and resumed")
+	EM.Save()
+	EM.Cancel()
+	assert(vertical() == true and ns.db.layouts["Realm-Me"].layout.stance.vertical == true, "Save keeps it, for other characters too")
+	EM.Reset("stance")
+	assert(layout.stance == nil and box.option.checked == false, "Reset position: a row")
+	EM.Undo()
+	assert(vertical() == true, "and Undo of it")
+	EM.Exit()
+	ns.db.layouts["Realm-Column"] = { name = "Column", realm = "Realm", layout = { stance = layout.stance } }
+	savedRow()
+	EM.CopyFrom("Realm-Column")
+	assert(vertical() == true, "Copy from another character carries it")
+	assert(setCalls == 0, "never a setting")
+	table.remove(handlers.FWT_LAYOUT, 1)
+	ns.db.layouts["Realm-Column"], layout.stance, ns.char.draft, list[#list] = nil, nil, nil, nil
+end
+
 -- The quest box: the slider is its background opacity (questBg, a setting in 0..1), the option its faded edges, a note says it
 -- does not move; a drag leaves it where it is, Reset puts both settings back to their defaults.
 ns.DEFAULTS = { questBg = 0.35, questBgFade = true }

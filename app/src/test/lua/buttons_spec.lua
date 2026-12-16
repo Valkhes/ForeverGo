@@ -946,6 +946,36 @@ eq(api.stance[1].points[1][4], -2 * (ns.Dp(30) + ns.Dp(8)))
 local rootPt = stanceRoot.points[#stanceRoot.points]
 eq(rootPt[1], "BOTTOMRIGHT") eq(rootPt[2], UIParent) eq(rootPt[3], "TOPLEFT")
 near(rootPt[4], 1664 - ns.Dp(246)) near(rootPt[5], -(768 - ns.Dp(66)), "row's corner where it was, linked to the wheel")
+-- Vertical: a column up from the same corner, first form on top; a change in combat waits for its end.
+do
+	eq(stanceDef.option.place, "vertical") eq(stancePlace.vertical, nil, "a row by default")
+	local d, pitch = ns.Dp(30), ns.Dp(30) + ns.Dp(8)
+	local function check(vertical, msg)
+		local long = 3 * d + 2 * ns.Dp(8)
+		eq(stanceRoot.w, vertical and d or long, msg .. ": width") eq(stanceRoot.h, vertical and long or d, msg .. ": height")
+		for i = 1, 3 do
+			local p, offset = api.stance[i].points[1], (3 - i) * pitch
+			eq(p[1], "BOTTOMRIGHT") eq(p[2], stanceRoot) eq(p[3], "BOTTOMRIGHT")
+			eq(p[4], vertical and 0 or -offset, msg .. ": x " .. i) eq(p[5], vertical and offset or 0, msg .. ": y " .. i)
+			eq(api.stance[i].w, d) eq(api.stance[i].attrs.spell, forms[i].spell)
+		end
+		local corner = stanceRoot.points[#stanceRoot.points]
+		eq(corner[1], "BOTTOMRIGHT") near(corner[4], rootPt[4], msg .. ": corner x") near(corner[5], rootPt[5], msg .. ": corner y")
+	end
+	check(false, "row")
+	local column = {}
+	for k, v in pairs(stancePlace) do column[k] = v end
+	column.vertical = true
+	combat = true
+	ns.char.layout.stance = column
+	ns.Fire("FWT_LAYOUT", "stance")
+	check(false, "in combat")
+	endCombat()
+	check(true, "column")
+	ns.char.layout.stance = nil
+	ns.Fire("FWT_LAYOUT", "stance")
+	check(false, "row again")
+end
 forms[1].active, forms[2].active = false, true
 ns.Fire("UPDATE_SHAPESHIFT_FORM")
 eq(slotOf(api.stance[2]).selected, true, "selection follows the form, in combat too")

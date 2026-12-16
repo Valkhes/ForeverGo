@@ -1053,9 +1053,10 @@ end)
 
 -- Stance row ---------------------------------------------------------------------------------------------------------------
 -- Stances, forms, auras, presences and stealth: a row of 30 dp slots just above the chat, ending where the chat ends (left of
--- the wheel), hidden with fewer than two. Each button casts its form's spell (SecureActionButton type "spell" with the spell
--- ID, as /cast <form>), on release (Slotless.Release). The spells, the count and the row's place change only out
--- of combat (Core applies FWT_LAYOUT after combat); active form, cooldown and usable tint are display only.
+-- the wheel), or a column up from that corner (place.vertical, first form on top), hidden with fewer than two. Each button
+-- casts its form's spell (SecureActionButton type "spell" with the spell ID, as /cast <form>), on release (Slotless.Release).
+-- The spells, the count and the bar's place change only out of combat (Core applies FWT_LAYOUT after combat); active form,
+-- cooldown and usable tint are display only.
 -- Blizzard's StanceBar is parked with the other bars by Hud.lua.
 local STANCE = { slot = 30, max = 10, chatH = 48, cluster = 16 }
 local stanceRoot = CreateFrame("Frame", "ForeverywhereTouchStance", ns.Secure, "SecureHandlerStateTemplate")
@@ -1126,14 +1127,16 @@ local function applyStance(place)
 	local forms = api.stanceForms()
 	local d, gap = ns.Dp(STANCE.slot), ns.Grid().gap
 	local n = #forms
-	stanceRoot:SetSize(math.max(1, n * d + math.max(0, n - 1) * gap), d)
+	local long, vertical = math.max(1, n * d + math.max(0, n - 1) * gap), place.vertical
+	stanceRoot:SetSize(vertical and d or long, vertical and long or d)
 	for i, button in ipairs(stance) do
 		local form = forms[i]
 		button.formIndex = form and form.index
 		button:SetAttribute("spell", form and form.spell)
 		sizeSlot(button, d)
 		button:ClearAllPoints()
-		button:SetPoint("BOTTOMRIGHT", stanceRoot, "BOTTOMRIGHT", -(n - i) * (d + gap), 0)
+		local offset = (n - i) * (d + gap)
+		button:SetPoint("BOTTOMRIGHT", stanceRoot, "BOTTOMRIGHT", vertical and 0 or -offset, vertical and offset or 0)
 		button:SetShown(form ~= nil)
 	end
 	put(stanceRoot, place, "BOTTOMRIGHT")
@@ -1145,7 +1148,7 @@ end
 linkAdd("stance")
 ns.Element({
 	id = "stance", name = "Stances", frame = stanceRoot, minScale = 0.6, maxScale = 1.4, link = "wheel", linkPoint = "BOTTOMRIGHT",
-	default = api.stanceDefault(), apply = applyStance,
+	default = api.stanceDefault(), apply = applyStance, option = { place = "vertical", label = "Vertical layout" },
 })
 
 for _, event in ipairs({ "UPDATE_SHAPESHIFT_FORMS", "PLAYER_ENTERING_WORLD", "SPELLS_CHANGED" }) do ns.Listen(event, function() ns.Fire("FWT_LAYOUT", "stance") end) end

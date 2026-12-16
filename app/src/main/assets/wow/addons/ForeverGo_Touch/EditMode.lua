@@ -62,6 +62,7 @@ local function samePlace(a, b)
 	if type(a) ~= "table" or type(b) ~= "table" then return a == b end
 
 	return a.link == b.link and a.point == b.point and a.x == b.x and a.y == b.y and a.scale == b.scale and a.visible == b.visible
+		and a.vertical == b.vertical
 end
 
 -- The draft holds only what the session changed (false = reset to default) and each id's place before it. Places changed
@@ -468,7 +469,9 @@ function EM.ShowBox(def)
 	box.optionText:SetShown(option and true or false)
 	if option then
 		box.optionText:SetText(option.label)
-		box.option:SetChecked(ns.Get(option.key) and true or false)
+		local on = place[option.place]
+		if option.key then on = ns.Get(option.key) end
+		box.option:SetChecked(on and true or false)
 	end
 	S.initing = false
 	box.reset:SetPoint("TOPLEFT", ns.Dp(PANEL_PAD), -ns.Dp(option and 118 or 104))
@@ -544,12 +547,22 @@ function EM.Remove(id)
 end
 
 -- An element's own setting (def.option = { key, label }), e.g. the stick's lock: the same ns.Set the hub uses, applied at once,
--- outside Undo / Cancel like any setting.
+-- outside Undo / Cancel like any setting. def.option = { place, label } is a flag in the element's place instead, a layout edit.
 function EM.SetOption(id, on)
 	local def = defOf(id)
 	if S.initing or not (S.open and def and def.option) then return end
 
-	ns.Set(def.option.key, on and true or false)
+	local flag = def.option.place
+	if not flag then return ns.Set(def.option.key, on and true or false) end
+
+	push(id, "option")
+	local place = ns.Place(id)
+	place[flag] = on and true or nil
+	ns.SetPlace(id, place)
+	syncMover(def, true)
+	-- The new shape can reach under the panel.
+	placeBox(def)
+	notify()
 end
 
 local function boxId() return ui.box.def and ui.box.def.id end
