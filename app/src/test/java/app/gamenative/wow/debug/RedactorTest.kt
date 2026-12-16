@@ -19,6 +19,41 @@ class RedactorTest {
     }
 
     @Test
+    fun urlEncodedSecrets() {
+        val redactor = Redactor(listOf("p@ss! wörd/1", "player+wow@example.com"))
+        val forms = listOf(
+            "p@ss! wörd/1", "p%40ss%21+w%C3%B6rd%2F1", "p%40ss!%20w%c3%b6rd%2f1", "player+wow@example.com", "player%2Bwow%40example.com",
+        )
+        forms.forEach { assertEquals(it, "x=[redacted]&y", redactor.clean("x=$it&y")) }
+        assertEquals("other text stays", "P@SS! WÖRD/1", redactor.clean("P@SS! WÖRD/1"))
+    }
+
+    @Test
+    fun emailsAfterOtherText() {
+        for (email in listOf("some.player+1@mail.example.com", "some.player%40example.com")) {
+            for (before in listOf("=", "\"", ":", "/", " ", "'", "<", "&u=", "é")) {
+                assertEquals("$before[email]\"", clean("$before$email\""))
+            }
+            // The part of the run before it can't be told from the address and goes too.
+            assertEquals("?[email]%26x", clean("?mail%3D$email%26x"))
+        }
+        assertEquals("[email][email],[email]", clean("a@example.com%2Cb@example.com,c%40example.com"))
+        assertEquals("100%40 @home a@b", clean("100%40 @home a@b"))
+    }
+
+    @Test
+    fun longUnbrokenTextIsFast() {
+        for (part in listOf("a", "1", "aB3%", "a.", "a@", "a%40", "a%40b.c", "a@b.c", "F0:", "1.")) {
+            val text = part.repeat(1_000_000 / part.length)
+            val start = System.nanoTime()
+            val cleaned = clean("$text player@example.com")
+            val millis = (System.nanoTime() - start) / 1_000_000
+            assertTrue(part, cleaned.endsWith("[email]"))
+            assertTrue("$part took $millis ms", millis < 3_000)
+        }
+    }
+
+    @Test
     fun namedGameAccountsButNotTheDefaultOnes() {
         val log = listOf("WoW1", "WoW12", "ELMERSAMPLE", "Al").joinToString("\n") { accountLine(it) }
         assertEquals(listOf("ELMERSAMPLE", "Al"), Redactor.namesIn(log))

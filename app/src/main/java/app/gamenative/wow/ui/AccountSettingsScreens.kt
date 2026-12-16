@@ -677,7 +677,7 @@ private fun TroubleshootingSection(launcher: LauncherController, onOpenControlle
     }
 }
 
-private fun copyText(context: Context, text: String): Boolean {
+internal fun copyText(context: Context, text: String): Boolean {
     val clipboard = context.getSystemService(ClipboardManager::class.java) ?: return false
     clipboard.setPrimaryClip(ClipData.newPlainText("ForeverGo report", text))
     return true

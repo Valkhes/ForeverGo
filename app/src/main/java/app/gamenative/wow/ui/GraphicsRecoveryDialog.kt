@@ -1,7 +1,5 @@
 package app.gamenative.wow.ui
 
-import android.content.ClipData
-import android.content.ClipboardManager
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -13,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -30,6 +29,9 @@ import app.gamenative.wow.ui.components.FwButton
 import app.gamenative.wow.ui.components.FwButtonKind
 import app.gamenative.wow.ui.components.FwDialog
 import app.gamenative.wow.ui.theme.Fw
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** The choices that could help, best first: the last working setup, then whichever of Automatic and System isn't what just failed. */
 internal fun recoveryChoices(prompt: RecoveryPrompt): List<RecoveryChoice> {
@@ -49,6 +51,7 @@ internal fun recoveryChoices(prompt: RecoveryPrompt): List<RecoveryChoice> {
 @Composable
 internal fun GraphicsRecoveryDialog(prompt: RecoveryPrompt, onChoice: (RecoveryChoice) -> Unit) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     var copied by remember { mutableStateOf(false) }
     val choices = recoveryChoices(prompt)
     FwDialog(
@@ -69,9 +72,7 @@ internal fun GraphicsRecoveryDialog(prompt: RecoveryPrompt, onChoice: (RecoveryC
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 choices.drop(1).forEach { choice -> FwButton(choiceLabel(choice), { onChoice(choice) }, kind = FwButtonKind.Ghost) }
                 FwButton(stringResource(R.string.fw_copy_diagnostics), {
-                    val clipboard = context.getSystemService(ClipboardManager::class.java)
-                    clipboard?.setPrimaryClip(ClipData.newPlainText("ForeverGo diagnostics", DebugReport.diagnostics(context)))
-                    copied = clipboard != null
+                    scope.launch { copied = copyText(context, withContext(Dispatchers.IO) { DebugReport.diagnostics(context) }) }
                 }, kind = FwButtonKind.Ghost)
             }
             if (copied) Text(stringResource(R.string.fw_diagnostics_copied), style = Fw.Secondary)

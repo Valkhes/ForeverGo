@@ -666,7 +666,9 @@ public class ContentsManager {
         return null;
     }
 
+    /** False when a file could not be copied. The others are still applied. */
     public boolean applyContent(ContentProfile profile) {
+        boolean applied = true;
         if (profile.type != ContentProfile.ContentType.CONTENT_TYPE_WINE && profile.type != ContentProfile.ContentType.CONTENT_TYPE_PROTON) {
             Log.d("ContentsManager", "if condition");
             for (ContentProfile.ContentFile contentFile : profile.fileList) {
@@ -674,7 +676,10 @@ public class ContentsManager {
                 File sourceFile = new File(getInstallDir(context, profile), contentFile.source);
 
                 targetFile.delete();
-                FileUtils.copy(sourceFile, targetFile);
+                if (!FileUtils.copy(sourceFile, targetFile)) {
+                    Log.e("ContentsManager", "failed to copy " + sourceFile + " to " + targetFile);
+                    applied = false;
+                }
 
                 if (profile.type == ContentProfile.ContentType.CONTENT_TYPE_BOX64) {
                     Log.d("ContentsManager", "found box64 profile type - running chmod on " + targetFile);
@@ -685,6 +690,6 @@ public class ContentsManager {
             Log.d("ContentsManager", "else condition - doing nothing");
             // TODO: do nothing?
         }
-        return true;
+        return applied;
     }
 }

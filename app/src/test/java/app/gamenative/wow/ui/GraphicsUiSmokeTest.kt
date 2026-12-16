@@ -130,6 +130,17 @@ class GraphicsUiSmokeTest {
                 activity.getString(R.string.fw_copy_diagnostics),
             ).forEach { assertTrue("$it in $texts", it in texts) }
 
+            screen.click(activity.getString(R.string.fw_copy_diagnostics))
+            val copied = activity.getString(R.string.fw_diagnostics_copied)
+            repeat(100) {
+                if (copied in screen.texts()) return@repeat
+                Thread.sleep(50)
+                idle()
+            }
+            assertTrue("$copied in ${screen.texts()}", copied in screen.texts())
+            val clip = activity.getSystemService(ClipboardManager::class.java).primaryClip
+            assertTrue("the diagnostics are on the clipboard", clip!!.getItemAt(0).text.contains("ForeverGo"))
+
             screen.click(activity.getString(R.string.fw_recovery_restore))
             screen.click(activity.getString(R.string.fw_recovery_keep))
             assertEquals(listOf(RecoveryChoice.RESTORE, RecoveryChoice.KEEP), picked)

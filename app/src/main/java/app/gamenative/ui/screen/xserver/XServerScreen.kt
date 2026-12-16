@@ -1254,6 +1254,7 @@ fun XServerScreen(
             if (!PluviaApp.keepAlive) {
                 // No game is left running, so there's no launch to follow, even when exit() never ran.
                 GraphicsRecovery.ended()
+                app.gamenative.wow.debug.LaunchHistory.complete("game_screen_closed", null, null)
                 PluviaApp.clearActiveSuspendState()
             } else if (!manualResumeMode) {
                 PluviaApp.isOverlayPaused = false
@@ -2053,6 +2054,7 @@ fun XServerScreen(
                         } catch (e: Exception) {
                             Timber.e(e, "Error during wine setup operations")
                             GraphicsRecovery.ended()
+                            app.gamenative.wow.debug.LaunchHistory.complete("setup_failed", null, null)
                             try {
                                 PluviaApp.xEnvironment?.stopEnvironmentComponents()
                             } catch (cleanupEx: Exception) {
@@ -2978,6 +2980,25 @@ private suspend fun setupWineSystemFiles(
     val variantChanged = !markersMissing && container.containerVariant != appliedContainerVariant
     val wineVersionChanged = !markersMissing && container.wineVersion != appliedWineVersion
 
+    // Normalize dxwrapper for state (dxvk includes version for extraction switch)
+    if (xServerState.value.dxwrapper == "dxvk") {
+        xServerState.value = xServerState.value.copy(
+            dxwrapper = "dxvk-" + xServerState.value.dxwrapperConfig?.get("version"),
+        )
+    }
+
+    // Also normalize VKD3D to include version like vkd3d-<version>
+    if (xServerState.value.dxwrapper == "vkd3d") {
+        xServerState.value = xServerState.value.copy(
+            dxwrapper = "vkd3d-" + xServerState.value.dxwrapperConfig?.get("vkd3dVersion"),
+        )
+    }
+
+    // Before anything below changes the container's markers: this saves it.
+    val needReextract = startDxWrapperSwap(
+        container, xServerState.value.dxwrapper, force = ALWAYS_REEXTRACT || variantChanged || wineVersionChanged,
+    )
+
     if (firstBoot || imgVersionChanged || variantChanged || wineVersionChanged) {
         applyGeneralPatches(context, container, imageFs, xServerState.value.wineInfo, containerManager, onExtractFileListener)
         container.putExtra("appliedContainerVariant", container.containerVariant)
@@ -2999,25 +3020,8 @@ private suspend fun setupWineSystemFiles(
     // Always refresh components files
     refreshComponentsFiles(context)
 
-    // Normalize dxwrapper for state (dxvk includes version for extraction switch)
-    if (xServerState.value.dxwrapper == "dxvk") {
-        xServerState.value = xServerState.value.copy(
-            dxwrapper = "dxvk-" + xServerState.value.dxwrapperConfig?.get("version"),
-        )
-    }
-
-    // Also normalize VKD3D to include version like vkd3d-<version>
-    if (xServerState.value.dxwrapper == "vkd3d") {
-        xServerState.value = xServerState.value.copy(
-            dxwrapper = "vkd3d-" + xServerState.value.dxwrapperConfig?.get("vkd3dVersion"),
-        )
-    }
-
-    val needReextract = ALWAYS_REEXTRACT || xServerState.value.dxwrapper != container.getExtra("dxwrapper") || variantChanged || wineVersionChanged
-
     Timber.i("needReextract is " + needReextract)
     Timber.i("xServerState.value.dxwrapper is " + xServerState.value.dxwrapper)
-    Timber.i("container.getExtra(\"dxwrapper\") is " + container.getExtra("dxwrapper"))
 
     if (needReextract) {
         extractDXWrapperFiles(
@@ -3265,6 +3269,17 @@ private suspend fun extractDXWrapperComponent(
     }
 }
 
+/**
+ * True when [dxwrapper]'s files have to be copied into the prefix. The installed one is forgotten first and saved again only
+ * after the copy: a failed swap may leave a mixture of files, so even switching back has to copy them.
+ */
+internal fun startDxWrapperSwap(container: Container, dxwrapper: String, force: Boolean): Boolean {
+    if (!force && dxwrapper == container.getExtra("dxwrapper")) return false
+    container.putExtra("dxwrapper", "")
+    container.saveData()
+    return true
+}
+
 private suspend fun extractDXWrapperFiles(
     context: Context,
     firstTimeBoot: Boolean,
@@ -3330,7 +3345,7 @@ private suspend fun extractDXWrapperFiles(
             restoreOriginalDllFiles(context, container, containerManager, imageFs, "d3d12.dll", "d3d12core.dll", "ddraw.dll")
             if (profile != null) {
                 Timber.d("Applying user-defined DXVK content profile: " + dxwrapper)
-                contentsManager.applyContent(profile);
+                check(contentsManager.applyContent(profile)) { "Could not install $dxwrapper. Check the free storage space." }
             } else {
                 extractDXWrapperComponent(context, dxwrapper, windowsDir, onExtractFileListener)
             }

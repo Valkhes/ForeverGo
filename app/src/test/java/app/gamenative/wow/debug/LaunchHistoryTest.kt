@@ -88,6 +88,24 @@ class LaunchHistoryTest {
     }
 
     @Test
+    fun onlyTheFirstEndCounts() {
+        launch()
+        GraphicsRecovery.guestExited(context, 3)
+        LaunchHistory.complete("setup_failed", null, null)
+        LaunchHistory.complete("game_screen_closed", null, null)
+        assertTrue(LaunchHistory.lines(context).single().endsWith("frame generation off, closed (setup failed)"))
+
+        launch()
+        LaunchHistory.complete("quick_menu", 30f, 30f)
+        LaunchHistory.complete("game_screen_closed", null, null)
+        assertTrue(LaunchHistory.lines(context).first().endsWith("30 FPS average, 30 s, closed (quick menu)"))
+
+        launch()
+        LaunchHistory.complete("game_screen_closed", null, null)
+        assertTrue(LaunchHistory.lines(context).first().endsWith("closed (game screen closed)"))
+    }
+
+    @Test
     fun survivesUnreadableJson() {
         for (broken in listOf("", "{", "[{\"at\":1}]", "null")) {
             prefs.edit().putString("launches", broken).commit()
