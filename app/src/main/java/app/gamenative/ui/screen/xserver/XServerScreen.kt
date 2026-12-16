@@ -2062,6 +2062,7 @@ fun XServerScreen(
                             }
                             PluviaApp.xEnvironment = null
                             onGameLaunchError?.invoke("Failed to setup wine: ${e.message}")
+                            SnackbarManager.show(context.getString(R.string.fw_game_setup_failed))
                         } finally {
                             setupExecutor.shutdown()
                         }

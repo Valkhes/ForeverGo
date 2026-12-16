@@ -587,6 +587,7 @@
     <string name="fw_preparing_components">Preparing components...</string>
     <string name="fw_booting_game">Booting into World of Warcraft...</string>
     <string name="fw_launch_failed">Launch failed</string>
+    <string name="fw_game_setup_failed">The game couldn\'t start. Check that your device has free storage, then go back and press Play again.</string>
     <string name="fw_connecting_blizzard">Connecting to Blizzard CDN...</string>
     <string name="fw_reading_build">Reading build %1$s...</string>
     <string name="fw_updating_game_progress">Updating game files %1$d%%</string>
