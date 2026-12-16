@@ -1,5 +1,6 @@
 package app.gamenative.wow
 
+import app.gamenative.ui.screen.wow.DXVK_CACHED
 import app.gamenative.ui.screen.wow.DXVK_PATCHED
 import app.gamenative.ui.screen.wow.DXVK_STANDARD
 import app.gamenative.ui.screen.wow.GpuProfile
@@ -24,11 +25,14 @@ internal fun resolveWrapper(gpu: GpuProfile, choice: GraphicsWrapper): String = 
     GraphicsWrapper.AUTO -> if (!gpu.isAdreno && (gpu.isMali || gpu.isPowerVr || GAMENATIVE_VENDORS.containsMatchIn(gpu.label))) GAMENATIVE_WRAPPER else STANDARD_WRAPPER
 }
 
-/** PowerVR (Pixel 10 and 11) can't show the world on the standard DXVK. [choice] is a saved [GraphicsOption.DXVK] value; null is Automatic. */
-internal fun resolveDxvk(gpu: GpuProfile, choice: String?): String = when (choice) {
-    "standard" -> DXVK_STANDARD
-    "patched" -> DXVK_PATCHED
-    else -> if (gpu.isPowerVr) DXVK_PATCHED else DXVK_STANDARD
+/**
+ * PowerVR (Pixel 10 and 11) can't show the world on the standard DXVK. [choice] is a saved [GraphicsOption.DXVK] value; null is
+ * Automatic. Turnip and PanVK keep compiled shaders themselves, so only the other drivers get the DXVK that does it for them.
+ */
+internal fun resolveDxvk(gpu: GpuProfile, choice: String?, kind: DriverKind): String {
+    if (choice == "patched" || (choice != "standard" && gpu.isPowerVr)) return DXVK_PATCHED
+
+    return if (kind == DriverKind.OTHER) DXVK_CACHED else DXVK_STANDARD
 }
 
 /** PanVK r10 only for the Mali models [PanVk.profile] marked supported on Android 12+. */
@@ -139,7 +143,7 @@ internal fun planGraphics(
     }
     val (used, unused) = saved.entries.partition { (option, value) -> value in choices.getValue(option) }
     val overrides = used.associate { it.key to it.value }
-    val dxvk = resolveDxvk(selected, overrides[GraphicsOption.DXVK])
+    val dxvk = resolveDxvk(selected, overrides[GraphicsOption.DXVK], kind)
     fun label(entries: List<Map.Entry<GraphicsOption, String>>) =
         entries.sortedBy { it.key }.joinToString(",") { "${it.key.key}:${it.value}" }.ifEmpty { "none" }
     return GraphicsPlan(

@@ -1,5 +1,6 @@
 package app.gamenative.wow
 
+import app.gamenative.ui.screen.wow.DXVK_CACHED
 import app.gamenative.ui.screen.wow.DXVK_PATCHED
 import app.gamenative.ui.screen.wow.DXVK_STANDARD
 import app.gamenative.ui.screen.wow.GpuProfile
@@ -323,15 +324,20 @@ class GraphicsPolicyTest {
         assertEquals("1536", KeyValueSet(plan(pixel11, saved = mapOf(GraphicsOption.MEMORY to "1536")).config).get("maxDeviceMemory"))
     }
 
+    private fun automaticKind(gpu: GpuProfile) = driverKind(gpu.copy(driver = plan(gpu).driver))
+
+    /** 2.4.1 in both cases, but a driver that isn't Mesa's needs the build that keeps compiled pipelines. */
+    private fun standardDxvk(gpu: GpuProfile) = if (automaticKind(gpu) == DriverKind.OTHER) DXVK_CACHED else DXVK_STANDARD
+
     @Test fun automaticDxvkIsPatchedOnlyOnPowerVr() {
         val pixel11 = GpuProfile.forRenderer("PowerVR C-Series CXTP-48-1536 MC1", 37)
         assertEquals(DXVK_PATCHED, plan(pixel11).dxvk)
         assertEquals(DXVK_PATCHED, plan(powerVr).dxvk)
-        (all - powerVr).forEach { assertEquals(it.label, DXVK_STANDARD, plan(it).dxvk) }
+        (all - powerVr).forEach { assertEquals(it.label, standardDxvk(it), plan(it).dxvk) }
         for (gpu in all + pixel11) {
             assertEquals(gpu.label, if (gpu.isPowerVr) listOf("standard", "patched") else emptyList(), plan(gpu).choices[GraphicsOption.DXVK])
-            assertEquals(gpu.label, DXVK_STANDARD, plan(gpu, saved = mapOf(GraphicsOption.DXVK to "standard")).dxvk)
-            assertEquals(gpu.label, plan(gpu).dxvk, resolveDxvk(gpu, "2.7.1"))
+            assertEquals(gpu.label, standardDxvk(gpu), plan(gpu, saved = mapOf(GraphicsOption.DXVK to "standard")).dxvk)
+            assertEquals(gpu.label, plan(gpu).dxvk, resolveDxvk(gpu, "2.7.1", automaticKind(gpu)))
             assertTrue(gpu.label, "dxvk=${plan(gpu).dxvk} " in plan(gpu).summary)
         }
         assertTrue(GraphicsTuning.decode("dxvk=2.7.1").isEmpty())
@@ -341,7 +347,7 @@ class GraphicsPolicyTest {
         for (gpu in all - powerVr) for (saved in listOf(emptyMap(), mapOf(GraphicsOption.DXVK to "patched"))) {
             val p = plan(gpu, saved = saved)
             assertFalse(gpu.label, gpu.isPowerVr)
-            assertEquals(gpu.label, DXVK_STANDARD, p.dxvk)
+            assertEquals(gpu.label, standardDxvk(gpu), p.dxvk)
             assertTrue(gpu.label, p.overrides.isEmpty())
             assertEquals(gpu.label, if (saved.isEmpty()) "none" else "dxvk:patched", p.summary.substringAfter("unused="))
             assertFalse(gpu.label, "WRAPPER_DXVK_IMAGINATION_TILER" in p.env)
@@ -353,22 +359,23 @@ class GraphicsPolicyTest {
         assertFalse("WRAPPER_DXVK_IMAGINATION_TILER" in plan(powerVr, saved = mapOf(GraphicsOption.DXVK to "standard")).env)
     }
 
-    /** The literals are what 0.0.1-beta.3 launched with. */
+    /** The literals are what 0.0.1-beta.3 launched with. Only a driver that isn't Mesa's has changed since: it keeps its pipelines now. */
     @Test fun automaticLaunchIsUnchangedFromBeta3() {
         val common = "WRAPPER_MAX_IMAGE_COUNT=0 ZINK_DESCRIPTORS=lazy ZINK_DEBUG=compact,deck_emu MESA_SHADER_CACHE_DISABLE=false " +
             "MESA_SHADER_CACHE_MAX_SIZE=512MB mesa_glthread=true WINEESYNC=0"
         val end = " VKD3D_SHADER_MODEL=6_0 PULSE_LATENCY_MSEC=144"
         val settings = "adrenotoolsTurnip=1,resourceType=buffer,bcnEmulation=auto,quality=high"
-        fun check(gpu: GpuProfile, env: String, config: String) = plan(gpu, manufacturer = "nubia").let {
+        fun check(gpu: GpuProfile, env: String, config: String, dxvk: String = "2.4.1-wow-aarch64-test") = plan(gpu, manufacturer = "nubia").let {
             assertEquals(gpu.label, common + env + end, it.env)
             assertEquals(gpu.label, config, it.config)
-            assertEquals(gpu.label, "version=2.4.1-wow-aarch64-test-1", dxwrapperConfig(it))
+            assertEquals(gpu.label, "version=$dxvk-1", dxwrapperConfig(it))
         }
         val mailbox = " MESA_VK_WSI_PRESENT_MODE=mailbox"
         check(GpuProfile.ADRENO_740, "$mailbox TU_DEBUG=noconform", "version=Turnip-WoW-26.3.2-kgsl,$settings")
         check(GpuProfile.ADRENO_840, "$mailbox TU_DEBUG=noconform,sysmem", "version=Turnip-V32-kgsl-RP6sched,$settings")
-        check(GpuProfile.QUEST, mailbox, "version=System,$settings,maxDeviceMemory=1536")
-        check(oldMali, "", "version=System,$settings,bcnEmulationType=compute,bcnEmulationCache=1,gpuName=Device,mali=1")
+        val cache = " DXVK_VK_PIPELINE_CACHE=1"
+        check(GpuProfile.QUEST, mailbox + cache, "version=System,$settings,maxDeviceMemory=1536", DXVK_CACHED)
+        check(oldMali, cache, "version=System,$settings,bcnEmulationType=compute,bcnEmulationCache=1,gpuName=Device,mali=1", DXVK_CACHED)
     }
 
     @Test fun memoryCapReachesDxvkOnlyWithPatched() {
@@ -379,9 +386,27 @@ class GraphicsPolicyTest {
             assertEquals(expected, dxwrapperConfig(plan(gpu, saved = mapOf(*saved))))
         check("version=$DXVK_PATCHED-1,maxDeviceMemory=2048", powerVr)
         check("version=$DXVK_PATCHED-1,maxDeviceMemory=1024", powerVr, memory)
-        check("version=$DXVK_STANDARD-1", powerVr, standard, memory)
+        check("version=$DXVK_CACHED-1", powerVr, standard, memory)
         check("version=$DXVK_STANDARD-1", GpuProfile.ADRENO_740, memory)
         check("version=$DXVK_STANDARD-1", GpuProfile.ADRENO_740, patched, memory)
+    }
+
+    @Test fun vkPipelineCacheIsEnabledOnlyForNonMesaDrivers() {
+        // System / proprietary Vulkan drivers (Quest 3, Adreno 722/850, Mali System, Xclipse, PowerVR, custom vendor .so)
+        listOf(GpuProfile.QUEST, GpuProfile.ADRENO_722, GpuProfile.ADRENO_85X, oldMali, immortalis, xclipse, powerVr).forEach { gpu ->
+            assertEquals(gpu.label, "1", plan(gpu).env("DXVK_VK_PIPELINE_CACHE"))
+        }
+        val system = plan(GpuProfile.ADRENO_740, GraphicsDrivers.SYSTEM)
+        assertEquals("1", system.env("DXVK_VK_PIPELINE_CACHE"))
+        assertEquals(DXVK_CACHED, system.dxvk)
+
+        // Mesa drivers (Turnip and PanVK) already persist shaders via mesa_shader_cache_db
+        listOf(GpuProfile.ADRENO_740, GpuProfile.ADRENO_750, GpuProfile.ADRENO_830, GpuProfile.ADRENO_840).forEach { gpu ->
+            assertFalse(gpu.label, plan(gpu).env.contains("DXVK_VK_PIPELINE_CACHE"))
+        }
+        val panVk = plan(panVkMali, GraphicsDrivers.PANVK)
+        assertFalse(panVk.env.contains("DXVK_VK_PIPELINE_CACHE"))
+        assertEquals(DXVK_STANDARD, panVk.dxvk)
     }
 
     @Test fun adreno830And840AreNamedButKeepThe8xxSettings() {

@@ -8,6 +8,7 @@ DRIVERS_URL="${DRIVERS_URL:-https://github.com/racha/ForeverGo/releases/download
 FILES=(
     proton-11.0-90624-arm64ec.wcp
     dxvk-2.4.1-wow-aarch64-test.wcp
+    dxvk-2.4.1-wow-aarch64-vkcache1.wcp
     dxvk-2.6.2-wow-aarch64-powervr1.wcp
     turnip-wow-26.3.zip
     turnip-gen8-kgsl.zip
@@ -29,7 +30,7 @@ for f in "${FILES[@]}"; do
             curl -fL --retry 3 -o "$DEST/$f.part" "https://downloads.gamenative.app/graphics_driver/$f"
         elif [[ "$f" == mali-panvk-* ]]; then
             curl -fL --retry 3 -o "$DEST/$f.part" "https://github.com/JimVulkan/mali-panvk/releases/download/v1.6.0/$f"
-        elif [[ "$f" == turnip-* || "$f" == dxvk-2.6.2-wow-aarch64-powervr1.wcp ]]; then
+        elif [[ "$f" == turnip-* || "$f" == dxvk-*-vkcache*.wcp || "$f" == dxvk-*-powervr*.wcp ]]; then
             # ForeverGo's own patched builds live on the components-v2 pre-release, not upstream's.
             curl -fL --retry 3 -o "$DEST/$f.part" "$DRIVERS_URL/$f"
         else

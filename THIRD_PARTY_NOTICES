@@ -522,7 +522,15 @@ adapted from a patch by fsiu38 for DroidDeck and was contributed to ForeverGo by
 https://github.com/racha/ForeverGo/pull/4. It falls back to RGBA8 storage views for BGRA8 UAVs on GPUs without BGRA8
 storage-image support (such as PowerVR) and honours dxgi.maxDeviceMemory and dxgi.maxSharedMemory in
 QueryVideoMemoryInfo. The licenses of DXVK and the libraries built into it are in licenses/
-inside the archive. Only PowerVR GPUs use it. Every other GPU uses ForeverGo's standard DXVK,
+inside the archive. Only PowerVR GPUs use it. Every other GPU uses DXVK 2.4.1,
+which doesn't have this change.
+
+## DXVK 2.4.1 (persistent VkPipelineCache)
+
+dxvk-2.4.1-wow-aarch64-vkcache1.wcp is DXVK v2.4.1 (https://github.com/doitsujin/dxvk, zlib/libpng license)
+built for Windows ARM64 with tools/dxvk/vk-pipeline-cache.patch. When DXVK_VK_PIPELINE_CACHE=1 is set
+(used on proprietary/System Vulkan drivers that do not use Mesa's disk shader cache under Wine), it persists
+the Vulkan binary VkPipelineCache alongside the DXVK state cache. Turnip and PanVK keep using
 dxvk-2.4.1-wow-aarch64-test.wcp, which doesn't have this change.
 
 ## Optional driver downloads

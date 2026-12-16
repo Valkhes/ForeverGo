@@ -1,5 +1,6 @@
 package app.gamenative.ui.screen.wow
 
+import app.gamenative.wow.driverKind
 import app.gamenative.wow.resolveDxvk
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -97,7 +98,7 @@ class GpuProfileTest {
         assertTrue(pixel11.isPowerVr)
         assertFalse(pixel11.isAdreno)
         assertFalse(pixel11.isMali)
-        assertEquals(DXVK_PATCHED, resolveDxvk(pixel11, null))
-        assertEquals(DXVK_STANDARD, resolveDxvk(GpuProfile.ADRENO_740, null))
+        assertEquals(DXVK_PATCHED, resolveDxvk(pixel11, null, driverKind(pixel11)))
+        assertEquals(DXVK_STANDARD, resolveDxvk(GpuProfile.ADRENO_740, null, driverKind(GpuProfile.ADRENO_740)))
     }
 }

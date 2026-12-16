@@ -129,8 +129,11 @@ internal const val ADRENO_8XX_DRIVER = "Turnip-V32-kgsl-RP6sched"
 
 private const val PROTON_VERSION = "proton-11.0-90624-arm64ec"
 
-/** The DXVK every GPU but PowerVR gets, see [resolveDxvk][app.gamenative.wow.resolveDxvk]. */
+/** The DXVK for Turnip and PanVK, see [resolveDxvk][app.gamenative.wow.resolveDxvk]. */
 internal const val DXVK_STANDARD = "2.4.1-wow-aarch64-test"
+
+/** The same version with tools/dxvk/vk-pipeline-cache.patch, for every driver that isn't Mesa's. */
+internal const val DXVK_CACHED = "2.4.1-wow-aarch64-vkcache1"
 
 /** A newer DXVK with tools/dxvk/powervr-bgra8-memcap.patch, for PowerVR only. */
 internal const val DXVK_PATCHED = "2.6.2-wow-aarch64-powervr1"
@@ -467,7 +470,9 @@ internal fun graphicsEnvironment(
     val flags = buildString {
         if (!gpu.isMali) append(" MESA_VK_WSI_PRESENT_MODE=mailbox")
         // GameNative's wrapper then shows DXVK Imagination's driver ID, which turns on its tiler path. Standard was never run with it.
-        if (gpu.isPowerVr && resolveDxvk(gpu, options[GraphicsOption.DXVK]) == DXVK_PATCHED) append(" WRAPPER_DXVK_IMAGINATION_TILER=1")
+        if (gpu.isPowerVr && resolveDxvk(gpu, options[GraphicsOption.DXVK], kind) == DXVK_PATCHED) append(" WRAPPER_DXVK_IMAGINATION_TILER=1")
+        // Proprietary/System Vulkan drivers don't use Mesa's disk shader cache under Wine; persist DXVK's VkPipelineCache instead.
+        if (kind == DriverKind.OTHER) append(" DXVK_VK_PIPELINE_CACHE=1")
         if (kind == DriverKind.TURNIP) {
             val render = options[GraphicsOption.RENDER]
             val debug = gpu.tuDebug.split(",").filter { it.isNotEmpty() && (render == null || (it != "sysmem" && it != "gmem")) } +
