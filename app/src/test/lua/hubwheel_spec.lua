@@ -81,6 +81,7 @@ for _, name in ipairs({ "Settings.lua", "Core.lua", "TouchCore.lua", "Control.lu
 local geo = { mainSize = 64, innerSlot = 32.4, outerSlot = 32.4, linkSlots = true, innerN = 5, outerN = 7, innerGap = 24.8, rowGap = 19.6,
 	arcStart = 164, arcSpan = 126, pages = 4, scale = 1 }
 local calls, refuse, resets = {}, nil, 0
+local syncs, syncRefuse = 0, nil
 ns.Wheel = {
 	LIMITS = { mainSize = { 50, 70, 4 }, innerSlot = { 30, 34, 0.8 }, outerSlot = { 30, 34, 0.8 }, innerN = { 3, 5, 1 }, outerN = { 0, 7, 1 },
 		innerGap = { 4, 40, 0.4 }, rowGap = { 4, 40, 0.4 }, arcStart = { 140, 200, 2 }, arcSpan = { 90, 150, 2 }, pages = { 1, 4, 1 },
@@ -97,6 +98,11 @@ ns.Wheel = {
 		return true, geo
 	end,
 	ResetGeo = function() resets = resets + 1 end,
+	SyncBars = function()
+		syncs = syncs + 1
+		if syncRefuse then return false, syncRefuse end
+		return true
+	end,
 }
 load("HubWheel.lua")
 ForeverGoDB, ForeverGoCharDB = nil, nil
@@ -209,6 +215,25 @@ assert(row("Lock wheel and quick buttons"), "lockButtons toggle")
 assert(ns.Get("lockButtons") == false, "lock off by default")
 row("Lock wheel and quick buttons"):Click()
 assert(ns.Get("lockButtons") == true, "lockButtons on")
+
+-- Sync: asks first, copies on accept only, says how it went (combat may have started under the dialog).
+CANCEL = "Cancel"
+local syncButton
+for _, f in ipairs(made) do if f.text == "Sync from Action Bars" then syncButton = f end end
+syncButton:Click()
+local confirm
+for _, f in ipairs(made) do if f.name == "ForeverGoConfirm" then confirm = f end end
+assert(confirm.shown and confirm.text.text:find("^Copy the spells on your action bars") and syncs == 0, "asks, copies nothing yet")
+assert(confirm.yes.text == "Sync" and confirm.no.text == "Cancel", "Sync / Cancel")
+confirm.no:Click()
+assert(not confirm.shown and syncs == 0, "cancel copies nothing")
+syncButton:Click()
+confirm.yes:Click()
+assert(syncs == 1 and not confirm.shown and prints[#prints]:find("Spellwheel synced from your action bars", 1, true), "accept syncs once")
+syncRefuse = "Sync after combat"
+syncButton:Click()
+confirm.yes:Click()
+assert(syncs == 2 and prints[#prints]:find(syncRefuse, 1, true), "a refusal prints why")
 
 -- Reset.
 local resetButton

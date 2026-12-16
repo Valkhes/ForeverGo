@@ -1157,6 +1157,41 @@ do
 	assert(buttons[2].attrs.spell == "Rend" and buttons[1].attrs.spell == 78, "the buttons show the migrated set")
 	oldSlots[1] = { "spell", 99 }
 	assert(W.Migrate() == false and e(1, 1).id == 78, "runs once")
+
+	-- SyncBars: the same copy on demand, any number of times. Each refusal says why and changes nothing.
+	local char, v, dirtyAt = ns.char, ns.char.wheelSets.v, dirtyCount
+	local function refused(why)
+		local ok, got = W.SyncBars()
+		assert(ok == false and got == why, "refused: " .. tostring(got))
+		assert(char.wheelSets.v == v and dirtyCount == dirtyAt and char.wheelSets[1][1].id == 78 and buttons[1].attrs.spell == 78, why .. ": nothing changed")
+	end
+	combat = true
+	refused("Sync after combat")
+	combat, ns.char = false, nil
+	refused("not loaded")
+	ns.char, cursor = char, "spell"
+	refused("Put down what you're holding first")
+	cursor, slotsWithAction[1] = nil, nil
+	refused("Your action bars are empty")
+	slotsWithAction[1] = true
+
+	-- Slot 1 changed, 2 keeps its Max spell, 3 emptied, 4 a flyout over a wheel spell, 5 a stale Max record, 86 a stance's slot.
+	local maxSlots = { [2] = "Rend", [5] = "Rend" }
+	ns.Actions = { MaxSlots = function() return maxSlots end }
+	assert(W.SetEntry(1, 4, spellAt(1, 4)))
+	oldSlots[3], oldSlots[4], oldSlots[5], oldSlots[86] = nil, { "flyout", 1 }, { "spell", 7384 }, { "spell", 2458 }
+	dirtyAt = dirtyCount
+	assert(W.SyncBars() == true and char.wheelSets.migrated == 1, "synced after the migration")
+	assert(dirtyCount > dirtyAt, "a sync marks the data dirty")
+	assert(e(1, 1).id == 99 and buttons[1].attrs.spell == 99 and buttons[1].fgEntry.id == 99, "a changed slot, on the button too")
+	assert(e(1, 2).max and buttons[2].attrs.spell == "Rend", "a matching Max record is kept")
+	assert(e(1, 3).id == "Charge macro" and e(1, 4).id == 104, "an empty slot and a flyout keep the wheel's entry")
+	assert(e(1, 5).id == 7384 and not e(1, 5).max and buttons[5].attrs.spell == 7384, "a stale Max record: the exact rank")
+	assert(maxSlots[2] == "Rend" and maxSlots[5] == "Rend", "the records stay")
+	assert(e(8, 2).id == 2458 and header.attrs["s8-2-spell"] == 2458, "a stance's set follows")
+	oldSlots[1] = { "spell", 100 }
+	assert(W.SyncBars() == true and e(1, 1).id == 100, "syncs again")
+	assert(slotCalls == 0, "a sync touches no action slot")
 	oldSlots, slotsWithAction[1] = {}, nil
 	ns.Actions = nil
 end

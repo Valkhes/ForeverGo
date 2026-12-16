@@ -6,6 +6,7 @@ if not (ns and ns.app) then return end
 local Wheel = ns.Wheel
 local LIMITS = Wheel.LIMITS
 local HINT = "Changes apply now; in combat they apply after combat."
+local SYNC_TEXT = "Copy the spells on your action bars to the Spellwheel? They replace the spells in the same places on the wheel. Empty bar slots change nothing."
 
 local register
 
@@ -30,10 +31,17 @@ local function setLink(on)
 	register()
 end
 
+-- Combat can start while the dialog is open, so the sync may still refuse.
+local function sync()
+	local ok, why = Wheel.SyncBars()
+	ns.Print(ok and "Spellwheel synced from your action bars" or why)
+end
+
 local function build(_, ui)
 	ui.Section("Spellwheel")
 	ui.Toggle("wheel", "Spellwheel", { desc = "Also in the quick menu" })
 	stepper(ui, "scale", "Cluster scale", { unit = "%", fmt = "%.0f" }, 100)
+	ui.Button("Sync from Action Bars", function() ns.Confirm(SYNC_TEXT, sync, "Sync", CANCEL) end)
 
 	ui.Section("Buttons")
 	stepper(ui, "mainSize", "Main button size", { unit = " dp" })

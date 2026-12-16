@@ -1133,17 +1133,18 @@ function Wheel.SetEntry(set, i, entry)
 	return true
 end
 
--- One time, out of combat, once the bars have loaded: every old wheel slot (sets 1-10, all 12 buttons, Max records kept) is
--- read into its set. The slots themselves stay as they are: Blizzard's bars share them.
-function Wheel.Migrate()
+-- Reads every bar slot (sets 1-10, all 12 buttons) into its set; one that reads as nothing keeps the wheel's entry. The slots
+-- themselves stay as they are: Blizzard's bars share them. checkMax: a Max record counts only while it names the slot's spell
+-- (the records are from before the buttons went slot-free, and the slot may hold something else by now).
+local function copyBars(checkMax)
 	local all = sets()
-	if not ns.char or all.migrated or InCombatLockdown() or GetCursorInfo() or not ns.Slotless.BarsLoaded() then return false end
-
 	local max = ns.Actions and ns.Actions.MaxSlots() or {}
 	for set = 1, OWN_SETS do
 		for i = 1, SLOTS do
 			local slot = (set - 1) * BAR_SIZE + i
-			local entry = ns.Slotless.FromSlot(slot, max[slot])
+			local maxName = max[slot]
+			if checkMax and maxName and (ns.Slotless.FromSlot(slot) or {}).name ~= maxName then maxName = nil end
+			local entry = ns.Slotless.FromSlot(slot, maxName)
 			if entry then
 				all[set] = all[set] or {}
 				all[set][i] = entry
@@ -1158,6 +1159,24 @@ function Wheel.Migrate()
 	reapply()
 	ns.Fire("FWT_WHEEL")
 	return true
+end
+
+-- One time, out of combat, once the bars have loaded (Max records kept).
+function Wheel.Migrate()
+	local all = sets()
+	if not ns.char or all.migrated or InCombatLockdown() or GetCursorInfo() or not ns.Slotless.BarsLoaded() then return false end
+
+	return copyBars()
+end
+
+-- The same copy whenever the player asks for it. False and why when it can't run now, nothing changed.
+function Wheel.SyncBars()
+	if InCombatLockdown() then return false, "Sync after combat" end
+	if not ns.char then return false, "not loaded" end
+	if GetCursorInfo() then return false, "Put down what you're holding first" end
+	if not ns.Slotless.BarsLoaded() then return false, "Your action bars are empty" end
+
+	return copyBars(true)
 end
 
 -- Every stored set onto the header (load), then the page snippet.
