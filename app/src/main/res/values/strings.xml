@@ -766,4 +766,7 @@
     <string name="fw_tour_skip">Skip</string>
     <string name="fw_tour_open_help">Open Help</string>
     <string name="fw_tour_again">Show the touch tour again</string>
+    <string name="fw_app_language">App language</string>
+    <string name="fw_app_language_explanation">The language of the ForeverGo app. Applies right away and doesn\'t change the game\'s language.</string>
+    <string name="fw_app_language_system">System default</string>
 </resources>

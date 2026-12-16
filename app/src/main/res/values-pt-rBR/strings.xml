@@ -771,4 +771,7 @@
     <string name="fw_tour_skip">Pular</string>
     <string name="fw_tour_open_help">Abrir Ajuda</string>
     <string name="fw_tour_again">Mostrar o tutorial de toque de novo</string>
+    <string name="fw_app_language">Idioma do app</string>
+    <string name="fw_app_language_explanation">O idioma do app ForeverGo. É aplicado na hora e não muda o idioma do jogo.</string>
+    <string name="fw_app_language_system">Padrão do sistema</string>
 </resources>

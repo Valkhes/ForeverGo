@@ -823,4 +823,7 @@
     <string name="fw_tour_skip">Omitir</string>
     <string name="fw_tour_open_help">Abrir Ayuda</string>
     <string name="fw_tour_again">Mostrar el recorrido táctil otra vez</string>
+    <string name="fw_app_language">Idioma de la aplicación</string>
+    <string name="fw_app_language_explanation">El idioma de la aplicación ForeverGo. Se aplica de inmediato y no cambia el idioma del juego.</string>
+    <string name="fw_app_language_system">Predeterminado del sistema</string>
 </resources>

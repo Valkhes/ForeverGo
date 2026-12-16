@@ -13,6 +13,7 @@ import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
 import app.gamenative.events.AndroidEvent
+import app.gamenative.utils.LocaleHelper
 import app.gamenative.wow.touch.TouchSession
 import timber.log.Timber
 
@@ -24,6 +25,11 @@ import timber.log.Timber
  * hides it but the service still works.
  */
 class GameSessionService : Service() {
+    override fun attachBaseContext(newBase: Context) {
+        PrefManager.init(newBase)
+        super.attachBaseContext(LocaleHelper.applyLanguage(newBase, PrefManager.appLanguage))
+    }
+
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {

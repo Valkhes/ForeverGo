@@ -4,7 +4,9 @@ import java.io.File
 import app.gamenative.wow.LayoutBackup
 import java.util.Locale
 import kotlin.math.roundToInt
+import android.app.Activity
 import android.content.Context
+import android.content.ContextWrapper
 import android.content.ClipData
 import android.content.ClipboardManager
 import kotlinx.coroutines.launch
@@ -75,6 +77,8 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 
 import app.gamenative.R
 import app.gamenative.BuildConfig
+import app.gamenative.PrefManager
+import app.gamenative.utils.LocaleHelper
 import app.gamenative.wow.input.ControllerPaddles
 import app.gamenative.wow.input.KeyboardAppTyping
 import app.gamenative.wow.ui.theme.Fw
@@ -421,7 +425,11 @@ fun SettingsScreen(
     onShowTour: () -> Unit = {},
 ) {
     var touchPage by rememberSaveable { mutableStateOf(false) }
-    BackHandler(enabled = touchPage) { touchPage = false }
+    var languagePage by rememberSaveable { mutableStateOf(false) }
+    BackHandler(enabled = touchPage || languagePage) {
+        touchPage = false
+        languagePage = false
+    }
     var selectedName by rememberSaveable { mutableStateOf(SettingsPane.App.name) }
     val panes = SettingsPane.entries
     val selected = panes.firstOrNull { it.name == selectedName } ?: panes.first()
@@ -429,6 +437,8 @@ fun SettingsScreen(
     Column(Modifier.fillMaxSize().background(Fw.Ground)) {
         if (touchPage) {
             TouchControlsPage(onClose = { touchPage = false })
+        } else if (languagePage) {
+            AppLanguagePage(onClose = { languagePage = false })
         } else {
             Row(Modifier.fillMaxSize()) {
                 Column(Modifier.width(paneWidth).fillMaxHeight().padding(horizontal = 8.dp, vertical = 12.dp)) {
@@ -460,7 +470,10 @@ fun SettingsScreen(
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
                     when (selected) {
-                        SettingsPane.App -> AppSection(launcher)
+                        SettingsPane.App -> {
+                            AppSection(launcher)
+                            AppLanguageRow(onOpen = { languagePage = true })
+                        }
                         SettingsPane.Game -> {
                             RegionSection(launcher)
                             LanguageSection(launcher)
@@ -614,6 +627,128 @@ private fun AppSection(launcher: LauncherController) {
             }
         }
     }
+}
+
+/** Settings, App: compact entry showing the active app language and opening [AppLanguagePage]. */
+@Composable
+internal fun AppLanguageRow(onOpen: () -> Unit) {
+    val context = LocalContext.current
+    val current = remember {
+        PrefManager.init(context.applicationContext)
+        LocaleHelper.normalizeLanguageCode(PrefManager.appLanguage)
+    }
+    val currentLabel = if (current.isEmpty()) {
+        stringResource(R.string.fw_app_language_system)
+    } else {
+        LocaleHelper.getLanguageDisplayName(current)
+    }
+    FwSettingRow(
+        title = stringResource(R.string.fw_app_language),
+        subtitle = stringResource(R.string.fw_app_language_explanation),
+        onClick = onOpen,
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(currentLabel, style = Fw.Data.copy(color = Fw.Bone))
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = Fw.Ash)
+        }
+    }
+}
+
+/** Settings › App › App language: full-screen picker matching [TouchControlsPage], 2 columns on landscape phones. */
+@Composable
+internal fun AppLanguagePage(onClose: () -> Unit, onLanguageApplied: (() -> Unit)? = null) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var current by remember {
+        PrefManager.init(context.applicationContext)
+        mutableStateOf(LocaleHelper.normalizeLanguageCode(PrefManager.appLanguage))
+    }
+    var applying by remember { mutableStateOf(false) }
+    val entries = remember { LocaleHelper.SUPPORTED_LANGUAGES.entries.toList() }
+
+    Column(Modifier.fillMaxSize()) {
+        Row(Modifier.fillMaxWidth().height(52.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            SettingsBackButton(onClose)
+            Text(
+                stringResource(R.string.fw_app_language),
+                style = Fw.Title.copy(fontSize = 18.sp),
+                modifier = Modifier.weight(1f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                "${stringResource(R.string.fw_settings)} › ${stringResource(R.string.fw_app)}",
+                style = Fw.Data,
+                modifier = Modifier.padding(end = 12.dp),
+            )
+        }
+        Box(Modifier.fillMaxWidth().height(1.dp).background(Fw.Rule))
+        BoxWithConstraints(
+            Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp, vertical = 16.dp),
+        ) {
+            val columns = if (maxWidth >= 520.dp) 2 else 1
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(stringResource(R.string.fw_app_language_explanation), style = Fw.Secondary)
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    entries.chunked(columns).forEach { rowEntries ->
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            rowEntries.forEach { (code, name) ->
+                                val selected = code == current
+                                val label = if (code.isEmpty()) stringResource(R.string.fw_app_language_system) else name
+                                FwRow(
+                                    selected = selected,
+                                    onClick = {
+                                        if (applying || selected) return@FwRow
+                                        applying = true
+                                        current = code
+                                        scope.launch {
+                                            PrefManager.setAppLanguage(code)
+                                            onClose()
+                                            if (onLanguageApplied != null) {
+                                                onLanguageApplied()
+                                                applying = false
+                                            } else {
+                                                context.findActivity()?.recreate() ?: run { applying = false }
+                                            }
+                                        }
+                                    },
+                                    modifier = Modifier.weight(1f),
+                                ) {
+                                    Text(
+                                        label,
+                                        style = Fw.Text,
+                                        modifier = Modifier.weight(1f),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    if (code.isNotEmpty()) Text(code, style = Fw.Data.copy(color = Fw.Ash))
+                                    if (selected) {
+                                        Icon(
+                                            Icons.Filled.Check,
+                                            contentDescription = stringResource(R.string.fw_selected),
+                                            tint = Fw.Brass,
+                                            modifier = Modifier.size(18.dp),
+                                        )
+                                    }
+                                }
+                            }
+                            if (rowEntries.size < columns) Box(Modifier.weight(1f))
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
 }
 
 /** Settings, Troubleshooting: the controller test, debug logging and a report to attach to an issue. */
