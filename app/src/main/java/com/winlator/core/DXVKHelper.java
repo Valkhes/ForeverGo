@@ -17,6 +17,8 @@ public class DXVKHelper {
 
     static String buildConfig(KeyValueSet config) {
         StringBuilder content = new StringBuilder();
+        // DXVK's default of 3 lets frames pile up when the GPU is the limit, so every third one arrives late (measured on Adreno 840).
+        content.append("dxgi.maxFrameLatency = 1; ");
         String maxDeviceMemory = config.get("maxDeviceMemory");
         if (!maxDeviceMemory.isEmpty() && !maxDeviceMemory.equals("0")) {
             content.append("dxgi.maxDeviceMemory = ").append(maxDeviceMemory).append("; ");
