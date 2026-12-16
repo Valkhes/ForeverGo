@@ -299,10 +299,11 @@ ns.Slotless = {
 }
 -- The migration's slot reads are the real ones.
 do
-	local real = { app = {}, Listen = function() end }
+	local real = { app = {}, Listen = function(e, fn) if e == "UPDATE_MACROS" then ns.Listen(e, fn) end end, Dirty = function() end, AfterCombat = ns.AfterCombat, Fire = ns.Fire }
 	ForeverGoUI = real
 	assert(loadfile(TOUCH .. "Slotless.lua"))("ForeverGo", real)
 	ns.Slotless.FromSlot, ns.Slotless.BarsLoaded, ns.Slotless.Release, ns.Slotless.HoldTip = real.Slotless.FromSlot, real.Slotless.BarsLoaded, real.Slotless.Release, real.Slotless.HoldTip
+	ns.Slotless.Macro, ns.Slotless.MacroEntry = real.Slotless.Macro, real.Slotless.MacroEntry
 end
 local chunk = assert(loadfile(TOUCH .. "Buttons.lua"))
 ForeverGoUI = ns
@@ -1062,4 +1063,24 @@ eq(enemy.attrs.type, "macro") eq(enemy.attrs.macro, "Mine") eq(enemy.attrs.macro
 api.SetButtonAction("bags", nil) api.SetButtonAction("target:enemy", nil)
 eq(bagsBtn.attrs.type, "macro") eq(bagsBtn.attrs.macrotext, bagsText) eq(bagsBtn.attrs.spell, nil) eq(bagsBtn.icon.atlas, bagsArt, "own art back")
 eq(enemy.attrs.macrotext, "/tEnemy") eq(enemy.attrs.macro, nil) eq(ns.char.buttons.bags, nil)
+
+-- Macros with one name (issue #5): Bags and the targets run their own, also after the indexes move; attributes wait for combat.
+do
+	local list = { { " ", "/cast A" }, { " ", "/cast B" }, { "Mine", "/cast M" } }
+	GetNumMacros = function() return #list, 0 end
+	GetMacroInfo = function(i) local m = list[i] if m then return m[1], 7, m[2] end end
+	ns.Fire("UPDATE_MACROS")
+	local function pick(name, i) local c = ns.Slotless.MacroEntry(name, i) c.macro, c.name, c.icon = name, name, 7 return c end
+	api.SetButtonAction("bags", pick(" ", 1)) api.SetButtonAction("target:enemy", pick(" ", 2))
+	eq(bagsBtn.attrs.macro, 1) eq(enemy.attrs.macro, 2) eq(bagsBtn.attrs.macrotext, nil)
+	combat = true
+	table.insert(list, 1, { " ", "/cast New" }) ns.Fire("UPDATE_MACROS")
+	eq(bagsBtn.attrs.macro, 1, "in combat nothing is set")
+	endCombat()
+	eq(bagsBtn.attrs.macro, 2, "follows its macro") eq(enemy.attrs.macro, 3)
+	table.remove(list, 2) ns.Fire("UPDATE_MACROS")
+	eq(bagsBtn.attrs.macro, nil, "deleted: no other macro in its place") eq(enemy.attrs.macro, 2)
+	api.SetButtonAction("bags", nil) api.SetButtonAction("target:enemy", nil)
+	eq(bagsBtn.attrs.macrotext, bagsText, "its own action back") eq(enemy.attrs.macrotext, "/tEnemy")
+end
 print("buttons_spec ok")

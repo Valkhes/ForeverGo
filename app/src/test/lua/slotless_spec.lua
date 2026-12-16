@@ -54,7 +54,14 @@ PickupMacro = function(name) cursor = { "macro", 3 } end
 
 local listened = {}
 local ns = { app = true }
-ns.Listen = function(e, fn) listened[e] = fn end
+ns.Listen = function(e, fn)
+	local old = listened[e]
+	listened[e] = old and function(...) old(...) fn(...) end or fn
+end
+local dirty, jobs = 0, {}
+ns.Dirty = function() dirty = dirty + 1 end
+ns.Fire = function(e, ...) if listened[e] then listened[e](...) end end
+ns.AfterCombat = function(key, fn) if combat then jobs[key] = fn else fn() end end
 ns.Slot = {
 	Skin = function(owner) local s = { icon = frame("icon"), box = frame("box") } owner.slot = s return s end,
 	Cooldown = function(owner, cd) owner.slotCd = cd end,
@@ -206,5 +213,140 @@ do
 	assert(pcall(listened.SPELL_ACTIVATION_OVERLAY_GLOW_SHOW, SECRET), "secret glow event")
 	assert(pcall(listened.UNIT_SPELLCAST_START, SECRET, nil, SECRET), "secret cast event")
 	for k, v in pairs(saved) do _G[k] = v end
+end
+
+-- Macros with one name (issue #5): several named " ", two of them alike, and an ordinary one. The client keeps them by index.
+do
+	local account, char = {}, {}
+	local function at(i) if type(i) == "number" then return (i > 120 and char or account)[i > 120 and i - 120 or i] end end
+	GetNumMacros = function() return #account, #char end
+	GetMacroInfo = function(i)
+		local m = at(i)
+		if type(i) == "string" then for _, list in ipairs({ account, char }) do for _, one in ipairs(list) do m = m or one.name == i and one end end end
+		if m then return m.name, m.icon, m.body end
+	end
+	PickupMacro = function(i) cursor = { "macro", i } end
+	GetCursorInfo = function() if cursor then return cursor[1], cursor[2] end end
+	local function macro(name, body) return { name = name, body = body, icon = "icon " .. body } end
+	local function changed() ns.Fire("UPDATE_MACROS") end
+	-- What the client would run for a button's attribute.
+	local function runs(button)
+		local now = button.attrs.macro
+		return button.attrs.type == "macro" and now and select(3, GetMacroInfo(now)) or nil
+	end
+	ns.Actions = nil
+	assert(loadfile("app/src/main/assets/wow/addons/ForeverGo_Touch/Actions.lua"))("ForeverGo", ns)
+
+	account = { macro(" ", "a"), macro(" ", "b"), macro(" ", "twin"), macro(" ", "twin"), macro("Plain", "p") }
+	char = { macro(" ", "c") }
+	changed()
+	local buttons, saved, bodies = {}, {}, { "a", "b", "twin", "twin", "p", "c" }
+	local list = ns.Actions.Macros()
+	eq(#list, 6)
+	ns.Wheel = { PageSet = function(page) return page end, Entry = function(set, i) return set == 1 and i <= 3 and saved[i] or nil end }
+	ns.char = { quick = { n = 3 } }
+	ns.Buttons = { QuickEntry = function(i) return saved[i + 3] end }
+	-- Placed one by one, three on the wheel and three on quick buttons: only those placed so far are marked.
+	for i, item in ipairs(list) do
+		buttons[i] = S.Make("ForeverywhereTouchMacro" .. i, nil)
+		saved[i] = S.FromBook(item)
+		assert(S.Set(buttons[i], saved[i]))
+		local placedNow = ns.Actions.Placed()
+		for k, other in ipairs(list) do eq(not not placedNow[ns.Actions.EntryKey(other)], k <= i, i .. " placed, marker " .. k) end
+		eq(saved[i].id, item.name, "the name stays the id")
+	end
+	local function check(want, why)
+		for i, b in ipairs(buttons) do
+			eq(runs(b), want[i] or nil, why .. ": " .. i)
+			eq(b.icon.texture, want[i] and "icon " .. want[i] or nil, why .. ": icon " .. i)
+		end
+	end
+	local function marked(why)
+		local seen = ns.Actions.Placed()
+		for i, item in ipairs(ns.Actions.Macros()) do eq(not not seen[item.key], item.icon ~= "icon new", why .. ": marker " .. i) end
+	end
+	check(bodies, "each runs its own")
+	eq(buttons[5].attrs.macro, "Plain", "a unique name runs by name") eq(list[5].key, "macro:Plain")
+
+	-- Others added: every index moves.
+	table.insert(account, 1, macro("Aaa", "new")) table.insert(account, 2, macro(" ", "new"))
+	changed() check(bodies, "added") marked("added")
+	eq(buttons[1].attrs.macro, 3)
+	-- Edited, one of the twins too: followed, and the new text saved.
+	account[4].body, account[4].icon = "b2", "icon b2" changed()
+	account[5].body, account[5].icon = "twin2", "icon twin2"
+	local before = dirty
+	changed()
+	bodies = { "a", "b2", "twin2", "twin", "p", "c" }
+	check(bodies, "edited") marked("edited") eq(saved[2].body, "b2") assert(dirty > before, "saved")
+	-- An ordinary macro edited or not found by its body: still by name.
+	account[7].body, account[7].icon = "p2", "icon p2" changed() bodies[5] = "p2" check(bodies, "ordinary, edited")
+
+	-- In combat nothing is set; after it every button is right again.
+	combat = true
+	table.insert(account, 1, macro("Aab", "new")) changed()
+	eq(buttons[1].attrs.macro, 3, "waits")
+	combat = false
+	for _, job in pairs(jobs) do job() end
+	check(bodies, "after combat") eq(buttons[1].attrs.macro, 4)
+
+	-- A login: entries as plain saved data, the lists empty at first, then account macros only, then all.
+	local function login(step)
+		for i, entry in ipairs(saved) do
+			local out = {}
+			for k, v in pairs(entry) do assert(type(v) ~= "table" and type(v) ~= "function", "plain") out[k] = v end
+			saved[i] = out
+		end
+		S.buttons = {}
+		assert(loadfile("app/src/main/assets/wow/addons/ForeverGo_Touch/Slotless.lua"))("ForeverGo", ns)
+		S = ns.Slotless
+		local a, c = account, char
+		account, char = {}, {} changed()
+		local data = {}
+		for i, entry in ipairs(saved) do
+			buttons[i] = S.Make("ForeverywhereTouchMacro" .. i, nil)
+			assert(S.Set(buttons[i], entry))
+			data[i] = entry.index
+		end
+		account = a changed()
+		eq(runs(buttons[6]), nil, "its list isn't there yet: nothing else runs")
+		for i, entry in ipairs(saved) do eq(entry.index, data[i], "nothing overwritten") end
+		char = c changed()
+	end
+	ForeverGoUI = ns
+	login() check(bodies, "after a login") marked("after a login")
+
+	-- One deleted: it runs nothing, the others go on; a new one on its old index isn't it, the same text again is.
+	local gone = table.remove(account, 5) eq(gone.body, "b2") changed()
+	bodies[2] = false check(bodies, "deleted") eq(buttons[2].attrs.type, "macro", "still there to lift or replace") eq(S.Key(saved[2]), nil)
+	S.Pickup(saved[2]) eq(cursor, nil, "nothing to pick up")
+	table.insert(account, 5, macro(" ", "new")) changed() check(bodies, "another in its place")
+	account[5] = gone changed() bodies[2] = "b2" check(bodies, "back again")
+
+	-- Down to one: the one left runs by name, the renamed one's button never turns into it.
+	account, char = { macro(" ", "a"), macro(" ", "b2") }, {} changed()
+	bodies = { "a", "b2", false, false, false, false } check(bodies, "two left")
+	account = { macro(" ", "a"), macro("Bar", "b2") } changed()
+	bodies[2] = false check(bodies, "renamed") eq(buttons[1].attrs.macro, " ", "unique again: by name")
+	account[1].body, account[1].icon = "a2", "icon a2" changed() bodies[1] = "a2" check(bodies, "then edited")
+	table.insert(account, 1, macro(" ", "new")) changed() check(bodies, "shared again")
+	eq(buttons[1].attrs.macro, 2)
+	-- Renamed with the first of the two: the one left moves to its index and isn't an edit of it.
+	local first = S.MacroEntry(" ", 1)
+	S.Set(buttons[3], first) eq(runs(buttons[3]), "new")
+	account = { macro(" ", "a2"), macro("Bar", "new") } changed() eq(runs(buttons[3]), nil, "renamed away")
+
+	-- An old entry, the name only: the first with that name, kept from then on. A unique one isn't touched.
+	account = { macro(" ", "x"), macro(" ", "y"), macro("Plain", "p") } changed()
+	local old, plain = { kind = "macro", id = " " }, { kind = "macro", id = "Plain" }
+	S.Set(buttons[4], old) S.Set(buttons[5], plain)
+	eq(runs(buttons[4]), "x") eq(old.body, "x") eq(old.index, 1) eq(plain.body, nil) eq(buttons[5].attrs.macro, "Plain")
+	table.insert(account, 1, macro(" ", "w")) changed() eq(runs(buttons[4]), "x", "kept")
+
+	-- Drops from Blizzard's window and slots take the index; a Go action is its name alone.
+	cursor = { "macro", 3 } eq(S.FromCursor().body, "y") cursor = nil
+	GetActionInfo = function() return "macro", 1 end eq(S.FromSlot(5).body, "w")
+	account[1].name = "FG:Sit" changed() eq(S.MacroEntry("FG:Sit", 1).body, nil)
+	S.Pickup(old) eq(cursor[2], 2, "picked up by index") cursor = nil
 end
 print("slotless_spec ok")

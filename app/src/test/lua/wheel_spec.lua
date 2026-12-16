@@ -1388,4 +1388,36 @@ do
 	assert(not W.CanUndo() and not W.Undo() and W.Entry(1, 1) == b, "refuse stale quick reference")
 end
 
+-- Macros with one name (issue #5): each slot runs its own, in stored sets too, through swaps, Undo and moved indexes.
+do
+	local list = { { " ", "/cast A" }, { " ", "/cast B" }, { "Mine", "/cast M" } }
+	local info, count = GetMacroInfo, GetNumMacros
+	GetNumMacros = function() return #list, 0 end
+	GetMacroInfo = function(i) local m = list[i] if m then return m[1], 7, m[2] end end
+	ns.Fire("UPDATE_MACROS")
+	local S = ns.Slotless
+	local a, b, mine = S.MacroEntry(" ", 1), S.MacroEntry(" ", 2), S.MacroEntry("Mine", 3)
+	local function run(i) return buttons[i].attrs.type == "macro" and buttons[i].attrs.macro end
+	assert(W.SetEntry(1, 1, a) and W.SetEntry(1, 2, b) and W.SetEntry(1, 3, mine) and W.SetEntry(3, 1, b))
+	assert(run(1) == 1 and run(2) == 2 and run(3) == "Mine", "each its own")
+	assert(W.SetEntry(1, 1, b, { set = 1, i = 2, entry = a }) and run(1) == 2 and run(2) == 1, "swapped")
+	assert(W.Undo() and run(1) == 1 and run(2) == 2, "swap undone")
+	local function stored(index)
+		for _, v in pairs(header.attrs) do if v == index then return true end end
+	end
+	assert(not stored(3))
+	combat = true
+	table.insert(list, 1, { " ", "/cast New" })
+	ns.Fire("UPDATE_MACROS")
+	assert(run(1) == 1 and not stored(3), "nothing is set in combat")
+	combat = false
+	regen()
+	assert(run(1) == 2 and run(2) == 3 and run(3) == "Mine", "each follows its macro")
+	assert(stored(3), "the stored set follows too")
+	table.remove(list, 2)
+	ns.Fire("UPDATE_MACROS")
+	assert(not run(1) and run(2) == 2, "a deleted one runs nothing, the other stays")
+	GetMacroInfo, GetNumMacros = info, count
+end
+
 print("wheel_spec: ok")

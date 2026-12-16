@@ -175,7 +175,14 @@ hsList[3].pick() eq(cursor[2], 78, "Rank 1 picks rank 1") cursor = nil
 api.MaxSlots() eq(ns.char.actions.ranks, nil, "old per-name pins are gone") eq(api.MarkMax, nil) eq(api.SyncRanks, nil, "no slot records kept up")
 
 -- Badge keys and the wheel map, from the wheel's stored entries (Slotless.Key): Max by name, fixed ranks by id.
-ns.Slotless = { Key = function(e) return e and (e.kind == "spell" and (e.max and "max:" .. e.name or "id:" .. e.id) or e.kind .. ":" .. e.id) end }
+local syncMacros
+do
+	local real = { app = {}, Listen = function(e, fn) if e == "UPDATE_MACROS" then syncMacros = syncMacros or fn end end, Dirty = function() end, AfterCombat = function(_, fn) fn() end, Fire = function() end }
+	local shared = ForeverGoUI
+	ForeverGoUI = real
+	assert(loadfile("app/src/main/assets/wow/addons/ForeverGo_Touch/Slotless.lua"))("ForeverGo", real)
+	ForeverGoUI, ns.Slotless = shared, real.Slotless
+end
 local sets = ns.wheelSets
 ns.Wheel.PageSet = function(page) return page == 1 and 7 or ns.Wheel.PAGE_BARS[page] end
 ns.Wheel.Entry = function(set, i) return sets[set] and sets[set][i] end
@@ -219,6 +226,25 @@ ns.GoActions.EnsureMacro = function(entry) return "FG:" .. entry[1] end
 d = api.Describe({ entry = { "sit" }, name = "Sit", icon = "go2" }) eq(d.macro, "FG:sit")
 ns.GoActions.EnsureMacro = function() return nil end eq(api.Describe({ entry = { "sit" } }), nil, "no macro slot: nothing")
 eq(api.Describe({ item = 6948 }), nil)
+
+-- Macros with one name (issue #5): each has its own key, the one Slotless.Key gives its entry, and a fixed button keeps which.
+do
+	local info, count = GetMacroInfo, GetNumMacros
+	local list = { [1] = { " ", "/cast A" }, [2] = { "Mine", "/cast M" }, [3] = { " ", "/cast B" }, [121] = { " ", "/cast A" } }
+	GetNumMacros = function() return 3, 1 end
+	GetMacroInfo = function(i) local m = list[i] if m then return m[1], 7, m[2] end end
+	syncMacros()
+	local items = api.Macros()
+	eq(#items, 4)
+	eq(items[1].key, "macro: \n1") eq(items[2].key, "macro:Mine", "an ordinary name keeps its key") eq(items[3].key, "macro: \n3") eq(items[4].key, "macro: \n121")
+	for _, item in ipairs(items) do eq(ns.Slotless.Key(ns.Slotless.FromBook(item)), item.key, "the book and the entry agree") end
+	local c = api.Describe(items[3])
+	eq(c.macro, " ") eq(c.body, "/cast B") eq(c.index, 3) eq(ns.Slotless.Macro(c), 3)
+	eq(ns.Slotless.Macro(api.Describe(items[2])), "Mine", "an ordinary one by name")
+	items[4].pick() eq(cursor[2], 121) cursor = nil
+	GetMacroInfo, GetNumMacros = info, count
+	syncMacros()
+end
 
 -- No frames, no hook on the wheel buttons.
 for _, b in ipairs(wheelButtons) do eq(b.hooks.PostClick, nil, "no PostClick hook") end

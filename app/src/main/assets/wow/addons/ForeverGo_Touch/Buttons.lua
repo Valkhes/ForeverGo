@@ -1191,7 +1191,7 @@ local function applyAction(id)
 	local base, icon = own[id], button.icon
 	button:SetAttribute("type", cfg and cfg.kind or base.type)
 	button:SetAttribute("spell", cfg and cfg.spell or nil)
-	button:SetAttribute("macro", cfg and cfg.macro or nil)
+	button:SetAttribute("macro", cfg and cfg.macro and ns.Slotless.Macro(cfg) or nil)
 	button:SetAttribute("macrotext", not cfg and base.macrotext or nil)
 	if cfg then
 		icon:SetTexture(cfg.icon)
@@ -1220,6 +1220,13 @@ end
 
 ns.Listen("FWT_READY", function()
 	for id in pairs(CUSTOM) do ns.AfterCombat("button:action:" .. id, function() applyAction(id) end) end
+end)
+
+ns.Listen("FWT_MACROS", function()
+	for id, button in pairs(CUSTOM) do
+		local cfg = buttonConfig()[id]
+		if cfg and cfg.kind == "macro" then button:SetAttribute("macro", ns.Slotless.Macro(cfg)) end
+	end
 end)
 
 -- Session / options / Edit Mode ----------------------------------------------------------------------------------------

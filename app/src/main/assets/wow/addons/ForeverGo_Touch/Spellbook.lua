@@ -363,7 +363,7 @@ local function iconOf(entry)
 	local spell, item, macro = entry.spell, entry.item, entry.macro
 	local tex = item and C_Item and C_Item.GetItemIconByID and C_Item.GetItemIconByID(item)
 		or not item and spell and C_Spell.GetSpellTexture(spell)
-		or macro and select(2, GetMacroInfo(macro))
+		or macro and select(2, GetMacroInfo(entry.index or macro))
 	return known(tex) or known(entry.icon) or SECTION_ICONS.spellbook
 end
 

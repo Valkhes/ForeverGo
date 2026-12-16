@@ -884,6 +884,30 @@ down = true fire("FWT_LIFT", 3)
 eq(f.ghost.shown, true) eq(f.ghost.icon.texture, [[Interface\Icons\INV_Misc_Book_09]], "a wheel entry: never the question mark")
 down = false Book.LiftTick() Book.LiftTick()
 
+-- Macros with one name (issue #5): two called " " are two cells; a tap and a drag each place their own, and only placed ones are
+-- marked.
+do
+	local names, bodies = { " ", " ", "Mine" }, { "/cast A", "/cast B", "/cast M" }
+	GetNumMacros = function() return #names, 0 end
+	GetMacroInfo = function(i) if names[i] then return names[i], 70 + i, bodies[i] end end
+	wheelSets[1] = {}
+	fire("UPDATE_MACROS")
+	Book.Close() Book.Open()
+	f.tabs[3].scripts.OnClick(f.tabs[3])
+	local function cell(index) for _, c in ipairs(f.cells) do if c.shown and c.entry and c.entry.index == index then return c end end end
+	local function marks() return tostring(cell(1).check.shown) .. "," .. tostring(cell(2).check.shown) .. "," .. tostring(cell(3).check.shown) end
+	eq(shownLabels(), " , ,Mine") eq(marks(), "false,false,false")
+	eq(cell(2).icon.texture, 72, "its own icon")
+	now = now + 1
+	eq(Book.ChooseSlot(wheelButtons[1]), true) cell(2).scripts.OnClick(cell(2))
+	eq(W.Entry(1, 1).index, 2) eq(W.Entry(1, 1).body, "/cast B") eq(marks(), "false,true,false", "only that one")
+	press(cell(1), 30, 0) eq(f.ghost.icon.texture, 71)
+	wheelButtons[2].over = true Book.Tick(0.01) down = false
+	wheelButtons[2].scripts.OnReceiveDrag(wheelButtons[2]) Book.Tick(0.01) wheelButtons[2].over = false
+	eq(W.Entry(1, 2).index, 1, "a drag") eq(W.Entry(1, 1).index, 2) eq(marks(), "true,true,false")
+	now = now + 1
+end
+
 -- Toggle.
 Book.Close() Book.Toggle() eq(bookFrame.shown, true) Book.Toggle() eq(bookFrame.shown, false)
 print("spellbook_spec: ok")

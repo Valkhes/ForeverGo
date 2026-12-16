@@ -197,7 +197,7 @@ function api.Spells()
 end
 
 function api.Macros()
-	local list = {}
+	local list, first = {}, {}
 	if not GetNumMacros then return list end
 
 	local ok, account, character = pcall(GetNumMacros)
@@ -207,7 +207,13 @@ function api.Macros()
 		local name, icon = GetMacroInfo(index)
 		if not name or name:sub(1, #PREFIX) == PREFIX then return end
 
-		list[#list + 1] = { key = "macro:" .. name, name = name, icon = icon, macro = name, section = section, pick = function() PickupMacro(index) end }
+		local entry = { key = "macro:" .. name, name = name, icon = icon, macro = name, index = index, section = section, pick = function() PickupMacro(index) end }
+		list[#list + 1] = entry
+		-- A shared name: each gets its own key, as Slotless.Key.
+		local other = first[name]
+		if not other then first[name] = entry return end
+
+		other.key, entry.key = "macro:" .. name .. "\n" .. other.index, "macro:" .. name .. "\n" .. index
 	end
 	for i = 1, account or 0 do add(i, _G.GENERAL_MACROS or "Account macros") end
 	for i = 1, character or 0 do add(MAX_ACCOUNT + i, _G.CHARACTER_SPECIFIC_MACROS or "Character macros") end
@@ -387,11 +393,16 @@ function api.Use(item)
 	return true
 end
 
--- What a fixed button stores for an item: { kind = "spell", spell } or { kind = "macro", macro }, plus name and icon. A Go action
--- becomes its per-character macro (out of combat; nil when the macro slots are full). Items, mounts and toys: nil.
+-- What a fixed button stores for an item: { kind = "spell", spell } or { kind = "macro", macro } (and what Slotless.MacroEntry
+-- keeps to tell macros with one name apart), plus name and icon. A Go action becomes its per-character macro (out of combat; nil
+-- when the macro slots are full). Items, mounts and toys: nil.
 function api.Describe(item)
 	if item.spell and not item.item then return { kind = "spell", spell = api.SpellFor(item), name = item.name, icon = item.icon } end
 
 	local macro = item.macro or (item.entry and ns.GoActions and ns.GoActions.EnsureMacro(item.entry, item.icon))
-	if macro then return { kind = "macro", macro = macro, name = item.name, icon = item.icon } end
+	if not macro then return nil end
+
+	local cfg = ns.Slotless.MacroEntry(macro, item.index)
+	cfg.macro, cfg.name, cfg.icon = macro, item.name, item.icon
+	return cfg
 end

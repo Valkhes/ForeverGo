@@ -4,7 +4,8 @@ if not (ns and ns.app) then return end
 -- slot, so nothing the desktop or controller bars hold can show up on ours, and ours never land on theirs.
 -- entry (plain, serialisable): { kind = "spell" | "item" | "macro", id = spell ID | item ID | macro name, name = spell name,
 -- max = true for a Max Rank spell }. A Max spell casts by name (the client picks the highest known rank), any other spell its
--- exact rank by ID; an item "item:ID"; a macro by name (Go actions are character macros by name). { kind = "action", id = slot }
+-- exact rank by ID; an item "item:ID"; a macro by name (Go actions are character macros by name), or by its live index while
+-- others share its name (S.Macro). { kind = "action", id = slot }
 -- only shows what the game itself puts on a vehicle, override or possess bar (the wheel's page 1 while one is up); nothing of
 -- ours is ever written to a slot.
 -- Visuals are ours: icon, cooldown, usable / no mana, out of range (polled every 0.2 s), item count, the current spell ring.
@@ -57,8 +58,111 @@ end
 
 local function spellCooldown(id) return timed(api(C_Spell, "GetSpellCooldown"), api(C_Spell, "GetSpellCooldownDuration"), id) end
 
-local function macroSpell(name)
-	local spell = GetMacroSpell and GetMacroSpell(name)
+-- Macros --------------------------------------------------------------------------------------------------------------------------
+-- Names needn't be unique and indexes move whenever a macro is added, deleted or renamed. So an entry also keeps the macro's
+-- body, its index, nth of twins (which one, and of how many, with the same name and body), same (how many had the name), of (how
+-- many its account or character list held) and shared (the name was not enough). A unique name still runs by name, whatever the
+-- body.
+local GO, MAX_ACCOUNT = "FG:", _G.MAX_ACCOUNT_MACROS or 120
+local MACRO_KEYS = { "body", "index", "nth", "twins", "same", "of", "shared" }
+-- loaded: the lists (1 account, 2 character) that had macros this session; an empty one may just not have loaded yet.
+local macros, live, loaded = nil, setmetatable({}, { __mode = "k" }), {}
+
+local function listOf(index) return index > MAX_ACCOUNT and 2 or 1 end
+
+-- name -> its macros in index order, read again after each UPDATE_MACROS.
+local function named(name)
+	if not macros then
+		macros = {}
+		for list, count in ipairs({ call(GetNumMacros) }) do
+			for i = 1, count do
+				local index = (list - 1) * MAX_ACCOUNT + i
+				local key, _, body = GetMacroInfo(index)
+				if key then
+					loaded[list] = true
+					local same, nth = macros[key] or {}, 1
+					for _, m in ipairs(same) do if m.body == (body or "") then nth = nth + 1 end end
+					same[#same + 1] = { index = index, body = body or "", nth = nth, of = count }
+					macros[key] = same
+				end
+			end
+		end
+	end
+
+	return macros[name] or {}
+end
+
+local function remember(entry, macro, list)
+	local changed, twins = false, 0
+	for _, m in ipairs(list) do if m.body == macro.body then twins = m.nth end end
+	local now = { body = macro.body, index = macro.index, nth = macro.nth, twins = twins, of = macro.of, same = #list, shared = #list > 1 or nil }
+	for _, key in ipairs(MACRO_KEYS) do
+		changed = changed or entry[key] ~= now[key]
+		entry[key] = now[key]
+	end
+
+	return changed
+end
+
+local function resolve(entry, name)
+	if name:sub(1, #GO) == GO then return name end
+
+	local list = named(name)
+	local same, known = #list, not entry.index or loaded[listOf(entry.index)]
+	if same < 2 and not entry.shared then
+		if same == 1 and entry.body and known and remember(entry, list[1], list) then ns.Dirty(true) end
+		return name
+	end
+
+	-- An entry from before bodies were kept: the first one, which is what the name runs.
+	local found, twins = not entry.body and list[1] or nil, 0
+	for _, m in ipairs(list) do
+		if m.body == entry.body then
+			twins = m.nth
+			if not found or m.nth <= entry.nth then found = m end
+		end
+	end
+	-- One with this body fewer, though none of this name came or went and nothing moved: the one in our place was edited.
+	if same == entry.same and twins < entry.twins then
+		for _, m in ipairs(list) do if m.index == entry.index and m.of == entry.of and m.body ~= entry.body then found = m end end
+	end
+	if found then
+		if remember(entry, found, list) then ns.Dirty(true) end
+		return same > 1 and found.index or name
+	end
+	-- Gone for good: a later macro that lands on the old index must not pass for an edit.
+	if known and entry.index then
+		entry.index = nil
+		ns.Dirty(true)
+	end
+end
+
+-- What the client takes for an entry's macro (GetMacroInfo, PickupMacro, the "macro" attribute): its name, its index while others
+-- share the name, nil when it is gone. A fixed button's config (Buttons.lua) holds the name as macro.
+function S.Macro(entry)
+	local id = live[entry]
+	if id == nil then
+		id = resolve(entry, entry.id or entry.macro) or false
+		live[entry] = id
+	end
+
+	return id or nil
+end
+
+-- A new entry for the macro at index.
+function S.MacroEntry(name, index)
+	local entry = { kind = "macro", id = name }
+	if name:sub(1, #GO) == GO then return entry end
+
+	local list = named(name)
+	for _, m in ipairs(list) do if m.index == index then remember(entry, m, list) end end
+
+	return entry
+end
+
+local function macroSpell(entry)
+	local id = S.Macro(entry)
+	local spell = id and GetMacroSpell and GetMacroSpell(id)
 	if secret(spell) then return nil end
 
 	return spell
@@ -70,7 +174,7 @@ local function spellOf(entry)
 
 	local kind, id = entry.kind, entry.id
 	if kind == "spell" then return id end
-	if kind == "macro" then return macroSpell(id) end
+	if kind == "macro" then return macroSpell(entry) end
 	if kind == "action" then
 		local what, spell = call(GetActionInfo, id)
 		if secret(what, spell) then return nil end
@@ -87,18 +191,24 @@ function S.Attributes(entry)
 	local kind, id = entry.kind, entry.id
 	if kind == "spell" then return { type = "spell", spell = entry.max and entry.name or id } end
 	if kind == "item" then return { type = "item", item = "item:" .. id } end
-	if kind == "macro" then return { type = "macro", macro = id } end
+	if kind == "macro" then return { type = "macro", macro = S.Macro(entry) } end
 	if kind == "action" then return { type = "action", action = id } end
 
 	return {}
 end
 
--- The placed marker's key (Actions.EntryKey / SlotKey): "max:<name>", "id:<spell>", "item:<id>", "macro:<name>".
+-- The placed marker's key (Actions.EntryKey / SlotKey): "max:<name>", "id:<spell>", "item:<id>", "macro:<name>", with
+-- the index after a line break (no name holds one) while others share the name; nil for a macro that is gone.
 function S.Key(entry)
 	if not entry then return nil end
 
 	local kind, id = entry.kind, entry.id
 	if kind == "spell" then return entry.max and "max:" .. tostring(entry.name) or "id:" .. tostring(id) end
+
+	if kind == "macro" then
+		local now = S.Macro(entry)
+		return now and "macro:" .. id .. (now ~= id and "\n" .. now or "") or nil
+	end
 
 	return kind .. ":" .. tostring(id)
 end
@@ -109,7 +219,10 @@ function S.Icon(entry)
 	local kind, id = entry.kind, entry.id
 	if kind == "spell" then return call(api(C_Spell, "GetSpellTexture"), id) end
 	if kind == "item" then return call(api(C_Item, "GetItemIconByID", "GetItemIcon"), id) end
-	if kind == "macro" and GetMacroInfo then return select(2, GetMacroInfo(id)) end
+	if kind == "macro" and GetMacroInfo then
+		local now = S.Macro(entry)
+		return now and select(2, GetMacroInfo(now)) or nil
+	end
 	if kind == "action" then return call(api(C_ActionBar, "GetActionTexture"), id) end
 end
 
@@ -120,7 +233,7 @@ function S.FromBook(entry)
 	local spell = entry.spell
 	if spell then return { kind = "spell", id = spell, name = entry.name or spellName(spell), max = entry.max and true or nil } end
 	if entry.item then return { kind = "item", id = entry.item } end
-	if entry.macro then return { kind = "macro", id = entry.macro } end
+	if entry.macro then return S.MacroEntry(entry.macro, entry.index) end
 	local go = entry.entry and ns.GoActions and ns.GoActions.EnsureMacro(entry.entry, entry.icon)
 	if go then return { kind = "macro", id = go } end
 end
@@ -135,7 +248,7 @@ function S.FromCursor()
 	if kind == "item" then return { kind = "item", id = a } end
 	if kind == "macro" and GetMacroInfo then
 		local name = GetMacroInfo(a)
-		return name and { kind = "macro", id = name } or nil
+		return name and S.MacroEntry(name, a) or nil
 	end
 end
 
@@ -148,7 +261,7 @@ function S.FromSlot(slot, maxName)
 	if kind == "item" then return { kind = "item", id = id } end
 	if kind == "macro" then
 		local name = GetMacroInfo(id)
-		return name and { kind = "macro", id = name } or nil
+		return name and S.MacroEntry(name, id) or nil
 	end
 	if kind == "summonmount" then
 		local spell = C_MountJournal and C_MountJournal.GetMountInfoByID and select(2, C_MountJournal.GetMountInfoByID(id))
@@ -170,7 +283,7 @@ function S.Pickup(entry)
 	local kind, id = entry.kind, entry.id
 	if kind == "spell" then pcall(api(C_Spell, "PickupSpell"), id)
 	elseif kind == "item" then pcall(api(C_Item, "PickupItem"), id)
-	elseif kind == "macro" then pcall(PickupMacro, id) end
+	elseif kind == "macro" and S.Macro(entry) then pcall(PickupMacro, S.Macro(entry)) end
 end
 
 local function paintCooldown(button, start, duration, object)
@@ -613,6 +726,24 @@ local function updateAll()
 	end
 end
 S.UpdateAll = updateAll
+
+-- The macros changed (or have loaded): every entry is matched again. FWT_MACROS: the owners do the ones not on a button here.
+local function syncMacros()
+	macros = nil
+	live = setmetatable({}, { __mode = "k" })
+	for _, button in ipairs(S.buttons) do
+		local entry = button.fgEntry
+		if entry and entry.kind == "macro" then
+			-- Only this one: Edit Mode and a dropping click clear "type" for a while.
+			button:SetAttribute("macro", S.Macro(entry))
+			S.Show(button, entry)
+		end
+	end
+	ns.Fire("FWT_MACROS")
+end
+for _, event in ipairs({ "UPDATE_MACROS", "PLAYER_ENTERING_WORLD" }) do
+	ns.Listen(event, function() ns.AfterCombat("slotless:macros", syncMacros) end)
+end
 
 local EVENTS = { "SPELL_UPDATE_COOLDOWN", "BAG_UPDATE_COOLDOWN", "SPELL_UPDATE_USABLE", "BAG_UPDATE", "UPDATE_MACROS",
 	"PLAYER_TARGET_CHANGED", "CURRENT_SPELL_CAST_CHANGED", "ACTIONBAR_UPDATE_STATE", "PLAYER_ENTERING_WORLD", "SPELLS_CHANGED",
