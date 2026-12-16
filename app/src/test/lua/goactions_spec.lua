@@ -75,6 +75,15 @@ function ns.Spellbook()
 	if book and book:IsShown() then return book end
 end
 
+-- The mount journal: id -> { usable, favorite, hidden, collected }.
+local mounts, summoned, mounted, dismissed = {}, nil, false, 0
+IsMounted = function() return mounted end
+C_MountJournal = {
+	GetMountIDs = function() local ids = {} for id in pairs(mounts) do ids[#ids + 1] = id end return ids end,
+	GetMountInfoByID = function(id) local m = mounts[id] return "Mount " .. id, 1000 + id, 1, false, m[1], 0, m[2], false, nil, m[3], m[4] end,
+	SummonByID = function(id) summoned = id end, Dismiss = function() dismissed = dismissed + 1 end,
+}
+
 local chunk = assert(loadfile("app/src/main/assets/wow/addons/ForeverGo_Touch/GoActions.lua"))
 ForeverGoUI = ns
 chunk("ForeverGo", ns)
@@ -93,12 +102,12 @@ local LABELS = {
 	"Cancel (stop cast, ground target, target)", "Best healing potion", "Best mana potion", "Best bandage", "Best grenade", "Pet attack",
 	"Pet follow", "Pet stay", "Pet passive", "Pet defensive", "Pet aggressive", "Pet assist", "Extra action button", "Backpack",
 	"Character", "Spellbook", "Talents", "Professions", "Map & Quest Log", "Group finder", "Collections", "Guild & Communities",
-	"Adventure guide", "Calendar", "Shop", "Game menu", "Dismount", "Leave vehicle", "Wave", "Thank", "Cheer", "Dance", "Bow", "Hello",
+	"Adventure guide", "Calendar", "Shop", "Game menu", "Random favorite mount", "Dismount", "Leave vehicle", "Wave", "Thank", "Cheer", "Dance", "Bow", "Hello",
 	"Toggle FPS", "Sort bags", "Eat & drink", "Quest item", "Track nearest quest", "Ready check", "Pull countdown (5 s)", "Minimap zoom",
 	"Clear raid marker", "Raid marker 1", "Raid marker 2", "Raid marker 3", "Raid marker 4", "Raid marker 5",
 	"Raid marker 6", "Raid marker 7", "Raid marker 8",
 }
-eq(#api.CATALOG, #LABELS, "FCT's 70 rows and 9 markers, less 10") eq(#LABELS, 69)
+eq(#api.CATALOG, #LABELS, "FCT's 70 rows and 9 markers, less 10, and the random mount") eq(#LABELS, 70)
 for _, gone in ipairs({ "LookBehind", "ZoomIn", "ZoomOut", "Jump", "Interact", "Back", "Inspect", "AutoRun", "BuyStack", "PeekMap" }) do eq(rowOf(gone), nil, gone .. ": left out") end
 eq(ForeverGoLookBehind, nil, "no hold buttons built") eq(ForeverGoZoomIn, nil) eq(ForeverGoZoomOut, nil)
 local seen = {}
@@ -125,6 +134,28 @@ for _, row in ipairs(api.CATALOG) do
 	if (row.button or ""):find("^ForeverGo") then assert(entryOf(row[2]), row[2] .. ": our button exists, offered") end
 end
 eq(#api.List(), #LABELS - 13 + 1, "the 13 window buttons not made in the spec are left out; Character is")
+
+-- Random favorite mount: a usable favorite; none: any usable mount; none: the game refuses one and says why. Mounted: off it.
+do
+	local press = ForeverGoRandomMount.scripts.OnClick
+	local function pick(list)
+		local got = {}
+		mounts = list
+		for _ = 1, 200 do summoned = nil press() if summoned then got[summoned] = true end end
+		local ids = {}
+		for id in pairs(got) do ids[#ids + 1] = id end
+		table.sort(ids)
+		return table.concat(ids, ",")
+	end
+	eq(entryOf("RandomMount").entry[3], "/click ForeverGoRandomMount")
+	local all = { [1] = { true, true, false, true }, [2] = { true, true, false, true }, [3] = { true, false, false, true }, [4] = { false, true, false, true }, [5] = { true, true, false, false }, [6] = { true, true, true, true } }
+	eq(pick(all), "1,2", "the usable favorites, never one not collected or hidden")
+	eq(pick({ [3] = all[3], [4] = all[4] }), "3", "no usable favorite: any usable mount")
+	eq(pick({ [4] = all[4], [7] = { false, false, false, true } }), "4", "nothing usable (indoors): the favorite, for the game's own message")
+	local said = #printed
+	eq(pick({ [5] = all[5] }), "", "no mounts") eq(#printed, said + 200) eq(printed[#printed], api.T.NO_MOUNT)
+	mounted, mounts, summoned = true, all, nil press() eq(dismissed, 1) eq(summoned, nil, "mounted: dismounts") mounted = false
+end
 
 -- Pickup: the macro is made only when placed, once, then edited; never in combat.
 local enemy = entryOf("Enemy").entry

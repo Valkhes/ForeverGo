@@ -63,6 +63,7 @@ local CATALOG = {
 	{ "Windows", "Shop", "Shop", "INV_Misc_Coin_01", button = "StoreMicroButton" },
 	{ "Windows", "GameMenu", "Game menu", "INV_Misc_Gear_01", button = "MainMenuMicroButton" },
 
+	{ "Misc", "RandomMount", "Random favorite mount", "Ability_Mount_WhiteTiger", button = "ForeverGoRandomMount" },
 	{ "Misc", "Dismount", "Dismount", "Ability_Mount_RidingHorse", text = "/dismount" },
 	{ "Misc", "LeaveVehicle", "Leave vehicle", "Spell_ChargeNegative", text = "/leavevehicle" },
 	{ "Misc", "Wave", "Wave", "Spell_Holy_Heal", text = "/wave" },
@@ -156,6 +157,7 @@ local T = {
 	NO_BANDAGE = "Best bandage: no bandage in your bags for your level.",
 	NO_FOOD = "Eat & drink: no food or drink in your bags.", NO_QUEST_ITEM = "Quest item: none of your quests has an item to use.",
 	NO_QUEST = "Track nearest quest: no quest with a place on the map.", TRACKING = "Tracking: %s",
+	NO_MOUNT = "Random favorite mount: you have no mounts.",
 }
 api.T = T
 
@@ -187,6 +189,27 @@ plain("ForeverGoSortBags", function()
 	if PlaySound and SOUNDKIT and SOUNDKIT.UI_BAG_SORTING_01 then PlaySound(SOUNDKIT.UI_BAG_SORTING_01) end
 	C_Container.SortBags()
 end)
+
+-- Random favorite mount; while mounted it dismounts, as the journal's own. A usable favorite, else any usable mount, else one that
+-- isn't usable, so the game says why. Our own pick: the journal's (SummonByID(0)) is hidden on WoW Forever and unproven there.
+if C_MountJournal and C_MountJournal.SummonByID then
+	plain("ForeverGoRandomMount", function()
+		local journal, best, pool = C_MountJournal, 0, {}
+		if IsMounted() then return journal.Dismiss() end
+
+		for _, id in ipairs(journal.GetMountIDs() or {}) do
+			local _, _, _, _, usable, _, favorite, _, _, hidden, collected = journal.GetMountInfoByID(id)
+			local rank = (usable and 2 or 0) + (favorite and 1 or 0)
+			if collected and not hidden then
+				if rank > best then best, pool = rank, {} end
+				if rank == best then pool[#pool + 1] = id end
+			end
+		end
+		if #pool == 0 then return ns.Print(T.NO_MOUNT) end
+
+		journal.SummonByID(pool[math.random(#pool)])
+	end)
+end
 
 -- Track nearest quest: the nearest by distance, again for the next nearest.
 local function nearest()

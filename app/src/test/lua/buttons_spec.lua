@@ -298,8 +298,9 @@ ns.Slotless = {
 	Key = function(entry) return entry and entry.kind .. ":" .. tostring(entry.id) end,
 }
 -- The migration's slot reads are the real ones.
+local real
 do
-	local real = { app = {}, Listen = function(e, fn) if e == "UPDATE_MACROS" then ns.Listen(e, fn) end end, Dirty = function() end, AfterCombat = ns.AfterCombat, Fire = ns.Fire }
+	real = { app = {}, Listen = function(e, fn) if e == "UPDATE_MACROS" then ns.Listen(e, fn) end end, Dirty = function() end, AfterCombat = ns.AfterCombat, Fire = ns.Fire }
 	ForeverGoUI = real
 	assert(loadfile(TOUCH .. "Slotless.lua"))("ForeverGo", real)
 	ns.Slotless.FromSlot, ns.Slotless.BarsLoaded, ns.Slotless.Release, ns.Slotless.HoldTip = real.Slotless.FromSlot, real.Slotless.BarsLoaded, real.Slotless.Release, real.Slotless.HoldTip
@@ -1065,10 +1066,34 @@ eq(bagsBtn.attrs.type, "macro") eq(bagsBtn.attrs.macrotext, bagsText) eq(bagsBtn
 eq(enemy.attrs.macrotext, "/tEnemy") eq(enemy.attrs.macro, nil) eq(ns.char.buttons.bags, nil)
 
 -- A mount goes by name: the game ignores one cast by ID.
-C_MountJournal = { GetMountFromSpell = function(id) return id == 18990 and 7 or nil end }
+C_MountJournal = { GetMountFromSpell = function(id) return id == 18990 and 7 or nil end, GetMountInfoByID = function(id) if id == 7 then return "Brown Kodo", 18990 end end }
 api.SetButtonAction("bags", { kind = "spell", spell = 18990, name = "Brown Kodo", icon = "kodo" })
 eq(bagsBtn.attrs.type, "spell") eq(bagsBtn.attrs.spell, "spell18990", "the client's name") eq(ns.char.buttons.bags.spell, 18990, "stored by ID")
 api.SetButtonAction("bags", nil) eq(bagsBtn.attrs.spell, nil)
+-- The same on a quick button, however the mount got there; the random mount is a macro like every Go action.
+do
+	local S, stub, old = real.Slotless, ns.Slotless.Set, ns.char.quick
+	ns.Slotless.Set = function(b, entry)
+		local attrs = S.Attributes(entry)
+		for _, key in ipairs({ "type", "spell", "item", "macro" }) do b.attrs[key] = attrs[key] end
+		return stub(b, entry)
+	end
+	local function mount(i, how) eq(quickBtn(i).attrs.type, "spell", how) eq(quickBtn(i).attrs.spell, "spell18990", how) eq(api.QuickEntry(i).id, 18990, how) end
+	ns.char.quick = { n = 1, v = 0, slotless = 1, list = { { kind = "spell", id = 18990, name = "Brown Kodo" } } }
+	ns.Fire("FWT_READY") mount(1, "already saved")
+	local kodo = S.FromBook({ spell = 18990, name = "Brown Kodo" })
+	eq(ns.AddQuick(kodo), 2) mount(2, "our book, dropped on the world")
+	eq(ns.AddQuick(), 3) quickBtn(3).onSet(quickBtn(3), kodo) mount(3, "our book, dropped on a button")
+	eq(ns.AddQuick(), 4) cursor = { "mount", 7 } quickBtn(4).onSet(quickBtn(4), S.FromCursor()) cursor = nil mount(4, "Collections, dropped on a button")
+	assert(ns.RemoveQuick(1)) mount(1, "renumbered")
+	local savedInfo = GetActionInfo
+	GetActionInfo = function() return "summonmount", 7 end
+	api.SetQuick(1, S.FromSlot(1)) mount(1, "an old action slot") GetActionInfo = savedInfo
+	real.GoActions = { EnsureMacro = function(entry) return "FG:" .. entry[1] end }
+	api.SetQuick(1, S.FromBook({ entry = { "RandomMount" } })) eq(quickBtn(1).attrs.type, "macro") eq(quickBtn(1).attrs.macro, "FG:RandomMount") eq(quickBtn(1).attrs.spell, nil)
+	while ns.char.quick.n > 0 do ns.RemoveQuick(ns.char.quick.n) end
+	ns.Slotless.Set, ns.char.quick = stub, old
+end
 C_MountJournal = nil
 
 -- Macros with one name (issue #5): Bags and the targets run their own, also after the indexes move; attributes wait for combat.
