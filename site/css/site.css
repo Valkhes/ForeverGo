@@ -246,14 +246,15 @@ footer { background: var(--deep); border-top: 1px solid rgb(198 175 141 / .22); 
 .blue-post img { flex: none; border: 2px solid #00adff; border-radius: 4px; }
 .blue-post-author strong { display: block; color: #f1f8ff; font-size: 1.125rem; }
 .blue-post-meta { display: grid; justify-items: end; margin-left: auto; color: #a9bfd3; }
-.blue-post-meta a { display: inline-flex; align-items: center; gap: 5px; }
+.blue-post-meta a { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
 .blue-post blockquote { margin: 0; padding: 16px 20px 18px; }
 .blue-post blockquote p { margin: 0; }
 @media (max-width: 540px) {
-	.blue-post figcaption { flex-wrap: wrap; padding: 12px 14px; gap: 10px; }
+	.blue-post { margin: 18px -18px; border-inline: 0; border-radius: 0; }
+	.blue-post figcaption { flex-wrap: wrap; padding: 12px 18px; gap: 10px; }
 	.blue-post-author { flex: 1; }
 	.blue-post-meta { display: flex; width: 100%; justify-content: space-between; flex-wrap: wrap; gap: 4px 8px; font-size: .8rem; }
-	.blue-post blockquote { padding: 14px; }
+	.blue-post blockquote { padding: 14px 18px 16px; }
 }
 
 @media (max-width: 600px) {
