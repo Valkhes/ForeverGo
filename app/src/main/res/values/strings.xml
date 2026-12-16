@@ -766,4 +766,10 @@
     <string name="fw_tour_skip">Skip</string>
     <string name="fw_tour_open_help">Open Help</string>
     <string name="fw_tour_again">Show the touch tour again</string>
+    <string name="fw_install_notif_timeout">Android paused the download after several hours in the background. Resume it, and use Overnight mode to keep the app open for long downloads.</string>
+    <string name="fw_install_notif_channel">Game downloads</string>
+    <string name="fw_install_notif_title_generic">Game download</string>
+    <string name="fw_install_notif_downloading_all">Downloading all %1$s game data</string>
+    <string name="fw_install_notif_installing">Installing %1$s</string>
+    <string name="fw_install_notif_preparing">Preparing download…</string>
 </resources>
