@@ -157,7 +157,7 @@ class GraphicsPolicyTest {
 
     @Test fun overridesReachTheEnvironmentAndConfig() {
         val tuned = plan(GpuProfile.ADRENO_740, saved = everything, wrapper = GraphicsWrapper.GAMENATIVE)
-        assertEquals(everything, tuned.overrides)
+        assertEquals(everything - GraphicsOption.DXVK, tuned.overrides)
         assertEquals("noconform,gmem,nolrz", tuned.env("TU_DEBUG"))
         assertEquals("", tuned.env("FD_DEV_FEATURES"))
         assertEquals("true", tuned.env("MESA_SHADER_CACHE_DISABLE"))
@@ -166,7 +166,7 @@ class GraphicsPolicyTest {
         assertEquals("none", config.get("bcnEmulation"))
         assertEquals("0", config.get("bcnEmulationCache"))
         assertEquals("4096", config.get("maxDeviceMemory"))
-        assertTrue(tuned.summary, tuned.summary.contains("render:gmem") && tuned.summary.endsWith("unused=none"))
+        assertTrue(tuned.summary, tuned.summary.contains("render:gmem") && tuned.summary.endsWith("unused=dxvk:patched"))
     }
 
     @Test fun switchingToSystemDropsEveryTurnipFlag() {
@@ -314,6 +314,9 @@ class GraphicsPolicyTest {
         val p = plan(pixel11)
         assertEquals(GAMENATIVE_WRAPPER, p.wrapper)
         assertEquals(GraphicsDrivers.SYSTEM, p.driver)
+        assertEquals(DXVK_PATCHED, p.dxvk)
+        assertTrue(p.summary.contains("dxvk=$DXVK_PATCHED"))
+        assertEquals("1", p.env("WRAPPER_DXVK_IMAGINATION_TILER"))
         assertEquals("2048", KeyValueSet(p.config).get("maxDeviceMemory"))
         assertEquals(listOf("1024", "1536"), p.choices[GraphicsOption.MEMORY])
         assertEquals("2048", KeyValueSet(plan(pixel11, saved = mapOf(GraphicsOption.MEMORY to "4096")).config).get("maxDeviceMemory"))
@@ -326,12 +329,28 @@ class GraphicsPolicyTest {
         assertEquals(DXVK_PATCHED, plan(powerVr).dxvk)
         (all - powerVr).forEach { assertEquals(it.label, DXVK_STANDARD, plan(it).dxvk) }
         for (gpu in all + pixel11) {
+            assertEquals(gpu.label, if (gpu.isPowerVr) listOf("standard", "patched") else emptyList(), plan(gpu).choices[GraphicsOption.DXVK])
             assertEquals(gpu.label, DXVK_STANDARD, plan(gpu, saved = mapOf(GraphicsOption.DXVK to "standard")).dxvk)
-            assertEquals(gpu.label, DXVK_PATCHED, plan(gpu, saved = mapOf(GraphicsOption.DXVK to "patched")).dxvk)
             assertEquals(gpu.label, plan(gpu).dxvk, resolveDxvk(gpu, "2.7.1"))
             assertTrue(gpu.label, "dxvk=${plan(gpu).dxvk} " in plan(gpu).summary)
         }
         assertTrue(GraphicsTuning.decode("dxvk=2.7.1").isEmpty())
+    }
+
+    @Test fun otherGpusNeverGetThePatchedDxvkOrTheTilerFlag() {
+        for (gpu in all - powerVr) for (saved in listOf(emptyMap(), mapOf(GraphicsOption.DXVK to "patched"))) {
+            val p = plan(gpu, saved = saved)
+            assertFalse(gpu.label, gpu.isPowerVr)
+            assertEquals(gpu.label, DXVK_STANDARD, p.dxvk)
+            assertTrue(gpu.label, p.overrides.isEmpty())
+            assertEquals(gpu.label, if (saved.isEmpty()) "none" else "dxvk:patched", p.summary.substringAfter("unused="))
+            assertFalse(gpu.label, "WRAPPER_DXVK_IMAGINATION_TILER" in p.env)
+        }
+    }
+
+    @Test fun tilerFlagFollowsThePatchedDxvkOnPowerVr() {
+        assertEquals("1", plan(powerVr, saved = mapOf(GraphicsOption.DXVK to "patched")).env("WRAPPER_DXVK_IMAGINATION_TILER"))
+        assertFalse("WRAPPER_DXVK_IMAGINATION_TILER" in plan(powerVr, saved = mapOf(GraphicsOption.DXVK to "standard")).env)
     }
 
     /** The literals are what 0.0.1-beta.3 launched with. */
@@ -362,8 +381,7 @@ class GraphicsPolicyTest {
         check("version=$DXVK_PATCHED-1,maxDeviceMemory=1024", powerVr, memory)
         check("version=$DXVK_STANDARD-1", powerVr, standard, memory)
         check("version=$DXVK_STANDARD-1", GpuProfile.ADRENO_740, memory)
-        check("version=$DXVK_PATCHED-1,maxDeviceMemory=1024", GpuProfile.ADRENO_740, patched, memory)
-        check("version=$DXVK_PATCHED-1", GpuProfile.ADRENO_740, patched)
+        check("version=$DXVK_STANDARD-1", GpuProfile.ADRENO_740, patched, memory)
     }
 
     @Test fun adreno830And840AreNamedButKeepThe8xxSettings() {

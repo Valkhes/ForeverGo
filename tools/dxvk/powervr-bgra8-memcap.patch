@@ -1,50 +1,28 @@
 diff --git a/src/d3d11/d3d11_context.cpp b/src/d3d11/d3d11_context.cpp
-index ba3dd10..17dbed1 100644
+index 997d3c6..467d2e3 100644
 --- a/src/d3d11/d3d11_context.cpp
 +++ b/src/d3d11/d3d11_context.cpp
-@@ -6,6 +6,17 @@
- 
- namespace dxvk {
- 
-+  // BGRA8 images whose UAVs use an RGBA8 view (see GetUavViewFormat)
-+  // need red and blue swapped so the stored bytes come out right.
-+  static bool IsBgraUavFallbackView(const Rc<DxvkImageView>& View) {
-+    if (View == nullptr || View->info().format != VK_FORMAT_R8G8B8A8_UNORM)
-+      return false;
-+
-+    VkFormat imageFormat = View->image()->info().format;
-+    return imageFormat == VK_FORMAT_B8G8R8A8_UNORM || imageFormat == VK_FORMAT_B8G8R8A8_SRGB;
-+  }
-+
-+
-   template<typename ContextType>
-   D3D11CommonContext<ContextType>::D3D11CommonContext(
-           D3D11Device*            pParent,
-@@ -585,6 +596,9 @@ namespace dxvk {
+@@ -604,6 +604,15 @@ namespace dxvk {
      clearValue.color.float32[2] = Values[2];
      clearValue.color.float32[3] = Values[3];
  
-+    if (IsBgraUavFallbackView(imgView))
-+      std::swap(clearValue.color.float32[0], clearValue.color.float32[2]);
++    // BGRA8 images whose UAVs use an RGBA8 view (see GetUavViewFormat)
++    // need red and blue swapped so the stored bytes come out right.
++    if (imgView != nullptr && imgView->info().format == VK_FORMAT_R8G8B8A8_UNORM) {
++      VkFormat imageFormat = imgView->image()->info().format;
++
++      if (imageFormat == VK_FORMAT_B8G8R8A8_UNORM || imageFormat == VK_FORMAT_B8G8R8A8_SRGB)
++        std::swap(clearValue.color.float32[0], clearValue.color.float32[2]);
++    }
 +
      if (uav->GetResourceType() == D3D11_RESOURCE_DIMENSION_BUFFER) {
        EmitCs([
          cClearValue = clearValue,
-@@ -719,6 +733,9 @@ namespace dxvk {
-     VkClearValue        clearValue  = ConvertColorValue(Color, formatInfo);
-     VkImageAspectFlags  clearAspect = formatInfo->aspectMask & (VK_IMAGE_ASPECT_COLOR_BIT | VK_IMAGE_ASPECT_DEPTH_BIT);
- 
-+    if (IsBgraUavFallbackView(imgView))
-+      std::swap(clearValue.color.float32[0], clearValue.color.float32[2]);
-+
-     // Clear all the rectangles that are specified
-     for (uint32_t i = 0; i < NumRects || i < 1; i++) {
-       if (pRect) {
 diff --git a/src/d3d11/d3d11_texture.cpp b/src/d3d11/d3d11_texture.cpp
-index 13e2c00..0e41009 100644
+index 81742be..794ba48 100644
 --- a/src/d3d11/d3d11_texture.cpp
 +++ b/src/d3d11/d3d11_texture.cpp
-@@ -76,6 +76,28 @@ namespace dxvk {
+@@ -77,6 +77,28 @@ namespace dxvk {
        formatFamily.Add(VK_FORMAT_R32_SINT);
      }
  
@@ -73,7 +51,7 @@ index 13e2c00..0e41009 100644
      // The image must be marked as mutable if it can be reinterpreted
      // by a view with a different format. Depth-stencil formats cannot
      // be reinterpreted in Vulkan, so we'll ignore those.
-@@ -123,6 +145,10 @@ namespace dxvk {
+@@ -124,6 +146,10 @@ namespace dxvk {
        // but we can still create linear views for the image
        if (formatProperties->flags.test(DxvkFormatFlag::ColorSpaceSrgb))
          imageInfo.flags |= VK_IMAGE_CREATE_EXTENDED_USAGE_BIT;
@@ -84,7 +62,7 @@ index 13e2c00..0e41009 100644
      }
  
      // Multi-plane formats need views to be created with color formats, and
-@@ -378,7 +404,10 @@ namespace dxvk {
+@@ -329,7 +355,10 @@ namespace dxvk {
      DXGI_VK_FORMAT_MODE formatMode = GetFormatMode();
      DXGI_VK_FORMAT_INFO viewFormat = m_device->LookupFormat(Format,        formatMode);
      DXGI_VK_FORMAT_INFO baseFormat = m_device->LookupFormat(m_desc.Format, formatMode);
@@ -96,12 +74,10 @@ index 13e2c00..0e41009 100644
      // Check whether the plane index is valid for the given format
      uint32_t planeCount = GetPlaneCount();
  
-@@ -422,6 +451,30 @@ namespace dxvk {
-       return viewFormat.Format == baseFormat.Format && planeCount == 1;
-     }
+@@ -375,6 +404,30 @@ namespace dxvk {
    }
-+
-+
+ 
+ 
 +  VkFormat D3D11CommonTexture::GetUavViewFormat(VkFormat ViewFormat) const {
 +    if (ViewFormat != VK_FORMAT_B8G8R8A8_UNORM && ViewFormat != VK_FORMAT_B8G8R8A8_SRGB)
 +      return ViewFormat;
@@ -124,14 +100,16 @@ index 13e2c00..0e41009 100644
 +
 +    return ViewFormat;
 +  }
-   
-   
-   HRESULT D3D11CommonTexture::NormalizeTextureProperties(D3D11_COMMON_TEXTURE_DESC* pDesc) {
++
++
+   void D3D11CommonTexture::SetDebugName(const char* pName) {
+     if (m_image) {
+       m_device->GetContext()->InjectCs(DxvkCsQueue::HighPriority, [
 diff --git a/src/d3d11/d3d11_texture.h b/src/d3d11/d3d11_texture.h
-index 3708d14..37b74fa 100644
+index b052bfd..a6c033c 100644
 --- a/src/d3d11/d3d11_texture.h
 +++ b/src/d3d11/d3d11_texture.h
-@@ -436,6 +436,20 @@ namespace dxvk {
+@@ -516,6 +516,18 @@ namespace dxvk {
              UINT                BindFlags,
              DXGI_FORMAT         Format,
              UINT                Plane) const;
@@ -142,8 +120,6 @@ index 3708d14..37b74fa 100644
 +     * Some drivers (e.g. PowerVR) do not support storage images with
 +     * BGRA8 formats. Such images are created as mutable with an RGBA8
 +     * view format, and UAVs use that RGBA8 format instead.
-+     * Clears swap red and blue to match. Shader writes can't, since
-+     * Vulkan has no swizzle for storage views, so they store RGBA order.
 +     * \param [in] ViewFormat Vulkan format requested for the UAV
 +     * \returns Format to actually use for the view
 +     */
@@ -153,23 +129,23 @@ index 3708d14..37b74fa 100644
      /**
       * \brief Retrieves D3D11on12 resource info
 diff --git a/src/d3d11/d3d11_view_uav.cpp b/src/d3d11/d3d11_view_uav.cpp
-index 164a04c..f051ff1 100644
+index f3643db..657250c 100644
 --- a/src/d3d11/d3d11_view_uav.cpp
 +++ b/src/d3d11/d3d11_view_uav.cpp
-@@ -58,7 +58,7 @@ namespace dxvk {
+@@ -57,7 +57,7 @@ namespace dxvk {
        auto formatInfo = pDevice->LookupFormat(pDesc->Format, texture->GetFormatMode());
        
-       DxvkImageViewCreateInfo viewInfo;
--      viewInfo.format  = formatInfo.Format;
-+      viewInfo.format  = texture->GetUavViewFormat(formatInfo.Format);
-       viewInfo.aspect  = formatInfo.Aspect;
-       viewInfo.usage   = VK_IMAGE_USAGE_STORAGE_BIT;
+       DxvkImageViewKey viewInfo;
+-      viewInfo.format = formatInfo.Format;
++      viewInfo.format = texture->GetUavViewFormat(formatInfo.Format);
+       viewInfo.aspects = formatInfo.Aspect;
+       viewInfo.usage = VK_IMAGE_USAGE_STORAGE_BIT;
  
 diff --git a/src/dxgi/dxgi_adapter.cpp b/src/dxgi/dxgi_adapter.cpp
-index 92bfd8c..b4f092d 100644
+index 27152e6..9eac728 100644
 --- a/src/dxgi/dxgi_adapter.cpp
 +++ b/src/dxgi/dxgi_adapter.cpp
-@@ -438,6 +438,17 @@ namespace dxvk {
+@@ -287,6 +287,17 @@ namespace dxvk {
        pVideoMemoryInfo->AvailableForReservation += memInfo.heaps[i].heapSize / 2;
      }
  

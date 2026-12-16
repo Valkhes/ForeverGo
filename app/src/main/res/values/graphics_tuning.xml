@@ -35,7 +35,7 @@
     <string name="fw_tuning_shader_hud">Show shader compilation</string>
     <string name="fw_tuning_shader_hud_detail">DXVK shows a note in the game while it compiles shaders.</string>
     <string name="fw_tuning_dxvk_choice">DXVK</string>
-    <string name="fw_tuning_dxvk_choice_detail">Turns the game\'s graphics into something your phone understands. The patched version fixes a black screen on Pixel 10 and 11, and Automatic already uses it there. On other phones, keep Automatic.</string>
+    <string name="fw_tuning_dxvk_choice_detail">The patched version fixes a black screen on Pixel 10 and 11, and Automatic already uses it. DXVK turns the game\'s graphics into something your phone understands.</string>
     <string name="fw_tuning_dxvk_patched">Patched for Pixel</string>
     <string name="fw_tuning_dxvk_failed">Couldn\'t unpack the patched DXVK. Free up some storage, then press Play again.</string>
 </resources>

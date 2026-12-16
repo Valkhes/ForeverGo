@@ -1,5 +1,6 @@
 package app.gamenative.ui.screen.wow
 
+import app.gamenative.wow.resolveDxvk
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -93,7 +94,10 @@ class GpuProfileTest {
         assertEquals("System", pixel11.driver)
         assertEquals("1280x720", pixel11.screenSize)
         assertEquals(2048, pixel11.maxDeviceMemory)
+        assertTrue(pixel11.isPowerVr)
         assertFalse(pixel11.isAdreno)
         assertFalse(pixel11.isMali)
+        assertEquals(DXVK_PATCHED, resolveDxvk(pixel11, null))
+        assertEquals(DXVK_STANDARD, resolveDxvk(GpuProfile.ADRENO_740, null))
     }
 }

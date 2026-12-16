@@ -30,6 +30,7 @@ import app.gamenative.wow.allowsFrameGeneration
 import app.gamenative.wow.canUseTurnip
 import app.gamenative.wow.driverKind
 import app.gamenative.wow.needsNoLrz
+import app.gamenative.wow.resolveDxvk
 import app.gamenative.wow.resolveGraphics
 import app.gamenative.wow.resolveWrapper
 import app.gamenative.wow.probePanVk
@@ -128,11 +129,11 @@ internal const val ADRENO_8XX_DRIVER = "Turnip-V32-kgsl-RP6sched"
 
 private const val PROTON_VERSION = "proton-11.0-90624-arm64ec"
 
-/** The DXVK every GPU but PowerVR gets on Automatic, see [resolveDxvk][app.gamenative.wow.resolveDxvk]. */
+/** The DXVK every GPU but PowerVR gets, see [resolveDxvk][app.gamenative.wow.resolveDxvk]. */
 internal const val DXVK_STANDARD = "2.4.1-wow-aarch64-test"
 
-/** The same DXVK with tools/dxvk/powervr-bgra8-memcap.patch. */
-internal const val DXVK_PATCHED = "2.4.1-wow-aarch64-powervr1"
+/** A newer DXVK with tools/dxvk/powervr-bgra8-memcap.patch, for PowerVR only. */
+internal const val DXVK_PATCHED = "2.6.2-wow-aarch64-powervr1"
 
 internal data class GpuProfile(
     val driver: String,
@@ -143,6 +144,7 @@ internal data class GpuProfile(
     /** MB of video memory the game is told it has; 0 leaves it to the driver. */
     val maxDeviceMemory: Int = 0,
     val isMali: Boolean = false,
+    val isPowerVr: Boolean = false,
     val supported: Boolean = true,
 ) {
     /** Every supported non-Mali profile is a Snapdragon one; unknown GPUs come back unsupported. */
@@ -222,6 +224,7 @@ internal data class GpuProfile(
                     label = renderer.trim(),
                     edition = renderer.trim(),
                     maxDeviceMemory = 2048,
+                    isPowerVr = true,
                     supported = false,
                 )
                 else -> GpuProfile(GraphicsDrivers.SYSTEM, "", "1280x720", renderer, renderer.ifBlank { "Unknown GPU" }, supported = false)
@@ -463,6 +466,8 @@ internal fun graphicsEnvironment(
         "MESA_SHADER_CACHE_DISABLE=${options[GraphicsOption.SHADER_CACHE] == "off"} MESA_SHADER_CACHE_MAX_SIZE=512MB mesa_glthread=true WINEESYNC=0"
     val flags = buildString {
         if (!gpu.isMali) append(" MESA_VK_WSI_PRESENT_MODE=mailbox")
+        // GameNative's wrapper then shows DXVK Imagination's driver ID, which turns on its tiler path. Standard was never run with it.
+        if (gpu.isPowerVr && resolveDxvk(gpu, options[GraphicsOption.DXVK]) == DXVK_PATCHED) append(" WRAPPER_DXVK_IMAGINATION_TILER=1")
         if (kind == DriverKind.TURNIP) {
             val render = options[GraphicsOption.RENDER]
             val debug = gpu.tuDebug.split(",").filter { it.isNotEmpty() && (render == null || (it != "sysmem" && it != "gmem")) } +

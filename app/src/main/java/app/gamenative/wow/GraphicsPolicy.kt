@@ -21,14 +21,14 @@ private val GAMENATIVE_VENDORS = Regex("""\b(Xclipse|PowerVR)\b""", RegexOption.
 internal fun resolveWrapper(gpu: GpuProfile, choice: GraphicsWrapper): String = when (choice) {
     GraphicsWrapper.STANDARD -> STANDARD_WRAPPER
     GraphicsWrapper.GAMENATIVE -> GAMENATIVE_WRAPPER
-    GraphicsWrapper.AUTO -> if (!gpu.isAdreno && (gpu.isMali || GAMENATIVE_VENDORS.containsMatchIn(gpu.label))) GAMENATIVE_WRAPPER else STANDARD_WRAPPER
+    GraphicsWrapper.AUTO -> if (!gpu.isAdreno && (gpu.isMali || gpu.isPowerVr || GAMENATIVE_VENDORS.containsMatchIn(gpu.label))) GAMENATIVE_WRAPPER else STANDARD_WRAPPER
 }
 
 /** PowerVR (Pixel 10 and 11) can't show the world on the standard DXVK. [choice] is a saved [GraphicsOption.DXVK] value; null is Automatic. */
 internal fun resolveDxvk(gpu: GpuProfile, choice: String?): String = when (choice) {
     "standard" -> DXVK_STANDARD
     "patched" -> DXVK_PATCHED
-    else -> if (gpu.label.contains("PowerVR", ignoreCase = true)) DXVK_PATCHED else DXVK_STANDARD
+    else -> if (gpu.isPowerVr) DXVK_PATCHED else DXVK_STANDARD
 }
 
 /** PanVK r10 only for the Mali models [PanVk.profile] marked supported on Android 12+. */
@@ -100,7 +100,9 @@ internal fun supportedOverrides(
             GraphicsOption.TEXTURE_CACHE -> wrapper == GAMENATIVE_WRAPPER
             GraphicsOption.MEMORY -> gpu.maxDeviceMemory == 0 || value.toInt() < gpu.maxDeviceMemory
             GraphicsOption.SHADER_CACHE -> kind != DriverKind.OTHER
-            GraphicsOption.SHADER_HUD, GraphicsOption.DXVK -> true
+            GraphicsOption.SHADER_HUD -> true
+            // The patched build has only run on PowerVR.
+            GraphicsOption.DXVK -> gpu.isPowerVr
         }
     }
 }

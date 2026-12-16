@@ -69,11 +69,20 @@ class GraphicsUiSmokeTest {
             shown = listOf(R.string.fw_tuning_panvk, R.string.fw_tuning_texture_cache, R.string.fw_tuning_shader_cache),
             hidden = listOf(R.string.fw_tuning_lrz, R.string.fw_tuning_ubwc),
         )
+        checkSettings(
+            GpuProfile.forRenderer("PowerVR C-Series CXTP-48-1536 MC1", 37), driver = null, driverTitle = R.string.fw_graphics_driver_system,
+            shown = listOf(R.string.fw_tuning_dxvk_choice, R.string.fw_tuning_dxvk_patched, R.string.fw_tuning_texture_cache),
+            hidden = listOf(R.string.fw_tuning_lrz, R.string.fw_tuning_ubwc, R.string.fw_tuning_shader_cache),
+            memory = R.string.fw_tuning_memory_1536 to "1536",
+        )
         checkRecoveryDialog()
         checkDeviceTest()
     }
 
-    private fun checkSettings(gpu: GpuProfile, driver: String?, driverTitle: Int, shown: List<Int>, hidden: List<Int>) {
+    private fun checkSettings(
+        gpu: GpuProfile, driver: String?, driverTitle: Int, shown: List<Int>, hidden: List<Int>,
+        memory: Pair<Int, String> = R.string.fw_tuning_memory_3072 to "3072",
+    ) {
         val wrapper = GraphicsWrapper.AUTO
         render({ activity ->
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
@@ -94,12 +103,12 @@ class GraphicsUiSmokeTest {
             assertShown(activity.getString(R.string.fw_tuning_memory), expected = false)
 
             screen.click(activity.getString(R.string.fw_tuning_title))
-            val always = listOf(R.string.fw_tuning_memory, R.string.fw_tuning_dxvk_choice, R.string.fw_tuning_dxvk_patched)
-            (shown + always).forEach { assertShown(activity.getString(it)) }
+            (shown + R.string.fw_tuning_memory).forEach { assertShown(activity.getString(it)) }
+            assertShown(activity.getString(R.string.fw_tuning_dxvk_patched), expected = gpu.isPowerVr)
             hidden.forEach { assertShown(activity.getString(it), expected = false) }
 
-            screen.click(activity.getString(R.string.fw_tuning_memory_3072))
-            assertEquals(mapOf(GraphicsOption.MEMORY to "3072"), GraphicsTuning.load(activity))
+            screen.click(activity.getString(memory.first))
+            assertEquals(mapOf(GraphicsOption.MEMORY to memory.second), GraphicsTuning.load(activity))
             assertShown(activity.getString(R.string.fw_tuning_changed, 1))
 
             // What the Reset button below this section does.
