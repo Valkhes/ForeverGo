@@ -845,4 +845,7 @@
     <string name="fw_tour_skip">跳过</string>
     <string name="fw_tour_open_help">打开帮助</string>
     <string name="fw_tour_again">再次显示触控导览</string>
+    <string name="fw_app_language">应用语言</string>
+    <string name="fw_app_language_explanation">设置 ForeverGo 应用的界面语言。立即生效，不会更改游戏语言。</string>
+    <string name="fw_app_language_system">跟随系统</string>
 </resources>

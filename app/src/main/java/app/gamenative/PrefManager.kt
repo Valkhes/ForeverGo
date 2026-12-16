@@ -702,4 +702,9 @@ object PrefManager {
     var appLanguage: String
         get() = getPref(APP_LANGUAGE, "")
         set(value) = setPref(APP_LANGUAGE, value)
+
+    /** Persists [value] before returning so an immediate Activity recreate reads the new language. */
+    suspend fun setAppLanguage(value: String) {
+        dataStore.edit { pref -> pref[APP_LANGUAGE] = value }
+    }
 }

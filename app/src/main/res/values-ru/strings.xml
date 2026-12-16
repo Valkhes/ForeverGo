@@ -693,4 +693,7 @@
     <string name="fw_tour_skip">Пропустить</string>
     <string name="fw_tour_open_help">Открыть справку</string>
     <string name="fw_tour_again">Показать обучение жестам ещё раз</string>
+    <string name="fw_app_language">Язык приложения</string>
+    <string name="fw_app_language_explanation">Язык интерфейса ForeverGo. Применяется сразу и не меняет язык игры.</string>
+    <string name="fw_app_language_system">Как в системе</string>
 </resources>

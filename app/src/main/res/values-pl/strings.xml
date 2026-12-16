@@ -821,4 +821,7 @@
     <string name="fw_tour_skip">Pomiń</string>
     <string name="fw_tour_open_help">Otwórz Pomoc</string>
     <string name="fw_tour_again">Pokaż ponownie samouczek dotyku</string>
+    <string name="fw_app_language">Język aplikacji</string>
+    <string name="fw_app_language_explanation">Język aplikacji ForeverGo. Zmiana działa od razu i nie zmienia języka gry.</string>
+    <string name="fw_app_language_system">Domyślny systemowy</string>
 </resources>

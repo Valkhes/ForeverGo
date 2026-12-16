@@ -821,4 +821,7 @@
     <string name="fw_tour_skip">건너뛰기</string>
     <string name="fw_tour_open_help">도움말 열기</string>
     <string name="fw_tour_again">터치 안내 다시 보기</string>
+    <string name="fw_app_language">앱 언어</string>
+    <string name="fw_app_language_explanation">ForeverGo 앱의 언어입니다. 즉시 적용되며 게임 언어는 바뀌지 않습니다.</string>
+    <string name="fw_app_language_system">시스템 기본값</string>
 </resources>

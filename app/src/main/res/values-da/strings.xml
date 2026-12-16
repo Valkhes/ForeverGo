@@ -770,4 +770,7 @@
     <string name="fw_tour_skip">Spring over</string>
     <string name="fw_tour_open_help">Åbn Hjælp</string>
     <string name="fw_tour_again">Vis touch-rundvisningen igen</string>
+    <string name="fw_app_language">App-sprog</string>
+    <string name="fw_app_language_explanation">Sproget i ForeverGo-appen. Træder i kraft med det samme og ændrer ikke spillets sprog.</string>
+    <string name="fw_app_language_system">Systemstandard</string>
 </resources>

@@ -820,4 +820,7 @@
     <string name="fw_tour_skip">Omite</string>
     <string name="fw_tour_open_help">Deschide Ajutor</string>
     <string name="fw_tour_again">Arată din nou turul tactil</string>
+    <string name="fw_app_language">Limba aplicației</string>
+    <string name="fw_app_language_explanation">Limba aplicației ForeverGo. Se aplică imediat și nu schimbă limba jocului.</string>
+    <string name="fw_app_language_system">Implicită de sistem</string>
 </resources>
