@@ -16,6 +16,7 @@ import app.gamenative.ui.screen.wow.configPortal
 import app.gamenative.ui.screen.wow.installLocale
 import app.gamenative.ui.screen.wow.installPortal
 import app.gamenative.wow.product.BuildInfo
+import app.gamenative.wow.product.GameAccounts
 import app.gamenative.wow.product.WowProduct
 import app.gamenative.wow.product.detectProduct
 import com.winlator.container.Container
@@ -110,7 +111,7 @@ internal object BattleNetBrowserLogin {
         val bridge = SessionBridge()
         val request = File(directory, "request-${UUID.randomUUID()}.txt")
         try {
-            request.writeText(bridge.config, Charsets.US_ASCII)
+            request.writeText(bridge.config(region = portal, gameAccount = GameAccounts.chosen), Charsets.US_ASCII)
             request.setReadable(false, false)
             request.setWritable(false, false)
             check(request.setReadable(true, true) && request.setWritable(true, true)) {

@@ -14,7 +14,9 @@ authenticate or run the game.
 ## Local protocol
 
 The private bootstrap file contains an ASCII decimal port, LF, a 64-character hex
-nonce, and LF. It is opened exclusively and deleted when read. The helper only
+nonce, and LF, optionally followed by a two-letter uppercase region code, LF, a
+game account name (1–64 printable ASCII bytes), and LF. It is opened exclusively
+and deleted when read. The helper only
 connects to `127.0.0.1`; no remote host is accepted. The launcher must already be
 listening before starting the helper.
 
@@ -30,7 +32,10 @@ listening before starting the helper.
 4. Helper writes `WEB_TOKEN` as DPAPI-protected `REG_BINARY` and `ACCOUNT_TS` as a
    Unix timestamp string under
    `HKCU\Software\Blizzard Entertainment\Battle.net\Launch Options\WoW`.
-   Stale `GAME_ACCOUNT` and `REGION` values are removed, allowing account choice.
+   When a game account and region are provided in the bootstrap file, it also
+   writes `GAME_ACCOUNT` and `REGION` as `REG_SZ` so the client logs directly
+   into that WoW account; otherwise stale `GAME_ACCOUNT` and `REGION` values are
+   removed, allowing account choice.
 5. It refuses to launch when `login.txt` exists beside the game, starts the child
    directly in its directory, sends the framed ASCII message `STARTED`, and closes
    the socket. Authenticated failures send only `ERROR:<stage>`, never credentials.

@@ -8,34 +8,64 @@ static void test_config(void) {
         "54321\n000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f\n";
     unsigned short port = 0;
     unsigned char nonce[BRIDGE_NONCE_SIZE] = {0};
-    assert(bridge_parse_config(valid, sizeof(valid) - 1, &port, nonce));
+    char region[BRIDGE_REGION_SIZE] = "XX";
+    char account[BRIDGE_ACCOUNT_LIMIT + 1] = "STALE";
+    assert(bridge_parse_config(valid, sizeof(valid) - 1, &port, nonce, region, account));
     assert(port == 54321);
     for (size_t i = 0; i < sizeof(nonce); i++) assert(nonce[i] == i);
+    assert(region[0] == 0 && account[0] == 0);
     for (size_t length = 0; length < sizeof(valid) - 1; length++)
-        assert(!bridge_parse_config(valid, length, &port, nonce));
-    assert(!bridge_parse_config(valid, sizeof(valid), &port, nonce));
+        assert(!bridge_parse_config(valid, length, &port, nonce, region, account));
+    assert(!bridge_parse_config(valid, sizeof(valid), &port, nonce, region, account));
     unsigned char malformed[sizeof(valid)];
     memcpy(malformed, valid, sizeof(valid));
     malformed[0] = 'x';
-    assert(!bridge_parse_config(malformed, sizeof(valid) - 1, &port, nonce));
+    assert(!bridge_parse_config(malformed, sizeof(valid) - 1, &port, nonce, region, account));
     memcpy(malformed, valid, sizeof(valid));
     memcpy(malformed, "65536", 5);
-    assert(!bridge_parse_config(malformed, sizeof(valid) - 1, &port, nonce));
+    assert(!bridge_parse_config(malformed, sizeof(valid) - 1, &port, nonce, region, account));
     memcpy(malformed, "00000", 5);
-    assert(!bridge_parse_config(malformed, sizeof(valid) - 1, &port, nonce));
+    assert(!bridge_parse_config(malformed, sizeof(valid) - 1, &port, nonce, region, account));
     memcpy(malformed, valid, sizeof(valid));
     malformed[10] = 'g';
-    assert(!bridge_parse_config(malformed, sizeof(valid) - 1, &port, nonce));
+    assert(!bridge_parse_config(malformed, sizeof(valid) - 1, &port, nonce, region, account));
     memcpy(malformed, valid, sizeof(valid));
     malformed[sizeof(valid) - 2] = '\r';
-    assert(!bridge_parse_config(malformed, sizeof(valid) - 1, &port, nonce));
+    assert(!bridge_parse_config(malformed, sizeof(valid) - 1, &port, nonce, region, account));
+    /* Optional lines 3 & 4: region and game account name (including spaces). */
+    const unsigned char with_account[] =
+        "54321\n000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f\nEU\nLELLON\n";
+    assert(bridge_parse_config(with_account, sizeof(with_account) - 1, &port, nonce, region, account));
+    assert(strcmp(region, "EU") == 0);
+    assert(strcmp(account, "LELLON") == 0);
+    const unsigned char with_spaces[] =
+        "54321\n000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f\nUS\nMy Account\n";
+    assert(bridge_parse_config(with_spaces, sizeof(with_spaces) - 1, &port, nonce, region, account));
+    assert(strcmp(region, "US") == 0);
+    assert(strcmp(account, "My Account") == 0);
+    /* Malformed optional region/account lines are rejected without mutating outputs. */
+    const unsigned char bad_region[] =
+        "54321\n000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f\neu\nLELLON\n";
+    const unsigned char empty_account[] =
+        "54321\n000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f\nEU\n\n";
+    const unsigned char no_trailing_lf[] =
+        "54321\n000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f\nEU\nLELLON";
+    const unsigned char region_only[] =
+        "54321\n000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f\nEU\n";
+    assert(!bridge_parse_config(bad_region, sizeof(bad_region) - 1, &port, nonce, region, account));
+    assert(!bridge_parse_config(empty_account, sizeof(empty_account) - 1, &port, nonce, region, account));
+    assert(!bridge_parse_config(no_trailing_lf, sizeof(no_trailing_lf) - 1, &port, nonce, region, account));
+    assert(!bridge_parse_config(region_only, sizeof(region_only) - 1, &port, nonce, region, account));
     /* A malformed input must not partially replace the caller's output. */
     port = 9000;
     memset(nonce, 0xa5, sizeof(nonce));
-    assert(!bridge_parse_config(malformed, sizeof(valid) - 1, &port, nonce));
+    strcpy(region, "EU");
+    strcpy(account, "LELLON");
+    assert(!bridge_parse_config(malformed, sizeof(valid) - 1, &port, nonce, region, account));
     assert(port == 9000);
     for (size_t i = 0; i < sizeof(nonce); i++) assert(nonce[i] == 0xa5);
-    assert(!bridge_parse_config(NULL, 71, &port, nonce));
+    assert(strcmp(region, "EU") == 0 && strcmp(account, "LELLON") == 0);
+    assert(!bridge_parse_config(NULL, 71, &port, nonce, region, account));
 }
 
 static void test_frames_and_tokens(void) {

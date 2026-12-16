@@ -80,15 +80,17 @@ int bridge_device_puts(const char *value) {
     return bridge_device_printf("%s\n", value);
 }
 
-static int read_config(const WCHAR *path, unsigned short *port, BYTE nonce[BRIDGE_NONCE_SIZE]) {
-    BYTE bytes[128];
+static int read_config(const WCHAR *path, unsigned short *port, BYTE nonce[BRIDGE_NONCE_SIZE],
+                       char region[BRIDGE_REGION_SIZE],
+                       char game_account[BRIDGE_ACCOUNT_LIMIT + 1]) {
+    BYTE bytes[256];
     DWORD count = 0;
     HANDLE file = CreateFileW(path, GENERIC_READ | DELETE, 0, NULL, OPEN_EXISTING,
                                FILE_FLAG_DELETE_ON_CLOSE, NULL);
     if (file == INVALID_HANDLE_VALUE) return 0;
     BOOL read = ReadFile(file, bytes, sizeof(bytes), &count, NULL);
     CloseHandle(file); /* The private bootstrap config is removed even when malformed. */
-    int ok = read && bridge_parse_config(bytes, count, port, nonce);
+    int ok = read && bridge_parse_config(bytes, count, port, nonce, region, game_account);
     SecureZeroMemory(bytes, sizeof(bytes));
     return ok;
 }
@@ -196,6 +198,8 @@ int wmain(int argc, WCHAR **argv) {
     unsigned short port = 0;
     BYTE nonce[BRIDGE_NONCE_SIZE] = {0}, client_proof[32] = {0};
     BYTE server_proof[32] = {0}, received_proof[32] = {0};
+    char region[BRIDGE_REGION_SIZE] = {0};
+    char game_account[BRIDGE_ACCOUNT_LIMIT + 1] = {0};
     BYTE token[BRIDGE_TOKEN_LIMIT] = {0};
     DWORD token_size = 0;
     DATA_BLOB protected_token = {0};
@@ -208,7 +212,7 @@ int wmain(int argc, WCHAR **argv) {
     WCHAR directory[32768], command[BRIDGE_COMMAND_LIMIT] = {0};
     if (argc >= 3) diag_init(argv[2]);
     diag("started (%d arguments)", argc);
-    if (argc < 3 || !read_config(argv[1], &port, nonce)) goto done;
+    if (argc < 3 || !read_config(argv[1], &port, nonce, region, game_account)) goto done;
     diag("read the launch request");
 
     /* The registry handoff is shared by all games in this Wine user/prefix.
@@ -287,8 +291,16 @@ int wmain(int argc, WCHAR **argv) {
     if (now < 0) goto done;
     snprintf(timestamp, sizeof(timestamp), "%lld", (long long)now);
     if (RegSetValueExA(key, "ACCOUNT_TS", 0, REG_SZ,
-                       (BYTE *)timestamp, (DWORD)strlen(timestamp) + 1) ||
-        !remove_value(key, "GAME_ACCOUNT") || !remove_value(key, "REGION") || RegFlushKey(key)) goto done;
+                       (BYTE *)timestamp, (DWORD)strlen(timestamp) + 1)) goto done;
+    if (game_account[0]) {
+        if (RegSetValueExA(key, "GAME_ACCOUNT", 0, REG_SZ,
+                           (const BYTE *)game_account, (DWORD)strlen(game_account) + 1) ||
+            RegSetValueExA(key, "REGION", 0, REG_SZ,
+                           (const BYTE *)region, (DWORD)strlen(region) + 1)) goto done;
+    } else {
+        if (!remove_value(key, "GAME_ACCOUNT") || !remove_value(key, "REGION")) goto done;
+    }
+    if (RegFlushKey(key)) goto done;
 
     result = 12;
     STARTUPINFOW startup = {.cb = sizeof(startup)};
@@ -321,6 +333,8 @@ done:
         if (owns_token) {
             remove_value(key, "WEB_TOKEN");
             remove_value(key, "ACCOUNT_TS");
+            remove_value(key, "GAME_ACCOUNT");
+            remove_value(key, "REGION");
             RegFlushKey(key);
         }
         RegCloseKey(key);
