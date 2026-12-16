@@ -884,7 +884,7 @@
     <string name="fw_tuning_changed">変更された設定: %1$d</string>
     <string name="fw_tuning_gpu">GPU: %1$s</string>
     <string name="fw_tuning_driver">ドライバ: %1$s、ラッパー: %2$s</string>
-    <string name="fw_tuning_dxvk">DXVK: %1$s (ARM64、固定)</string>
+    <string name="fw_tuning_dxvk">DXVK: %1$s</string>
     <string name="fw_tuning_flags">Turnip フラグ: %1$s</string>
     <string name="fw_tuning_panvk">PanVK は「プレイ」を押したときにチェックされます。チェックに失敗した場合、その起動ではこの端末標準のドライバとその自動設定が使われます。</string>
     <string name="fw_tuning_explanation">このドライバとラッパーで動作する項目のみ表示されています。表示がおかしい場合や起動しない場合は、「自動」に戻してください。変更は次に「プレイ」を押したときに反映されます。</string>

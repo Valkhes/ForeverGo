@@ -886,7 +886,7 @@
     <string name="fw_tuning_changed">Setări modificate: %1$d</string>
     <string name="fw_tuning_gpu">GPU: %1$s</string>
     <string name="fw_tuning_driver">Driver: %1$s, wrapper: %2$s</string>
-    <string name="fw_tuning_dxvk">DXVK: %1$s (ARM64, fix)</string>
+    <string name="fw_tuning_dxvk">DXVK: %1$s</string>
     <string name="fw_tuning_flags">Parametri Turnip: %1$s</string>
     <string name="fw_tuning_panvk">PanVK este verificat când apeși Joacă. Dacă verificarea eșuează, acea pornire folosește driverul propriu al acestui dispozitiv și setările lui automate.</string>
     <string name="fw_tuning_explanation">Sunt afișate doar opțiunile care funcționează cu acest driver și wrapper. Dacă jocul arată greșit sau nu pornește, revino la Automat. Modificările se aplică data viitoare când apeși Joacă.</string>

@@ -887,7 +887,7 @@
     <string name="fw_tuning_changed">Paramètres modifiés : %1$d</string>
     <string name="fw_tuning_gpu">GPU : %1$s</string>
     <string name="fw_tuning_driver">Pilote : %1$s, wrapper : %2$s</string>
-    <string name="fw_tuning_dxvk">DXVK : %1$s (ARM64, fixe)</string>
+    <string name="fw_tuning_dxvk">DXVK : %1$s</string>
     <string name="fw_tuning_flags">Options Turnip : %1$s</string>
     <string name="fw_tuning_panvk">PanVK est vérifié lorsque vous appuyez sur Jouer. Si la vérification échoue, ce lancement utilise le pilote propre à cet appareil et ses paramètres automatiques.</string>
     <string name="fw_tuning_explanation">Seules les options compatibles avec ce pilote et ce wrapper sont affichées. Si le jeu s\'affiche mal ou ne démarre pas, revenez à Automatique. Les changements s\'appliquent la prochaine fois que vous appuierez sur Jouer.</string>

@@ -759,7 +759,7 @@
     <string name="fw_tuning_changed">Изменено параметров: %1$d</string>
     <string name="fw_tuning_gpu">GPU: %1$s</string>
     <string name="fw_tuning_driver">Драйвер: %1$s, обёртка: %2$s</string>
-    <string name="fw_tuning_dxvk">DXVK: %1$s (ARM64, фиксировано)</string>
+    <string name="fw_tuning_dxvk">DXVK: %1$s</string>
     <string name="fw_tuning_flags">Флаги Turnip: %1$s</string>
     <string name="fw_tuning_panvk">PanVK проверяется при нажатии «Играть». Если проверка не удастся, в этом запуске будут использованы собственный драйвер устройства и его автоматические настройки.</string>
     <string name="fw_tuning_explanation">Показаны только параметры, работающие с этим драйвером и обёрткой. Если игра отображается неправильно или не запускается, вернитесь к «Автоматически». Изменения применятся при следующем нажатии «Играть».</string>

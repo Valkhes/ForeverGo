@@ -891,7 +891,7 @@
     <string name="fw_tuning_changed">已變更設定：%1$d</string>
     <string name="fw_tuning_gpu">GPU：%1$s</string>
     <string name="fw_tuning_driver">驅動程式：%1$s，封裝層：%2$s</string>
-    <string name="fw_tuning_dxvk">DXVK：%1$s（ARM64，固定）</string>
+    <string name="fw_tuning_dxvk">DXVK：%1$s</string>
     <string name="fw_tuning_flags">Turnip 旗標：%1$s</string>
     <string name="fw_tuning_panvk">點選「開始遊戲」時會檢查 PanVK。如果檢查失敗，該次啟動將使用裝置內建驅動程式及其自動設定。</string>
     <string name="fw_tuning_explanation">此處僅列出適用於目前驅動程式與封裝層的選項。如果遊戲畫面異常或無法啟動，請切回自動。變更將在下次點選「開始遊戲」時生效。</string>

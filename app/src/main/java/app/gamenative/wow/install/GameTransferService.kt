@@ -14,7 +14,9 @@ import android.os.PowerManager
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import app.gamenative.PluviaApp
+import app.gamenative.PrefManager
 import app.gamenative.R
+import app.gamenative.utils.LocaleHelper
 import app.gamenative.utils.StorageUtils
 import app.gamenative.wow.product.GameInstall
 import app.gamenative.wow.product.InstallRegistry
@@ -76,6 +78,11 @@ object GameTransferController {
 }
 
 class GameTransferService : Service() {
+    override fun attachBaseContext(newBase: Context) {
+        PrefManager.init(newBase)
+        super.attachBaseContext(LocaleHelper.applyLanguage(newBase, PrefManager.appLanguage))
+    }
+
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var wakeLock: PowerManager.WakeLock? = null
     private var lastShown = 0L

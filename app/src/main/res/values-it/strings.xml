@@ -887,7 +887,7 @@
     <string name="fw_tuning_changed">Impostazioni modificate: %1$d</string>
     <string name="fw_tuning_gpu">GPU: %1$s</string>
     <string name="fw_tuning_driver">Driver: %1$s, wrapper: %2$s</string>
-    <string name="fw_tuning_dxvk">DXVK: %1$s (ARM64, fisso)</string>
+    <string name="fw_tuning_dxvk">DXVK: %1$s</string>
     <string name="fw_tuning_flags">Flag Turnip: %1$s</string>
     <string name="fw_tuning_panvk">PanVK viene verificato quando premi Gioca. Se la verifica non riesce, quell\'avvio usa il driver di questo dispositivo e le sue impostazioni automatiche.</string>
     <string name="fw_tuning_explanation">Sono elencate solo le opzioni compatibili con questo driver e wrapper. Se il gioco appare sbagliato o non si avvia, torna ad Automatico. Le modifiche si applicano alla prossima pressione di Gioca.</string>

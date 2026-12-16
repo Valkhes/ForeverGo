@@ -836,7 +836,7 @@
     <string name="fw_tuning_changed">Ændrede indstillinger: %1$d</string>
     <string name="fw_tuning_gpu">GPU: %1$s</string>
     <string name="fw_tuning_driver">Driver: %1$s, wrapper: %2$s</string>
-    <string name="fw_tuning_dxvk">DXVK: %1$s (ARM64, fast)</string>
+    <string name="fw_tuning_dxvk">DXVK: %1$s</string>
     <string name="fw_tuning_flags">Turnip-flag: %1$s</string>
     <string name="fw_tuning_panvk">PanVK tjekkes, når du trykker på Spil. Hvis tjekket mislykkes, bruger den start denne enheds egen driver og dens automatiske indstillinger.</string>
     <string name="fw_tuning_explanation">Kun indstillinger, der virker med denne driver og wrapper, vises. Hvis spillet ser forkert ud eller ikke vil starte, så gå tilbage til Automatisk. Ændringer gælder næste gang du trykker på Spil.</string>
