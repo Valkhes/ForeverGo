@@ -1190,7 +1190,7 @@ local function applyAction(id)
 	own[id] = own[id] or snapshot(button)
 	local base, icon = own[id], button.icon
 	button:SetAttribute("type", cfg and cfg.kind or base.type)
-	button:SetAttribute("spell", cfg and cfg.spell or nil)
+	button:SetAttribute("spell", cfg and ns.Slotless.Castable(cfg.spell, cfg.name) or nil)
 	button:SetAttribute("macro", cfg and cfg.macro and ns.Slotless.Macro(cfg) or nil)
 	button:SetAttribute("macrotext", not cfg and base.macrotext or nil)
 	if cfg then

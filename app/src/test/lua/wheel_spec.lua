@@ -1286,6 +1286,15 @@ do
 	assert(slotCalls == 0, "a sync touches no action slot")
 	oldSlots, slotsWithAction[1] = {}, nil
 	ns.Actions = nil
+
+	-- A mount saved on the wheel as its spell goes by name from the next login on: the game ignores one cast by ID.
+	C_MountJournal = { GetMountFromSpell = function(id) return id == 18990 and 7 or nil end }
+	spellNames[18990] = "Brown Kodo"
+	char.wheelSets[1][1] = { kind = "spell", id = 18990 }
+	ns.Fire("FWT_READY")
+	assert(header.attrs["s1-1-spell"] == "Brown Kodo" and buttons[1].attrs.spell == "Brown Kodo", "a saved mount by name, on the button too")
+	assert(e(1, 1).id == 18990 and buttons[5].attrs.spell == 7384, "stored by ID, a rank still cast by its ID")
+	C_MountJournal = nil
 end
 
 -- A client without the gamepad atlases keeps the old ring look.

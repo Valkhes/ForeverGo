@@ -155,6 +155,24 @@ b.scripts.PreClick(b) eq(b.attrs.type, "item", "a plain click casts")
 combat = true cursor = { "spell", 1, "spell", 772 } b.scripts.OnReceiveDrag(b)
 eq(errors[1], "You can't do that while in combat") eq(stored.id, 929) eq(cursor[4], 772) combat = false cursor = nil
 
+-- Mounts: the game ignores one cast by ID, so it goes by name, saved entries too; a mount dragged from Collections is taken.
+do
+	local names = C_Spell.GetSpellName
+	C_Spell.GetSpellName = function(id) return id == 18990 and "Brown Kodo" or names(id) end
+	C_MountJournal = {
+		GetMountFromSpell = function(id) return (id == 18990 or id == 458) and 7 or nil end,
+		GetMountInfoByID = function(id) if id == 7 then return "Brown Kodo", 18990 end end,
+	}
+	eq(S.Attributes({ kind = "spell", id = 18990 }).spell, "Brown Kodo", "a saved mount: by name")
+	eq(S.Attributes({ kind = "spell", id = 458, name = "Brown Horse" }).spell, "Brown Horse", "its stored name while the client has none")
+	eq(S.Attributes(REND_1).spell, 772, "a rank still by its ID")
+	cursor = { "mount", 7, 1 } b.scripts.OnReceiveDrag(b)
+	eq(stored.kind, "spell") eq(stored.id, 18990) eq(stored.name, "Brown Kodo") eq(cursor, nil) eq(b.attrs.type, "spell") eq(b.attrs.spell, "Brown Kodo")
+	cursor = { "mount", 8, 2 } eq(S.FromCursor(), nil, "an unknown mount") cursor = nil
+	C_Spell.GetSpellName, C_MountJournal = names, nil
+	S.Set(b, POTION)
+end
+
 -- Book entries: spell, rank, item, macro, Go action (its character macro).
 eq(S.FromBook({ spell = 6547, name = "Rend", max = true }).max, true)
 eq(S.FromBook({ spell = 772, name = "Rend" }).max, nil)

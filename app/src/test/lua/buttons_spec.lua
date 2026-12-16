@@ -303,7 +303,7 @@ do
 	ForeverGoUI = real
 	assert(loadfile(TOUCH .. "Slotless.lua"))("ForeverGo", real)
 	ns.Slotless.FromSlot, ns.Slotless.BarsLoaded, ns.Slotless.Release, ns.Slotless.HoldTip = real.Slotless.FromSlot, real.Slotless.BarsLoaded, real.Slotless.Release, real.Slotless.HoldTip
-	ns.Slotless.Macro, ns.Slotless.MacroEntry = real.Slotless.Macro, real.Slotless.MacroEntry
+	ns.Slotless.Macro, ns.Slotless.MacroEntry, ns.Slotless.Castable = real.Slotless.Macro, real.Slotless.MacroEntry, real.Slotless.Castable
 end
 local chunk = assert(loadfile(TOUCH .. "Buttons.lua"))
 ForeverGoUI = ns
@@ -1063,6 +1063,13 @@ eq(enemy.attrs.type, "macro") eq(enemy.attrs.macro, "Mine") eq(enemy.attrs.macro
 api.SetButtonAction("bags", nil) api.SetButtonAction("target:enemy", nil)
 eq(bagsBtn.attrs.type, "macro") eq(bagsBtn.attrs.macrotext, bagsText) eq(bagsBtn.attrs.spell, nil) eq(bagsBtn.icon.atlas, bagsArt, "own art back")
 eq(enemy.attrs.macrotext, "/tEnemy") eq(enemy.attrs.macro, nil) eq(ns.char.buttons.bags, nil)
+
+-- A mount goes by name: the game ignores one cast by ID.
+C_MountJournal = { GetMountFromSpell = function(id) return id == 18990 and 7 or nil end }
+api.SetButtonAction("bags", { kind = "spell", spell = 18990, name = "Brown Kodo", icon = "kodo" })
+eq(bagsBtn.attrs.type, "spell") eq(bagsBtn.attrs.spell, "spell18990", "the client's name") eq(ns.char.buttons.bags.spell, 18990, "stored by ID")
+api.SetButtonAction("bags", nil) eq(bagsBtn.attrs.spell, nil)
+C_MountJournal = nil
 
 -- Macros with one name (issue #5): Bags and the targets run their own, also after the indexes move; attributes wait for combat.
 do

@@ -184,12 +184,25 @@ local function spellOf(entry)
 end
 S.SpellOf = spellOf
 
+-- What a "spell" attribute holds to cast spell id: the ID, but a mount's name (name: the stored one, if the client has none yet).
+-- The game ignores a mount cast by ID.
+function S.Castable(id, name)
+	local mount = id and call(C_MountJournal and C_MountJournal.GetMountFromSpell, id)
+	return mount and (spellName(id) or name) or id
+end
+
+-- The entry for a mount of the journal: its spell.
+local function mountEntry(mountID)
+	local spell = C_MountJournal and C_MountJournal.GetMountInfoByID and select(2, C_MountJournal.GetMountInfoByID(mountID))
+	return spell and { kind = "spell", id = spell, name = spellName(spell) } or nil
+end
+
 -- Attribute values for an entry (nil clears them all).
 function S.Attributes(entry)
 	if not entry then return {} end
 
 	local kind, id = entry.kind, entry.id
-	if kind == "spell" then return { type = "spell", spell = entry.max and entry.name or id } end
+	if kind == "spell" then return { type = "spell", spell = entry.max and entry.name or S.Castable(id, entry.name) } end
 	if kind == "item" then return { type = "item", item = "item:" .. id } end
 	if kind == "macro" then return { type = "macro", macro = S.Macro(entry) } end
 	if kind == "action" then return { type = "action", action = id } end
@@ -238,7 +251,8 @@ function S.FromBook(entry)
 	if go then return { kind = "macro", id = go } end
 end
 
--- What the cursor holds, as an entry; nil for anything a button can't hold (a mount, money, an equipment set).
+-- What the cursor holds, as an entry; a mount (Collections) as its spell. nil for anything a button can't hold (money, an
+-- equipment set).
 function S.FromCursor()
 	local kind, a, _, c = GetCursorInfo()
 	if kind == "spell" then
@@ -250,6 +264,7 @@ function S.FromCursor()
 		local name = GetMacroInfo(a)
 		return name and S.MacroEntry(name, a) or nil
 	end
+	if kind == "mount" then return mountEntry(a) end
 end
 
 -- One-time migration read (the wheel's and quick buttons' old slots): what an action slot holds, as an entry. maxName: the slot
@@ -263,10 +278,7 @@ function S.FromSlot(slot, maxName)
 		local name = GetMacroInfo(id)
 		return name and S.MacroEntry(name, id) or nil
 	end
-	if kind == "summonmount" then
-		local spell = C_MountJournal and C_MountJournal.GetMountInfoByID and select(2, C_MountJournal.GetMountInfoByID(id))
-		return spell and { kind = "spell", id = spell, name = spellName(spell) } or nil
-	end
+	if kind == "summonmount" then return mountEntry(id) end
 end
 
 -- The action bars have loaded: before that every slot reads empty, and a migration would keep nothing.
