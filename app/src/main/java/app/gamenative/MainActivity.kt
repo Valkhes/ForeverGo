@@ -32,6 +32,7 @@ import app.gamenative.ui.util.SnackbarHostController
 import app.gamenative.utils.LocaleHelper
 import app.gamenative.ui.util.SnackbarManager
 import app.gamenative.ui.components.ForeverGoSplash
+import app.gamenative.wow.GameCloser
 import app.gamenative.wow.touch.BatterySaver
 import app.gamenative.wow.ui.BackPressGuard
 import com.winlator.core.AppUtils
@@ -95,6 +96,7 @@ class MainActivity : ComponentActivity() {
         if (PluviaApp.keepAlive && PluviaApp.xEnvironment == null) {
             Timber.w("onCreate: clearing stale keepAlive — no container running")
             PluviaApp.shutdownEnvironment()
+            PluviaApp.stopSessionService()
         }
 
         // Apply immersive mode based on user preference
@@ -129,9 +131,10 @@ class MainActivity : ComponentActivity() {
 
             // if exit() didn't run (listener already unregistered, race, etc.)
             // force-clear so the app isn't stuck on next launch
-            if (PluviaApp.keepAlive) {
+            if (PluviaApp.keepAlive && !GameCloser.closing) {
                 Timber.w("onDestroy: keepAlive still set after ActivityDestroyed — forcing cleanup")
                 PluviaApp.shutdownEnvironment()
+                PluviaApp.stopSessionService()
             }
         }
 
@@ -147,6 +150,8 @@ class MainActivity : ComponentActivity() {
 
     private fun hasReadyGameLifecycleState(action: String): Boolean {
         if (!PluviaApp.keepAlive) return false
+        // Suspended, the game couldn't save and close.
+        if (GameCloser.closing) return false
         if (!PluviaApp.hasValidSuspendPolicyState()) {
             Timber.d("Skipping game %s because suspend policy state is not initialized", action)
             return false

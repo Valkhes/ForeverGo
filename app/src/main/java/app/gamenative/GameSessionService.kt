@@ -14,7 +14,7 @@ import android.os.Build
 import android.os.IBinder
 import app.gamenative.events.AndroidEvent
 import app.gamenative.utils.LocaleHelper
-import app.gamenative.wow.touch.TouchSession
+import app.gamenative.wow.GameCloser
 import timber.log.Timber
 
 /**
@@ -49,11 +49,8 @@ class GameSessionService : Service() {
         return START_NOT_STICKY
     }
 
-    // The notification's Exit: wake suspended processes so they take the shutdown, then let XServerScreen run exit(). Unsaved
-    // addon data (the beacon's dirty bit) gets a RELOAD first, as the Quick Menu's Exit does: a kill never writes SavedVariables.
     private fun exitGame(): Int {
-        PluviaApp.xEnvironment?.resumeGameProcesses()
-        TouchSession.saveThenStop { PluviaApp.events.emit(AndroidEvent.ForceCloseApp) }
+        GameCloser.close { PluviaApp.events.emit(AndroidEvent.ForceCloseApp) }
         if (!running) stopSelf()
         return START_NOT_STICKY
     }
@@ -108,7 +105,8 @@ class GameSessionService : Service() {
         }
 
         @Volatile
-        private var running = false
+        internal var running = false
+            private set
 
         /** Starts the service if it isn't running. Only works while the app is in the foreground; retried on resume. */
         fun ensureStarted(context: Context) {

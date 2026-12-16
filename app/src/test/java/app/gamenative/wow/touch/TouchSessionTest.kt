@@ -290,20 +290,6 @@ class TouchSessionTest {
         assertTrue(claim.slotConnected(physical = false, overlayPad = false))
     }
 
-    @Test fun saveOnStopReloadsOnlyWhenDirty() {
-        assertNull(SaveOnStop(0, BeaconState(1)).send)
-        assertNull(SaveOnStop(0, null).send)
-        assertTrue(SaveOnStop(0, BeaconState(1)).done(0, BeaconState(1)))
-
-        val dirty = BeaconState(1 or (1 shl 21))
-        val gate = SaveOnStop(1000, dirty)
-        assertEquals(Control.RELOAD, gate.send)
-        assertFalse(gate.done(3999, dirty))
-        assertTrue(gate.done(4000, dirty))
-        assertTrue(gate.done(1500, null))
-        assertTrue(gate.done(1500, BeaconState(1)))
-    }
-
     @Test fun controlKeysMatchControlLua() {
         val lua = listOf("src/main", "app/src/main").map { java.io.File(it, "assets/wow/addons/ForeverGo/Control.lua") }.first { it.isFile }.readText()
         val names = mapOf(';' to "SEMICOLON", '\'' to "APOSTROPHE", ',' to "COMMA", '.' to "PERIOD", '/' to "SLASH", '[' to "BRACKET_LEFT", ']' to "BRACKET_RIGHT", '\\' to "BACKSLASH")

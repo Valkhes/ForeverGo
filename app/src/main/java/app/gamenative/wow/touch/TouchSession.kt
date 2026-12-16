@@ -192,17 +192,6 @@ class PadReplug {
  */
 fun stickReachesPad(mode: SessionMode, enabled: Boolean, x: Float, y: Float) = (x == 0f && y == 0f) || (enabled && mode == SessionMode.TOUCH)
 
-/**
- * Save on stop, no Android. Hub edits reach SavedVariables only on a reload or logout, and the game is killed rather than
- * quit, so with the beacon's dirty bit set the app sends RELOAD first. The client writes the file as the reload starts, before
- * the loading screen drops the beacon; a beacon that is gone or clean means it is on disk. SAVE_WAIT_MS caps the wait.
- */
-class SaveOnStop(private val startedAt: Long, beacon: BeaconState?) {
-    val send = if (beacon?.dirty == true) Control.RELOAD else null
-
-    fun done(now: Long, beacon: BeaconState?) = send == null || beacon?.dirty != true || now - startedAt >= TouchSpec.SAVE_WAIT_MS
-}
-
 private const val BEACON_STALE_MS = 1500L
 
 /**
@@ -244,7 +233,6 @@ object TouchSession {
     private var context: Context? = null
     private var reducer: SessionReducer? = null
     private var pads = 0
-    private var saving = false
     private var replug = PadReplug()
     private var play = SustainedPlay()
 
@@ -335,23 +323,8 @@ object TouchSession {
         target.control(Control.RELOAD)
     }
 
-    /** Runs [stop] at once, or after a RELOAD has saved unsent hub edits (see [SaveOnStop]). A second call while saving is dropped. */
-    fun saveThenStop(stop: () -> Unit) {
-        if (saving) return
-        // The player is leaving: whatever happens during the shutdown isn't a failed launch.
-        GraphicsRecovery.ended()
-        val gate = SaveOnStop(SystemClock.uptimeMillis(), beacon)
-        val (target, send) = sink to gate.send
-        if (target == null || send == null) return stop()
-
-        saving = true
-        target.control(send)
-        handler.post(object : Runnable {
-            override fun run() {
-                if (gate.done(SystemClock.uptimeMillis(), beacon)) { saving = false; stop() } else handler.postDelayed(this, TouchSpec.SAVE_POLL_MS)
-            }
-        })
-    }
+    /** Lets go of every held key, button and latch before the app closes the game. */
+    fun releaseAll() = sink?.releaseAll()
 
     /** Back in the touch session is always Esc: returns true when sent (caller stops), false outside touch mode to open the Quick Menu as before. */
     fun onBack(): Boolean {

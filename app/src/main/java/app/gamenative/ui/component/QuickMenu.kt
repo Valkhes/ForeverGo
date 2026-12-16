@@ -681,8 +681,7 @@ fun QuickMenu(
                     Box(modifier = Modifier.padding(8.dp)) {
                         QuickMenuExitButton(
                             item = exitGameItem,
-                            // Unsaved ForeverGo hub edits are saved by a UI reload first; the game keeps running behind this menu.
-                            onClick = { TouchSession.saveThenStop { if (onItemSelected(QuickMenuAction.EXIT_GAME)) onDismiss() } },
+                            onClick = { if (onItemSelected(QuickMenuAction.EXIT_GAME)) onDismiss() },
                             modifier = Modifier.fillMaxWidth(),
                             focusRequester = exitFocusRequester,
                         )

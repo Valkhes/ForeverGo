@@ -115,8 +115,10 @@ class PluviaApp : Application() {
             touchpadView = null
             keepAlive = false
             clearActiveSuspendState()
-            GameSessionService.stop(instance)
         }
+
+        /** Comes last, after every file is written: without the service Android ends a swiped-away app within milliseconds. */
+        fun stopSessionService() = GameSessionService.stop(instance)
 
         fun clearActiveSuspendState() {
             activeSuspendPolicy = Container.SUSPEND_POLICY_MANUAL

@@ -138,7 +138,7 @@ local function encode()
 	-- interactable target, native's rows 2-5), so the app puts the real Interact key over it.
 	put(19, (not ns.Wheel or ns.Wheel.Shown()) and (ns.Context and ns.Context.Kind() == "interact" or not ns.Context and select(2, pcall(UnitExists, "softinteract")) == true))
 	put(20, ns.Hub and ns.Hub.IsOpen())
-	-- Hub edits reach SavedVariables only on a reload or logout: the app reloads before it stops the game.
+	-- Hub edits not in SavedVariables yet (ns.Dirty). The app only logs it: closing the game always saves.
 	put(21, ns.IsDirty())
 	-- UI state: flips on every touch press of one of our buttons, so the app taps the phone like its own Jump button.
 	put(22, pressFlip)

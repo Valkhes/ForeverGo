@@ -258,7 +258,8 @@ fun FwProgress(fraction: Float?, modifier: Modifier = Modifier) {
 fun FwDialog(
     title: String,
     message: String,
-    confirm: String,
+    /** Null leaves the button out. */
+    confirm: String?,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
     /** The second button's label; null leaves it out. */
@@ -277,7 +278,7 @@ fun FwDialog(
             }
         },
         confirmButton = {
-            if (destructive) FwDangerConfirm(confirm, onConfirm) else FwButton(confirm, onConfirm)
+            if (confirm == null) Unit else if (destructive) FwDangerConfirm(confirm, onConfirm) else FwButton(confirm, onConfirm)
         },
         dismissButton = dismiss?.let { label -> { FwQuietButton(label, onDismiss) } },
         modifier = Modifier.widthIn(max = 420.dp).topStroke(Fw.DialogLine, Fw.SheetShape),

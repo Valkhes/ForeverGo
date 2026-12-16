@@ -10,7 +10,7 @@
 --   ns.Set(key, value)          stores an in-game value (nil clears it), marks the settings dirty, fires FWT_SETTING(key).
 --                               Refused (false) for app keys. With a v3 Settings.lua it is the old stamp-bound override.
 --   ns.Dirty(on) / ns.IsDirty() saved data changed since load (settings, places, quick buttons, keys, drafts): it reaches disk
---                               only on a reload or logout, so the app reloads before it stops the game while this is set.
+--                               only on a reload, logout or normal quit. The hub shows it as "Not saved yet".
 --   ns.On(key)                  true when the feature key and both masters (touch, addonUi) are on and /ftui off was
 --                               not typed this session.
 --   ns.Listen(event, fn)        fn(...) on a WoW event, or on a message (a name starting FWT_).

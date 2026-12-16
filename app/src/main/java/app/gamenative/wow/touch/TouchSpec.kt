@@ -87,7 +87,6 @@ object TouchSpec {
     const val SHIELD_DP = 6f            // a finger landing this close to the stick or a key is swallowed until it lifts (Touchbars)
     const val LATCH_RELEASE_MS = 80L; const val LATCH_DOUBLE_TAP_MS = 300L
     const val PAD_DEBOUNCE_MS = 600L; const val RECONCILE_MS = 1000L
-    const val SAVE_WAIT_MS = 3000L; const val SAVE_POLL_MS = 100L   // reload before stop: longest wait, and how often to look
     val LATCH_MODS = listOf(XKeycode.KEY_SHIFT_L, XKeycode.KEY_CTRL_L, XKeycode.KEY_ALT_L)
 
     // other elements

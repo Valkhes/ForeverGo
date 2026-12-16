@@ -25,6 +25,7 @@ import android.view.InputDevice
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import app.gamenative.BuildConfig
+import app.gamenative.wow.GameCloser
 import app.gamenative.wow.GraphicsDrivers
 import app.gamenative.wow.GraphicsRecovery
 import app.gamenative.wow.WrapperArchive
@@ -1128,13 +1129,8 @@ fun XServerScreen(
 
             QuickMenuAction.EXIT_GAME -> {
                 imeInputReceiver?.hideKeyboard()
-                // Resume processes before exiting so they can receive SIGTERM cleanly.
-                // Don't resume audio to avoid resume->suspend race condition causing ANR.
-                if (PluviaApp.isOverlayPaused && !neverSuspend) {
-                    PluviaApp.xEnvironment?.resumeGameProcesses()
-                }
                 clearOverlayPauseState()
-                exit(xServerView!!.getxServer().winHandler, frameRating, container, appId, onExit, navigateBack, "quick_menu")
+                GameCloser.close { exit(xServerView!!.getxServer().winHandler, frameRating, container, appId, onExit, navigateBack, "quick_menu") }
                 true
             }
 
@@ -1266,7 +1262,7 @@ fun XServerScreen(
     // Event handlers defined in composable scope to capture latest state on each recomposition
     val onActivityDestroyed: (AndroidEvent.ActivityDestroyed) -> Unit = {
         Timber.i("onActivityDestroyed")
-        exit(xServerView!!.getxServer().winHandler, frameRating, container, appId, onExit, navigateBack, "activity_destroyed")
+        GameCloser.close(screenGone = true) { exit(xServerView!!.getxServer().winHandler, frameRating, container, appId, onExit, navigateBack, "activity_destroyed") }
     }
     val onKeyEvent: (AndroidEvent.KeyEvent) -> Boolean = {
         val isGamepad = ExternalController.isGameController(it.event.device)
@@ -2929,7 +2925,10 @@ private fun exit(
 
     app.gamenative.wow.touch.TouchHeartbeat.stop()
     // After the kill, so the game cannot save over them: the player's own CVars go back into Config.wtf and the caches.
-    CoroutineScope(Dispatchers.IO).launch { runCatching { app.gamenative.wow.touch.TouchCVars.restoreLast() }.onFailure { Timber.e(it, "CVar restore failed") } }
+    CoroutineScope(Dispatchers.IO).launch {
+        runCatching { app.gamenative.wow.touch.TouchCVars.restoreLast() }.onFailure { Timber.e(it, "CVar restore failed") }
+        PluviaApp.stopSessionService()
+    }
 
     // empty Wine/XDG trash in background after container stops
     CoroutineScope(Dispatchers.IO).launch {

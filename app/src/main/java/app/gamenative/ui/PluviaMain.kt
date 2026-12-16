@@ -77,7 +77,10 @@ import app.gamenative.ui.screen.wow.BattleNetSignIn
 import app.gamenative.ui.screen.wow.auth.BattleNetBrowserLogin
 import app.gamenative.ui.screen.wow.auth.BattleNetBrowserLoginHost
 import app.gamenative.ui.screen.wow.GamePath
+import app.gamenative.wow.GameCloser
 import app.gamenative.wow.ui.ForeverGoApp
+import app.gamenative.wow.ui.components.FwDialog
+import app.gamenative.wow.ui.components.FwProgress
 import app.gamenative.ui.screen.wow.WoWLauncherState
 import app.gamenative.ui.screen.xserver.XServerScreen
 import app.gamenative.ui.theme.PluviaTheme
@@ -327,6 +330,18 @@ fun PluviaMain(
                         viewModel.abortBoot()
                     },
                 )
+            }
+
+            // Over the launcher too: after a swipe the app can be opened again before the game has closed.
+            if (GameCloser.closing) {
+                FwDialog(
+                    title = stringResource(R.string.fw_closing_title),
+                    message = stringResource(R.string.fw_closing_message),
+                    confirm = if (GameCloser.canSkip) stringResource(R.string.fw_closing_now) else null,
+                    onConfirm = GameCloser::stopNow,
+                    onDismiss = {},
+                    dismiss = null,
+                ) { FwProgress(fraction = null) }
             }
 
             val startDestination = PluviaScreen.WoWLauncher.route
