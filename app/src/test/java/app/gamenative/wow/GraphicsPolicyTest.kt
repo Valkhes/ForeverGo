@@ -176,7 +176,7 @@ class GraphicsPolicyTest {
             assertEquals(gpu.label, GraphicsDrivers.SYSTEM, system.driver)
             assertFalse(gpu.label, system.env.contains("TU_DEBUG") || system.env.contains("FD_DEV_FEATURES"))
             assertEquals(gpu.label, "false", system.env("MESA_SHADER_CACHE_DISABLE"))
-            listOf(GraphicsOption.RENDER, GraphicsOption.LRZ, GraphicsOption.UBWC, GraphicsOption.SHADER_CACHE).forEach {
+            listOf(GraphicsOption.RENDER, GraphicsOption.LRZ, GraphicsOption.UBWC).forEach {
                 assertTrue("${gpu.label} $it", system.choices.getValue(it).isEmpty())
                 assertFalse("${gpu.label} $it", it in system.overrides)
             }
@@ -399,6 +399,7 @@ class GraphicsPolicyTest {
         val system = plan(GpuProfile.ADRENO_740, GraphicsDrivers.SYSTEM)
         assertEquals("1", system.env("DXVK_VK_PIPELINE_CACHE"))
         assertEquals(DXVK_CACHED, system.dxvk)
+        assertFalse(plan(GpuProfile.ADRENO_740, GraphicsDrivers.SYSTEM, everything).env.contains("DXVK_VK_PIPELINE_CACHE"))
 
         // Mesa drivers (Turnip and PanVK) already persist shaders via mesa_shader_cache_db
         listOf(GpuProfile.ADRENO_740, GpuProfile.ADRENO_750, GpuProfile.ADRENO_830, GpuProfile.ADRENO_840).forEach { gpu ->

@@ -135,8 +135,8 @@ internal const val DXVK_STANDARD = "2.4.1-wow-aarch64-test"
 /** The same version with tools/dxvk/vk-pipeline-cache.patch, for every driver that isn't Mesa's. */
 internal const val DXVK_CACHED = "2.4.1-wow-aarch64-vkcache1"
 
-/** A newer DXVK with tools/dxvk/powervr-bgra8-memcap.patch, for PowerVR only. */
-internal const val DXVK_PATCHED = "2.6.2-wow-aarch64-powervr1"
+/** A newer DXVK with the same patch and tools/dxvk/powervr-bgra8-memcap.patch, for PowerVR only. */
+internal const val DXVK_PATCHED = "2.6.2-wow-aarch64-powervr2"
 
 internal data class GpuProfile(
     val driver: String,
@@ -465,14 +465,15 @@ internal fun graphicsEnvironment(
     options: Map<GraphicsOption, String> = emptyMap(),
     kind: DriverKind = driverKind(gpu),
 ): String {
+    val noShaderCache = options[GraphicsOption.SHADER_CACHE] == "off"
     val common = "WRAPPER_MAX_IMAGE_COUNT=0 ZINK_DESCRIPTORS=lazy ZINK_DEBUG=compact,deck_emu " +
-        "MESA_SHADER_CACHE_DISABLE=${options[GraphicsOption.SHADER_CACHE] == "off"} MESA_SHADER_CACHE_MAX_SIZE=512MB mesa_glthread=true WINEESYNC=0"
+        "MESA_SHADER_CACHE_DISABLE=${noShaderCache && kind != DriverKind.OTHER} MESA_SHADER_CACHE_MAX_SIZE=512MB mesa_glthread=true WINEESYNC=0"
     val flags = buildString {
         if (!gpu.isMali) append(" MESA_VK_WSI_PRESENT_MODE=mailbox")
         // GameNative's wrapper then shows DXVK Imagination's driver ID, which turns on its tiler path. Standard was never run with it.
         if (gpu.isPowerVr && resolveDxvk(gpu, options[GraphicsOption.DXVK], kind) == DXVK_PATCHED) append(" WRAPPER_DXVK_IMAGINATION_TILER=1")
         // Proprietary/System Vulkan drivers don't use Mesa's disk shader cache under Wine; persist DXVK's VkPipelineCache instead.
-        if (kind == DriverKind.OTHER) append(" DXVK_VK_PIPELINE_CACHE=1")
+        if (kind == DriverKind.OTHER && !noShaderCache) append(" DXVK_VK_PIPELINE_CACHE=1")
         if (kind == DriverKind.TURNIP) {
             val render = options[GraphicsOption.RENDER]
             val debug = gpu.tuDebug.split(",").filter { it.isNotEmpty() && (render == null || (it != "sysmem" && it != "gmem")) } +

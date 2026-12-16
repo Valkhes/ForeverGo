@@ -61,8 +61,8 @@ class GraphicsUiSmokeTest {
         )
         checkSettings(
             adreno, GraphicsDrivers.SYSTEM, R.string.fw_graphics_driver_system,
-            shown = listOf(R.string.fw_tuning_bcn, R.string.fw_tuning_shader_hud),
-            hidden = listOf(R.string.fw_tuning_lrz, R.string.fw_tuning_ubwc, R.string.fw_tuning_shader_cache),
+            shown = listOf(R.string.fw_tuning_bcn, R.string.fw_tuning_shader_cache, R.string.fw_tuning_shader_hud),
+            hidden = listOf(R.string.fw_tuning_lrz, R.string.fw_tuning_ubwc),
         )
         checkSettings(
             GpuProfile.forRenderer("Mali-G715", 34), GraphicsDrivers.PANVK, R.string.fw_panvk_experimental,
@@ -71,8 +71,8 @@ class GraphicsUiSmokeTest {
         )
         checkSettings(
             GpuProfile.forRenderer("PowerVR C-Series CXTP-48-1536 MC1", 37), driver = null, driverTitle = R.string.fw_graphics_driver_system,
-            shown = listOf(R.string.fw_tuning_dxvk_choice, R.string.fw_tuning_dxvk_patched, R.string.fw_tuning_texture_cache),
-            hidden = listOf(R.string.fw_tuning_lrz, R.string.fw_tuning_ubwc, R.string.fw_tuning_shader_cache),
+            shown = listOf(R.string.fw_tuning_dxvk_choice, R.string.fw_tuning_dxvk_patched, R.string.fw_tuning_texture_cache, R.string.fw_tuning_shader_cache),
+            hidden = listOf(R.string.fw_tuning_lrz, R.string.fw_tuning_ubwc),
             memory = R.string.fw_tuning_memory_1536 to "1536",
         )
         checkRecoveryDialog()

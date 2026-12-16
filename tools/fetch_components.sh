@@ -9,7 +9,7 @@ FILES=(
     proton-11.0-90624-arm64ec.wcp
     dxvk-2.4.1-wow-aarch64-test.wcp
     dxvk-2.4.1-wow-aarch64-vkcache1.wcp
-    dxvk-2.6.2-wow-aarch64-powervr1.wcp
+    dxvk-2.6.2-wow-aarch64-powervr2.wcp
     turnip-wow-26.3.zip
     turnip-gen8-kgsl.zip
     turnip-gen8-fgfix.zip

@@ -103,8 +103,8 @@ internal fun supportedOverrides(
             GraphicsOption.BCN -> value == "full" || gpu.isAdreno
             GraphicsOption.TEXTURE_CACHE -> wrapper == GAMENATIVE_WRAPPER
             GraphicsOption.MEMORY -> gpu.maxDeviceMemory == 0 || value.toInt() < gpu.maxDeviceMemory
-            GraphicsOption.SHADER_CACHE -> kind != DriverKind.OTHER
-            GraphicsOption.SHADER_HUD -> true
+            // Mesa's own cache, or DXVK's for the other drivers.
+            GraphicsOption.SHADER_CACHE, GraphicsOption.SHADER_HUD -> true
             // The patched build has only run on PowerVR.
             GraphicsOption.DXVK -> gpu.isPowerVr
         }

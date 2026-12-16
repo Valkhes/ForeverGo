@@ -76,17 +76,20 @@ index 3092f35..3aef21d 100644
    }
    
 diff --git a/src/dxvk/dxvk_pipemanager.cpp b/src/dxvk/dxvk_pipemanager.cpp
-index 84a07c1..1d59629 100644
+index 84a07c1..8d1441a 100644
 --- a/src/dxvk/dxvk_pipemanager.cpp
 +++ b/src/dxvk/dxvk_pipemanager.cpp
-@@ -1,4 +1,6 @@
+@@ -1,14 +1,20 @@
 +#include <fstream>
  #include <optional>
 +#include <vector>
  
  #include "dxvk_device.h"
  #include "dxvk_pipemanager.h"
-@@ -7,8 +9,10 @@
+ #include "dxvk_state_cache.h"
+ 
++#include "../util/sha1/sha1_util.h"
++
  namespace dxvk {
    
    DxvkPipelineWorkers::DxvkPipelineWorkers(
@@ -99,7 +102,7 @@ index 84a07c1..1d59629 100644
  
    }
  
-@@ -166,7 +170,9 @@ namespace dxvk {
+@@ -166,7 +172,9 @@ namespace dxvk {
          entry.graphicsPipeline->releasePipeline();
        }
  
@@ -110,7 +113,7 @@ index 84a07c1..1d59629 100644
      }
    }
  
-@@ -174,7 +180,8 @@ namespace dxvk {
+@@ -174,7 +182,8 @@ namespace dxvk {
    DxvkPipelineManager::DxvkPipelineManager(
            DxvkDevice*         device)
    : m_device    (device),
@@ -120,11 +123,16 @@ index 84a07c1..1d59629 100644
      m_stateCache(device, this, &m_workers) {
      Logger::info(str::format("DXVK: Graphics pipeline libraries ",
        (m_device->canUseGraphicsPipelineLibrary() ? "supported" : "not supported")));
-@@ -187,7 +194,13 @@ namespace dxvk {
+@@ -187,7 +196,18 @@ namespace dxvk {
    
    
    DxvkPipelineManager::~DxvkPipelineManager() {
 -    
++    // As in ~DxvkDevice: the process is exiting and its threads are gone,
++    // so a lock one of them held would never be released.
++    if (this_thread::isInModuleDetachment())
++      return;
++
 +    this->stopWorkerThreads();
 +
 +    if (m_vkCache != VK_NULL_HANDLE) {
@@ -135,7 +143,7 @@ index 84a07c1..1d59629 100644
    }
    
    
-@@ -382,6 +395,156 @@ namespace dxvk {
+@@ -382,6 +402,173 @@ namespace dxvk {
    void DxvkPipelineManager::stopWorkerThreads() {
      m_workers.stopWorkers();
      m_stateCache.stopWorkers();
@@ -182,6 +190,20 @@ index 84a07c1..1d59629 100644
 +          if (!file.read(data.data(), endPos))
 +            data.clear();
 +        }
++
++        // Drivers may crash on damaged data, and would then do so on every start.
++        Sha1Hash hash;
++        size_t dataSize = data.size() > sizeof(hash) ? data.size() - sizeof(hash) : 0u;
++
++        if (dataSize)
++          std::memcpy(&hash, data.data() + dataSize, sizeof(hash));
++
++        if (!dataSize || hash != Sha1Hash::compute(data.data(), dataSize)) {
++          Logger::warn("DXVK: Ignoring damaged Vulkan pipeline cache");
++          dataSize = 0u;
++        }
++
++        data.resize(dataSize);
 +      }
 +    }
 +
@@ -205,8 +227,9 @@ index 84a07c1..1d59629 100644
 +      return VK_NULL_HANDLE;
 +    }
 +
++    // Leave m_vkCacheFileSize at 0: after a driver update the driver drops the old data,
++    // and a rebuilt cache of the same size must still replace the file.
 +    if (!data.empty()) {
-+      m_vkCacheFileSize = data.size();
 +      Logger::info(str::format("DXVK: Loaded Vulkan pipeline cache (", data.size(), " bytes)"));
 +    } else if (!path.empty()) {
 +      Logger::info("DXVK: Created empty Vulkan pipeline cache");
@@ -269,7 +292,9 @@ index 84a07c1..1d59629 100644
 +    { std::ofstream out(tmpWide.c_str(), std::ios_base::binary | std::ios_base::trunc);
 +      if (!out)
 +        return;
++      Sha1Hash hash = Sha1Hash::compute(data.data(), size);
 +      out.write(data.data(), std::streamsize(size));
++      out.write(reinterpret_cast<const char*>(&hash), sizeof(hash));
 +      out.flush();
 +      if (!out.good())
 +        return;
