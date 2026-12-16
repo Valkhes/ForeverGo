@@ -792,4 +792,13 @@
     <string name="fw_tour_skip">Skip</string>
     <string name="fw_tour_open_help">Open Help</string>
     <string name="fw_tour_again">Show the touch tour again</string>
+    <string name="fw_storage">Storage</string>
+    <string name="fw_storage_question">Where should the game be stored?</string>
+    <string name="fw_storage_shared">Shared storage</string>
+    <string name="fw_storage_shared_tag">Recommended</string>
+    <string name="fw_storage_shared_detail">Keeps your game if you uninstall ForeverGo, finds a copy you already have, and lets you add files with any file manager. Needs \"All files access\".</string>
+    <string name="fw_storage_app">App storage</string>
+    <string name="fw_storage_app_tag">No file permission needed</string>
+    <string name="fw_storage_app_detail">Only ForeverGo can use the game. Uninstalling ForeverGo or clearing its storage also deletes the game, your addons and your settings.</string>
+    <string name="fw_storage_change_later">You can change this later in Settings &gt; Storage.</string>
 </resources>

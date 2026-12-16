@@ -102,7 +102,7 @@ fun GameFilesScreen(
             FindExistingRow(launcher, scanning, found, onSearch = {
                 scanning = true
                 scope.launch {
-                    found = withContext(Dispatchers.IO) { InstallScanner.scan(InstallScanner.storageRoots(context)) }
+                    found = withContext(Dispatchers.IO) { InstallScanner.scan(InstallScanner.storageRoots(context) + InstallScanner.appRoots(context)) }
                     scanning = false
                 }
             }, onChoose = { picker.launch(null) })

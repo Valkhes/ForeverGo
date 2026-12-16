@@ -56,4 +56,8 @@ object InstallScanner {
         }
         return roots.toList()
     }
+
+    /** The app's own folder on each mounted volume, internal first. It needs no file access, and Android deletes it with the app. */
+    fun appRoots(context: Context): List<File> =
+        context.getExternalFilesDirs(null).filterNotNull().filter { Environment.getExternalStorageState(it) == Environment.MEDIA_MOUNTED }
 }

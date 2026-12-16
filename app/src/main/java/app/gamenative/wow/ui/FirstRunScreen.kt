@@ -7,6 +7,7 @@ import android.os.Build
 import android.os.Environment
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -90,13 +91,22 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-private enum class Step(val label: Int) { WELCOME(R.string.fw_welcome), FIND(R.string.fw_find_game), INSTALL(R.string.fw_install), SIGN_IN(R.string.fw_sign_in) }
+private enum class Step(val label: Int) {
+    WELCOME(R.string.fw_welcome),
+    STORAGE(R.string.fw_storage),
+    FIND(R.string.fw_find_game),
+    INSTALL(R.string.fw_install),
+    SIGN_IN(R.string.fw_sign_in),
+}
+
+/** Shared storage needs "All files access"; the app's own folder doesn't, but goes when the app is uninstalled. */
+enum class GameStorage(@StringRes val label: Int) { SHARED(R.string.fw_storage_shared), APP(R.string.fw_storage_app) }
 
 private enum class StepMark { Done, Current, Future }
 
 private val ChoiceShape = RoundedCornerShape(6.dp)
 
-/** First launch: Welcome → find an existing copy → install → sign in → home (spec §5.4). */
+/** First launch: Welcome → choose the storage → find an existing copy → install → sign in → home (spec §5.4). */
 @Composable
 fun FirstRunScreen(
     launcher: LauncherController,
@@ -106,6 +116,7 @@ fun FirstRunScreen(
     onOpenSettings: () -> Unit = {},
 ) {
     var step by remember { mutableStateOf(if (startAtInstall) Step.INSTALL else Step.WELCOME) }
+    var storage by remember { mutableStateOf(GameStorage.SHARED) }
     var installedFresh by remember { mutableStateOf(false) }
 
     BoxWithConstraints(Modifier.fillMaxSize().background(Fw.Ground)) {
@@ -123,17 +134,23 @@ fun FirstRunScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     when (step) {
-                        Step.WELCOME -> Welcome(launcher, onNext = { step = Step.FIND }, onOpenSettings = onOpenSettings)
+                        Step.WELCOME -> Welcome(launcher, onNext = { step = Step.STORAGE }, onOpenSettings = onOpenSettings)
+                        Step.STORAGE -> ChooseStorage(
+                            storage,
+                            onPick = { storage = it },
+                            onNext = { step = if (storage == GameStorage.SHARED) Step.FIND else Step.INSTALL },
+                            onBack = { step = Step.WELCOME },
+                        )
                         Step.FIND -> FindGame(
                             launcher,
                             onUse = { step = Step.SIGN_IN },
                             onInstall = { step = Step.INSTALL },
-                            onBack = { step = Step.WELCOME },
+                            onBack = { step = Step.STORAGE },
                         )
                         Step.INSTALL -> InstallStep(launcher, onDone = {
                             installedFresh = true
                             step = Step.SIGN_IN
-                        }, onBack = { step = Step.FIND })
+                        }, onBack = { step = if (storage == GameStorage.SHARED) Step.FIND else Step.STORAGE }, storage = storage)
                         Step.SIGN_IN -> SignIn(launcher, onEditLogin, onDone, installedFresh)
                     }
                 }
@@ -257,6 +274,32 @@ internal object DeviceCheck {
 }
 
 @Composable
+private fun ChooseStorage(storage: GameStorage, onPick: (GameStorage) -> Unit, onNext: () -> Unit, onBack: () -> Unit) {
+    Text(stringResource(R.string.fw_storage_question), style = Fw.Title)
+    StorageCard(GameStorage.SHARED, storage, R.string.fw_storage_shared_tag, R.string.fw_storage_shared_detail, onPick)
+    StorageCard(GameStorage.APP, storage, R.string.fw_storage_app_tag, R.string.fw_storage_app_detail, onPick)
+    Text(stringResource(R.string.fw_storage_change_later), style = Fw.Secondary)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        FwButton(stringResource(R.string.fw_continue), onNext)
+        FwLink(stringResource(R.string.fw_back_2), onBack)
+    }
+}
+
+@Composable
+private fun StorageCard(option: GameStorage, picked: GameStorage, @StringRes tag: Int, @StringRes detail: Int, onPick: (GameStorage) -> Unit) {
+    RadioCard(selected = option == picked, onClick = { onPick(option) }, modifier = Modifier.fillMaxWidth()) {
+        RadioDot(option == picked)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(option.label), style = Fw.Heading.copy(fontSize = 14.sp))
+                Text(stringResource(tag), style = Fw.Data)
+            }
+            Text(stringResource(detail), style = Fw.Secondary)
+        }
+    }
+}
+
+@Composable
 private fun FindGame(launcher: LauncherController, onUse: () -> Unit, onInstall: () -> Unit, onBack: () -> Unit) {
     val context = LocalContext.current
     var found by remember { mutableStateOf<List<GameInstall>?>(null) }
@@ -264,7 +307,9 @@ private fun FindGame(launcher: LauncherController, onUse: () -> Unit, onInstall:
     val scope = rememberCoroutineScope()
     // Rescans whenever the screen comes back, e.g. after granting "All files access" in Settings.
     LifecycleResumeEffect(Unit) {
-        val job = scope.launch { found = withContext(Dispatchers.IO) { InstallScanner.scan(InstallScanner.storageRoots(context)) } }
+        val job = scope.launch {
+            found = withContext(Dispatchers.IO) { InstallScanner.scan(InstallScanner.storageRoots(context) + InstallScanner.appRoots(context)) }
+        }
         onPauseOrDispose { job.cancel() }
     }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
@@ -340,13 +385,29 @@ private fun storageLocation(path: String): String {
     return stringResource(if (onInternal) R.string.fw_internal_storage else R.string.fw_sd_card_external_storage)
 }
 
-/** Storage choice, product, language, then live progress from [InstallController]. */
+/**
+ * Storage choice, product, language, then live progress from [InstallController]. [storage] is the choice made before
+ * this step; null asks here.
+ */
 @Composable
-fun InstallStep(launcher: LauncherController, onDone: () -> Unit, onBack: () -> Unit, repair: GameInstall? = null) {
+fun InstallStep(
+    launcher: LauncherController,
+    onDone: () -> Unit,
+    onBack: () -> Unit,
+    repair: GameInstall? = null,
+    storage: GameStorage? = null,
+) {
     val context = LocalContext.current
     val state by InstallController.state.collectAsState()
-    val roots = remember { InstallScanner.storageRoots(context) }
-    var rootIndex by remember { mutableStateOf(if (roots.size > 1) 1 else 0) }
+    var picked by remember { mutableStateOf(storage ?: GameStorage.SHARED) }
+    val roots = remember(picked) { if (picked == GameStorage.APP) InstallScanner.appRoots(context) else InstallScanner.storageRoots(context) }
+    var rootIndex by remember(picked) { mutableStateOf(if (roots.size > 1) 1 else 0) }
+    val root = roots.getOrNull(rootIndex)
+    var allowed by remember(root) { mutableStateOf(root == null || StorageUtils.hasStoragePermission(context, root.path)) }
+    LifecycleResumeEffect(root) {
+        allowed = root == null || StorageUtils.hasStoragePermission(context, root.path)
+        onPauseOrDispose {}
+    }
     var product by remember { mutableStateOf<WowProduct?>(null) }
     var region by remember { mutableStateOf(GameRegions.effective(null)) }
     val locale = remember { GameLanguages.chosen?.code ?: deviceLocale() }
@@ -429,10 +490,15 @@ fun InstallStep(launcher: LauncherController, onDone: () -> Unit, onBack: () -> 
                 }
             } else {
                 Text(stringResource(R.string.fw_choose_where_to_put_the_game_it), style = Fw.Text)
+                if (storage == null) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        GameStorage.entries.forEach { FwChip(stringResource(it.label), it == picked, { picked = it }) }
+                    }
+                }
                 if (roots.isNotEmpty()) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        roots.forEachIndexed { i, root ->
-                            val free = root.usableSpace
+                        roots.forEachIndexed { i, option ->
+                            val free = option.usableSpace
                             RadioCard(selected = i == rootIndex, onClick = { rootIndex = i }, modifier = Modifier.weight(1f)) {
                                 RadioDot(i == rootIndex)
                                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -440,7 +506,7 @@ fun InstallStep(launcher: LauncherController, onDone: () -> Unit, onBack: () -> 
                                         if (i == 0) stringResource(R.string.fw_internal_storage) else stringResource(R.string.fw_sd_card_external_storage),
                                         style = Fw.Heading.copy(fontSize = 14.sp),
                                     )
-                                    Text("${File(root, launcher.version.defaultFolder)}", style = Fw.Data)
+                                    Text("${File(option, launcher.version.defaultFolder)}", style = Fw.Data)
                                     Text(
                                         stringResource(R.string.fw_free_space, free / 1e9),
                                         style = Fw.Data.copy(color = if (free > 80e9) Fw.Ok else Fw.Warn),
@@ -449,6 +515,10 @@ fun InstallStep(launcher: LauncherController, onDone: () -> Unit, onBack: () -> 
                             }
                         }
                     }
+                }
+                if (!allowed) {
+                    Text(stringResource(R.string.fw_find_game_permission), style = Fw.Text)
+                    FwButton(stringResource(R.string.fw_allow_file_access), launcher::openStorageSettings)
                 }
                 Text(
                     stringResource(R.string.fw_version_and_language, product?.displayName ?: stringResource(R.string.fw_checking), locale),
@@ -465,11 +535,11 @@ fun InstallStep(launcher: LauncherController, onDone: () -> Unit, onBack: () -> 
                         stringResource(R.string.fw_download_and_install),
                         {
                             val p = product ?: return@FwButton
-                            val root = roots.getOrNull(rootIndex) ?: return@FwButton
+                            val target = root ?: return@FwButton
                             GameRegions.save(context, region)
-                            start(InstallRequest(File(root, launcher.version.defaultFolder), p, locale, region = region.code))
+                            start(InstallRequest(File(target, launcher.version.defaultFolder), p, locale, region = region.code))
                         },
-                        enabled = product != null && roots.isNotEmpty(),
+                        enabled = product != null && root != null && allowed,
                     )
                     FwLink(stringResource(R.string.fw_back_2), onBack)
                 }

@@ -1,12 +1,20 @@
 package app.gamenative.wow.product
 
+import android.content.Context
+import android.os.Environment
+import androidx.test.core.app.ApplicationProvider
+import app.gamenative.utils.StorageUtils
 import java.io.File
 import java.nio.file.Files
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.shadows.ShadowEnvironment
 
+@RunWith(RobolectricTestRunner::class)
 class InstallScannerTest {
 
     private lateinit var internal: File
@@ -69,6 +77,25 @@ class InstallScannerTest {
         val root = install(File(sd, "WoW Forever"), "wowf")
         install(File(root, "backup"), "wow_classic_beta")
         assertEquals(listOf(root.absolutePath), InstallScanner.scan(listOf(sd)).map { it.root })
+    }
+
+    @Test
+    fun findsACopyInAppStorageOnce() {
+        val app = File(internal, "Android/data/app.forevergo/files")
+        val root = install(File(app, "WoW Forever"), "wowf")
+        assertEquals(listOf(root.absolutePath), InstallScanner.scan(listOf(internal, app)).map { it.root })
+        assertEquals(listOf(root.absolutePath), InstallScanner.scan(listOf(app, internal, app)).map { it.root })
+    }
+
+    @Test
+    fun appRootsNeedNoFileAccess() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val files = context.getExternalFilesDir(null)!!
+        assertTrue(InstallScanner.appRoots(context).isEmpty())
+        ShadowEnvironment.setExternalStorageState(files, Environment.MEDIA_MOUNTED)
+        val roots = InstallScanner.appRoots(context)
+        assertEquals(listOf(files), roots)
+        roots.forEach { assertTrue(it.path, StorageUtils.hasStoragePermission(context, it.path)) }
     }
 
     @Test
