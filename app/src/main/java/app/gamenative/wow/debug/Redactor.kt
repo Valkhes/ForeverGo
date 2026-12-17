@@ -58,6 +58,8 @@ internal class Redactor(secrets: Collection<String>, names: Collection<String> =
             // A crash report's header.
             Regex("""(?im)^([^\w\r\n]*(?:realm|local player|player name|character)[ \t]*:[ \t]*)\S.*$""") to "$1[redacted]",
             Regex("""\bPlayer-\d+-[0-9A-Fa-f]{8}\b""") to "[character]",
+            // Up to Beta 4 Test 4 the debug log held what was typed, and app.log outlives the update.
+            Regex("""(IMEInputReceiver: (?:commitText called with: |Sent U\+|couldn't type U\+)).*""") to "$1[typed text]",
             // Battle.net names a cookie after the signed-in device.
             Regex("""(auth\.permit\.)[0-9a-f]+""") to "$1[id]",
             Regex("""(/(?:storage|mnt/media_rw)/)[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}\b""") to "$1[sd card]",

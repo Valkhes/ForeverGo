@@ -1084,7 +1084,8 @@ public class WinHandler {
                 if (event.getRepeatCount() > 0) return true;
                 handled = controller.updateStateFromKeyEvent(event); // or motion variant
                 Log.d(TAG, "Key routed deviceId=" + event.getDeviceId()
-                        + " keyCode=" + event.getKeyCode()
+                        // A keyboard with a gamepad in it also types: only the controller's own keys may reach a report.
+                        + " keyCode=" + (handled ? event.getKeyCode() : "other")
                         + " action=" + event.getAction()
                         + " -> P" + (slot + 1)
                         + " handled=" + handled

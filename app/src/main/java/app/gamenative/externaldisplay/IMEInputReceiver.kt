@@ -134,7 +134,8 @@ class IMEInputReceiver(
                 // It becomes that key's press; the key's own release still reaches the game, so a held movement
                 // key stays held.
                 if (hardware && composing.isEmpty && committed.length == 1 && pressKeyFor(committed[0])) return true
-                Timber.d("IMEInputReceiver: commitText called with: '$text'")
+                // Never the text itself: it can be a password, and reports carry the log.
+                Timber.d("IMEInputReceiver: commitText of %d characters", committed.length)
                 replaceComposing(committed)
                 composing.finish()
                 if (hideOnEnter && committed.endsWith("\n")) hideKeyboard()
@@ -251,7 +252,7 @@ class IMEInputReceiver(
         val codePoints = text.codePoints().toArray()
         typing.execute {
             // a character that can't be sent is skipped; an exception on this thread would close the game
-            codePoints.forEach { cp -> runCatching { sendCharacterToGame(cp) }.onFailure { Timber.w(it, "IMEInputReceiver: couldn't type U+%04X", cp) } }
+            codePoints.forEach { cp -> runCatching { sendCharacterToGame(cp) }.onFailure { Timber.w(it, "IMEInputReceiver: couldn't type a character") } }
         }
     }
 
@@ -273,7 +274,6 @@ class IMEInputReceiver(
         if (wait > 0) Thread.sleep(wait)
         xServer.injectKeyPress(keycode, UnicodeKeys.keysymFor(codePoint))
         xServer.injectKeyRelease(keycode)
-        Timber.v("IMEInputReceiver: Sent U+%04X on keycode %d", codePoint, keycode.toInt() and 0xFF)
     }
 
     /** Presses, without releasing, the US key for [char]; false when it has none. */

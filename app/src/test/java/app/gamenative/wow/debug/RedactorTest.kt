@@ -97,6 +97,15 @@ class RedactorTest {
     }
 
     @Test
+    fun typedTextFromAnOlderDebugLog() {
+        val lines = listOf("commitText called with: 'pa ss'", "Sent U+00E9 on keycode 120", "couldn't type U+00E9").joinToString("\n") { "D IME: IMEInputReceiver: $it" }
+        val cleaned = clean("$lines\nD next: line")
+        assertEquals(3, Regex.fromLiteral("[typed text]").findAll(cleaned).count())
+        assertFalse(cleaned, listOf("pa ss", "00E9").any { it in cleaned })
+        assertTrue(cleaned, cleaned.endsWith("\nD next: line"))
+    }
+
+    @Test
     fun onlyACustomGameFolder() {
         val path = "Binding drive G with path of /storage/emulated/0/Elmer Sample/WoW"
         val redactor = Redactor(emptyList(), gameRoot = "/storage/emulated/0/Elmer Sample/WoW")
