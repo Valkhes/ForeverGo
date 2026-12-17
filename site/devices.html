@@ -4,7 +4,7 @@
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
 	<title>Devices · ForeverGo</title>
-	<meta name="description" content="Which phones run ForeverGo.">
+	<meta name="description" content="Which phones run ForeverGo: our own test and reports from players.">
 	<link rel="icon" href="img/crest.svg" type="image/svg+xml">
 	<link rel="stylesheet" href="css/site.css">
 </head>
@@ -49,7 +49,7 @@
 			<div class="wrap">
 				<p class="kicker">Devices</p>
 				<h1 class="title">Check Your Phone</h1>
-				<p class="lede">Check the requirements or <a href="testing.html">share a test from your own device</a>.</p>
+				<p class="lede">Check the requirements, see which phones run the game, or <a href="testing.html">share a test from your own device</a>.</p>
 			</div>
 		</section>
 
@@ -65,14 +65,81 @@
 				</table>
 			</div>
 
-			<h2 class="title">Tested Phones</h2>
+			<h2 class="title">Tested by Us</h2>
 
 			<div class="panel">
-				<p><strong>Samsung Galaxy S26 Ultra</strong> (Snapdragon): tested.</p>
+				<p><strong>Samsung Galaxy S26 Ultra</strong> (Snapdragon, Adreno 840): runs. This is the only phone we have tested ourselves.</p>
 			</div>
 
-			<h2 class="title">Test your phone</h2>
-			<p>Tried another device? Tell us what worked, where it stopped or how your frame rate changed. The guide includes a checklist, an optional AI assistant prompt and a report to share in Discord.</p>
+			<h2 class="title">Reported by Players</h2>
+			<p>Players and contributors told us about the phones below, up to December 17, 2026. We haven’t tested these phones ourselves. “Runs” means the game worked for the person who reported it.</p>
+
+			<h3>Snapdragon (Adreno)</h3>
+			<p>Our main target.</p>
+			<div class="scroll">
+				<table>
+					<tr><th>Phone</th><th>GPU</th><th>Report</th></tr>
+					<tr><td>Samsung Galaxy Z Fold 8</td><td>Adreno&nbsp;840</td><td>Runs.</td></tr>
+					<tr><td>Samsung Galaxy Z Fold 8 Ultra</td><td>Adreno&nbsp;840</td><td>Runs.</td></tr>
+					<tr><td>Samsung Galaxy S24 Ultra</td><td>Adreno&nbsp;750</td><td>Runs.</td></tr>
+					<tr><td>OnePlus 15</td><td>Adreno&nbsp;840</td><td>Runs.</td></tr>
+					<tr><td>Redmagic 12 Pro</td><td>Adreno&nbsp;850</td><td>Runs.</td></tr>
+					<tr><td>Oppo Find X9 Ultra</td><td>Adreno&nbsp;840</td><td>Runs.</td></tr>
+					<tr><td>OnePlus 15R</td><td>Adreno&nbsp;829</td><td>Runs.</td></tr>
+					<tr><td>OnePlus 12R</td><td>Adreno&nbsp;740</td><td>Runs, but freezes and crashes.</td></tr>
+					<tr><td>Poco F9 Pro</td><td>Adreno&nbsp;840</td><td>Starts after switching the driver to Turnip Gen8 V41. Not played yet.</td></tr>
+				</table>
+			</div>
+
+			<h3>Mali and Immortalis</h3>
+			<p>Experimental. Read the <a href="https://github.com/racha/ForeverGo/blob/main/MALI.md">Mali guide</a> first.</p>
+			<div class="scroll">
+				<table>
+					<tr><th>Phone</th><th>GPU</th><th>Report</th></tr>
+					<tr><td>Motorola Edge 60 Pro</td><td>G615</td><td>Runs.</td></tr>
+					<tr><td>Xiaomi 15T Pro</td><td>G925</td><td>Runs.</td></tr>
+					<tr><td>Google Pixel 9 Pro XL</td><td>G715</td><td>Runs with lag, on a modified version of the app.</td></tr>
+				</table>
+			</div>
+
+			<h3>Samsung Xclipse</h3>
+			<p>Experimental.</p>
+			<div class="scroll">
+				<table>
+					<tr><th>Phone</th><th>Report</th></tr>
+					<tr><td>Samsung Galaxy S26+ (Exynos 2600)</td><td>Runs at 25 FPS on very low settings, with the GameNative wrapper and the phone’s own driver.</td></tr>
+				</table>
+			</div>
+
+			<h3>PowerVR</h3>
+			<p>Experimental. These phones need a Beta 4 test build from the <a href="https://github.com/racha/ForeverGo/releases">releases page</a>, not the regular download.</p>
+			<div class="scroll">
+				<table>
+					<tr><th>Phone</th><th>Report</th></tr>
+					<tr><td>Google Pixel 11 Pro</td><td>Runs on a Beta 4 test build.</td></tr>
+					<tr><td>Google Pixel 11 Pro XL</td><td>Runs on a Beta 4 test build.</td></tr>
+					<tr><td>Google Pixel 11 Pro Fold</td><td>Runs on a Beta 4 test build, with the GameNative wrapper and the phone’s own driver.</td></tr>
+				</table>
+			</div>
+
+			<h2 class="title">Not Working Yet</h2>
+
+			<div class="panel">
+				<p><strong>Google Pixel 10 Pro</strong> (PowerVR): the game doesn’t load yet, according to player reports.</p>
+			</div>
+
+			<h2 class="title">Phone Not Listed?</h2>
+			<p>If your phone has the same GPU as one that runs, and uses the same driver, ForeverGo likely works on it too. We can’t promise it: the Poco F9 Pro needed a different driver from the other Adreno 840 phones.</p>
+
+			<h2 class="title">Report Your Phone</h2>
+			<p>Tell us in the <a href="https://discord.gg/dxD5qAEGK">ForeverGo Discord</a> whether it works or not. Include:</p>
+			<ul>
+				<li>Phone model, chip or GPU, and Android version</li>
+				<li>ForeverGo version</li>
+				<li>Graphics wrapper, driver and resolution</li>
+				<li>How far you got, what went wrong and your FPS if you know it</li>
+			</ul>
+			<p>Leave out account details, character names, login codes and raw logs. The device test guide has a checklist, an optional AI assistant prompt and a report to copy.</p>
 			<a class="btn" href="testing.html">Start a device test</a>
 		</div>
 
