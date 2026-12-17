@@ -9,7 +9,9 @@ import java.util.ArrayDeque
 import java.util.Date
 import java.util.Locale
 import java.util.concurrent.Executors
+import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.ScheduledFuture
+import java.util.concurrent.ThreadPoolExecutor
 import java.util.concurrent.TimeUnit
 
 /**
@@ -27,6 +29,7 @@ object WineFlightRecorder {
     internal const val MAX_LINE_CHARS = 512
     internal const val MAX_FILE_BYTES = 64 * 1024
     internal const val MAX_DEBUG_LOG_BYTES = 2_000_000L
+    private const val MAX_PENDING_LINES = 4_096
 
     private const val STARTUP_FLUSH_DELAY_MS = 5_000L
     private const val PERIODIC_FLUSH_MS = 30_000L
@@ -123,25 +126,25 @@ object WineFlightRecorder {
         if (triggerFlush) scheduler.execute { flushIfDirty() }
     }
 
-    /** Marks the end of the launch (idempotent) and flushes all buffered output cleanly. */
+    /** Marks the end of the launch (idempotent). Exits call this on the main thread, so it doesn't wait for the disk: see [flushNow]. */
     fun finish(reason: String, exitStatus: Int? = null) {
         val statusPart = exitStatus?.let { " (status=$it)" }.orEmpty()
         val stamp = SimpleDateFormat("HH:mm:ss", Locale.US).format(Date())
-        val writer: BoundedFileWriter?
-        val wasActive: Boolean
         synchronized(lock) {
-            wasActive = active
+            if (!active) return
             active = false
             cancelTimersLocked()
-            if (wasActive && currentFile != null) {
-                buffer.add("--- launch ended $stamp: $reason$statusPart ---")
-                dirty = true
-            }
-            writer = debugWriter
+            buffer.add("--- launch ended $stamp: $reason$statusPart ---")
+            val file = currentFile
+            val text = buffer.render()
+            dirty = false
+            val writer = debugWriter
             debugWriter = null
+            scheduler.execute {
+                writer?.close()
+                file?.let { write(it, text) }
+            }
         }
-        writer?.close()
-        if (wasActive) flushNow()
     }
 
     /** Best-effort synchronous flush for StallWatchdog and DebugReport export. */
@@ -168,6 +171,10 @@ object WineFlightRecorder {
             dirty = false
             lastFlushMs = System.currentTimeMillis()
         }
+        write(file, text)
+    }
+
+    private fun write(file: File, text: String) {
         runCatching {
             file.parentFile?.mkdirs()
             val tmp = File(file.parentFile, "${file.name}.tmp")
@@ -250,12 +257,13 @@ object WineFlightRecorder {
         private val backup: File,
         private val maxBytes: Long = MAX_DEBUG_LOG_BYTES,
     ) {
-        private val writerExecutor = Executors.newSingleThreadExecutor {
+        // Verbose output can come faster than the disk takes it: past the limit lines are left out, not kept in memory.
+        private val writerExecutor = ThreadPoolExecutor(1, 1, 0L, TimeUnit.MILLISECONDS, LinkedBlockingQueue(MAX_PENDING_LINES), {
             Thread(it, "wine-debug-log").apply {
                 isDaemon = true
                 priority = Thread.MIN_PRIORITY
             }
-        }
+        }, ThreadPoolExecutor.DiscardPolicy())
         private var out: BufferedWriter? = null
         private var writtenBytes = 0L
         private var linesSinceFlush = 0
@@ -304,16 +312,10 @@ object WineFlightRecorder {
 
         fun close() {
             closed = true
-            runCatching {
-                writerExecutor.submit {
-                    runCatching {
-                        out?.flush()
-                        out?.close()
-                        out = null
-                    }
-                }.get(1_000, TimeUnit.MILLISECONDS)
-            }
-            writerExecutor.shutdownNow()
+            writerExecutor.shutdown()
+            runCatching { if (!writerExecutor.awaitTermination(1_000, TimeUnit.MILLISECONDS)) writerExecutor.shutdownNow() }
+            runCatching { out?.close() }
+            out = null
         }
     }
 }

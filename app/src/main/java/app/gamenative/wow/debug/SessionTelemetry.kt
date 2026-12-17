@@ -95,7 +95,7 @@ object SessionTelemetry {
         }
     }
 
-    /** Records a final sample and stops the periodic sampler. */
+    /** Records a final sample and stops the periodic sampler. Exits call this on the main thread, so it doesn't wait: see [flushNow]. */
     fun stop(reason: String) {
         val wasActive: Boolean
         synchronized(lock) {
@@ -105,12 +105,15 @@ object SessionTelemetry {
             task = null
         }
         if (!wasActive) return
-        runCatching {
-            scheduler.submit { runCatching { captureAndFlush("stop:$reason") } }.get(1_500, TimeUnit.MILLISECONDS)
+        scheduler.execute {
+            runCatching { captureAndFlush("stop:$reason") }
+            synchronized(lock) { if (!active) fpsProvider = null }
         }
-        synchronized(lock) {
-            fpsProvider = null
-        }
+    }
+
+    /** Waits for the samples taken so far to be on disk. */
+    fun flushNow() {
+        runCatching { scheduler.submit {}.get(1_500, TimeUnit.MILLISECONDS) }
     }
 
     private fun captureAndFlush(tag: String?) {

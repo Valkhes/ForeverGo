@@ -20,10 +20,20 @@ import tempfile
 import zipfile
 
 
+# A report comes from a stranger: a small zip can unpack to gigabytes, and its text can hold terminal control codes.
+MAX_ENTRY_BYTES = 8 * 1024 * 1024
+MAX_DUMPS = 10
+
+
+def printable(text: str) -> str:
+    return re.sub(r"[\x00-\x08\x0b-\x1f\x7f-\x9f\u202a-\u202e\u2066-\u2069]", "?", text.replace("\r\n", "\n"))
+
+
 def read_entry(zf: zipfile.ZipFile, name: str) -> str:
     try:
-        return zf.read(name).decode("utf-8", errors="replace")
-    except KeyError:
+        with zf.open(name) as entry:
+            return printable(entry.read(MAX_ENTRY_BYTES).decode("utf-8", errors="replace"))
+    except (KeyError, zipfile.BadZipFile, RuntimeError, NotImplementedError):
         return ""
 
 
@@ -138,7 +148,7 @@ def analyze(zip_path: pathlib.Path, repo_root: pathlib.Path) -> None:
             ):
                 print(line)
                 if "dxvk=" in line:
-                    m = re.search(r"dxvk=([^\s]+)", line)
+                    m = re.search(r"dxvk=([\w.+-]+)", line)
                     if m:
                         dxvk_version = m.group(1)
 
@@ -206,18 +216,18 @@ def analyze(zip_path: pathlib.Path, repo_root: pathlib.Path) -> None:
                     print(" ", l)
 
         # Stall dumps
-        stall_names = sorted(n for n in names if n.startswith("crash_logs/stall_"))
+        stall_names = sorted(n for n in names if n.startswith("crash_logs/stall_"))[-MAX_DUMPS:]
         for sname in stall_names:
             stext = read_entry(zf, sname)
             if "ClientSocket.write" in stext and "XServer.injectPointer" in stext:
-                findings.append(f"{sname}: Android UI thread blocked in X11 ClientSocket.write() while holding XServer.lock()")
+                findings.append(f"{printable(sname)}: Android UI thread blocked in X11 ClientSocket.write() while holding XServer.lock()")
             elif "Main thread stall detected" in stext:
                 m_sample = re.search(r"--- main thread after \d+ ms ---\n((?:    at .*\n){1,4})", stext)
                 top = m_sample.group(1).strip().splitlines()[0].strip() if m_sample else "unknown"
-                findings.append(f"{sname}: Main thread stall ({top})")
+                findings.append(f"{printable(sname)}: Main thread stall ({top})")
 
         # WoW Error dumps + automatic DXVK symbolization
-        error_names = sorted(n for n in names if n.startswith("game/Errors/") and n.endswith(".txt"))
+        error_names = sorted(n for n in names if n.startswith("game/Errors/") and n.endswith(".txt"))[-MAX_DUMPS:]
         wcp_path = find_matching_wcp(repo_root, dxvk_version)
         for ename in error_names:
             etext = read_entry(zf, ename)
@@ -226,7 +236,7 @@ def analyze(zip_path: pathlib.Path, repo_root: pathlib.Path) -> None:
             err_title = m_err.group(1).strip() if m_err else "Unknown WoW Error"
             if m_freeze:
                 err_title += f" | {m_freeze.group(1).strip()}"
-            findings.append(f"{ename}: {err_title}")
+            findings.append(f"{printable(ename)}: {err_title}")
 
             # Extract module bases for d3d11.dll / dxgi.dll
             bases: dict[str, int] = {}
@@ -238,7 +248,7 @@ def analyze(zip_path: pathlib.Path, repo_root: pathlib.Path) -> None:
                 m_stack = re.search(rf"--- Thread ID:\s*{tid}\b.*?\n((?:DBG-ADDR<[^\n]+\n)+)", etext)
                 if m_stack:
                     stack_lines = m_stack.group(1).strip().splitlines()
-                    print(f"\n--- {ename} Frozen Thread {tid} Stack ---")
+                    print(f"\n--- {printable(ename)} Frozen Thread {tid} Stack ---")
                     by_dll: dict[str, list[int]] = {}
                     parsed_frames: list[tuple[int, str]] = []
                     for sl in stack_lines[:15]:

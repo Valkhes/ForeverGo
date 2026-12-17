@@ -2927,6 +2927,8 @@ private fun exit(
     // After the kill, so the game cannot save over them: the player's own CVars go back into Config.wtf and the caches.
     CoroutineScope(Dispatchers.IO).launch {
         runCatching { app.gamenative.wow.touch.TouchCVars.restoreLast() }.onFailure { Timber.e(it, "CVar restore failed") }
+        app.gamenative.wow.debug.SessionTelemetry.flushNow()
+        app.gamenative.wow.debug.WineFlightRecorder.flushNow()
         PluviaApp.stopSessionService()
     }
 

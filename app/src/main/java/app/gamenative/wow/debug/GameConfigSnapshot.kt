@@ -56,7 +56,6 @@ internal object GameConfigSnapshot {
         "physicslevel",
         "raidgraphicsquality",
         "sound_enableallsound",
-        "sound_outputdrivername",
     )
 
     private val SET_LINE = Regex("""^\s*SET\s+([A-Za-z0-9_]+)\s+"([^"\r\n]*)"\s*$""", RegexOption.IGNORE_CASE)

@@ -61,8 +61,6 @@ class StallWatchdog(private val dir: File) {
      */
     private fun report(lastPong: AtomicLong) {
         val started = lastPong.get()
-        runCatching { app.gamenative.wow.debug.WineFlightRecorder.flushNow() }
-        runCatching { app.gamenative.wow.debug.SessionTelemetry.sampleNow("stall") }
         val stamp = SimpleDateFormat("yyyy-MM-dd_HH-mm-ss", Locale.US).format(Date())
         dir.mkdirs()
         dir.listFiles { f -> f.name.startsWith("stall_") }?.sortedBy { it.name }?.dropLast(MAX_REPORTS - 1)?.forEach { it.delete() }
@@ -75,6 +73,9 @@ class StallWatchdog(private val dir: File) {
             snapshot.append('\n')
         }
         file.writeText(snapshot.toString())
+        // After the snapshot: these wait for the disk, and the stall could be over by then.
+        runCatching { app.gamenative.wow.debug.WineFlightRecorder.flushNow() }
+        runCatching { app.gamenative.wow.debug.SessionTelemetry.sampleNow("stall") }
         // Then the main thread every second until it recovers (at most 15 samples).
         val mainThread = Looper.getMainLooper().thread
         var samples = 0
