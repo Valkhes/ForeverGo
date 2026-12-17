@@ -52,7 +52,32 @@ Share feature suggestions and device compatibility reports there, too. For confi
 | **Storage** | About 80 GB free for the game, plus about 4 GB for the app |
 | **Account** | A Battle.net account with WoW Forever |
 
-Tested on a Galaxy S26 Ultra. If you try another device, share your phone model and results in [Discord](https://discord.gg/dxD5qAEGK).
+## Phones
+
+**Tested by us:** Samsung Galaxy S26 Ultra (Adreno 840).
+
+**Reported by players**, up to December 17, 2026. We haven't tested these phones ourselves.
+
+| GPU | Phone | Report |
+| :--- | :--- | :--- |
+| **Snapdragon (Adreno)** | Galaxy Z Fold 8, Z Fold 8 Ultra, OnePlus 15 (Adreno 840) | Runs |
+| | Redmagic 12 Pro (Adreno 850) | Runs |
+| | Galaxy S24 Ultra (Adreno 750) | Runs |
+| | Oppo Find X9 Ultra (Adreno 840), OnePlus 15R (Adreno 829) | Runs, but no keyboard at character creation |
+| | OnePlus 12R (Adreno 740) | Runs, but freezes and crashes |
+| | Poco F9 Pro (Adreno 840) | Starts after switching the driver to Turnip Gen8 V41. Not played yet |
+| **Mali and Immortalis**, experimental | Motorola Edge 60 Pro (G615) | Runs, but typing in chat is a problem |
+| | Xiaomi 15T Pro (G925) | Runs |
+| | Pixel 9 Pro XL (G715) | Runs with lag, on a modified version of the app |
+| **Samsung Xclipse**, experimental | Galaxy S26+ with Exynos 2600 | Runs at 25 FPS on very low settings, with the GameNative wrapper and the phone's own driver |
+| **PowerVR**, experimental | Pixel 11 Pro, 11 Pro XL | Runs on a [Beta 4 test build](https://github.com/racha/ForeverGo/releases) |
+| | Pixel 11 Pro Fold | Runs on a Beta 4 test build, with the GameNative wrapper and the phone's own driver |
+
+**Not working yet:** Pixel 10 Pro (PowerVR). Players report that the game doesn't load.
+
+If your phone has the same GPU as one that runs, and uses the same driver, ForeverGo likely works on it too. We can't promise it: the Poco F9 Pro needed a different driver from the other Adreno 840 phones.
+
+To report a phone, post in [Discord](https://discord.gg/dxD5qAEGK) with your phone model, chip or GPU, Android version, ForeverGo version, graphics wrapper and driver, and how far you got. Leave out account details, login codes and raw logs.
 
 ## Building from source
 
