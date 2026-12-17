@@ -70,8 +70,8 @@ Share feature suggestions and device compatibility reports there, too. For confi
 | | Xiaomi 15T Pro (G925) | Runs |
 | | Pixel 9 Pro XL (G715) | Runs with lag, on a modified version of the app |
 | **Samsung Xclipse**, experimental | Galaxy S26+ with Exynos 2600 | Runs at 25 FPS on very low settings, with the GameNative wrapper and the phone's own driver |
-| **PowerVR**, experimental | Pixel 11 Pro, 11 Pro XL | Runs on a [Beta 4 test build](https://github.com/racha/ForeverGo/releases) |
-| | Pixel 11 Pro Fold | Runs on a Beta 4 test build, with the GameNative wrapper and the phone's own driver |
+| **PowerVR**, experimental | Pixel 11 Pro, 11 Pro XL | Runs on [Beta 4](https://github.com/racha/ForeverGo/releases) |
+| | Pixel 11 Pro Fold | Runs on Beta 4, with the GameNative wrapper and the phone's own driver |
 
 **Not working yet:** Pixel 10 Pro (PowerVR). Players report that the game doesn't load.
 
