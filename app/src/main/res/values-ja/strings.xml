@@ -791,6 +791,8 @@
     <string name="fw_battery_saver_hint">アプリがバックグラウンドのとき、読み込み画面、操作していないときにフレームレートを下げます。画面に触れると元の速度に戻ります。</string>
     <string name="fw_battery_idle_after">放置とみなす時間</string>
     <string name="fw_battery_seconds">%1$d秒</string>
+    <string name="fw_thermal_protection">発熱保護</string>
+    <string name="fw_thermal_protection_hint">端末が熱くなった際に一時的にフレームレートを下げ、冷めると元に戻します。</string>
     <string name="fw_physical_keyboard">物理キーボード</string>
     <string name="fw_physical_keyboard_through_keyboard_app">Android のキーボードアプリ経由で入力</string>
     <string name="fw_physical_keyboard_through_keyboard_app_explanation">Bluetooth または USB キーボードで韓国語、日本語、中国語を入力するための設定です。言語はキーボードのいつものショートカットで切り替えます。それらの言語にしている間、文字キーはキャラクターの移動ではなく文字入力になるので、プレイするときは英語に戻してください。次にゲームを起動したときから有効になります。</string>

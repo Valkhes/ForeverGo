@@ -1062,9 +1062,14 @@ private fun BatterySaverSection() {
     val context = LocalContext.current
     var on by remember { mutableStateOf(TouchSettings.batterySaver(context)) }
     var seconds by remember { mutableStateOf(TouchSettings.idleSeconds(context)) }
+    var thermal by remember { mutableStateOf(TouchSettings.thermalProtection(context)) }
     fun change(next: Boolean) {
         on = next
         TouchSettings.setBatterySaver(context, next)
+    }
+    fun changeThermal(next: Boolean) {
+        thermal = next
+        TouchSettings.setThermalProtection(context, next)
     }
     FwSection(stringResource(R.string.fw_battery)) {
         Text(stringResource(R.string.fw_battery_saver_hint), style = Fw.Secondary)
@@ -1085,6 +1090,13 @@ private fun BatterySaverSection() {
                 valueLabel = stringResource(R.string.fw_battery_seconds, seconds),
                 modifier = Modifier.width(200.dp),
             )
+        }
+        FwSettingRow(
+            title = stringResource(R.string.fw_thermal_protection),
+            subtitle = stringResource(R.string.fw_thermal_protection_hint),
+            onClick = { changeThermal(!thermal) },
+        ) {
+            FwSwitch(thermal, { changeThermal(it) }, enabled = true)
         }
     }
 }

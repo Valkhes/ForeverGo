@@ -794,6 +794,8 @@
     <string name="fw_battery_saver_hint">앱이 백그라운드에 있을 때, 로딩 화면, 조작을 멈췄을 때 프레임 속도를 낮춥니다. 화면을 터치하면 바로 원래 속도로 돌아옵니다.</string>
     <string name="fw_battery_idle_after">유휴 전환 시간</string>
     <string name="fw_battery_seconds">%1$d초</string>
+    <string name="fw_thermal_protection">발열 보호</string>
+    <string name="fw_thermal_protection_hint">기기가 뜨거워지면 일시적으로 프레임률을 낮추고, 식으면 원래대로 복원합니다.</string>
     <string name="fw_physical_keyboard">물리 키보드</string>
     <string name="fw_physical_keyboard_through_keyboard_app">Android 키보드 앱을 통해 입력</string>
     <string name="fw_physical_keyboard_through_keyboard_app_explanation">블루투스나 USB 키보드로 한국어, 일본어 또는 중국어를 입력할 때 씁니다. 언어는 키보드의 평소 단축키로 바꿉니다. 그 언어로 설정된 동안 글자 키는 캐릭터를 움직이지 않고 글자를 입력하므로, 플레이하려면 영어로 다시 바꾸세요. 다음에 게임을 시작할 때 적용됩니다.</string>

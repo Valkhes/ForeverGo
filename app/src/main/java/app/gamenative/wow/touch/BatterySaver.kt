@@ -1,21 +1,83 @@
 package app.gamenative.wow.touch
 
 import android.content.Context
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.PowerManager
 import android.os.SystemClock
 import android.view.InputDevice
 import android.view.MotionEvent
 import kotlin.math.abs
+import timber.log.Timber
 
 /**
- * Automatic frame cap on top of the player's own limiter: low while the app isn't visible, and while nobody is playing
- * (no input, or a loading / login screen). The cap is never written to the limiter's settings. Main thread only.
+ * Hysteresis filter for thermal FPS caps: tightening requires [holdHotMs] so a single noisy
+ * sensor spike does not dip FPS, while relaxing requires [cooldownMs] so the device cools
+ * down instead of oscillating across a thermal threshold. Pure, unit tested.
+ */
+internal class ThermalCapTracker(
+    private val holdHotMs: Long = HOLD_HOT_MS,
+    private val cooldownMs: Long = COOLDOWN_MS,
+) {
+    var activeCap: Int = 0
+        private set
+
+    private var pendingCap: Int = -1
+    private var pendingSince: Long = -1L
+
+    fun update(targetCap: Int, nowMs: Long): Int {
+        if (targetCap == activeCap) {
+            pendingCap = -1
+            pendingSince = -1L
+            return activeCap
+        }
+        val stricter = isStricter(targetCap, activeCap)
+        if (pendingCap < 0 || isStricter(pendingCap, activeCap) != stricter) {
+            pendingSince = nowMs
+        }
+        pendingCap = targetCap
+        val waitMs = if (stricter) holdHotMs else cooldownMs
+        if (nowMs - pendingSince >= waitMs) {
+            activeCap = targetCap
+            pendingCap = -1
+            pendingSince = -1L
+        }
+        return activeCap
+    }
+
+    fun reset(): Int {
+        activeCap = 0
+        pendingCap = -1
+        pendingSince = -1L
+        return 0
+    }
+
+    private fun isStricter(candidate: Int, current: Int): Boolean = when {
+        candidate == current -> false
+        current == 0 -> candidate > 0
+        candidate == 0 -> false
+        else -> candidate < current
+    }
+
+    companion object {
+        const val HOLD_HOT_MS = 1_000L
+        const val COOLDOWN_MS = 10_000L
+    }
+}
+
+/**
+ * Automatic frame cap on top of the player's own limiter: low while the app isn't visible, while nobody is playing
+ * (no input, or a loading / login screen), and stepped down smoothly when the device enters Android thermal
+ * throttling. The cap is never written to the limiter's settings. Main thread only.
  */
 object BatterySaver {
     const val BACKGROUND_FPS = 8   // the game's own maxFPSBk, which never fires here: the game isn't told it lost focus
     const val IDLE_FPS = 30
     const val DEEP_IDLE_FPS = 15
+    const val THERMAL_MODERATE_FPS = 45
+    const val THERMAL_SEVERE_FPS = 30
+    const val THERMAL_CRITICAL_FPS = 20
     private const val DEEP_FACTOR = 5
     private const val LOADING_GRACE_MS = 3000L
     private const val POLL_MS = 500L
@@ -29,13 +91,19 @@ object BatterySaver {
     var cap = 0
         private set
 
+    /** Current thermal component of [cap]; 0 = not thermally throttled. */
+    var thermalCap = 0
+        private set
+
     private var visible = true
     private var touching = false
     private var stickHeld = false
     private var inputAt = 0L
     private var startedAt = 0L
     private var context: Context? = null
+    private var powerManager: PowerManager? = null
     private var onCap: (() -> Unit)? = null
+    private val thermalTracker = ThermalCapTracker()
 
     private val handler by lazy { Handler(Looper.getMainLooper()) }
     private val ticker = object : Runnable {
@@ -43,6 +111,14 @@ object BatterySaver {
             update()
             handler.postDelayed(this, POLL_MS)
         }
+    }
+
+    /** Maps [PowerManager.getCurrentThermalStatus] to a protective FPS cap (0 = uncapped). Pure, unit tested. */
+    fun thermalCapForStatus(status: Int): Int = when {
+        status >= PowerManager.THERMAL_STATUS_CRITICAL -> THERMAL_CRITICAL_FPS
+        status == PowerManager.THERMAL_STATUS_SEVERE -> THERMAL_SEVERE_FPS
+        status == PowerManager.THERMAL_STATUS_MODERATE -> THERMAL_MODERATE_FPS
+        else -> 0
     }
 
     /** Pure, unit tested. [idleMs] is 0 while a finger or a pad stick is held. */
@@ -56,17 +132,34 @@ object BatterySaver {
         else -> 0
     }
 
+    /** Combines the idle/background cap with the opt-in thermal cap, keeping whichever is stricter. Pure, unit tested. */
+    fun combinedCap(
+        idleEnabled: Boolean,
+        visible: Boolean,
+        idleMs: Long,
+        idleAfterMs: Long,
+        loading: Boolean,
+        thermalEnabled: Boolean,
+        thermalCap: Int,
+    ): Int {
+        val idleCap = autoCap(idleEnabled, visible, idleMs, idleAfterMs, loading)
+        return lower(idleCap, if (thermalEnabled) thermalCap else 0)
+    }
+
     /** The lower of two caps, where 0 means uncapped. Pure, unit tested. */
     fun lower(user: Int, auto: Int) = if (user <= 0) auto else if (auto <= 0) user else minOf(user, auto)
 
     /** [changed] runs whenever [cap] changes. */
     fun start(context: Context, changed: () -> Unit) {
-        this.context = context.applicationContext
+        val appContext = context.applicationContext
+        this.context = appContext
+        powerManager = appContext.getSystemService(PowerManager::class.java)
         onCap = changed
         startedAt = SystemClock.uptimeMillis()
         inputAt = startedAt
         touching = false
         stickHeld = false
+        thermalCap = thermalTracker.reset()
         handler.removeCallbacks(ticker)
         ticker.run()
     }
@@ -74,8 +167,10 @@ object BatterySaver {
     fun stop() {
         handler.removeCallbacks(ticker)
         context = null
+        powerManager = null
         onCap = null
         cap = 0
+        thermalCap = thermalTracker.reset()
     }
 
     fun onVisible(on: Boolean) {
@@ -107,6 +202,12 @@ object BatterySaver {
         if (cap != 0) update()
     }
 
+    private fun readThermalStatus(): Int {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return PowerManager.THERMAL_STATUS_NONE
+        return runCatching { powerManager?.currentThermalStatus ?: PowerManager.THERMAL_STATUS_NONE }
+            .getOrDefault(PowerManager.THERMAL_STATUS_NONE)
+    }
+
     private fun update() {
         val context = context ?: return
         val now = SystemClock.uptimeMillis()
@@ -114,8 +215,19 @@ object BatterySaver {
         if (touching || stickHeld || TouchSession.beacon?.typing == true) inputAt = now
         // Only a beacon that was there can go missing: with the addon or beacon off, nothing here means "loading".
         val loading = TouchSession.beaconAt > startedAt && TouchSession.beacon == null && TouchSession.ui?.movie != true
+        val idleEnabled = TouchSettings.batterySaver(context)
+        val thermalEnabled = TouchSettings.thermalProtection(context)
         val idleAfterMs = TouchSettings.idleSeconds(context) * 1000L
-        val next = autoCap(TouchSettings.batterySaver(context), visible, now - inputAt, idleAfterMs, loading)
+        val nextThermal = if (thermalEnabled) {
+            thermalTracker.update(thermalCapForStatus(readThermalStatus()), now)
+        } else {
+            thermalTracker.reset()
+        }
+        if (nextThermal != thermalCap) {
+            Timber.i("BatterySaver thermal cap: %d -> %d fps", thermalCap, nextThermal)
+            thermalCap = nextThermal
+        }
+        val next = combinedCap(idleEnabled, visible, now - inputAt, idleAfterMs, loading, thermalEnabled, nextThermal)
         if (next == cap) return
 
         cap = next

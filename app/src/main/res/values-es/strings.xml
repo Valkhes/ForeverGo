@@ -795,6 +795,8 @@
     <string name="fw_battery_saver_hint">Reduce los fotogramas cuando la app está en segundo plano, en las pantallas de carga y cuando dejas de jugar. Un toque recupera la velocidad completa.</string>
     <string name="fw_battery_idle_after">Inactivo tras</string>
     <string name="fw_battery_seconds">%1$d s</string>
+    <string name="fw_thermal_protection">Protección térmica</string>
+    <string name="fw_thermal_protection_hint">Reduce temporalmente los FPS cuando el dispositivo se calienta y los restaura al enfriarse.</string>
     <string name="fw_physical_keyboard">Teclado físico</string>
     <string name="fw_physical_keyboard_through_keyboard_app">Escribir a través de la app de teclado de Android</string>
     <string name="fw_physical_keyboard_through_keyboard_app_explanation">Para escribir coreano, japonés o chino con un teclado Bluetooth o USB. Cambia de idioma con el atajo habitual del teclado. Mientras esté en uno de esos idiomas, las teclas de letras escriben texto en lugar de mover al personaje, así que vuelve a inglés para jugar. Surte efecto la próxima vez que se inicie el juego.</string>
