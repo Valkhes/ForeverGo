@@ -161,6 +161,7 @@ class LauncherController(
         private set
 
     private var launchJob: Job? = null
+    private var resumeJob: Job? = null
     // A canceled preparation may still be finishing a blocking file operation.
     private val launchPreparationLock = Mutex()
     private var pendingInstallPermission = false
@@ -220,6 +221,14 @@ class LauncherController(
         files = GamePath.status(context, gamePath)
         if (files.isWrongGame) errorMessage = context.getString(R.string.fw_error_wrong_game, files.productCode, version.displayName)
         return files.isReady
+    }
+
+    private suspend fun checkFilesAsync(path: String = gamePath): Boolean {
+        val status = withContext(Dispatchers.IO) { GamePath.status(context, path) }
+        if (path != gamePath) return files.isReady
+        files = status
+        if (status.isWrongGame) errorMessage = context.getString(R.string.fw_error_wrong_game, status.productCode, version.displayName)
+        return status.isReady
     }
 
     fun refresh() {
@@ -525,32 +534,48 @@ class LauncherController(
     fun onResume() {
         // An install may have finished in the background service while another screen was showing.
         registry.active()?.root?.takeIf { it != gamePath && !files.isReady }?.let { useGameRoot(it) }
-        checkFiles()
         isLaunching = false
         statusText = READY
-        BattleNetSignIn.removeLoginFile(File(gamePath))
-        if (versionStatus == null && !WoWLauncherState.shouldAutoLaunch) checkVersionStatus()
-        if (appUpdate == null && !WoWLauncherState.shouldAutoLaunch) checkAppUpdate()
-        if (pendingInstallPermission && AppUpdater.canInstall(context)) {
-            pendingInstallPermission = false
-            downloadedApk?.takeIf { it.exists() }?.let { AppUpdater.install(context, it) }
+        val path = gamePath
+        val pendingApk = downloadedApk
+        resumeJob?.cancel()
+        resumeJob = scope.launch {
+            val (status, apkReady) = withContext(Dispatchers.IO) {
+                BattleNetSignIn.removeLoginFile(File(path))
+                val s = GamePath.status(context, path)
+                val apkOk = pendingInstallPermission && pendingApk != null && pendingApk.exists()
+                s to apkOk
+            }
+            if (path == gamePath) {
+                files = status
+                if (status.isWrongGame) errorMessage = context.getString(R.string.fw_error_wrong_game, status.productCode, version.displayName)
+            }
+            if (versionStatus == null && !WoWLauncherState.shouldAutoLaunch) checkVersionStatus()
+            if (appUpdate == null && !WoWLauncherState.shouldAutoLaunch) checkAppUpdate()
+            if (apkReady && pendingInstallPermission && AppUpdater.canInstall(context)) {
+                pendingInstallPermission = false
+                pendingApk?.let { AppUpdater.install(context, it) }
+            }
         }
     }
 
     fun onPause() {
         launchJob?.cancel()
         launchJob = null
+        resumeJob?.cancel()
+        resumeJob = null
         onPreparation(null, -1f)
     }
 
     fun onGameEnded() {
         resetLaunch()
-        BattleNetSignIn.removeLoginFile(File(gamePath))
+        val path = gamePath
+        scope.launch(Dispatchers.IO) { BattleNetSignIn.removeLoginFile(File(path)) }
     }
 
     /** Upstream's start-up sequence: auto-launch only when files, login, game and app are all current. */
     suspend fun start() = coroutineScope {
-        val ready = checkFiles()
+        val ready = checkFilesAsync()
         if (!files.hasStorageAccess && (files.dataExists || files.buildInfoExists)) needsStoragePermission = true
         when {
             // Show Settings immediately, even offline, after a manual choice, repeated early exits or on an experimental GPU.
