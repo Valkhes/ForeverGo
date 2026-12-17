@@ -677,8 +677,18 @@ ns.Book = { Open = function() bookOpens = bookOpens + 1 end }
 api.railEntries.spellbook.scripts.PostClick()
 eq(bookOpens, 1, "the rail's Spellbook opens our book") ns.Book = nil
 eq(api.railEntries.character.attrs.clickbutton, characterBtn)
-eq(api.railEntries.map.attrs.macrotext, "/run ToggleWorldMap()")
-eq(api.railEntries.professions.attrs.macrotext, "/run ToggleProfessionsBook()", "Professions without its micro button: the Professions book")
+eq(api.railEntries.map.attrs.type, "click") eq(api.railEntries.map.attrs.clickbutton, _G.ForeverGoToggleWorldMap) eq(api.railEntries.map.attrs.macrotext, nil)
+eq(api.railEntries.professions.attrs.type, "click") eq(api.railEntries.professions.attrs.clickbutton, _G.ForeverGoToggleProfessions, "Professions without its micro button: the Professions helper") eq(api.railEntries.professions.attrs.macrotext, nil)
+do
+	local maps, profs = 0, 0
+	ToggleWorldMap = function() maps = maps + 1 end
+	ToggleProfessionsBook = function() profs = profs + 1 end
+	_G.ForeverGoToggleWorldMap.scripts.OnClick()
+	_G.ForeverGoToggleProfessions.scripts.OnClick()
+	eq(maps, 1, "map helper calls ToggleWorldMap")
+	eq(profs, 1, "professions helper calls ToggleProfessionsBook")
+	ToggleWorldMap, ToggleProfessionsBook = nil, nil
+end
 eq(rail.refs.gamemenu, GameMenuFrame, "the rail holds a ref to GameMenuFrame")
 -- The Game Menu snippet in a restricted-like environment: the rail hides, the menu shows out of combat only.
 local function runGameMenu(post, inCombat)
@@ -848,9 +858,16 @@ local function secure(frame, target)
 	eq(frame.w, ns.Dp(36), frame.name)
 	assert(slotOf(frame) and slotOf(frame).d == ns.Dp(36), frame.name .. " wears the slot look")
 end
--- Bags runs OPENALLBAGS' own body (ToggleAllBags), not a click on the parked backpack ItemButton; once per tap, in combat too.
+-- Bags clicks our ForeverGoToggleBags helper (ToggleAllBags), not the parked backpack ItemButton or "/run"; once per tap, in combat too.
 local bags = _G.ForeverywhereTouchBags
-eq(bags.attrs.type, "macro") eq(bags.attrs.macrotext, "/run ToggleAllBags()") eq(bags.attrs.clickbutton, nil, "no click on MainMenuBarBackpackButton")
+eq(bags.attrs.type, "click") eq(bags.attrs.clickbutton, _G.ForeverGoToggleBags) eq(bags.attrs.macrotext, nil, "no /run script warning")
+do
+	local toggled = 0
+	ToggleAllBags = function() toggled = toggled + 1 end
+	_G.ForeverGoToggleBags.scripts.OnClick()
+	eq(toggled, 1, "bags helper calls ToggleAllBags")
+	ToggleAllBags = nil
+end
 for _, keyDown in ipairs({ true, false }) do
 	cvarKeyDown = keyDown
 	eq(tap(bags), 1, "bags fires once per tap")
@@ -1049,20 +1066,20 @@ api.SetQuickGrid("slot", 32) api.SetQuickGrid("gap", 6)
 local bagsBtn = _G.ForeverywhereTouchBags
 assert(api.Customizable("bags") and api.Customizable("target:enemy") and not api.Customizable("menu") and not api.Customizable("quick:1"), "which buttons")
 eq(api.SetButtonAction("menu", { kind = "spell", spell = 1 }), false, "the cog keeps opening the menu")
-local bagsArt, bagsText = bagsBtn.icon.atlas, bagsBtn.attrs.macrotext
-assert(bagsArt and bagsText and bagsBtn.attrs.type == "macro", "bags' own action and glyph")
+local bagsArt, bagsHelper = bagsBtn.icon.atlas, bagsBtn.attrs.clickbutton
+assert(bagsArt and bagsHelper == _G.ForeverGoToggleBags and bagsBtn.attrs.type == "click", "bags' own action and glyph")
 combat = true
 assert(api.SetButtonAction("bags", { kind = "spell", spell = 133, name = "Fireball", icon = "fire" }))
-eq(bagsBtn.attrs.type, "macro", "attributes wait for combat to end")
+eq(bagsBtn.attrs.type, "click", "attributes wait for combat to end")
 endCombat()
-eq(bagsBtn.attrs.type, "spell") eq(bagsBtn.attrs.spell, 133) eq(bagsBtn.attrs.macrotext, nil) eq(bagsBtn.icon.texture, "fire")
+eq(bagsBtn.attrs.type, "spell") eq(bagsBtn.attrs.spell, 133) eq(bagsBtn.attrs.clickbutton, nil) eq(bagsBtn.attrs.macrotext, nil) eq(bagsBtn.icon.texture, "fire")
 eq(slotOf(bagsBtn).empty, false, "full icon, no black disc") eq(ns.char.buttons.bags.spell, 133, "stored per character")
 eq(api.ButtonAction("bags").name, "Fireball")
 api.SetButtonAction("target:enemy", { kind = "macro", macro = "Mine", name = "Mine", icon = "m" })
 local enemy = ns.Wheel.targets.enemy
 eq(enemy.attrs.type, "macro") eq(enemy.attrs.macro, "Mine") eq(enemy.attrs.macrotext, nil, "the macro, not its own text")
 api.SetButtonAction("bags", nil) api.SetButtonAction("target:enemy", nil)
-eq(bagsBtn.attrs.type, "macro") eq(bagsBtn.attrs.macrotext, bagsText) eq(bagsBtn.attrs.spell, nil) eq(bagsBtn.icon.atlas, bagsArt, "own art back")
+eq(bagsBtn.attrs.type, "click") eq(bagsBtn.attrs.clickbutton, bagsHelper) eq(bagsBtn.attrs.macrotext, nil) eq(bagsBtn.attrs.spell, nil) eq(bagsBtn.icon.atlas, bagsArt, "own art back")
 eq(enemy.attrs.macrotext, "/tEnemy") eq(enemy.attrs.macro, nil) eq(ns.char.buttons.bags, nil)
 
 -- A mount goes by name: the game ignores one cast by ID.
