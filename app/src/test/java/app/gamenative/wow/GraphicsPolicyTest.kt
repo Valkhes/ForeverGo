@@ -310,6 +310,28 @@ class GraphicsPolicyTest {
         assertEquals("1536", KeyValueSet(graphicsDriverConfig(GpuProfile.QUEST, options = mapOf(GraphicsOption.MEMORY to "4096"))).get("maxDeviceMemory"))
     }
 
+    @Test fun theMemoryLimitForLowRamIsOnlyADefault() {
+        fun memory(gpu: GpuProfile, ramCapMb: Int, chosen: String? = null): String {
+            val saved = chosen?.let { mapOf(GraphicsOption.MEMORY to it) }.orEmpty()
+            return KeyValueSet(planGraphics(temp.root, gpu, null, GraphicsWrapper.AUTO, saved, "samsung", ramCapMb).config).get("maxDeviceMemory")
+        }
+        assertEquals("", memory(GpuProfile.ADRENO_740, 0))
+        assertEquals("2048", memory(GpuProfile.ADRENO_740, 2048))
+        GraphicsOption.MEMORY.overrides.forEach { assertEquals(it, memory(GpuProfile.ADRENO_740, 2048, it)) }
+        assertEquals("1536", memory(GpuProfile.QUEST, 2048))
+        assertEquals("1536", memory(GpuProfile.forRenderer("PowerVR C-Series CXTP-48-1536 MC1", 37), 1536))
+    }
+
+    /** Drivers and render modes are matched on the whole profile, so the limit must not be a part of it. */
+    @Test fun theMemoryLimitForLowRamChangesNothingElse() {
+        val profiles = listOf(GpuProfile.ADRENO_740, GpuProfile.ADRENO_750, GpuProfile.ADRENO_840, GpuProfile.ADRENO_85X, panVkMali)
+        for (gpu in profiles) {
+            val normal = plan(gpu, saved = everything - GraphicsOption.MEMORY)
+            val lowRam = planGraphics(temp.root, gpu, null, GraphicsWrapper.AUTO, everything - GraphicsOption.MEMORY, "samsung", 2048)
+            assertEquals(gpu.label, normal.copy(config = "${normal.config},maxDeviceMemory=2048"), lowRam)
+        }
+    }
+
     @Test fun powerVrCapsVideoMemoryAndUsesGameNativeWrapper() {
         val pixel11 = GpuProfile.forRenderer("PowerVR C-Series CXTP-48-1536 MC1", 37)
         val p = plan(pixel11)

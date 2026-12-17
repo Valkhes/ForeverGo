@@ -125,7 +125,10 @@ internal data class GraphicsPlan(
     val overrides: Map<GraphicsOption, String> = emptyMap(),
 )
 
-/** Builds the plan without Android state, see [resolveGraphics]. [gpu] is the detected profile, before any driver choice. */
+/**
+ * Builds the plan without Android state, see [resolveGraphics]. [gpu] is the detected profile, before any driver choice.
+ * [ramCapMb] is the default memory limit for this phone's RAM, 0 for none.
+ */
 internal fun planGraphics(
     driversDir: File,
     gpu: GpuProfile,
@@ -133,6 +136,7 @@ internal fun planGraphics(
     wrapper: GraphicsWrapper,
     saved: Map<GraphicsOption, String>,
     manufacturer: String,
+    ramCapMb: Int = 0,
 ): GraphicsPlan {
     val selected = GraphicsDrivers.applyTo(driversDir, gpu, driver)
     val metadata = runCatching { JSONObject(File(driversDir, "${selected.driver}/meta.json").readText()) }.getOrNull()
@@ -151,7 +155,7 @@ internal fun planGraphics(
         wrapper = wrapperId,
         dxvk = dxvk,
         env = graphicsEnvironment(selected, manufacturer, overrides, kind),
-        config = graphicsDriverConfig(selected, wrapper, overrides),
+        config = graphicsDriverConfig(selected, wrapper, overrides, ramCapMb),
         summary = "driver=${selected.driver} kind=$kind wrapper=$wrapperId dxvk=$dxvk overrides=${label(used)} unused=${label(unused)}",
         choices = choices,
         overrides = overrides,

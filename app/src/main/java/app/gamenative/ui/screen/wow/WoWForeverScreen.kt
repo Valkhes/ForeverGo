@@ -226,9 +226,8 @@ internal data class GpuProfile(
         private const val EIGHT_GB_THRESHOLD_BYTES = 9_126_805_504L // 8.5 GiB (covers 8 GB phones after kernel/modem carveout)
 
         /**
-         * Conservative GPU memory cap in MB for lower-RAM devices so DXVK/wrapper allocations don't trigger
-         * Android's low-memory killer (LMK) in crowded areas. Returns 0 (no extra cap) on 12 GB+ devices or
-         * when total memory is unknown.
+         * The video memory limit in MB for a phone with this much RAM, so the game doesn't grow until Android closes it in
+         * crowded areas. 0 is no limit: above 8 GB, or when the RAM isn't known. Only a default, see [graphicsDriverConfig].
          */
         internal fun ramMemoryCapMb(totalMemBytes: Long): Int = when {
             totalMemBytes <= 0L -> 0
@@ -237,28 +236,19 @@ internal data class GpuProfile(
             else -> 0
         }
 
-        internal fun applyRamMemoryCap(profile: GpuProfile, totalMemBytes: Long): GpuProfile {
-            val ramCap = ramMemoryCapMb(totalMemBytes)
-            if (ramCap <= 0) return profile
-            val capped = if (profile.maxDeviceMemory > 0) minOf(profile.maxDeviceMemory, ramCap) else ramCap
-            return if (capped == profile.maxDeviceMemory) profile else profile.copy(maxDeviceMemory = capped)
-        }
-
-        private fun readTotalMemoryBytes(context: Context): Long = runCatching {
-            val am = context.applicationContext.getSystemService(ActivityManager::class.java) ?: return 0L
-            ActivityManager.MemoryInfo().also(am::getMemoryInfo).totalMem
-        }.getOrDefault(0L)
+        internal fun ramMemoryCapMb(context: Context): Int = ramMemoryCapMb(
+            runCatching { ActivityManager.MemoryInfo().also(context.getSystemService(ActivityManager::class.java)::getMemoryInfo).totalMem }.getOrDefault(0L),
+        )
 
         fun detect(context: Context): GpuProfile {
-            val totalMemBytes = readTotalMemoryBytes(context)
             val soc = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) Build.SOC_MODEL else ""
-            if (isMetaQuest3(Build.MANUFACTURER, Build.MODEL, soc)) return applyRamMemoryCap(QUEST, totalMemBytes)
+            if (isMetaQuest3(Build.MANUFACTURER, Build.MODEL, soc)) return QUEST
             val gl = runCatching { GPUInformation.getRenderer(context) }.getOrNull().orEmpty()
-            PanVk.profile(gl, Build.VERSION.SDK_INT)?.let { return applyRamMemoryCap(it, totalMemBytes) }
+            PanVk.profile(gl, Build.VERSION.SDK_INT)?.let { return it }
             val renderer = if (gl.contains("adreno", true)) gl else {
                 cachedVulkanRenderer(context).ifBlank { gl }
             }
-            return applyRamMemoryCap(forRenderer(renderer, Build.VERSION.SDK_INT, soc, Build.HARDWARE), totalMemBytes)
+            return forRenderer(renderer, Build.VERSION.SDK_INT, soc, Build.HARDWARE)
         }
 
         fun forRenderer(renderer: String, api: Int, soc: String = "", hardware: String = ""): GpuProfile {
@@ -294,14 +284,19 @@ internal data class GpuProfile(
     }
 }
 
-/** The wrapper's settings for [gpu]'s driver. [options] are overrides [planGraphics][app.gamenative.wow.planGraphics] accepted. */
+/**
+ * The wrapper's settings for [gpu]'s driver. [options] are overrides [planGraphics][app.gamenative.wow.planGraphics] accepted.
+ * [ramCapMb] is the memory limit for this phone's RAM. It only fills in for a limit the player didn't choose, and isn't part of
+ * [gpu]: drivers are matched on the whole profile, so a changed one would lose its downloads and render modes.
+ */
 internal fun graphicsDriverConfig(
     gpu: GpuProfile,
     wrapper: GraphicsWrapper = GraphicsWrapper.AUTO,
     options: Map<GraphicsOption, String> = emptyMap(),
+    ramCapMb: Int = 0,
 ): String {
     val memory = options[GraphicsOption.MEMORY]?.toIntOrNull()?.let { if (gpu.maxDeviceMemory > 0) minOf(it, gpu.maxDeviceMemory) else it }
-        ?: gpu.maxDeviceMemory
+        ?: listOf(gpu.maxDeviceMemory, ramCapMb).filter { it > 0 }.minOrNull() ?: 0
     return "version=${gpu.driver},adrenotoolsTurnip=1,resourceType=buffer,bcnEmulation=${options[GraphicsOption.BCN] ?: "auto"},quality=high" +
         (if (resolveWrapper(gpu, wrapper) == GAMENATIVE_WRAPPER) {
             // The renderer applies the vendor exclusions before enabling the external compute layer.

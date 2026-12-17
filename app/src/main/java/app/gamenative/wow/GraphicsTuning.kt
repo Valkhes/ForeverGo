@@ -54,7 +54,7 @@ internal object GraphicsTuning {
 
 /** The graphics setup for the next launch from the detected [gpu], the picked [driver] (null is Automatic) and [wrapper]. */
 internal fun resolveGraphics(context: Context, gpu: GpuProfile, driver: String?, wrapper: GraphicsWrapper): GraphicsPlan =
-    planGraphics(GraphicsDrivers.driversDir(context), gpu, driver, wrapper, GraphicsTuning.load(context), Build.MANUFACTURER)
+    planGraphics(GraphicsDrivers.driversDir(context), gpu, driver, wrapper, GraphicsTuning.load(context), Build.MANUFACTURER, GpuProfile.ramMemoryCapMb(context))
 
 /**
  * The plan to launch after the PanVK probe reported [renderer]. A failed probe resolves everything again on the
