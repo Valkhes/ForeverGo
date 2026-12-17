@@ -6,12 +6,16 @@
 #include <wchar.h>
 
 #define BRIDGE_NONCE_SIZE 32
+#define BRIDGE_REGION_SIZE 3
+#define BRIDGE_ACCOUNT_LIMIT 64
 #define BRIDGE_TOKEN_LIMIT 2048
 #define BRIDGE_DEVICE_LIMIT 4096
 #define BRIDGE_COMMAND_LIMIT 32768
 
 int bridge_parse_config(const unsigned char *bytes, size_t length,
-                        unsigned short *port, unsigned char nonce[BRIDGE_NONCE_SIZE]);
+                        unsigned short *port, unsigned char nonce[BRIDGE_NONCE_SIZE],
+                        char region[BRIDGE_REGION_SIZE],
+                        char game_account[BRIDGE_ACCOUNT_LIMIT + 1]);
 int bridge_printable_token(const unsigned char *bytes, size_t length);
 int bridge_equal_nonce(const unsigned char a[BRIDGE_NONCE_SIZE],
                        const unsigned char b[BRIDGE_NONCE_SIZE]);

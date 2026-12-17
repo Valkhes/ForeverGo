@@ -16,7 +16,18 @@ internal class SessionBridge : Closeable {
         soTimeout = 180_000
     }
     private val nonce = ByteArray(32).also { SecureRandom().nextBytes(it) }
-    val config: String get() = "${listener.localPort}\n${nonce.joinToString("") { "%02x".format(it) }}\n"
+    val config: String get() = config(region = null, gameAccount = null)
+
+    fun config(region: String?, gameAccount: String?): String {
+        val base = "${listener.localPort}\n${nonce.joinToString("") { "%02x".format(it) }}\n"
+        val normalizedRegion = region?.trim()?.uppercase()?.takeIf { it.length == 2 && it.all { c -> c in 'A'..'Z' } }
+        val normalizedAccount = gameAccount?.trim()?.takeIf { it.length in 1..64 && it.all { c -> c.code in 32..126 } }
+        return if (normalizedRegion != null && normalizedAccount != null) {
+            "$base$normalizedRegion\n$normalizedAccount\n"
+        } else {
+            base
+        }
+    }
     @Volatile private var candidate: Socket? = null
     @Volatile private var closed = false
 

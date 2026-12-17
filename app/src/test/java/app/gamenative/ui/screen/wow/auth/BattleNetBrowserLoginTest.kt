@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.Context
 import app.gamenative.PluviaApp
 import app.gamenative.events.AndroidEvent
+import app.gamenative.wow.product.GameAccounts
 import com.winlator.container.Container
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
@@ -227,6 +228,28 @@ class BattleNetBrowserLoginTest {
         assertSame(BattleNetBrowserLogin.Ui.Idle, BattleNetBrowserLogin.ui.value)
         assertFalse(request.exists())
         assertListenerClosed(port)
+    }
+
+    @Test
+    fun requestIncludesRegionAndGameAccountWhenChosen() {
+        val previous = GameAccounts.chosen
+        try {
+            GameAccounts.chosen = null
+            val withoutAccount = container("no-account")
+            BattleNetBrowserLogin.start(RuntimeEnvironment.getApplication(), withoutAccount)
+            assertEquals(2, request(withoutAccount).readLines().size)
+            BattleNetBrowserLogin.cancel()
+
+            GameAccounts.chosen = "LELLON"
+            val withAccount = container("with-account")
+            BattleNetBrowserLogin.start(RuntimeEnvironment.getApplication(), withAccount)
+            val lines = request(withAccount).readLines()
+            assertEquals(4, lines.size)
+            assertEquals("EU", lines[2])
+            assertEquals("LELLON", lines[3])
+        } finally {
+            GameAccounts.chosen = previous
+        }
     }
 
     private fun freshLoginPrefs(): Context {

@@ -9,25 +9,47 @@ static int hex_digit(unsigned char c) {
 }
 
 int bridge_parse_config(const unsigned char *bytes, size_t length,
-                        unsigned short *port, unsigned char nonce[BRIDGE_NONCE_SIZE]) {
+                        unsigned short *port, unsigned char nonce[BRIDGE_NONCE_SIZE],
+                        char region[BRIDGE_REGION_SIZE],
+                        char game_account[BRIDGE_ACCOUNT_LIMIT + 1]) {
     size_t i = 0;
     unsigned int parsed_port = 0;
     unsigned char parsed_nonce[BRIDGE_NONCE_SIZE];
-    if (!bytes || !port || !nonce || length < 67 || length > 71) return 0;
+    char parsed_region[BRIDGE_REGION_SIZE] = {0};
+    char parsed_account[BRIDGE_ACCOUNT_LIMIT + 1] = {0};
+    if (!bytes || !port || !nonce || !region || !game_account || length < 67 || length > 140) return 0;
     while (i < length && bytes[i] != '\n') {
         if (i == 5 || bytes[i] < '0' || bytes[i] > '9') return 0;
         parsed_port = parsed_port * 10 + (unsigned int)(bytes[i++] - '0');
     }
-    if (!i || parsed_port == 0 || parsed_port > 65535 || i + 66 != length) return 0;
+    if (!i || parsed_port == 0 || parsed_port > 65535 || i + 66 > length) return 0;
     i++;
     for (size_t n = 0; n < BRIDGE_NONCE_SIZE; n++) {
         int high = hex_digit(bytes[i++]), low = hex_digit(bytes[i++]);
         if (high < 0 || low < 0) return 0;
         parsed_nonce[n] = (unsigned char)((high << 4) | low);
     }
-    if (bytes[i] != '\n') return 0;
+    if (bytes[i++] != '\n') return 0;
+    if (i < length) {
+        if (i + 3 >= length) return 0;
+        if (bytes[i] < 'A' || bytes[i] > 'Z' || bytes[i + 1] < 'A' || bytes[i + 1] > 'Z' || bytes[i + 2] != '\n')
+            return 0;
+        parsed_region[0] = (char)bytes[i];
+        parsed_region[1] = (char)bytes[i + 1];
+        parsed_region[2] = 0;
+        i += 3;
+        size_t account_len = 0;
+        while (i < length && bytes[i] != '\n') {
+            if (account_len >= BRIDGE_ACCOUNT_LIMIT || bytes[i] < 32 || bytes[i] >= 127) return 0;
+            parsed_account[account_len++] = (char)bytes[i++];
+        }
+        if (!account_len || i + 1 != length || bytes[i] != '\n') return 0;
+        parsed_account[account_len] = 0;
+    }
     *port = (unsigned short)parsed_port;
     memcpy(nonce, parsed_nonce, sizeof(parsed_nonce));
+    memcpy(region, parsed_region, sizeof(parsed_region));
+    memcpy(game_account, parsed_account, sizeof(parsed_account));
     memset(parsed_nonce, 0, sizeof(parsed_nonce));
     return 1;
 }
