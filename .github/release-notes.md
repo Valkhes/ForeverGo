@@ -14,7 +14,7 @@ Force stop, a crash or an empty battery can still lose your latest changes.
 
 - **Keyboard and Paste in the Quick Menu:** tap with four fingers to open it. Both buttons are at the top of every tab.
 - **Storage:** choose shared or app storage when you first set up, or copy the game between them later in Settings → Storage.
-- **Spellwheel:** hold a spell to move it, tap to assign one, undo a change, or fill the wheel from your action bars.
+- **Spellwheel:** hold a spell to move it, or tap a slot with the ForeverGo spellbook open to assign one. You can undo a change and fill the wheel from your action bars.
 - **Mounts:** put mounts on the Spellwheel and on quick buttons. There's also a random favorite mount button, under Go actions in the ForeverGo spellbook.
 - **App language:** choose it in Settings → App. There are 14 translations. Some of the newest texts are still in English.
 - **More ways to sign in:** the browser sign-in accepts the other providers Battle.net offers, such as Google. If you have more than one WoW account, the game uses the one you pick.
@@ -43,7 +43,7 @@ Force stop, a crash or an empty battery can still lose your latest changes.
 
 - **Pixel 10 and 11:** support is still experimental. A Pixel 10 Pro didn't get into the game with our last test build.
 - The memory limit for phones with 8 GB or less hasn't been tried on such a phone. If textures look worse or the game won't start, set **Video memory limit** to 4 GB and tell us.
-- With frame generation at 2x or more, the app's frame rate limit has no effect.
+- With frame generation at 2x or more, the app's frame rate limit, battery saver and Thermal protection have no effect.
 
 If the game crashes or looks wrong after you change a graphics setting, use **Settings → Graphics → Reset all graphics options**.
 
