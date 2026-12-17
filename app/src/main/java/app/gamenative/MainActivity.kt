@@ -124,21 +124,13 @@ class MainActivity : ComponentActivity() {
         window.setBackgroundDrawableResource(R.color.splash_background)
     }
     override fun onDestroy() {
-        // emit before super so Compose DisposableEffects (which unregister
-        // listeners during super.onDestroy's lifecycle transition) still fire
+        super.onDestroy()
+
+        // Compose has left the game screen by now (from API 29 on even before this method), so no listener there hears this.
         if (!isChangingConfigurations) {
             PluviaApp.events.emit(AndroidEvent.ActivityDestroyed)
-
-            // if exit() didn't run (listener already unregistered, race, etc.)
-            // force-clear so the app isn't stuck on next launch
-            if (PluviaApp.keepAlive && !GameCloser.closing) {
-                Timber.w("onDestroy: keepAlive still set after ActivityDestroyed — forcing cleanup")
-                PluviaApp.shutdownEnvironment()
-                PluviaApp.stopSessionService()
-            }
+            GameCloser.onScreenGone()
         }
-
-        super.onDestroy()
 
         controllerInputManager?.unregisterInputDeviceListener(controllerDeviceListener)
         controllerInputManager = null

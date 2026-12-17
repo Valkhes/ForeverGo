@@ -6,6 +6,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import app.gamenative.GameSessionService
 import app.gamenative.PluviaApp
+import app.gamenative.ui.screen.wow.BattleNetSignIn
+import app.gamenative.ui.screen.wow.GamePath
+import app.gamenative.ui.screen.xserver.exitWithoutScreen
 import app.gamenative.wow.debug.DebugReport
 import app.gamenative.wow.touch.TouchSession
 import com.winlator.xenvironment.components.BionicProgramLauncherComponent
@@ -94,6 +97,13 @@ object GameCloser {
         // A suspended game can't save. Without the audio: resuming that right before a stop has caused an ANR.
         PluviaApp.xEnvironment?.resumeGameProcesses()
         job = CoroutineScope(Dispatchers.IO).launch { closeGame() }
+    }
+
+    /** The activity went away for good, a swipe from recents: its game still gets to save, and the cleanup is done without a screen. */
+    fun onScreenGone() {
+        if (closing || PluviaApp.keepAlive || PluviaApp.isBootingSplashShowing) return close(screenGone = true, stop = ::exitWithoutScreen)
+        // Swiped away while Play was still preparing: there is no game yet, but its login file can be there.
+        BattleNetSignIn.removeLoginFile(File(GamePath.load(PluviaApp.instance)))
     }
 
     /** "Close now", and the end of every close the game didn't finish itself. */

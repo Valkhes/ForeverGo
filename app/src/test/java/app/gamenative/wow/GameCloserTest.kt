@@ -5,6 +5,9 @@ import android.os.Looper
 import androidx.test.core.app.ApplicationProvider
 import app.gamenative.GameSessionService
 import app.gamenative.PluviaApp
+import app.gamenative.ui.screen.wow.GamePath
+import app.gamenative.wow.product.WowProduct
+import java.io.File
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -130,5 +133,64 @@ class GameCloserTest {
         GameCloser.close(screenGone = true) { stops += "swipe" }
         assertEquals(listOf("swipe"), stops)
         assertFalse(GameCloser.closing)
+    }
+
+    /** No game screen is there to hear an event in these: the screen goes before the activity's onDestroy. */
+    @Test
+    fun aSwipeClosesTheGameAndCleansUpWithoutAScreen() {
+        startGame()
+        GameCloser.onScreenGone()
+        assertTrue("the game gets to save", GameCloser.closing)
+        gameEnds()
+        assertCleanedUp()
+    }
+
+    @Test
+    fun aSwipeDuringAnExitCleansUpWithoutTheScreen() {
+        startGame()
+        GameCloser.close { stops += "the old screen" }
+        GameCloser.onScreenGone()
+        gameEnds()
+        assertCleanedUp()
+        assertEquals(emptyList<String>(), stops)
+    }
+
+    @Test
+    fun aSwipeWhileTheGameIsStartingStopsItAtOnce() {
+        startGame()
+        PluviaApp.isBootingSplashShowing = true
+        GameCloser.onScreenGone()
+        assertFalse(GameCloser.closing)
+        assertCleanedUp()
+        assertFalse("the next game's splash starts clean", PluviaApp.isBootingSplashShowing)
+    }
+
+    @Test
+    fun aSwipeWithoutAGameOnlyRemovesTheLoginFile() {
+        GameSessionService.ensureStarted(app)
+        loginFile.writeText("player")
+        GameCloser.onScreenGone()
+        assertFalse(GameCloser.closing)
+        assertFalse(loginFile.exists())
+        assertTrue("no session was ended", GameSessionService.running)
+    }
+
+    private val loginFile by lazy {
+        val root = File(app.cacheDir, "game").also { GamePath.save(app, it.path) }
+        File(root, "${WowProduct.FOREVER.flavorDir}/login.txt").apply { parentFile?.mkdirs() }
+    }
+
+    private fun startGame() {
+        GameSessionService.ensureStarted(app)
+        loginFile.writeText("player")
+        PluviaApp.keepAlive = true
+    }
+
+    private fun assertCleanedUp() {
+        val giveUp = System.currentTimeMillis() + 5_000
+        while (GameSessionService.running && System.currentTimeMillis() < giveUp) Thread.sleep(20)
+        assertFalse("service", GameSessionService.running)
+        assertFalse("login.txt", loginFile.exists())
+        assertFalse("game", PluviaApp.keepAlive)
     }
 }

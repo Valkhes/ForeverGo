@@ -97,6 +97,8 @@ import app.gamenative.ui.data.PerformanceHudSize
 import app.gamenative.ui.data.XServerState
 import app.gamenative.GameSessionService
 import app.gamenative.ui.components.BootComponentProgress
+import app.gamenative.ui.screen.wow.BattleNetSignIn
+import app.gamenative.ui.screen.wow.GamePath
 import app.gamenative.ui.screen.wow.auth.BattleNetBrowserLogin
 import app.gamenative.ui.widget.PerformanceHudView
 import app.gamenative.utils.AssetUtils
@@ -1266,10 +1268,6 @@ fun XServerScreen(
     }
 
     // Event handlers defined in composable scope to capture latest state on each recomposition
-    val onActivityDestroyed: (AndroidEvent.ActivityDestroyed) -> Unit = {
-        Timber.i("onActivityDestroyed")
-        GameCloser.close(screenGone = true) { exit(xServerView!!.getxServer().winHandler, frameRating, container, appId, onExit, navigateBack, "activity_destroyed") }
-    }
     val onKeyEvent: (AndroidEvent.KeyEvent) -> Boolean = {
         val isGamepad = ExternalController.isGameController(it.event.device)
         // Keys from an external non-keyboard device (an MMO mouse's side buttons, #99) go to the game as keys too.
@@ -1455,14 +1453,12 @@ fun XServerScreen(
     }
 
     DisposableEffect(Unit) {
-        PluviaApp.events.on<AndroidEvent.ActivityDestroyed, Unit>(onActivityDestroyed)
         PluviaApp.events.on<AndroidEvent.KeyEvent, Boolean>(onKeyEvent)
         PluviaApp.events.on<AndroidEvent.MotionEvent, Boolean>(onMotionEvent)
         PluviaApp.events.on<AndroidEvent.GuestProgramTerminated, Unit>(onGuestProgramTerminated)
         PluviaApp.events.on<AndroidEvent.ForceCloseApp, Unit>(onForceCloseApp)
 
         onDispose {
-            PluviaApp.events.off<AndroidEvent.ActivityDestroyed, Unit>(onActivityDestroyed)
             PluviaApp.events.off<AndroidEvent.KeyEvent, Boolean>(onKeyEvent)
             PluviaApp.events.off<AndroidEvent.MotionEvent, Boolean>(onMotionEvent)
             PluviaApp.events.off<AndroidEvent.GuestProgramTerminated, Unit>(onGuestProgramTerminated)
@@ -1912,6 +1908,8 @@ fun XServerScreen(
                 mainRoot.tag = XServerViewReleaseBinding(this, wmListener)
 
                 if (PluviaApp.xEnvironment == null) {
+                    // A swipe during the last start leaves it set, and the effect that resets it can run after the setup below looked.
+                    isExiting.set(false)
                     // Launch all blocking wine setup operations on a background thread to avoid blocking main thread
                     val setupExecutor = java.util.concurrent.Executors.newSingleThreadExecutor { r ->
                         Thread(r, "WineSetup-Thread").apply { isDaemon = false }
@@ -2040,6 +2038,8 @@ fun XServerScreen(
                                 onGameLaunchError,
                                 isOffline,
                             )
+                            // Swiped away during the setup: nothing else would ever close this game.
+                            if (isExiting.get()) return@submit endSession("activity_destroyed")
                             GameSessionService.ensureStarted(context.applicationContext)
 
                             if (!PluviaApp.isActivityInForeground && !neverSuspend) {
@@ -2884,6 +2884,7 @@ private fun getWineStartCommand(
 
     return if (args.contains("ARM64", ignoreCase = true)) args else "winhandler.exe $args"
 }
+
 private fun exit(
     winHandler: WinHandler?,
     frameRating: FrameRating?,
@@ -2894,46 +2895,17 @@ private fun exit(
     reason: String,
 ) {
     Timber.i("Exit called: $reason")
-    if (BuildConfig.DEV) app.gamenative.wow.debug.DevLog.stopStats()
-    app.gamenative.wow.debug.SessionTelemetry.stop(reason)
-    app.gamenative.wow.debug.WineFlightRecorder.finish(reason)
-
     if (!isExiting.compareAndSet(false, true)) {
         Timber.i("Exit already in progress, ignoring duplicate request")
         return
     }
-    // Before the kill below, so its exit status isn't taken for the game's.
-    GraphicsRecovery.ended()
-    app.gamenative.wow.debug.LaunchHistory.complete(reason, frameRating?.avgFPS, frameRating?.sessionLengthSec)
-
     // Store session data in container metadata
     frameRating?.let { rating ->
         container.putSessionMetadata("avg_fps", rating.avgFPS)
         container.putSessionMetadata("session_length_sec", rating.sessionLengthSec.toInt())
         container.saveData()
     }
-
-    // only needed in exit() — OS reclaims on process death, so onDestroy fallback skips this
-    try {
-        winHandler?.stop()
-    } catch (e: Exception) {
-        Timber.e(e, "winHandler.stop() failed during exit")
-    }
-    PluviaApp.shutdownEnvironment()
-    try {
-        ProcessHelper.killAllWineProcesses()
-    } catch (e: Exception) {
-        Timber.e(e, "killAllWineProcesses failed during exit")
-    }
-
-    app.gamenative.wow.touch.TouchHeartbeat.stop()
-    // After the kill, so the game cannot save over them: the player's own CVars go back into Config.wtf and the caches.
-    CoroutineScope(Dispatchers.IO).launch {
-        runCatching { app.gamenative.wow.touch.TouchCVars.restoreLast() }.onFailure { Timber.e(it, "CVar restore failed") }
-        app.gamenative.wow.debug.SessionTelemetry.flushNow()
-        app.gamenative.wow.debug.WineFlightRecorder.flushNow()
-        PluviaApp.stopSessionService()
-    }
+    endSession(reason, winHandler, frameRating)
 
     // empty Wine/XDG trash in background after container stops
     CoroutineScope(Dispatchers.IO).launch {
@@ -2957,6 +2929,52 @@ private fun exit(
     onExit(null)
     isExiting.set(false)
     navigateBack()
+}
+
+/** What every end of a game needs, with or without its screen. */
+private fun endSession(
+    reason: String,
+    winHandler: WinHandler? = PluviaApp.xEnvironment?.getComponent(XServerComponent::class.java)?.xServer?.winHandler,
+    frameRating: FrameRating? = null,
+) {
+    if (BuildConfig.DEV) app.gamenative.wow.debug.DevLog.stopStats()
+    app.gamenative.wow.debug.SessionTelemetry.stop(reason)
+    app.gamenative.wow.debug.WineFlightRecorder.finish(reason)
+    // Before the kill below, so its exit status isn't taken for the game's.
+    GraphicsRecovery.ended()
+    app.gamenative.wow.debug.LaunchHistory.complete(reason, frameRating?.avgFPS, frameRating?.sessionLengthSec)
+
+    try {
+        winHandler?.stop()
+    } catch (e: Exception) {
+        Timber.e(e, "winHandler.stop() failed during exit")
+    }
+    PluviaApp.shutdownEnvironment()
+    try {
+        ProcessHelper.killAllWineProcesses()
+    } catch (e: Exception) {
+        Timber.e(e, "killAllWineProcesses failed during exit")
+    }
+    BattleNetBrowserLogin.cancel(preserveFailure = true)
+    BattleNetSignIn.removeLoginFile(File(GamePath.load(PluviaApp.instance)))
+
+    app.gamenative.wow.touch.TouchHeartbeat.stop()
+    // After the kill, so the game cannot save over them: the player's own CVars go back into Config.wtf and the caches.
+    CoroutineScope(Dispatchers.IO).launch {
+        runCatching { app.gamenative.wow.touch.TouchCVars.restoreLast() }.onFailure { Timber.e(it, "CVar restore failed") }
+        app.gamenative.wow.debug.SessionTelemetry.flushNow()
+        app.gamenative.wow.debug.WineFlightRecorder.flushNow()
+        PluviaApp.stopSessionService()
+    }
+}
+
+/** Ends a game whose screen went away with its activity, so it must not use anything of either. */
+internal fun exitWithoutScreen() {
+    Timber.i("Exit called: activity_destroyed")
+    // Stays set until the next game screen opens: a game that is still being set up must not start any more.
+    isExiting.set(true)
+    PluviaApp.isBootingSplashShowing = false
+    endSession("activity_destroyed")
 }
 
 private suspend fun setupWineSystemFiles(

@@ -63,7 +63,8 @@ class PluviaApp : Application() {
         val events: EventDispatcher = EventDispatcher()
         internal var onDestinationChangedListener: NavChangedListener? = null
 
-        private lateinit var instance: PluviaApp
+        lateinit var instance: PluviaApp
+            private set
         private var cachedDefaultScreenSize: String? = null
 
         // TODO: find a way to make this saveable, this is terrible (leak that memory baby)
