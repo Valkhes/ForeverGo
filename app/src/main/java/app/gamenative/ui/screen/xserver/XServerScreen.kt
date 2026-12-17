@@ -1254,6 +1254,7 @@ fun XServerScreen(
             if (!PluviaApp.keepAlive) {
                 // No game is left running, so there's no launch to follow, even when exit() never ran.
                 GraphicsRecovery.ended()
+                runCatching { xServerView?.getxServer()?.winHandler?.stop() }
                 app.gamenative.wow.debug.LaunchHistory.complete("game_screen_closed", null, null)
                 PluviaApp.clearActiveSuspendState()
             } else if (!manualResumeMode) {
