@@ -74,6 +74,7 @@ public class PresentExtension implements Extension {
     private volatile android.os.Handler vsyncHandler = null;
     private volatile long lastVsyncNs = 0L;
     private volatile boolean choreographerChecked = false;
+    private volatile boolean closed = false;
     private final Object choreographerLock = new Object();
 
     private volatile Thread cpuPacerThread = null;
@@ -111,25 +112,25 @@ public class PresentExtension implements Extension {
 
     public void close() {
         synchronized (choreographerLock) {
+            // A present that comes in during the shutdown must not start a new pacer, which nothing would stop.
+            closed = true;
             if (vsyncThread != null) {
                 vsyncThread.quitSafely();
                 vsyncThread = null;
                 vsyncHandler = null;
             }
             choreographer = null;
-            choreographerChecked = false;
-            choreographerPosted.set(false);
-        }
-        if (cpuPacerThread != null) {
-            cpuPacerThread.interrupt();
-            cpuPacerThread = null;
+            if (cpuPacerThread != null) {
+                cpuPacerThread.interrupt();
+                cpuPacerThread = null;
+            }
         }
     }
 
     private android.view.Choreographer tryGetChoreographer(VulkanRenderer renderer) {
         if (choreographerChecked) return choreographer;
         synchronized (choreographerLock) {
-            if (choreographerChecked) return choreographer;
+            if (closed || choreographerChecked) return choreographer;
             choreographerChecked = true;
             android.os.HandlerThread ht = null;
             try {
@@ -201,9 +202,32 @@ public class PresentExtension implements Extension {
     private final android.view.Choreographer.FrameCallback vsyncCallback = frameTimeNs -> {
         choreographerPosted.set(false);
         lastVsyncNs = frameTimeNs;
+        releaseDue(frameTimeNs);
+        if (!vsyncQueue.isEmpty()) postChoreographerCallback();
+    };
+
+    // Android may send no vsync while the screen is off or the app is in the background. The game would wait for its
+    // buffers forever, and couldn't save and close, so frames this late are released without one.
+    private static final long NO_VSYNC_NS = 50_000_000L;
+    private static final long NO_VSYNC_CHECK_MS = 100L;
+    private final java.util.concurrent.atomic.AtomicBoolean vsyncCheckPosted =
+            new java.util.concurrent.atomic.AtomicBoolean(false);
+    private final Runnable vsyncCheck = () -> {
+        vsyncCheckPosted.set(false);
+        releaseDue(System.nanoTime() - NO_VSYNC_NS);
+        postVsyncCheck();
+    };
+
+    private void postVsyncCheck() {
+        android.os.Handler vh = vsyncHandler;
+        if (vh == null || vsyncQueue.isEmpty() || !vsyncCheckPosted.compareAndSet(false, true)) return;
+        vh.postDelayed(vsyncCheck, NO_VSYNC_CHECK_MS);
+    }
+
+    private void releaseDue(long nowNs) {
         while (true) {
             PendingIdle p = vsyncQueue.peek();
-            if (p == null || frameTimeNs < p.targetNs) break;
+            if (p == null || nowNs < p.targetNs) break;
             if (p.vsyncSkips > 0) {
                 p.vsyncSkips--;
                 break;
@@ -212,8 +236,7 @@ public class PresentExtension implements Extension {
                 sendIdleNotify(p.window, p.pixmap, p.serial, p.idleFence);
             }
         }
-        if (!vsyncQueue.isEmpty()) postChoreographerCallback();
-    };
+    }
 
     private void postChoreographerCallback() {
         android.view.Choreographer ch = choreographer;
@@ -242,6 +265,7 @@ public class PresentExtension implements Extension {
 
     private void scheduleIdleNotify(Window window, Pixmap pixmap, int serial,
                                     int idleFence, int targetFps, VulkanRenderer renderer) {
+        if (closed) return;
         if (targetFps <= 0) {
             sendIdleNotify(window, pixmap, serial, idleFence);
             return;
@@ -265,6 +289,7 @@ public class PresentExtension implements Extension {
             }
             vsyncQueue.offer(new PendingIdle(window, pixmap, serial, idleFence, fireTime, 0));
             postChoreographerCallback();
+            postVsyncCheck();
         } else {
             if (eagerIdleRelease) {
                 for (PendingIdle q : cpuQueue) {

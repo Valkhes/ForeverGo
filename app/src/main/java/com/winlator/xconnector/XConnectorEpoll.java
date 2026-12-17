@@ -8,6 +8,7 @@ import java.nio.ByteBuffer;
 
 public class XConnectorEpoll implements Runnable {
     private static final String TAG = "XConnectorEpoll";
+    private static final long STOP_TIMEOUT_MS = 2_000;
 
     private final String connectorLabel;
     private final ConnectionHandler connectionHandler;
@@ -16,7 +17,7 @@ public class XConnectorEpoll implements Runnable {
     private final RequestHandler requestHandler;
     private final int serverFd;
     private final int shutdownFd;
-    private boolean running = false;
+    private volatile boolean running = false;
     private boolean multithreadedClients = false;
     private boolean canReceiveAncillaryMessages = false;
     private boolean monitorClients = true;
@@ -111,11 +112,11 @@ public class XConnectorEpoll implements Runnable {
             Log.d(TAG, logPrefix() + " Stopping connector thread (connectedClients=" + this.connectedClients.size() + ")");
             this.running = false;
             requestShutdown();
-            while (this.epollThread.isAlive()) {
-                try {
-                    this.epollThread.join();
-                } catch (InterruptedException e) {
-                }
+            // Bounded: this runs on the main thread. Writing to a frozen game blocks with the X server's locks held, so this
+            // thread can't finish before the game is killed, which comes later. It then closes its sockets by itself.
+            try {
+                this.epollThread.join(STOP_TIMEOUT_MS);
+            } catch (InterruptedException ignored) {
             }
             this.epollThread = null;
         }

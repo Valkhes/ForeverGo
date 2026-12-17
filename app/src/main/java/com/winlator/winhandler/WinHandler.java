@@ -82,7 +82,7 @@ public class WinHandler {
     private volatile boolean running;
     private final ByteBuffer sendData;
     private final DatagramPacket sendPacket;
-    private DatagramSocket socket;
+    private volatile DatagramSocket socket;
     private ExecutorService sendExecutor;
     private ExecutorService receiveExecutor;
     private final ArrayList<Integer> xinputProcesses;
@@ -342,13 +342,14 @@ public class WinHandler {
 
     private boolean sendPacket(int port) {
         try {
+            DatagramSocket socket = this.socket;
             int size = this.sendData.position();
-            if (size == 0) {
+            if (size == 0 || socket == null) {
                 return false;
             }
             this.sendPacket.setAddress(this.localhost);
             this.sendPacket.setPort(port);
-            this.socket.send(this.sendPacket);
+            socket.send(this.sendPacket);
             return true;
         } catch (IOException e) {
             return false;
@@ -357,10 +358,12 @@ public class WinHandler {
 
     private boolean sendPacket(int port, byte[] data) {
         try {
+            DatagramSocket socket = this.socket;
+            if (socket == null) return false;
             DatagramPacket sendPacket = new DatagramPacket(data, data.length);
             sendPacket.setAddress(this.localhost);
             sendPacket.setPort(port);
-            this.socket.send(sendPacket);
+            socket.send(sendPacket);
             return true;
         } catch (IOException e) {
             return false;
@@ -826,13 +829,13 @@ public class WinHandler {
         });
         this.receiveExecutor = recvExecutor;
         recvExecutor.execute(() -> {
-            try {
-                DatagramSocket datagramSocket = new DatagramSocket((SocketAddress) null);
+            // stop() clears the field at any moment, so this thread keeps its own reference.
+            try (DatagramSocket datagramSocket = new DatagramSocket((SocketAddress) null)) {
                 this.socket = datagramSocket;
                 datagramSocket.setReuseAddress(true);
-                this.socket.bind(new InetSocketAddress((InetAddress) null, SERVER_PORT));
+                datagramSocket.bind(new InetSocketAddress((InetAddress) null, SERVER_PORT));
                 while (this.running) {
-                    this.socket.receive(this.receivePacket);
+                    datagramSocket.receive(this.receivePacket);
                     synchronized (this.actions) {
                         this.receiveData.rewind();
                         byte requestCode = this.receiveData.get();
