@@ -122,24 +122,28 @@ object BatterySaver {
     }
 
     /** Pure, unit tested. [idleMs] is 0 while a finger or a pad stick is held. */
-    fun autoCap(
-        enabled: Boolean,
+    fun autoCap(enabled: Boolean, visible: Boolean, idleMs: Long, idleAfterMs: Long, loading: Boolean) = when {
+        !enabled -> 0
+        !visible -> BACKGROUND_FPS
+        idleMs >= idleAfterMs * DEEP_FACTOR -> DEEP_IDLE_FPS
+        idleMs >= idleAfterMs -> IDLE_FPS
+        // A recent input keeps full speed: a stale beacon also means a hidden UI, and the login screen takes taps.
+        loading && idleMs >= LOADING_GRACE_MS -> IDLE_FPS
+        else -> 0
+    }
+
+    /** Combines the idle/background cap with the opt-in thermal cap, keeping whichever is stricter. Pure, unit tested. */
+    fun combinedCap(
+        idleEnabled: Boolean,
         visible: Boolean,
         idleMs: Long,
         idleAfterMs: Long,
         loading: Boolean,
-        thermalCap: Int = 0,
+        thermalEnabled: Boolean,
+        thermalCap: Int,
     ): Int {
-        if (!enabled) return 0
-        val idleCap = when {
-            !visible -> BACKGROUND_FPS
-            idleMs >= idleAfterMs * DEEP_FACTOR -> DEEP_IDLE_FPS
-            idleMs >= idleAfterMs -> IDLE_FPS
-            // A recent input keeps full speed: a stale beacon also means a hidden UI, and the login screen takes taps.
-            loading && idleMs >= LOADING_GRACE_MS -> IDLE_FPS
-            else -> 0
-        }
-        return lower(idleCap, thermalCap)
+        val idleCap = autoCap(idleEnabled, visible, idleMs, idleAfterMs, loading)
+        return lower(idleCap, if (thermalEnabled) thermalCap else 0)
     }
 
     /** The lower of two caps, where 0 means uncapped. Pure, unit tested. */
@@ -211,9 +215,10 @@ object BatterySaver {
         if (touching || stickHeld || TouchSession.beacon?.typing == true) inputAt = now
         // Only a beacon that was there can go missing: with the addon or beacon off, nothing here means "loading".
         val loading = TouchSession.beaconAt > startedAt && TouchSession.beacon == null && TouchSession.ui?.movie != true
-        val enabled = TouchSettings.batterySaver(context)
+        val idleEnabled = TouchSettings.batterySaver(context)
+        val thermalEnabled = TouchSettings.thermalProtection(context)
         val idleAfterMs = TouchSettings.idleSeconds(context) * 1000L
-        val nextThermal = if (enabled) {
+        val nextThermal = if (thermalEnabled) {
             thermalTracker.update(thermalCapForStatus(readThermalStatus()), now)
         } else {
             thermalTracker.reset()
@@ -222,7 +227,7 @@ object BatterySaver {
             Timber.i("BatterySaver thermal cap: %d -> %d fps", thermalCap, nextThermal)
             thermalCap = nextThermal
         }
-        val next = autoCap(enabled, visible, now - inputAt, idleAfterMs, loading, nextThermal)
+        val next = combinedCap(idleEnabled, visible, now - inputAt, idleAfterMs, loading, thermalEnabled, nextThermal)
         if (next == cap) return
 
         cap = next

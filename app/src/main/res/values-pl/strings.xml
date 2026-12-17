@@ -794,6 +794,8 @@
     <string name="fw_battery_saver_hint">Obniża liczbę klatek, gdy aplikacja działa w tle, na ekranach wczytywania i gdy przestajesz grać. Dotknięcie przywraca pełną szybkość.</string>
     <string name="fw_battery_idle_after">Bezczynność po</string>
     <string name="fw_battery_seconds">%1$d s</string>
+    <string name="fw_thermal_protection">Ochrona termiczna</string>
+    <string name="fw_thermal_protection_hint">Tymczasowo obniża liczbę klatek, gdy urządzenie się nagrzewa, i przywraca ją po ostygnięciu.</string>
     <string name="fw_physical_keyboard">Klawiatura fizyczna</string>
     <string name="fw_physical_keyboard_through_keyboard_app">Pisz przez aplikację klawiatury Androida</string>
     <string name="fw_physical_keyboard_through_keyboard_app_explanation">Do pisania po koreańsku, japońsku lub chińsku na klawiaturze Bluetooth lub USB. Język zmieniasz zwykłym skrótem klawiatury. Gdy jest ustawiony na jeden z tych języków, klawisze liter wpisują tekst zamiast poruszać postacią, więc wróć do angielskiego, aby grać. Zadziała przy następnym uruchomieniu gry.</string>

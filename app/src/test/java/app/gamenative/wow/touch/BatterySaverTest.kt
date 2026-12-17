@@ -12,8 +12,7 @@ class BatterySaverTest {
         visible: Boolean = true,
         loading: Boolean = false,
         enabled: Boolean = true,
-        thermal: Int = 0,
-    ) = BatterySaver.autoCap(enabled, visible, idle, after, loading, thermal)
+    ) = BatterySaver.autoCap(enabled, visible, idle, after, loading)
 
     @Test
     fun playing() = assertEquals(0, cap(idle = 0))
@@ -63,12 +62,16 @@ class BatterySaverTest {
     }
 
     @Test
-    fun thermalCapCombinesWithIdleAndBackgroundAndRespectsToggle() {
-        assertEquals(45, cap(idle = 0, thermal = 45))
-        assertEquals(30, cap(idle = after, thermal = 45))
-        assertEquals(20, cap(idle = after, thermal = 20))
-        assertEquals(BatterySaver.BACKGROUND_FPS, cap(idle = 0, visible = false, thermal = 20))
-        assertEquals(0, cap(idle = 0, enabled = false, thermal = 20))
+    fun thermalCapCombinesWithIdleAndBackgroundAndRespectsOptInToggle() {
+        // Opt-in toggle off: thermal cap never applies even when idle saver is on.
+        assertEquals(0, BatterySaver.combinedCap(true, true, 0, after, false, thermalEnabled = false, thermalCap = 30))
+        // Opt-in toggle on: applies independently of idle saver.
+        assertEquals(45, BatterySaver.combinedCap(false, true, 0, after, false, thermalEnabled = true, thermalCap = 45))
+        assertEquals(45, BatterySaver.combinedCap(true, true, 0, after, false, thermalEnabled = true, thermalCap = 45))
+        // Stricter cap wins between idle/background and thermal.
+        assertEquals(30, BatterySaver.combinedCap(true, true, after, after, false, thermalEnabled = true, thermalCap = 45))
+        assertEquals(20, BatterySaver.combinedCap(true, true, after, after, false, thermalEnabled = true, thermalCap = 20))
+        assertEquals(BatterySaver.BACKGROUND_FPS, BatterySaver.combinedCap(true, false, 0, after, false, thermalEnabled = true, thermalCap = 20))
     }
 
     @Test

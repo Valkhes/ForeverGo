@@ -742,6 +742,8 @@
     <string name="fw_battery_saver_hint">Senkt die Bildrate, wenn die App im Hintergrund ist, in Ladebildschirmen und wenn du nicht mehr spielst. Eine Berührung stellt die volle Geschwindigkeit wieder her.</string>
     <string name="fw_battery_idle_after">Inaktiv nach</string>
     <string name="fw_battery_seconds">%1$d s</string>
+    <string name="fw_thermal_protection">Überhitzungsschutz</string>
+    <string name="fw_thermal_protection_hint">Senkt die Bildrate vorübergehend, wenn das Gerät heiß wird, und stellt sie nach dem Abkühlen wieder her.</string>
     <string name="fw_physical_keyboard">Physische Tastatur</string>
     <string name="fw_physical_keyboard_through_keyboard_app">Über die Android-Tastatur-App tippen</string>
     <string name="fw_physical_keyboard_through_keyboard_app_explanation">Zum Tippen von Koreanisch, Japanisch oder Chinesisch auf einer Bluetooth- oder USB-Tastatur. Die Sprache wechselst du mit der üblichen Tastenkombination. Solange eine dieser Sprachen aktiv ist, schreiben Buchstabentasten Text, statt die Figur zu bewegen. Zum Spielen wieder auf Englisch wechseln. Wirkt ab dem nächsten Spielstart.</string>

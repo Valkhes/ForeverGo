@@ -666,6 +666,8 @@
     <string name="fw_battery_saver_hint">Снижает частоту кадров, когда приложение в фоне, на экранах загрузки и когда вы перестаёте играть. Касание возвращает полную скорость.</string>
     <string name="fw_battery_idle_after">Бездействие через</string>
     <string name="fw_battery_seconds">%1$d с</string>
+    <string name="fw_thermal_protection">Защита от перегрева</string>
+    <string name="fw_thermal_protection_hint">Временно снижает частоту кадров при нагреве устройства и восстанавливает её после охлаждения.</string>
     <string name="fw_physical_keyboard">Физическая клавиатура</string>
     <string name="fw_physical_keyboard_through_keyboard_app">Ввод через приложение клавиатуры Android</string>
     <string name="fw_physical_keyboard_through_keyboard_app_explanation">Для набора корейского, японского или китайского на клавиатуре Bluetooth или USB. Язык переключается обычным сочетанием клавиш. Пока выбран один из этих языков, буквенные клавиши вводят текст, а не двигают персонажа, поэтому для игры вернитесь на английский. Вступает в силу при следующем запуске игры.</string>

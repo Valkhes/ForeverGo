@@ -793,6 +793,8 @@
     <string name="fw_battery_saver_hint">Reduce rata de cadre când aplicația este în fundal, pe ecranele de încărcare și când nu mai joci. O atingere readuce viteza maximă.</string>
     <string name="fw_battery_idle_after">Inactiv după</string>
     <string name="fw_battery_seconds">%1$d s</string>
+    <string name="fw_thermal_protection">Protecție termică</string>
+    <string name="fw_thermal_protection_hint">Reduce temporar rata de cadre când dispozitivul se încinge și o restabilește după ce se răcește.</string>
     <string name="fw_physical_keyboard">Tastatură fizică</string>
     <string name="fw_physical_keyboard_through_keyboard_app">Scrie prin aplicația de tastatură Android</string>
     <string name="fw_physical_keyboard_through_keyboard_app_explanation">Pentru a scrie coreeană, japoneză sau chineză pe o tastatură Bluetooth sau USB. Schimbă limba cu scurtătura obișnuită a tastaturii. Cât timp este setată pe una dintre acele limbi, tastele de litere scriu text în loc să miște personajul, așa că revino la engleză ca să joci. Are efect la următoarea pornire a jocului.</string>

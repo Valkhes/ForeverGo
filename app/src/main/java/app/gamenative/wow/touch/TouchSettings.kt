@@ -63,6 +63,7 @@ object TouchSettings {
     private const val KEY_IMPORTED = "touch_imported_v4"
     private const val KEY_BATTERY_SAVER = "batterySaver"
     private const val KEY_IDLE_SECONDS = "batterySaverIdleSeconds"
+    private const val KEY_THERMAL_PROTECTION = "batterySaverThermalProtection"
     const val IDLE_SECONDS = 60
     const val IDLE_SECONDS_STEP = 30
     const val IDLE_SECONDS_MAX = 600
@@ -121,6 +122,11 @@ object TouchSettings {
     fun idleSeconds(context: Context) = prefs(context).getInt(KEY_IDLE_SECONDS, IDLE_SECONDS)
 
     fun setIdleSeconds(context: Context, seconds: Int) = prefs(context).edit().putInt(KEY_IDLE_SECONDS, seconds).apply()
+
+    // Opt-in: steps down the frame cap while Android reports thermal throttling, then restores it after cooling down.
+    fun thermalProtection(context: Context) = prefs(context).getBoolean(KEY_THERMAL_PROTECTION, false)
+
+    fun setThermalProtection(context: Context, on: Boolean) = prefs(context).edit().putBoolean(KEY_THERMAL_PROTECTION, on).apply()
 
     fun stamp(context: Context) = prefs(context).getInt(KEY_STAMP, 0)
 }

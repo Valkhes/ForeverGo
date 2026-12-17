@@ -794,6 +794,8 @@
     <string name="fw_battery_saver_hint">Riduce i fotogrammi quando l’app è in background, nelle schermate di caricamento e quando smetti di giocare. Un tocco ripristina la piena velocità.</string>
     <string name="fw_battery_idle_after">Inattivo dopo</string>
     <string name="fw_battery_seconds">%1$d s</string>
+    <string name="fw_thermal_protection">Protezione termica</string>
+    <string name="fw_thermal_protection_hint">Riduce temporaneamente il frame rate quando il dispositivo si scalda e lo ripristina quando si raffredda.</string>
     <string name="fw_physical_keyboard">Tastiera fisica</string>
     <string name="fw_physical_keyboard_through_keyboard_app">Scrivi tramite l’app tastiera di Android</string>
     <string name="fw_physical_keyboard_through_keyboard_app_explanation">Per scrivere in coreano, giapponese o cinese su una tastiera Bluetooth o USB. Cambia lingua con la scorciatoia abituale della tastiera. Finché è impostata su una di quelle lingue, i tasti lettera scrivono testo invece di muovere il personaggio: torna all’inglese per giocare. Ha effetto al prossimo avvio del gioco.</string>

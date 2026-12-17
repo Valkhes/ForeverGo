@@ -798,6 +798,8 @@
     <string name="fw_battery_saver_hint">應用程式在背景、載入畫面或停止操作時降低影格率。觸碰螢幕即可恢復全速。</string>
     <string name="fw_battery_idle_after">閒置判定時間</string>
     <string name="fw_battery_seconds">%1$d 秒</string>
+    <string name="fw_thermal_protection">過熱保護</string>
+    <string name="fw_thermal_protection_hint">裝置發熱時暫時降低幀率，降溫後自動恢復。</string>
     <string name="fw_physical_keyboard">實體鍵盤</string>
     <string name="fw_physical_keyboard_through_keyboard_app">透過 Android 鍵盤應用程式輸入</string>
     <string name="fw_physical_keyboard_through_keyboard_app_explanation">用於在藍牙或 USB 鍵盤上輸入韓文、日文或中文。用鍵盤平常的快速鍵切換語言。設為這些語言時，字母鍵會輸入文字而不是移動角色，玩遊戲時請切回英文。下次啟動遊戲時生效。</string>

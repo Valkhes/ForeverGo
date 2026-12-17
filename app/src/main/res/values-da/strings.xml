@@ -743,6 +743,8 @@
     <string name="fw_battery_saver_hint">Sænker billedhastigheden, når appen er i baggrunden, på indlæsningsskærme, og når du holder op med at spille. Et tryk giver fuld hastighed igen.</string>
     <string name="fw_battery_idle_after">Inaktiv efter</string>
     <string name="fw_battery_seconds">%1$d s</string>
+    <string name="fw_thermal_protection">Varmebeskyttelse</string>
+    <string name="fw_thermal_protection_hint">Sænker midlertidigt billedhastigheden, når enheden bliver varm, og gendanner den, når den køler ned.</string>
     <string name="fw_physical_keyboard">Fysisk tastatur</string>
     <string name="fw_physical_keyboard_through_keyboard_app">Skriv via Android-tastaturappen</string>
     <string name="fw_physical_keyboard_through_keyboard_app_explanation">Til at skrive koreansk, japansk eller kinesisk på et Bluetooth- eller USB-tastatur. Skift sprog med tastaturets sædvanlige genvej. Mens det står på et af de sprog, skriver bogstavtaster tekst i stedet for at flytte din figur, så skift tilbage til engelsk for at spille. Træder i kraft, næste gang spillet starter.</string>
