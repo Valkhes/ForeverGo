@@ -22,6 +22,7 @@ import app.gamenative.wow.debug.DevLog
 import app.gamenative.wow.product.GameVersion
 import app.gamenative.wow.product.WowProduct
 import java.io.File
+import java.util.Locale
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -59,6 +60,49 @@ data class AddonJob(
 
 /** CurseForge project of Forever Smart Graphics, the addon the Addons screen recommends. */
 private const val SMART_GRAPHICS_ID = "1812448"
+
+internal data class BrowseCacheKey(val category: AddonCategory?, val query: String)
+
+/**
+ * Small in-memory LRU+TTL cache for addon Browse pages so switching Installed <-> Browse
+ * or toggling categories doesn't re-fetch the same catalog page over the network.
+ * Empty results are never cached so transient offline states recover immediately.
+ */
+internal class AddonsBrowseCache(
+    private val ttlMs: Long = DEFAULT_TTL_MS,
+    private val maxEntries: Int = DEFAULT_MAX_ENTRIES,
+) {
+    private class Entry(var items: List<AddonListing>, val storedAtMs: Long)
+
+    private val entries = object : LinkedHashMap<BrowseCacheKey, Entry>(maxEntries, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<BrowseCacheKey, Entry>): Boolean = size > maxEntries
+    }
+
+    fun get(key: BrowseCacheKey, nowMs: Long): List<AddonListing>? {
+        val entry = entries[key] ?: return null
+        if (nowMs - entry.storedAtMs > ttlMs) {
+            entries.remove(key)
+            return null
+        }
+        return entry.items
+    }
+
+    fun put(key: BrowseCacheKey, items: List<AddonListing>, nowMs: Long) {
+        if (items.isEmpty()) return
+        entries[key] = Entry(items, nowMs)
+    }
+
+    fun patch(transform: (AddonListing) -> AddonListing) {
+        for (entry in entries.values) {
+            entry.items = entry.items.map(transform)
+        }
+    }
+
+    companion object {
+        const val DEFAULT_TTL_MS = 5 * 60_000L
+        const val DEFAULT_MAX_ENTRIES = 24
+    }
+}
 
 /** UI state for the addon browser, bound to one `Interface/AddOns` folder whose addons are for [version]. */
 class AddonsController(val addonsDir: File, val version: GameVersion, private val scope: CoroutineScope, private val context: Context) {
@@ -144,6 +188,8 @@ class AddonsController(val addonsDir: File, val version: GameVersion, private va
         private set
 
     private var loadJob: Job? = null
+    internal val browseCache = AddonsBrowseCache()
+    internal var clockMs: () -> Long = { System.nanoTime() / 1_000_000L }
 
     fun refreshInstalled() {
         scope.launch {
@@ -187,6 +233,12 @@ class AddonsController(val addonsDir: File, val version: GameVersion, private va
 
     private fun load(debounce: Boolean = false) {
         loadJob?.cancel()
+        val key = BrowseCacheKey(category, query.trim().lowercase(Locale.ROOT))
+        browseCache.get(key, clockMs())?.let { cached ->
+            loading = false
+            show(cached.map(::applyInstalled))
+            return
+        }
         loadJob = scope.launch {
             if (debounce) delay(400)
             loading = true
@@ -195,6 +247,7 @@ class AddonsController(val addonsDir: File, val version: GameVersion, private va
                 val found = withContext(Dispatchers.IO) {
                     if (query.isBlank()) manager.popular(false, category, browseProvider) else manager.search(query, false, category, browseProvider)
                 }
+                browseCache.put(key, found, clockMs())
                 show(found)
             } catch (e: CancellationException) {
                 throw e
@@ -292,6 +345,7 @@ class AddonsController(val addonsDir: File, val version: GameVersion, private va
     private suspend fun markInstalled(listing: AddonListing, record: app.gamenative.wow.addons.InstalledAddon) = withContext(Dispatchers.Main) {
         val key = keyOf(listing)
         val patch = { l: AddonListing -> if (keyOf(l) == key) l.copy(installed = record, updateAvailable = false) else l }
+        browseCache.patch(patch)
         listings = listings.map(patch)
         selected = selected?.let(patch)
     }
@@ -397,4 +451,7 @@ class AddonsController(val addonsDir: File, val version: GameVersion, private va
         val record = installed?.firstOrNull { it.remote.provider == listing.remote.provider && it.remote.projectId == listing.remote.projectId }
         return listing.copy(installed = record?.installed, updateAvailable = record?.updateAvailable ?: false)
     }
+
+    /** Overlays the latest local install state onto a cached Browse listing once [installed] has loaded. */
+    private fun applyInstalled(listing: AddonListing): AddonListing = if (installed == null) listing else refreshed(listing)
 }
