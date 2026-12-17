@@ -66,7 +66,7 @@ Share feature suggestions and device compatibility reports there, too. For confi
 | | Oppo Find X9 Ultra (Adreno 840), OnePlus 15R (Adreno 829) | Runs |
 | | OnePlus 12R (Adreno 740) | Runs, but freezes and crashes |
 | | Poco F9 Pro (Adreno 840) | Starts after switching the driver to Turnip Gen8 V41. Not played yet |
-| **Mali and Immortalis**, experimental | Motorola Edge 60 Pro (G615) | Runs, but typing in chat is a problem |
+| **Mali and Immortalis**, experimental | Motorola Edge 60 Pro (G615) | Runs |
 | | Xiaomi 15T Pro (G925) | Runs |
 | | Pixel 9 Pro XL (G715) | Runs with lag, on a modified version of the app |
 | **Samsung Xclipse**, experimental | Galaxy S26+ with Exynos 2600 | Runs at 25 FPS on very low settings, with the GameNative wrapper and the phone's own driver |
