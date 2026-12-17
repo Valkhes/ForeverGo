@@ -55,6 +55,34 @@ class PresentExtensionPacingTest {
     }
 
     @Test
+    fun lateFramesAreReleasedWithoutVsync() {
+        val ext = PresentExtension()
+        val field = { name: String -> PresentExtension::class.java.getDeclaredField(name).apply { isAccessible = true }.get(ext) }
+        @Suppress("UNCHECKED_CAST")
+        val queue = field("vsyncQueue") as java.util.Queue<Any>
+        val ctor = Class.forName("com.winlator.xserver.extensions.PresentExtension\$PendingIdle").declaredConstructors.first { it.parameterCount == 6 }
+        ctor.isAccessible = true
+        val now = System.nanoTime()
+        queue.offer(ctor.newInstance(null, null, 1, 0, now - 1_000_000_000L, 0))
+        val next = ctor.newInstance(null, null, 2, 0, now + 60_000_000_000L, 0)
+        queue.offer(next)
+
+        (field("vsyncCheck") as Runnable).run()
+        assertEquals(listOf(next), queue.toList())
+    }
+
+    @Test
+    fun noPacerStartsAfterClose() {
+        val ext = PresentExtension()
+        ext.close()
+        PresentExtension::class.java.getDeclaredMethod("tryGetChoreographer", com.winlator.renderer.VulkanRenderer::class.java)
+            .apply { isAccessible = true }.invoke(ext, null)
+        for (name in listOf("vsyncThread", "cpuPacerThread")) {
+            assertNull(PresentExtension::class.java.getDeclaredField(name).apply { isAccessible = true }.get(ext))
+        }
+    }
+
+    @Test
     fun vsyncQueueRetainsMultiplePendingIdlesForSameWindow() {
         val ext = PresentExtension()
         val queueField = PresentExtension::class.java.getDeclaredField("vsyncQueue").apply { isAccessible = true }

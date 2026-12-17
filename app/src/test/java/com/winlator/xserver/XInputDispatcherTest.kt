@@ -1,6 +1,7 @@
 package com.winlator.xserver
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.util.Collections
@@ -90,6 +91,42 @@ class XInputDispatcherTest {
             )
         } finally {
             releaseConsumer.countDown()
+            dispatcher.close()
+        }
+    }
+
+    @Test
+    fun aStalledGameLosesNoKeysAndGetsTheWholeChordAfterThem() {
+        val gameReads = CountDownLatch(1)
+        val done = CountDownLatch(1)
+        val log = Collections.synchronizedList(mutableListOf<String>())
+        val dispatcher = XInputDispatcher(object : XInputDispatcher.Consumer {
+            override fun onPointerMove(x: Int, y: Int) { gameReads.await(5, TimeUnit.SECONDS) }
+            override fun onPointerMoveDelta(dx: Int, dy: Int) {}
+            override fun onPointerButton(button: Pointer.Button, pressed: Boolean) {}
+            override fun onKeyPress(keycode: XKeycode, keysym: Int, shiftedKeysym: Int, hasShiftedKeysym: Boolean, autoRepeat: Boolean) {
+                log.add("down")
+            }
+            override fun onKeyRelease(keycode: XKeycode) { log.add("up") }
+            override fun onRawKeyPress(keycode: Byte, keysym: Int) {}
+            override fun onRawKeyRelease(keycode: Byte) {}
+        })
+
+        try {
+            dispatcher.enqueuePointerMove(1, 2)
+            repeat(2_000) {
+                dispatcher.enqueueKeyPress(XKeycode.KEY_A, 0, 0, false, false)
+                assertTrue(dispatcher.isKeyDown(XKeycode.KEY_A))
+                dispatcher.enqueueKeyRelease(XKeycode.KEY_A)
+                assertFalse(dispatcher.isKeyDown(XKeycode.KEY_A))
+            }
+            dispatcher.enqueueTask { log.add("chord"); done.countDown() }
+
+            gameReads.countDown()
+            assertTrue(done.await(5, TimeUnit.SECONDS))
+            assertEquals(List(2_000) { listOf("down", "up") }.flatten() + "chord", log)
+        } finally {
+            gameReads.countDown()
             dispatcher.close()
         }
     }
