@@ -51,6 +51,7 @@ class PluviaApp : Application() {
             Timber.plant(ReleaseTree())
         }
         app.gamenative.wow.debug.DebugLog.apply(this)
+        app.gamenative.wow.debug.DebugStorageCleanup.runAsync(this)
         if (BuildConfig.DEV) Timber.plant(app.gamenative.wow.debug.DevLog.ErrorTree())
 
         CrashHandler.initialize(this)

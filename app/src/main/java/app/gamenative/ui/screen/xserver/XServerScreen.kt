@@ -1251,6 +1251,8 @@ fun XServerScreen(
                 // No game is left running, so there's no launch to follow, even when exit() never ran.
                 GraphicsRecovery.ended()
                 runCatching { xServerView?.getxServer()?.winHandler?.stop() }
+                app.gamenative.wow.debug.SessionTelemetry.stop("game_screen_closed")
+                app.gamenative.wow.debug.WineFlightRecorder.finish("game_screen_closed")
                 app.gamenative.wow.debug.LaunchHistory.complete("game_screen_closed", null, null)
                 PluviaApp.clearActiveSuspendState()
             } else if (!manualResumeMode) {
@@ -2213,6 +2215,7 @@ fun XServerScreen(
             frameRating = FrameRating(context)
             frameRating?.setVisibility(View.GONE)
             xServerView.renderer.setFrameRating(frameRating)
+            frameRating?.let { rating -> app.gamenative.wow.debug.SessionTelemetry.start(context) { rating.currentFPS } }
             if (BuildConfig.DEV) frameRating?.let { rating -> app.gamenative.wow.debug.DevLog.startStats(context) { rating.currentFPS } }
 
             if (isPerformanceHudEnabled) {
@@ -2575,23 +2578,15 @@ private fun setupXEnvironment(
         else
             "-all",
     )
-    // capture debug output to file if either Wine or Box86/64 logging is enabled
-    var logFile: File? = null
+    // Always keep a bounded head+tail flight recorder; also write a bounded rotating wine_debug.log when verbose logging is on.
     val captureLogs = enableWineDebug || enableBox86Logs || foreverGoDebug
-    if (captureLogs) {
-        val wineLogDir = File(context.getExternalFilesDir(null), "wine_logs")
-        wineLogDir.mkdirs()
-        logFile = File(wineLogDir, "wine_debug.log")
-        if (logFile.exists()) logFile.delete()
-    }
+    app.gamenative.wow.debug.WineFlightRecorder.start(context, captureFullDebug = captureLogs)
 
     ProcessHelper.addDebugCallback { line ->
         app.gamenative.wow.debug.LaunchProbe.onOutput()
         app.gamenative.wow.debug.DriverEvidence.observe(line)
+        app.gamenative.wow.debug.WineFlightRecorder.observe(line)
         if (BuildConfig.DEV) app.gamenative.wow.debug.DevLog.wine(line)
-        if (captureLogs) {
-            logFile?.appendText(line + "\n")
-        }
     }
 
     val rootPath = imageFs.getRootDir().getPath()
@@ -2757,6 +2752,8 @@ private fun setupXEnvironment(
     val gameTerminationCallback = Callback<Int> { status ->
         // First: everything after this treats the launch as over.
         GraphicsRecovery.guestExited(context, status)
+        app.gamenative.wow.debug.SessionTelemetry.stop("guest_exit_$status")
+        app.gamenative.wow.debug.WineFlightRecorder.finish("guest_exit", status)
         // Record the status for this launch before error handling or screen cleanup cancels sign-in.
         browserLogin?.onExit?.invoke(status)
         if (status != 0) {
@@ -2895,6 +2892,8 @@ private fun exit(
 ) {
     Timber.i("Exit called: $reason")
     if (BuildConfig.DEV) app.gamenative.wow.debug.DevLog.stopStats()
+    app.gamenative.wow.debug.SessionTelemetry.stop(reason)
+    app.gamenative.wow.debug.WineFlightRecorder.finish(reason)
 
     if (!isExiting.compareAndSet(false, true)) {
         Timber.i("Exit already in progress, ignoring duplicate request")
