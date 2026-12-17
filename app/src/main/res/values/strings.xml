@@ -676,6 +676,8 @@
     <string name="fw_closing_title">Saving and closing</string>
     <string name="fw_closing_message">The game is saving your settings and addons. This can take up to 30 seconds.</string>
     <string name="fw_closing_now">Close now</string>
+    <string name="fw_closing_notification_title">Safely exiting…</string>
+    <string name="fw_closing_notification_text">Saving your game, about 15 seconds</string>
     <string name="fw_sign_in_method">Sign-in method</string>
     <string name="fw_sign_in_with">Sign in with</string>
     <string name="fw_sign_in_battlenet">Battle.net</string>

@@ -93,6 +93,7 @@ object GameCloser {
         if (closing) return
 
         closing = true
+        GameSessionService.showClosing()
         TouchSession.releaseAll()
         // A suspended game can't save. Without the audio: resuming that right before a stop has caused an ANR.
         PluviaApp.xEnvironment?.resumeGameProcesses()

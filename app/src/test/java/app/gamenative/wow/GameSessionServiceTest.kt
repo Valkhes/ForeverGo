@@ -2,10 +2,13 @@ package app.gamenative.wow
 
 import android.Manifest
 import android.app.Application
+import android.app.Notification
+import android.app.NotificationManager
 import android.content.Intent
 import androidx.test.core.app.ApplicationProvider
 import app.gamenative.GameSessionService
 import app.gamenative.PluviaApp
+import app.gamenative.R
 import app.gamenative.events.AndroidEvent
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -50,6 +53,37 @@ class GameSessionServiceTest {
         val notification = shadowOf(service).lastForegroundNotification
         assertTrue("ongoing", notification.flags and android.app.Notification.FLAG_ONGOING_EVENT != 0)
         assertEquals(GameSessionService.ACTION_EXIT, shadowOf(notification.actions.single().actionIntent).savedIntent.action)
+    }
+
+    @Test
+    fun theNotificationSaysTheGameIsClosingUntilTheServiceEnds() {
+        val manager = shadowOf(app.getSystemService(NotificationManager::class.java))
+        fun shown() = manager.allNotifications.single().run { extras.getString(Notification.EXTRA_TITLE) to (actions?.size ?: 0) }
+
+        GameSessionService.ensureStarted(app)
+        val service = Robolectric.buildService(GameSessionService::class.java, Intent()).create().startCommand(0, 1)
+        PluviaApp.keepAlive = true
+        try {
+            assertEquals(app.getString(R.string.app_name) to 1, shown())
+
+            GameCloser.close {}
+            val closing = app.getString(R.string.fw_closing_notification_title) to 0
+            assertEquals(closing, shown())
+            service.startCommand(0, 2)
+            assertEquals("a late start keeps the text", closing, shown())
+
+            GameSessionService.stop(app)
+            service.destroy()
+            assertEquals("gone with the service", 0, manager.size())
+            GameSessionService.showClosing()
+            assertEquals("and not posted again", 0, manager.size())
+        } finally {
+            PluviaApp.keepAlive = false
+            GameCloser.stopNow()
+        }
+
+        Robolectric.buildService(GameSessionService::class.java, Intent()).create().startCommand(0, 1)
+        assertEquals("the next game", app.getString(R.string.app_name) to 1, shown())
     }
 
     @Test
