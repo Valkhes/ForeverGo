@@ -192,13 +192,39 @@ internal data class GpuProfile(
         private fun otherAdreno(model: String?) =
             ADRENO_740.copy(label = model?.let { "Adreno $it" } ?: "Adreno", edition = model?.let { "Adreno $it" } ?: "Unrecognized Adreno")
 
+        private const val VK_CACHE_PREFS = "gpu_profile_cache"
+        private const val VK_CACHE_RENDERER = "vk_renderer"
+        private const val VK_CACHE_FINGERPRINT = "vk_fingerprint"
+
+        internal fun cachedVulkanRenderer(
+            context: Context,
+            fingerprint: String = Build.FINGERPRINT.orEmpty(),
+            probe: () -> String? = { runCatching { GPUInformation.getRenderer(null, context) }.getOrNull() },
+        ): String {
+            val prefs = runCatching {
+                context.applicationContext.getSharedPreferences(VK_CACHE_PREFS, Context.MODE_PRIVATE)
+            }.getOrNull()
+            if (prefs != null && prefs.getString(VK_CACHE_FINGERPRINT, null) == fingerprint) {
+                val cached = prefs.getString(VK_CACHE_RENDERER, "").orEmpty()
+                if (cached.isNotBlank()) return cached
+            }
+            val measured = probe().orEmpty().trim()
+            if (measured.isNotBlank() && prefs != null) {
+                prefs.edit()
+                    .putString(VK_CACHE_FINGERPRINT, fingerprint)
+                    .putString(VK_CACHE_RENDERER, measured)
+                    .apply()
+            }
+            return measured
+        }
+
         fun detect(context: Context): GpuProfile {
             val soc = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) Build.SOC_MODEL else ""
             if (isMetaQuest3(Build.MANUFACTURER, Build.MODEL, soc)) return QUEST
             val gl = runCatching { GPUInformation.getRenderer(context) }.getOrNull().orEmpty()
             PanVk.profile(gl, Build.VERSION.SDK_INT)?.let { return it }
             val renderer = if (gl.contains("adreno", true)) gl else {
-                runCatching { GPUInformation.getRenderer(null, context) }.getOrNull().orEmpty().ifBlank { gl }
+                cachedVulkanRenderer(context).ifBlank { gl }
             }
             return forRenderer(renderer, Build.VERSION.SDK_INT, soc, Build.HARDWARE)
         }

@@ -941,7 +941,10 @@ private fun LayoutBackupSection(launcher: LauncherController) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val gameFolder = launcher.gameFolder() ?: return
-    var backups by remember { mutableStateOf(LayoutBackup.list(context, gameFolder)) }
+    var backups by remember(gameFolder) { mutableStateOf<List<String>>(emptyList()) }
+    LaunchedEffect(gameFolder) {
+        backups = withContext(Dispatchers.IO) { LayoutBackup.list(context, gameFolder) }
+    }
     var picking by remember { mutableStateOf(false) }
     var confirming by remember { mutableStateOf<String?>(null) }
     var result by remember { mutableStateOf<LayoutBackup.Restore?>(null) }
@@ -985,7 +988,7 @@ private fun LayoutBackupSection(launcher: LauncherController) {
                 confirming = null
                 scope.launch {
                     result = withContext(Dispatchers.IO) { runCatching { LayoutBackup.restore(context, gameFolder, name) }.getOrDefault(LayoutBackup.Restore.MISSING) }
-                    backups = LayoutBackup.list(context, gameFolder)
+                    backups = withContext(Dispatchers.IO) { LayoutBackup.list(context, gameFolder) }
                 }
             },
             onDismiss = { confirming = null },
@@ -1463,6 +1466,9 @@ private fun ResolutionSection(launcher: LauncherController) {
  */
 private class InstalledDrivers(val usable: List<GraphicsDrivers.Driver>, val unusable: List<GraphicsDrivers.Driver>, val receipts: Map<String, String>)
 
+@Volatile
+private var cachedInstalledDrivers: Pair<String, InstalledDrivers>? = null
+
 private fun readInstalledDrivers(context: Context, gpu: GpuProfile): InstalledDrivers {
     val dir = GraphicsDrivers.driversDir(context)
     val usable = GraphicsDrivers.list(context, gpu)
@@ -1478,15 +1484,18 @@ private fun WrapperAndDriverSection(launcher: LauncherController) {
     val scope = rememberCoroutineScope()
     val gpu = launcher.gpu
     val driversDir = remember { GraphicsDrivers.driversDir(context) }
+    val cacheKey = remember(driversDir, gpu) { "${driversDir.path}|${gpu.label}|${gpu.driver}" }
     var wrapper by remember { mutableStateOf(WrapperSettings.chosen(context)) }
-    var installed by remember { mutableStateOf(readInstalledDrivers(context, gpu)) }
-    val drivers = installed.usable
-    val unusable = installed.unusable
+    var installed by remember(cacheKey) {
+        mutableStateOf(cachedInstalledDrivers?.takeIf { it.first == cacheKey }?.second)
+    }
+    val drivers = installed?.usable.orEmpty()
+    val unusable = installed?.unusable.orEmpty()
     // Installed catalog downloads, by driver ID.
-    val receipts = installed.receipts
+    val receipts = installed?.receipts.orEmpty()
     val refreshLock = remember { Mutex() }
     var savedDriver by remember { mutableStateOf(GraphicsDrivers.chosen(context)) }
-    val current = savedDriver?.takeIf { name -> drivers.any { it.name == name } }
+    val current = if (installed == null) savedDriver else savedDriver?.takeIf { name -> drivers.any { it.name == name } }
     // The same resolution a launch uses. Advanced options don't change the driver or wrapper.
     val automatic = remember(installed) { resolveGraphics(context, gpu, null, GraphicsWrapper.AUTO) }
     val next = remember(installed, current, wrapper) { resolveGraphics(context, gpu, current, wrapper) }
@@ -1501,9 +1510,13 @@ private fun WrapperAndDriverSection(launcher: LauncherController) {
     // Call after every import, download and removal. They can overlap, so the reads take turns: the last one to finish
     // also started last, and an older read can't replace a newer one.
     suspend fun refreshDrivers() = refreshLock.withLock {
-        installed = withContext(Dispatchers.IO) { readInstalledDrivers(context, gpu) }
+        val loaded = withContext(Dispatchers.IO) { readInstalledDrivers(context, gpu) }
+        cachedInstalledDrivers = cacheKey to loaded
+        installed = loaded
         savedDriver = GraphicsDrivers.chosen(context)
     }
+
+    LaunchedEffect(cacheKey) { refreshDrivers() }
 
     fun requestDriver(name: String?, confirmed: Boolean = false) {
         message = null
@@ -1638,8 +1651,10 @@ private fun WrapperAndDriverSection(launcher: LauncherController) {
         }
         Text(explanation, style = Fw.Secondary)
         driverCaution(gpu)?.let { Text(stringResource(it), style = Fw.Secondary.copy(color = Fw.Warn)) }
-        savedDriver?.takeIf { it != current }?.let {
-            Text(stringResource(R.string.fw_selector_missing, driverTitle(it)), style = Fw.Secondary.copy(color = Fw.Warn))
+        if (installed != null) {
+            savedDriver?.takeIf { it != current }?.let {
+                Text(stringResource(R.string.fw_selector_missing, driverTitle(it)), style = Fw.Secondary.copy(color = Fw.Warn))
+            }
         }
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             DriverChoice(
@@ -1682,7 +1697,7 @@ private fun WrapperAndDriverSection(launcher: LauncherController) {
 
     FwSection(stringResource(R.string.fw_selector_add)) {
         Text(stringResource(R.string.fw_selector_add_note), style = Fw.Secondary)
-        val remaining = optional.filterNot { it.sha256 in receipts.values }
+        val remaining = if (installed == null) emptyList() else optional.filterNot { it.sha256 in receipts.values }
         if (remaining.isNotEmpty()) Text(stringResource(R.string.fw_selector_matched, gpu.label), style = Fw.Secondary)
         remaining.forEach { build ->
             DriverEntry(
@@ -1723,11 +1738,17 @@ private fun WrapperAndDriverSection(launcher: LauncherController) {
 @Composable
 private fun RegionSection(launcher: LauncherController) {
     val context = LocalContext.current
-    val branch = remember(launcher.gamePath, launcher.files.product) {
-        app.gamenative.wow.product.BuildInfo.read(File(launcher.gamePath))?.active(launcher.files.product)?.get("Branch")
-    }
+    val gamePath = launcher.gamePath
+    val product = launcher.files.product
     // Where the game will log in: until a region is picked, that's the portal already in its Config.wtf (#46).
-    var current by remember(branch) { mutableStateOf(GameRegions.shown(branch, launcher.gamePortal())) }
+    var current by remember(gamePath, product) { mutableStateOf(GameRegions.chosen) }
+    LaunchedEffect(gamePath, product) {
+        val detected = withContext(Dispatchers.IO) {
+            val branch = app.gamenative.wow.product.BuildInfo.read(File(gamePath))?.active(product)?.get("Branch")
+            GameRegions.shown(branch, launcher.gamePortal())
+        }
+        if (GameRegions.chosen == null) current = detected
+    }
     FwSection(stringResource(R.string.fw_region)) {
         Text(stringResource(R.string.fw_the_battle_net_region_you_play_in), style = Fw.Secondary)
         // An update in progress downloads the region it started with, so the region can't change under it.
@@ -1758,9 +1779,19 @@ private fun RegionSection(launcher: LauncherController) {
 @Composable
 private fun LanguageSection(launcher: LauncherController) {
     val context = LocalContext.current
-    val installed = remember(launcher.gamePath, launcher.files.product, launcher.isUpdating) { launcher.installedLanguage() }
-    var current by remember(installed) { mutableStateOf(GameLanguages.chosen ?: GameLanguage.fromCode(installed)) }
-    val needsDownload = current != null && !current!!.code.equals(installed, ignoreCase = true)
+    val gamePath = launcher.gamePath
+    val product = launcher.files.product
+    val isUpdating = launcher.isUpdating
+    var installed by remember(gamePath, product, isUpdating) { mutableStateOf<String?>(null) }
+    var installedLoaded by remember(gamePath, product, isUpdating) { mutableStateOf(false) }
+    var current by remember(gamePath, product, isUpdating) { mutableStateOf(GameLanguages.chosen) }
+    LaunchedEffect(gamePath, product, isUpdating) {
+        val detected = withContext(Dispatchers.IO) { launcher.installedLanguage() }
+        installed = detected
+        installedLoaded = true
+        if (GameLanguages.chosen == null) current = GameLanguage.fromCode(detected)
+    }
+    val needsDownload = installedLoaded && current != null && !current!!.code.equals(installed, ignoreCase = true)
     FwSection(stringResource(R.string.fw_game_language)) {
         Text(stringResource(R.string.fw_game_language_explanation), style = Fw.Secondary)
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
