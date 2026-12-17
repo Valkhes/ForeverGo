@@ -140,12 +140,8 @@ object GameCloser {
         return File(game, "WTF/Account").walkTopDown().maxDepth(4).filter { it.name == "SavedVariables" }.toList()
     }
 
-    private suspend fun pressAltF4() {
-        val xServer = PluviaApp.xEnvironment?.getComponent(XServerComponent::class.java)?.xServer ?: return
-        val keys = listOf(XKeycode.KEY_ALT_L, XKeycode.KEY_F4)
-        keys.forEach { xServer.injectKeyPress(it) }
-        delay(KEY_HOLD_MS)
-        keys.asReversed().forEach { xServer.injectKeyRelease(it) }
+    private fun pressAltF4() {
+        PluviaApp.xEnvironment?.getComponent(XServerComponent::class.java)?.xServer?.injectKeyChord(KEY_HOLD_MS, XKeycode.KEY_ALT_L, XKeycode.KEY_F4)
     }
 
     private fun taskkill() {

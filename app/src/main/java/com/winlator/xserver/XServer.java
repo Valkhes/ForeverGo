@@ -263,6 +263,37 @@ public class XServer {
         inputDispatcher.close();
     }
 
+    /** Whether [button] is down, counting presses and releases still in the queue. Pointer itself lags behind. */
+    public boolean isButtonDown(Pointer.Button button) {
+        return inputDispatcher.isButtonDown(button);
+    }
+
+    /** Whether [keycode] is down, counting presses and releases still in the queue. Keyboard itself lags behind. */
+    public boolean isKeyDown(XKeycode keycode) {
+        return inputDispatcher.isKeyDown(keycode);
+    }
+
+    /**
+     * Presses [keys] in order, holds them for [holdMs] and releases them in reverse. One step on the input thread: a game
+     * that was too busy to read earlier input still gets the whole hold, and no other input comes in between.
+     */
+    public void injectKeyChord(long holdMs, XKeycode... keys) {
+        inputDispatcher.enqueueTask(() -> {
+            for (XKeycode key : keys) dispatchKeyPress(key, 0, 0, false, false);
+            SystemClock.sleep(holdMs);
+            for (int i = keys.length - 1; i >= 0; i--) dispatchKeyRelease(keys[i]);
+        });
+    }
+
+    /** For input that isn't injected: writing to a stalled game blocks, so it can't happen on the main thread. */
+    void runOnInputThread(Runnable task) {
+        inputDispatcher.enqueueTask(() -> {
+            try (XLock lock = lock(Lockable.WINDOW_MANAGER, Lockable.INPUT_DEVICE)) {
+                task.run();
+            }
+        });
+    }
+
     public void injectPointerMove(int x, int y) {
         notePointerInput();
         inputDispatcher.enqueuePointerMove(x, y);

@@ -587,7 +587,7 @@ public class TouchpadView extends View implements View.OnCapturedPointerListener
             simulatedTouchPressRunnable = null;
         }
         if (simulatedTouchButtonDown) {
-            if (xServer.pointer.isButtonPressed(Pointer.Button.BUTTON_LEFT)) {
+            if (xServer.isButtonDown(Pointer.Button.BUTTON_LEFT)) {
                 xServer.injectPointerButtonRelease(Pointer.Button.BUTTON_LEFT);
             }
             simulatedTouchButtonDown = false;
@@ -619,7 +619,7 @@ public class TouchpadView extends View implements View.OnCapturedPointerListener
         if (xServer.isRelativeMouseMovement()) {
             xServer.getWinHandler().mouseEvent(MouseEventFlags.LEFTUP, 0, 0, 0);
         }
-        else if (xServer.pointer.isButtonPressed(Pointer.Button.BUTTON_LEFT)) {
+        else if (xServer.isButtonDown(Pointer.Button.BUTTON_LEFT)) {
             xServer.injectPointerButtonRelease(Pointer.Button.BUTTON_LEFT);
         }
     }
@@ -630,7 +630,7 @@ public class TouchpadView extends View implements View.OnCapturedPointerListener
         if (xServer.isRelativeMouseMovement()) {
             xServer.getWinHandler().mouseEvent(MouseEventFlags.RIGHTUP, 0, 0, 0);
         }
-        else if (xServer.pointer.isButtonPressed(Pointer.Button.BUTTON_RIGHT)) {
+        else if (xServer.isButtonDown(Pointer.Button.BUTTON_RIGHT)) {
             xServer.injectPointerButtonRelease(Pointer.Button.BUTTON_RIGHT);
         }
     }
@@ -2121,7 +2121,7 @@ public class TouchpadView extends View implements View.OnCapturedPointerListener
                         this.scrollAccumY = 0.0f;
                     }
                     scrolling = true;
-                } else if (currDistance >= MAX_TWO_FINGERS_SCROLL_DISTANCE && !this.xServer.pointer.isButtonPressed(Pointer.Button.BUTTON_LEFT) && finger2.travelDistance() < MAX_TAP_TRAVEL_DISTANCE) {
+                } else if (currDistance >= MAX_TWO_FINGERS_SCROLL_DISTANCE && !this.xServer.isButtonDown(Pointer.Button.BUTTON_LEFT) && finger2.travelDistance() < MAX_TAP_TRAVEL_DISTANCE) {
                     pressPointerButtonLeft(finger1);
                     skipPointerMove = true;
                 }
@@ -2162,9 +2162,8 @@ public class TouchpadView extends View implements View.OnCapturedPointerListener
                 this.fingerPointerButtonLeft = finger;
                 return;
             }
-            Pointer pointer = this.xServer.pointer;
             Pointer.Button button = Pointer.Button.BUTTON_LEFT;
-            if (pointer.isButtonPressed(button)) {
+            if (this.xServer.isButtonDown(button)) {
                 this.xServer.injectPointerButtonRelease(button);
                 simulatedTouchButtonDown = false;
             }
@@ -2181,9 +2180,8 @@ public class TouchpadView extends View implements View.OnCapturedPointerListener
                 this.fingerPointerButtonRight = finger;
                 return;
             }
-            Pointer pointer = this.xServer.pointer;
             Pointer.Button button = Pointer.Button.BUTTON_RIGHT;
-            if (pointer.isButtonPressed(button)) {
+            if (this.xServer.isButtonDown(button)) {
                 this.xServer.injectPointerButtonRelease(button);
             }
             this.xServer.injectPointerButtonPress(button);
@@ -2204,7 +2202,7 @@ public class TouchpadView extends View implements View.OnCapturedPointerListener
         } else {
             postDelayed(() -> {
                 if (fingerPointerButtonLeft != capturedFinger) return;
-                if (xServer.pointer.isButtonPressed(Pointer.Button.BUTTON_LEFT)) {
+                if (xServer.isButtonDown(Pointer.Button.BUTTON_LEFT)) {
                     xServer.injectPointerButtonRelease(Pointer.Button.BUTTON_LEFT);
                 }
                 fingerPointerButtonLeft = null;
@@ -2225,7 +2223,7 @@ public class TouchpadView extends View implements View.OnCapturedPointerListener
         } else {
             postDelayed(() -> {
                 if (fingerPointerButtonRight != capturedFinger) return;
-                if (xServer.pointer.isButtonPressed(Pointer.Button.BUTTON_RIGHT)) {
+                if (xServer.isButtonDown(Pointer.Button.BUTTON_RIGHT)) {
                     xServer.injectPointerButtonRelease(Pointer.Button.BUTTON_RIGHT);
                 }
                 fingerPointerButtonRight = null;

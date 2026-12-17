@@ -32,10 +32,11 @@ public class InputDeviceManager implements Pointer.OnPointerMotionListener, Keyb
     private final Runnable autoRepeatRunnable = new Runnable() {
         @Override
         public void run() {
-            if (xServer.keyboard.getPressedKeys().contains(currentRepeatingKeycode)) {
+            xServer.runOnInputThread(() -> {
+                if (!xServer.keyboard.getPressedKeys().contains(currentRepeatingKeycode)) return;
                 onKeyPress(currentRepeatingKeycode, currentRepeatingKeysym, currentRepeatingShiftedKeysym, true);
                 autoRepeatHandler.postDelayed(this, repeatRateMs);
-            }
+            });
         }
     };
 

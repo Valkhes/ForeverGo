@@ -182,7 +182,7 @@ public class Keyboard {
      */
     private boolean needsSyntheticShift(KeyEvent event, XKeycode xKeycode) {
         if (isModifier(xKeycode.getId())) return false;
-        if (pressedKeys.contains(XKeycode.KEY_SHIFT_L.getId()) || pressedKeys.contains(XKeycode.KEY_SHIFT_R.getId())) return false;
+        if (xServer.isKeyDown(XKeycode.KEY_SHIFT_L) || xServer.isKeyDown(XKeycode.KEY_SHIFT_R)) return false;
         int keyCode = event.getKeyCode();
         // A Shift key's own press reports Shift as pressed. Wrapping it in a synthetic Shift would release the real
         // Shift right away, so a held Shift wouldn't reach the game (Shift with mouse buttons or clicks, #108).

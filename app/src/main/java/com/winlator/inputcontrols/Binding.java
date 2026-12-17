@@ -157,7 +157,7 @@ public enum Binding {
             if (holdCount > 0) {
                 return;
             }
-            else if (!xServer.keyboard.getModifiersMask().isSet(1)) {
+            else if (!xServer.isKeyDown(XKeycode.KEY_SHIFT_L) && !xServer.isKeyDown(XKeycode.KEY_SHIFT_R)) {
                 xServer.injectKeyPress(XKeycode.KEY_SHIFT_L);
                 tildeShiftHolds.put(xServer, 1);
             }
