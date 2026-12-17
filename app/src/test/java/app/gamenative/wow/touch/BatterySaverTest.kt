@@ -97,4 +97,20 @@ class BatterySaverTest {
         assertEquals(30, tracker.update(0, nowMs = 14_500L))
         assertEquals(0, tracker.update(0, nowMs = 15_000L))
     }
+
+    @Test
+    fun oneReadingAtTheEndOfTheWaitSkipsNoStep() {
+        val tracker = ThermalCapTracker(holdHotMs = 1_000L, cooldownMs = 10_000L)
+        tracker.update(45, nowMs = 0L)
+        tracker.update(45, nowMs = 500L)
+        assertEquals(45, tracker.update(20, nowMs = 1_000L))
+        tracker.update(20, nowMs = 1_500L)
+        assertEquals(20, tracker.update(20, nowMs = 2_500L))
+
+        tracker.update(30, nowMs = 3_000L)
+        assertEquals(30, tracker.update(0, nowMs = 13_000L))
+        tracker.update(0, nowMs = 13_500L)
+        assertEquals(30, tracker.update(0, nowMs = 23_000L))
+        assertEquals(0, tracker.update(0, nowMs = 23_500L))
+    }
 }

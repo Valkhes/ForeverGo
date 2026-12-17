@@ -14,7 +14,8 @@ import timber.log.Timber
 /**
  * Hysteresis filter for thermal FPS caps: tightening requires [holdHotMs] so a single noisy
  * sensor spike does not dip FPS, while relaxing requires [cooldownMs] so the device cools
- * down instead of oscillating across a thermal threshold. Pure, unit tested.
+ * down instead of oscillating across a thermal threshold. It moves to the cap nearest the active one that was asked for
+ * during the wait, so one reading at the end can't skip a step. Pure, unit tested.
  */
 internal class ThermalCapTracker(
     private val holdHotMs: Long = HOLD_HOT_MS,
@@ -35,11 +36,13 @@ internal class ThermalCapTracker(
         val stricter = isStricter(targetCap, activeCap)
         if (pendingCap < 0 || isStricter(pendingCap, activeCap) != stricter) {
             pendingSince = nowMs
+            pendingCap = targetCap
+        } else if (isStricter(pendingCap, targetCap) == stricter) {
+            pendingCap = targetCap
         }
-        pendingCap = targetCap
         val waitMs = if (stricter) holdHotMs else cooldownMs
         if (nowMs - pendingSince >= waitMs) {
-            activeCap = targetCap
+            activeCap = pendingCap
             pendingCap = -1
             pendingSince = -1L
         }
@@ -199,7 +202,8 @@ object BatterySaver {
 
     fun onInput() {
         inputAt = SystemClock.uptimeMillis()
-        if (cap != 0) update()
+        // Input can't lift a thermal cap, and reading the heat for every touch event is a call to the system each time.
+        if (cap != thermalCap) update()
     }
 
     private fun readThermalStatus(): Int {
