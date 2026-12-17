@@ -20,7 +20,7 @@ class StallWatchdog(private val dir: File) {
         private const val PING_MS = 500L
         private const val STALL_MS = 2_000L
         private const val SAMPLE_MS = 1_000L
-        private const val MAX_REPORTS = 10
+        private const val MAX_REPORTS = 5
 
         @Volatile private var instance: StallWatchdog? = null
 
@@ -61,6 +61,8 @@ class StallWatchdog(private val dir: File) {
      */
     private fun report(lastPong: AtomicLong) {
         val started = lastPong.get()
+        runCatching { app.gamenative.wow.debug.WineFlightRecorder.flushNow() }
+        runCatching { app.gamenative.wow.debug.SessionTelemetry.sampleNow("stall") }
         val stamp = SimpleDateFormat("yyyy-MM-dd_HH-mm-ss", Locale.US).format(Date())
         dir.mkdirs()
         dir.listFiles { f -> f.name.startsWith("stall_") }?.sortedBy { it.name }?.dropLast(MAX_REPORTS - 1)?.forEach { it.delete() }

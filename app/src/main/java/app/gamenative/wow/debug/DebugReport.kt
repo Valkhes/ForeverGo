@@ -53,6 +53,8 @@ object DebugReport {
 
     /** Builds the zip in the cache folder. [summary] is "label: value" lines from the caller's state. */
     fun build(context: Context, summary: List<String>, gameFolder: File?, secrets: Collection<String>): File {
+        WineFlightRecorder.flushNow()
+        SessionTelemetry.sampleNow("report")
         val stamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())
         val dir = File(context.cacheDir, "debug_report").apply { deleteRecursively(); mkdirs() }
         val zip = File(dir, "ForeverGo-report-$stamp.zip")
@@ -63,13 +65,26 @@ object DebugReport {
         }
 
         val graphics = lastGraphics(context)?.let { "Last graphics launch: $it" }
-        files["summary.txt"] = summaryText(summary + listOfNotNull(graphics, DriverEvidence.summary(context))) + "\n" +
-            LaunchHistory.report(context) + "\n" + GraphicsRecovery.exitReport(context)
+        val systemExtras = listOf(
+            "Memory page size: ${GameConfigSnapshot.memoryPageSize()}",
+            "Vulkan hardware: ${GameConfigSnapshot.vulkanHardwareSummary(context)}",
+            "Free storage: ${GameConfigSnapshot.storageSummary(context, gameFolder)}",
+            "Shader caches: ${GameConfigSnapshot.shaderCacheSummary(context)}",
+        )
+        val configSection = GameConfigSnapshot.configSection(gameFolder)?.let { "\n$it\n" }.orEmpty()
+        files["summary.txt"] = summaryText(summary + systemExtras + listOfNotNull(graphics, DriverEvidence.summary(context))) +
+            configSection + "\n" + LaunchHistory.report(context) + "\n" + GraphicsRecovery.exitReport(context)
         files["diagnostics.txt"] = rawDiagnostics(context)
         files["logcat.txt"] = logcat()
         putFile("app.log", File(DebugLog.dir(context), "app.log"))
         putFile("app.log.1", File(DebugLog.dir(context), "app.log.1"))
-        putFile("wine_debug.log", File(external, "wine_logs/wine_debug.log"))
+        putFile("telemetry.log", SessionTelemetry.file(context))
+        putFile("telemetry.prev.log", SessionTelemetry.previousFile(context))
+        val wineLogs = WineFlightRecorder.dir(context)
+        putFile("wine_flight.log", File(wineLogs, WineFlightRecorder.FILE_CURRENT))
+        putFile("wine_flight.prev.log", File(wineLogs, WineFlightRecorder.FILE_PREVIOUS))
+        putFile("wine_debug.log", File(wineLogs, WineFlightRecorder.DEBUG_CURRENT))
+        putFile("wine_debug.log.1", File(wineLogs, WineFlightRecorder.DEBUG_PREVIOUS))
         newest(File(external, "crash_logs"), 5).forEach { putFile("crash_logs/${it.name}", it) }
         gameFolder?.let { game ->
             newest(File(game, "Logs"), GAME_LOGS).forEach { putFile("game/Logs/${it.name}", it) }
