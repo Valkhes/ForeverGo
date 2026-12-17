@@ -101,4 +101,23 @@ class GpuProfileTest {
         assertEquals(DXVK_PATCHED, resolveDxvk(pixel11, null, driverKind(pixel11)))
         assertEquals(DXVK_STANDARD, resolveDxvk(GpuProfile.ADRENO_740, null, driverKind(GpuProfile.ADRENO_740)))
     }
+
+    @Test
+    fun lowRamDevicesReceiveConservativeDeviceMemoryCap() {
+        val gib = 1024L * 1024L * 1024L
+        assertEquals(0, GpuProfile.ramMemoryCapMb(0L))
+        assertEquals(1536, GpuProfile.ramMemoryCapMb((5.6 * gib).toLong()))
+        assertEquals(2048, GpuProfile.ramMemoryCapMb((7.5 * gib).toLong()))
+        assertEquals(0, GpuProfile.ramMemoryCapMb((11.2 * gib).toLong()))
+        assertEquals(0, GpuProfile.ramMemoryCapMb((15.2 * gib).toLong()))
+
+        // 8 GB Snapdragon gets a 2048 MB cap; 12+ GB stays uncapped.
+        assertEquals(2048, GpuProfile.applyRamMemoryCap(GpuProfile.ADRENO_740, (7.5 * gib).toLong()).maxDeviceMemory)
+        assertEquals(0, GpuProfile.applyRamMemoryCap(GpuProfile.ADRENO_740, (11.5 * gib).toLong()).maxDeviceMemory)
+        // Lower profile caps (Quest 3 at 1536 MB) are never loosened on an 8 GB device.
+        assertEquals(1536, GpuProfile.applyRamMemoryCap(GpuProfile.QUEST, (7.5 * gib).toLong()).maxDeviceMemory)
+        // 6 GB device tightens even a 2048 MB profile down to 1536 MB.
+        val powerVr = GpuProfile.forRenderer("PowerVR C-Series CXTP-48-1536 MC1", 37)
+        assertEquals(1536, GpuProfile.applyRamMemoryCap(powerVr, (5.5 * gib).toLong()).maxDeviceMemory)
+    }
 }
