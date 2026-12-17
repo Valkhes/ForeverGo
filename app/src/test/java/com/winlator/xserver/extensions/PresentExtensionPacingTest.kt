@@ -53,4 +53,31 @@ class PresentExtensionPacingTest {
         vsyncThread.join(1_000)
         assertNull(threadField.get(ext))
     }
+
+    @Test
+    fun vsyncQueueRetainsMultiplePendingIdlesForSameWindow() {
+        val ext = PresentExtension()
+        val queueField = PresentExtension::class.java.getDeclaredField("vsyncQueue").apply { isAccessible = true }
+        @Suppress("UNCHECKED_CAST")
+        val queue = queueField.get(ext) as java.util.Queue<Any>
+        val pendingCls = Class.forName("com.winlator.xserver.extensions.PresentExtension\$PendingIdle")
+        val ctor = pendingCls.getDeclaredConstructor(
+            com.winlator.xserver.Window::class.java,
+            com.winlator.xserver.Pixmap::class.java,
+            Int::class.javaPrimitiveType,
+            Int::class.javaPrimitiveType,
+            Long::class.javaPrimitiveType,
+            Int::class.javaPrimitiveType,
+        ).apply { isAccessible = true }
+
+        // Queue two swapchain presents for the same window before the next VSync tick:
+        // neither may overwrite/drop the other, or WSI swapchain teardown hangs waiting for PresentIdleNotify.
+        queue.offer(ctor.newInstance(null, null, 1, 0, 100_000_000L, 0))
+        queue.offer(ctor.newInstance(null, null, 2, 0, 133_333_333L, 0))
+        assertEquals(2, queue.size)
+
+        val flush = PresentExtension::class.java.getDeclaredMethod("flushPendingIdles").apply { isAccessible = true }
+        flush.invoke(ext)
+        assertEquals(0, queue.size)
+    }
 }
