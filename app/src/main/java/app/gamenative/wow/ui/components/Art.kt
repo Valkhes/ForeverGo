@@ -7,6 +7,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
@@ -17,6 +18,8 @@ import androidx.compose.ui.platform.LocalContext
 import app.gamenative.utils.Net
 import java.io.File
 import java.security.MessageDigest
+import java.util.concurrent.ConcurrentHashMap
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.Request
@@ -77,21 +80,52 @@ object ArtCache {
         override fun sizeOf(key: String, value: ImageBitmap) = value.width * value.height * 4
     }
 
+    /** Deduplicates concurrent loads for the same cache key so scrolling or dual panes never fetch twice. */
+    private val inFlight = ConcurrentHashMap<String, CompletableDeferred<ImageBitmap?>>()
+
+    internal fun cacheKey(url: String, maxWidthPx: Int): String =
+        if (maxWidthPx >= MAX_WIDTH) url else "$url@w$maxWidthPx"
+
+    /** Synchronous RAM-only lookup for zero-flicker initial Compose state. */
+    fun peek(url: String?, maxWidthPx: Int = MAX_WIDTH): ImageBitmap? {
+        if (url == null) return null
+        return memory.get(cacheKey(url, maxWidthPx)) ?: memory.get(url)
+    }
+
+    fun peekSvg(icon: GameIcon, sizePx: Int): ImageBitmap? = memory.get("${icon.url}@$sizePx")
+
+    internal suspend fun deduplicate(key: String, loader: suspend () -> ImageBitmap?): ImageBitmap? {
+        val created = CompletableDeferred<ImageBitmap?>()
+        val existing = inFlight.putIfAbsent(key, created)
+        if (existing != null) return existing.await()
+        return try {
+            loader().also { created.complete(it) }
+        } catch (t: Throwable) {
+            created.complete(null)
+            throw t
+        } finally {
+            inFlight.remove(key, created)
+        }
+    }
+
     /** Renders an SVG icon to a square bitmap of [sizePx], cached like other art. */
     suspend fun loadSvg(context: Context, icon: GameIcon, sizePx: Int): ImageBitmap? {
         val key = "${icon.url}@$sizePx"
         memory.get(key)?.let { return it }
-        return withContext(Dispatchers.IO) {
-            runCatching {
-                val file = fetch(context, icon.url) ?: return@runCatching null
-                val svg = com.caverock.androidsvg.SVG.getFromString(file.readText())
-                icon.viewBox?.split(" ")?.map { it.toFloat() }?.let { (x, y, w, h) -> svg.setDocumentViewBox(x, y, w, h) }
-                svg.documentWidth = sizePx.toFloat()
-                svg.documentHeight = sizePx.toFloat()
-                val bitmap = android.graphics.Bitmap.createBitmap(sizePx, sizePx, android.graphics.Bitmap.Config.ARGB_8888)
-                svg.renderToCanvas(android.graphics.Canvas(bitmap))
-                bitmap.asImageBitmap().also { memory.put(key, it) }
-            }.onFailure { Timber.w(it, "Icon load failed: ${icon.url}") }.getOrNull()
+        return deduplicate(key) {
+            memory.get(key)?.let { return@deduplicate it }
+            withContext(Dispatchers.IO) {
+                runCatching {
+                    val file = fetch(context, icon.url) ?: return@runCatching null
+                    val svg = com.caverock.androidsvg.SVG.getFromString(file.readText())
+                    icon.viewBox?.split(" ")?.map { it.toFloat() }?.let { (x, y, w, h) -> svg.setDocumentViewBox(x, y, w, h) }
+                    svg.documentWidth = sizePx.toFloat()
+                    svg.documentHeight = sizePx.toFloat()
+                    val bitmap = android.graphics.Bitmap.createBitmap(sizePx, sizePx, android.graphics.Bitmap.Config.ARGB_8888)
+                    svg.renderToCanvas(android.graphics.Canvas(bitmap))
+                    bitmap.asImageBitmap().also { memory.put(key, it) }
+                }.onFailure { Timber.w(it, "Icon load failed: ${icon.url}") }.getOrNull()
+            }
         }
     }
 
@@ -113,42 +147,64 @@ object ArtCache {
      * pass [keepOnDisk] false: CurseForge's API terms don't allow storing its data, so those stay in
      * memory only and are downloaded again in a later session.
      */
-    suspend fun load(context: Context, url: String, keepOnDisk: Boolean = true): ImageBitmap? {
-        memory.get(url)?.let { return it }
-        return withContext(Dispatchers.IO) {
-            runCatching {
-                if (!keepOnDisk) {
-                    val bytes = Net.http.newCall(Request.Builder().url(url).build()).execute().use { response ->
-                        if (!response.isSuccessful) return@runCatching null
-                        response.body!!.bytes()
+    suspend fun load(context: Context, url: String, keepOnDisk: Boolean = true, maxWidthPx: Int = MAX_WIDTH): ImageBitmap? {
+        peek(url, maxWidthPx)?.let { return it }
+        val key = cacheKey(url, maxWidthPx)
+        return deduplicate(key) {
+            peek(url, maxWidthPx)?.let { return@deduplicate it }
+            withContext(Dispatchers.IO) {
+                runCatching {
+                    if (!keepOnDisk) {
+                        val bytes = Net.http.newCall(Request.Builder().url(url).build()).execute().use { response ->
+                            if (!response.isSuccessful) return@runCatching null
+                            response.body!!.bytes()
+                        }
+                        return@runCatching decode(bytes, maxWidthPx)?.asImageBitmap()?.also { memory.put(key, it) }
                     }
-                    return@runCatching decode(bytes)?.asImageBitmap()?.also { memory.put(url, it) }
-                }
-                val file = fetch(context, url) ?: return@runCatching null
-                decode(file.readBytes())?.asImageBitmap()?.also { memory.put(url, it) }
-            }.onFailure { Timber.w(it, "Art load failed: $url") }.getOrNull()
+                    val file = fetch(context, url) ?: return@runCatching null
+                    decode(file.readBytes(), maxWidthPx)?.asImageBitmap()?.also { memory.put(key, it) }
+                }.onFailure { Timber.w(it, "Art load failed: $url") }.getOrNull()
+            }
         }
     }
 
-    /** Decodes at most ~1600 px wide: screenshots can be far larger than any tile. */
-    private fun decode(bytes: ByteArray): android.graphics.Bitmap? {
+    /** Decodes downsampled to at most [maxWidthPx] wide so small icons never allocate multi-MB bitmaps. */
+    private fun decode(bytes: ByteArray, maxWidthPx: Int = MAX_WIDTH): android.graphics.Bitmap? {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
-        var sample = 1
-        while (bounds.outWidth / (sample * 2) >= MAX_WIDTH) sample *= 2
+        val sample = computeSampleSize(bounds.outWidth, bounds.outHeight, maxWidthPx)
         return BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = sample })
     }
 
-    private const val MAX_WIDTH = 1600
+    /** Pure power-of-two downsample factor so decoded width stays near [maxWidthPx]. */
+    internal fun computeSampleSize(width: Int, height: Int, maxWidthPx: Int): Int {
+        if (width <= 0 || height <= 0 || maxWidthPx <= 0) return 1
+        val target = maxWidthPx.coerceAtMost(MAX_WIDTH)
+        var sample = 1
+        while (width / (sample * 2) >= target) sample *= 2
+        return sample
+    }
+
+    internal const val MAX_WIDTH = 1600
 
     private fun sha1(s: String) = MessageDigest.getInstance("SHA-1").digest(s.toByteArray()).joinToString("") { "%02x".format(it) }
 }
 
 /** Full-bleed art that fills its parent; shows nothing (the parent's surface) until loaded or when offline. */
 @Composable
-fun ArtImage(url: String?, modifier: Modifier = Modifier, zoom: Float = 1f, fitIfNarrowerThan: Int = 0, keepOnDisk: Boolean = true) {
+fun ArtImage(
+    url: String?,
+    modifier: Modifier = Modifier,
+    zoom: Float = 1f,
+    fitIfNarrowerThan: Int = 0,
+    keepOnDisk: Boolean = true,
+    maxWidthPx: Int = ArtCache.MAX_WIDTH,
+) {
     val context = LocalContext.current
-    val image by produceState<ImageBitmap?>(null, url) { value = url?.let { ArtCache.load(context, it, keepOnDisk) } }
+    val cached = remember(url, maxWidthPx) { ArtCache.peek(url, maxWidthPx) }
+    val image = cached ?: produceState<ImageBitmap?>(null, url, maxWidthPx) {
+        value = url?.let { ArtCache.load(context, it, keepOnDisk, maxWidthPx) }
+    }.value
     image?.let {
         Image(
             bitmap = it,
@@ -171,8 +227,10 @@ fun ArtImage(art: ForeverArt, modifier: Modifier = Modifier) = ArtImage(art.url,
 fun GameIconImage(icon: GameIcon, size: androidx.compose.ui.unit.Dp, modifier: Modifier = Modifier, placeholder: @Composable () -> Unit = {}) {
     val context = LocalContext.current
     val px = with(androidx.compose.ui.platform.LocalDensity.current) { size.roundToPx() }
-    val image by produceState<ImageBitmap?>(null, icon, px) { value = ArtCache.loadSvg(context, icon, px) }
-    val loaded = image
+    val cached = remember(icon, px) { ArtCache.peekSvg(icon, px) }
+    val loaded = cached ?: produceState<ImageBitmap?>(null, icon, px) {
+        value = ArtCache.loadSvg(context, icon, px)
+    }.value
     if (loaded != null) {
         Image(loaded, contentDescription = null, modifier = modifier.then(Modifier.size(size)))
     } else {

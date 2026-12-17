@@ -339,9 +339,33 @@ private fun AddonList(c: AddonsController, modifier: Modifier, onOpen: () -> Uni
                 style = Fw.Secondary,
                 modifier = Modifier.padding(20.dp),
             )
-            else -> LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                items(c.listings, key = { "${it.remote.provider}:${it.remote.projectId}" }) { listing ->
-                    AddonRow(c, listing, onOpen)
+            else -> {
+                val browse = c.mode == AddonsController.Mode.BROWSE
+                val busy = c.working != null
+                val selectedListing = c.selected
+                val jobs = c.jobs
+                LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    items(c.listings, key = { "${it.remote.provider}:${it.remote.projectId}" }) { listing ->
+                        val key = c.keyOf(listing)
+                        AddonRow(
+                            listing = listing,
+                            browse = browse,
+                            selected = selectedListing == listing,
+                            job = jobs[key],
+                            busy = busy,
+                            curseForgeEnabled = c.curseForgeEnabled,
+                            onFocusSelect = { c.selected = listing },
+                            onClick = {
+                                c.selected = listing
+                                onOpen()
+                            },
+                            onInstall = {
+                                c.selected = listing
+                                c.install(listing)
+                            },
+                            onUpdate = { c.update(listing) },
+                        )
+                    }
                 }
             }
         }
@@ -350,32 +374,37 @@ private fun AddonList(c: AddonsController, modifier: Modifier, onOpen: () -> Uni
 
 /** One store row: logo, name, author and, in Browse, the summary and download count; Installed shows installed vs latest. */
 @Composable
-private fun AddonRow(c: AddonsController, listing: AddonListing, onOpen: () -> Unit) {
+private fun AddonRow(
+    listing: AddonListing,
+    browse: Boolean,
+    selected: Boolean,
+    job: AddonJob?,
+    busy: Boolean,
+    curseForgeEnabled: Boolean,
+    onFocusSelect: () -> Unit,
+    onClick: () -> Unit,
+    onInstall: () -> Unit,
+    onUpdate: () -> Unit,
+) {
     val interaction = remember { MutableInteractionSource() }
     val (remote, _, installed) = listing
     val file = remote.latest[listing.bestFlavor] ?: remote.latest.values.firstOrNull()
     val installedVersion = installed?.version?.takeIf { it.isNotBlank() }
     val latestVersion = file?.version?.takeIf { it.isNotBlank() }
     val version = if (listing.updateAvailable && installedVersion != null && latestVersion != null) "$installedVersion → $latestVersion" else installedVersion ?: latestVersion
-    val browse = c.mode == AddonsController.Mode.BROWSE
     val meta = listOfNotNull(
         remote.author.takeIf { it.isNotBlank() }?.let { stringResource(R.string.fw_by_1_s, it) },
         remote.downloads.takeIf { browse && it > 0 }?.let { stringResource(R.string.fw_addon_downloads, compactCount(it)) },
     ).joinToString(" · ")
-    val selected = c.selected == listing
-    val job = c.jobFor(listing)
     Row(
         Modifier
             .fillMaxWidth()
             .heightIn(min = 72.dp)
-            .onFocusChanged { if (it.hasFocus && !selected) c.selected = listing }
+            .onFocusChanged { if (it.hasFocus && !selected) onFocusSelect() }
             .fwFocus(interaction, Fw.CardShape, lift = false)
             .background(if (selected) Fw.Selected else Fw.Stone, Fw.CardShape)
             .border(1.dp, if (selected) Fw.SelectedLine else Fw.Rule, Fw.CardShape)
-            .clickable(interactionSource = interaction, indication = null) {
-                c.selected = listing
-                onOpen()
-            }
+            .clickable(interactionSource = interaction, indication = null, onClick = onClick)
             .padding(10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -387,7 +416,7 @@ private fun AddonRow(c: AddonsController, listing: AddonListing, onOpen: () -> U
             if (meta.isNotEmpty()) Text(meta, style = Fw.Data, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (browse && remote.summary.isNotBlank()) Text(remote.summary, style = Fw.Secondary.copy(fontSize = 12.sp, lineHeight = 16.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
             if (!browse && version != null) Text(version, style = Fw.Data.copy(color = if (listing.updateAvailable) Fw.Link else Fw.Muted), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            installed?.takeIf { !it.bundled && !it.linked && c.curseForgeEnabled }?.suggestion?.let {
+            installed?.takeIf { !it.bundled && !it.linked && curseForgeEnabled }?.suggestion?.let {
                 Text(stringResource(R.string.fw_addon_suggestion, it.name, it.author), style = Fw.Data.copy(color = Fw.Link), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
@@ -398,24 +427,32 @@ private fun AddonRow(c: AddonsController, listing: AddonListing, onOpen: () -> U
                 if (job.state == AddonJob.State.DOWNLOADING) FwProgress(job.fraction, Modifier.width(72.dp))
             }
             installed?.bundled == true -> Text(stringResource(R.string.fw_addon_built_in), style = Fw.Data.copy(color = Fw.Ash), maxLines = 1)
-            listing.updateAvailable -> FwButton(stringResource(R.string.fw_update), { c.update(listing) }, enabled = c.working == null)
+            listing.updateAvailable -> FwButton(stringResource(R.string.fw_update), onUpdate, enabled = !busy)
             installed?.linked == false -> Text(stringResource(R.string.fw_addon_not_linked), style = Fw.Data.copy(color = Fw.Ash), maxLines = 1)
             installed != null -> Text(stringResource(R.string.fw_installed), style = Fw.Data.copy(color = Fw.Ok), maxLines = 1)
             else -> FwButton(
                 stringResource(R.string.fw_get),
-                {
-                    c.selected = listing
-                    c.install(listing)
-                },
+                onInstall,
                 kind = FwButtonKind.Ghost,
-                enabled = c.working == null && file?.installable == true,
+                enabled = !busy && file?.installable == true,
             )
         }
     }
 }
 
+private var cachedCompactLocale: Locale? = null
+private var cachedCompactFormat: CompactDecimalFormat? = null
+
 /** "1.2M", "34K": the locale's short form, as store lists show download counts. */
-private fun compactCount(value: Long): String = CompactDecimalFormat.getInstance(Locale.getDefault(), CompactDecimalFormat.CompactStyle.SHORT).format(value)
+private fun compactCount(value: Long): String {
+    val locale = Locale.getDefault()
+    val fmt = cachedCompactFormat?.takeIf { cachedCompactLocale == locale }
+        ?: CompactDecimalFormat.getInstance(locale, CompactDecimalFormat.CompactStyle.SHORT).also {
+            cachedCompactLocale = locale
+            cachedCompactFormat = it
+        }
+    return fmt.format(value)
+}
 
 @Composable
 @OptIn(ExperimentalLayoutApi::class)
@@ -697,9 +734,10 @@ private fun megabytes(bytes: Long) = String.format(java.util.Locale.ROOT, "%.1f"
 /** The source's logo over a neutral addon mark, which stays when there is no logo or it can't load (offline). */
 @Composable
 private fun AddonIcon(listing: AddonListing, size: Int) {
+    val maxWidthPx = with(LocalDensity.current) { (size.dp.roundToPx() * 2).coerceAtLeast(128) }
     Box(Modifier.size(size.dp).clip(Fw.CardShape).background(Fw.Raised), contentAlignment = Alignment.Center) {
         Icon(Icons.Filled.Extension, contentDescription = null, tint = Fw.Muted, modifier = Modifier.size((size * 0.5f).dp))
-        ArtImage(listing.remote.iconUrl, Modifier.fillMaxSize(), keepOnDisk = false)
+        ArtImage(listing.remote.iconUrl, Modifier.fillMaxSize(), keepOnDisk = false, maxWidthPx = maxWidthPx)
     }
 }
 
