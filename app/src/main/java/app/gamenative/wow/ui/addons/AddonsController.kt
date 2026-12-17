@@ -1,6 +1,7 @@
 package app.gamenative.wow.ui.addons
 
 import android.content.Context
+import android.os.SystemClock
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -189,7 +190,8 @@ class AddonsController(val addonsDir: File, val version: GameVersion, private va
 
     private var loadJob: Job? = null
     internal val browseCache = AddonsBrowseCache()
-    internal var clockMs: () -> Long = { System.nanoTime() / 1_000_000L }
+    // Counts while the phone sleeps, so a page from hours ago isn't shown as new.
+    internal var clockMs: () -> Long = SystemClock::elapsedRealtime
 
     fun refreshInstalled() {
         scope.launch {
@@ -202,7 +204,11 @@ class AddonsController(val addonsDir: File, val version: GameVersion, private va
 
     fun switchMode(newMode: Mode) {
         mode = newMode
-        if (newMode == Mode.INSTALLED) linking = null
+        if (newMode == Mode.INSTALLED) {
+            linking = null
+            // It would show its Browse page in the installed list, and cache what the player picks there under the old category.
+            loadJob?.cancel()
+        }
         selected = null
         if (newMode == Mode.INSTALLED) show(installed.orEmpty()) else load()
     }
@@ -236,7 +242,7 @@ class AddonsController(val addonsDir: File, val version: GameVersion, private va
         val key = BrowseCacheKey(category, query.trim().lowercase(Locale.ROOT))
         browseCache.get(key, clockMs())?.let { cached ->
             loading = false
-            show(cached.map(::applyInstalled))
+            show(cached)
             return
         }
         loadJob = scope.launch {
@@ -443,6 +449,7 @@ class AddonsController(val addonsDir: File, val version: GameVersion, private va
     private fun refreshAfterChange() {
         scope.launch {
             installed = runCatching { withContext(Dispatchers.IO) { manager.installed() } }.getOrDefault(installed.orEmpty())
+            browseCache.patch(::refreshed)
             if (mode == Mode.INSTALLED) show(installed.orEmpty()) else show(listings.map { l -> refreshed(l) })
         }
     }
@@ -451,7 +458,4 @@ class AddonsController(val addonsDir: File, val version: GameVersion, private va
         val record = installed?.firstOrNull { it.remote.provider == listing.remote.provider && it.remote.projectId == listing.remote.projectId }
         return listing.copy(installed = record?.installed, updateAvailable = record?.updateAvailable ?: false)
     }
-
-    /** Overlays the latest local install state onto a cached Browse listing once [installed] has loaded. */
-    private fun applyInstalled(listing: AddonListing): AddonListing = if (installed == null) listing else refreshed(listing)
 }

@@ -15,7 +15,10 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
@@ -24,6 +27,7 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class, sdk = [34])
 class AddonsBrowseCacheTest {
+    @get:Rule val temp = TemporaryFolder()
 
     @Test
     fun cacheRespectsTtlLruEvictionEmptySkipAndInPlacePatch() {
@@ -92,6 +96,38 @@ class AddonsBrowseCacheTest {
         controller.switchMode(AddonsController.Mode.BROWSE)
         assertFalse(controller.loading)
         assertEquals(listOf("Questie"), controller.listings.map { it.remote.name })
+    }
+
+    @Test
+    fun cachedPagesFollowInstallsAndRemovals() {
+        val scope = CoroutineScope(Dispatchers.Unconfined)
+        val controller = AddonsController(temp.newFolder("AddOns"), GameVersion.FOREVER, scope, RuntimeEnvironment.getApplication())
+        val record = InstalledAddon(id = "test:Questie", name = "Questie", folders = listOf("Questie"), version = "1.0", flavor = AddonFlavor.MAIN, source = null, installedAt = 500L)
+        val page = BrowseCacheKey(null, "")
+        val cached = { controller.browseCache.get(page, controller.clockMs())!!.single().installed }
+        try {
+            controller.refreshInstalled()
+            waitFor { controller.installed != null }
+
+            // As an install leaves it while another one still runs: the installed list is only read again after the last.
+            val listing = sampleListing("Questie").copy(installed = record)
+            controller.browseCache.put(page, listOf(listing), controller.clockMs())
+            controller.switchMode(AddonsController.Mode.BROWSE)
+            assertEquals(record, controller.listings.single().installed)
+
+            controller.remove(listing)
+            waitFor { cached() == null }
+        } finally {
+            scope.cancel()
+        }
+    }
+
+    private fun waitFor(condition: () -> Boolean) {
+        val end = System.nanoTime() + 5_000_000_000L
+        while (!condition()) {
+            assertTrue("timed out", System.nanoTime() < end)
+            Thread.sleep(10)
+        }
     }
 }
 
