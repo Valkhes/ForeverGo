@@ -5,6 +5,10 @@ import java.nio.file.Files
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
+import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -29,5 +33,38 @@ class ArtCacheTest {
         assertEquals(listOf(file, file), results)
         assertEquals("<svg/>", file.readText())
         assertEquals(listOf("icon.img"), file.parentFile!!.list()!!.toList())
+    }
+
+    @Test
+    fun computeSampleSizeDownsamplesIconsWithoutUpscalingSmallImages() {
+        // 1024px icon targeting ~192px decodes at 1/4 (256px) instead of full 1024px.
+        assertEquals(4, ArtCache.computeSampleSize(1024, 1024, 192))
+        // 2048px screenshot targeting 1600px stays at 1; 3840px downsamples to 1/2 (1920px).
+        assertEquals(1, ArtCache.computeSampleSize(2048, 1080, ArtCache.MAX_WIDTH))
+        assertEquals(2, ArtCache.computeSampleSize(3840, 2160, ArtCache.MAX_WIDTH))
+        // Small 64px icon stays at 1.
+        assertEquals(1, ArtCache.computeSampleSize(64, 64, 192))
+    }
+
+    @Test
+    fun deduplicateRunsLoaderOnceForConcurrentCallers() = runBlocking {
+        val calls = AtomicInteger(0)
+        val a = async {
+            ArtCache.deduplicate("https://example.test/icon.png@w192") {
+                calls.incrementAndGet()
+                delay(50)
+                null
+            }
+        }
+        val b = async {
+            ArtCache.deduplicate("https://example.test/icon.png@w192") {
+                calls.incrementAndGet()
+                delay(50)
+                null
+            }
+        }
+        a.await()
+        b.await()
+        assertEquals(1, calls.get())
     }
 }
