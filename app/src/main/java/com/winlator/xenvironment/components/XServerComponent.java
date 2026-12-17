@@ -32,6 +32,7 @@ public class XServerComponent extends EnvironmentComponent {
     @Override
     public void stop() {
         Log.d("XServerComponent", "Stopping...");
+        xServer.closeInputDispatcher();
         if (connector != null) {
             connector.stop();
             connector = null;

@@ -43,6 +43,42 @@ public class XServer {
     public final GrabManager grabManager;
     private boolean isGrabbed = false;
     private XClient grabbingClient = null;
+    private final XInputDispatcher inputDispatcher = new XInputDispatcher(new XInputDispatcher.Consumer() {
+        @Override
+        public void onPointerMove(int x, int y) {
+            dispatchPointerMove(x, y);
+        }
+
+        @Override
+        public void onPointerMoveDelta(int dx, int dy) {
+            dispatchPointerMoveDelta(dx, dy);
+        }
+
+        @Override
+        public void onPointerButton(Pointer.Button button, boolean pressed) {
+            dispatchPointerButton(button, pressed);
+        }
+
+        @Override
+        public void onKeyPress(XKeycode keycode, int keysym, int shiftedKeysym, boolean hasShiftedKeysym, boolean autoRepeat) {
+            dispatchKeyPress(keycode, keysym, shiftedKeysym, hasShiftedKeysym, autoRepeat);
+        }
+
+        @Override
+        public void onKeyRelease(XKeycode keycode) {
+            dispatchKeyRelease(keycode);
+        }
+
+        @Override
+        public void onRawKeyPress(byte keycode, int keysym) {
+            dispatchRawKeyPress(keycode, keysym);
+        }
+
+        @Override
+        public void onRawKeyRelease(byte keycode) {
+            dispatchRawKeyRelease(keycode);
+        }
+    });
     private SHMSegmentManager shmSegmentManager;
     private XServerRenderer renderer;
     private WinHandler winHandler;
@@ -223,8 +259,16 @@ public class XServer {
         if (cursorAutoHidden.compareAndSet(true, false) && listener != null) listener.onCursorAutoHideChanged(false);
     }
 
+    public void closeInputDispatcher() {
+        inputDispatcher.close();
+    }
+
     public void injectPointerMove(int x, int y) {
         notePointerInput();
+        inputDispatcher.enqueuePointerMove(x, y);
+    }
+
+    private void dispatchPointerMove(int x, int y) {
         try (XLock lock = lock(Lockable.WINDOW_MANAGER, Lockable.INPUT_DEVICE)) {
             pointer.setPosition(x, y);
         }
@@ -240,6 +284,10 @@ public class XServer {
             return;
         }
 
+        inputDispatcher.enqueuePointerMoveDelta(dx, dy);
+    }
+
+    private void dispatchPointerMoveDelta(int dx, int dy) {
         try (XLock lock = lock(Lockable.WINDOW_MANAGER, Lockable.INPUT_DEVICE)) {
             int minX = 0, minY = 0;
             int maxX = screenInfo.width - 1, maxY = screenInfo.height - 1;
@@ -297,22 +345,20 @@ public class XServer {
 
     public void injectPointerButtonPress(Pointer.Button buttonCode) {
         notePointerInput();
-        try (XLock lock = lock(Lockable.WINDOW_MANAGER, Lockable.INPUT_DEVICE)) {
-            pointer.setButton(buttonCode, true);
-
-            XInput2Extension xi = getExtension(XInput2Extension.MAJOR_OPCODE);
-            if (xi != null)
-                xi.emitRawButton(2, buttonCode.code(), true);
-        }
+        inputDispatcher.enqueuePointerButton(buttonCode, true);
     }
 
     public void injectPointerButtonRelease(Pointer.Button buttonCode) {
+        inputDispatcher.enqueuePointerButton(buttonCode, false);
+    }
+
+    private void dispatchPointerButton(Pointer.Button buttonCode, boolean pressed) {
         try (XLock lock = lock(Lockable.WINDOW_MANAGER, Lockable.INPUT_DEVICE)) {
-            pointer.setButton(buttonCode, false);
+            pointer.setButton(buttonCode, pressed);
 
             XInput2Extension xi = getExtension(XInput2Extension.MAJOR_OPCODE);
             if (xi != null)
-                xi.emitRawButton(2, buttonCode.code(), false);
+                xi.emitRawButton(2, buttonCode.code(), pressed);
         }
     }
 
@@ -325,19 +371,29 @@ public class XServer {
     }
 
     public void injectKeyPress(XKeycode xKeycode, int keysym, boolean autoRepeat) {
-        try (XLock lock = lock(Lockable.WINDOW_MANAGER, Lockable.INPUT_DEVICE)) {
-            keyboard.setKeyPress(xKeycode.getId(), keysym, autoRepeat);
-        }
+        inputDispatcher.enqueueKeyPress(xKeycode, keysym, 0, false, autoRepeat);
     }
 
     /** As injectKeyPress, telling X what the key types without (keysym) and with Shift (shiftedKeysym). */
     public void injectKeyPress(XKeycode xKeycode, int keysym, int shiftedKeysym, boolean autoRepeat) {
+        inputDispatcher.enqueueKeyPress(xKeycode, keysym, shiftedKeysym, true, autoRepeat);
+    }
+
+    private void dispatchKeyPress(XKeycode xKeycode, int keysym, int shiftedKeysym, boolean hasShiftedKeysym, boolean autoRepeat) {
         try (XLock lock = lock(Lockable.WINDOW_MANAGER, Lockable.INPUT_DEVICE)) {
-            keyboard.setKeyPress(xKeycode.getId(), keysym, shiftedKeysym, autoRepeat);
+            if (hasShiftedKeysym) {
+                keyboard.setKeyPress(xKeycode.getId(), keysym, shiftedKeysym, autoRepeat);
+            } else {
+                keyboard.setKeyPress(xKeycode.getId(), keysym, autoRepeat);
+            }
         }
     }
 
     public void injectKeyRelease(XKeycode xKeycode) {
+        inputDispatcher.enqueueKeyRelease(xKeycode);
+    }
+
+    private void dispatchKeyRelease(XKeycode xKeycode) {
         try (XLock lock = lock(Lockable.WINDOW_MANAGER, Lockable.INPUT_DEVICE)) {
             keyboard.setKeyRelease(xKeycode.getId());
         }
@@ -345,12 +401,20 @@ public class XServer {
 
     /** Presses a raw keycode that has no {@link XKeycode}, such as a spare key carrying a Unicode keysym. */
     public void injectKeyPress(byte keycode, int keysym) {
+        inputDispatcher.enqueueRawKeyPress(keycode, keysym);
+    }
+
+    private void dispatchRawKeyPress(byte keycode, int keysym) {
         try (XLock lock = lock(Lockable.WINDOW_MANAGER, Lockable.INPUT_DEVICE)) {
             keyboard.setKeyPress(keycode, keysym);
         }
     }
 
     public void injectKeyRelease(byte keycode) {
+        inputDispatcher.enqueueRawKeyRelease(keycode);
+    }
+
+    private void dispatchRawKeyRelease(byte keycode) {
         try (XLock lock = lock(Lockable.WINDOW_MANAGER, Lockable.INPUT_DEVICE)) {
             keyboard.setKeyRelease(keycode);
         }
