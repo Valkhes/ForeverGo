@@ -423,13 +423,29 @@ local function bindSecure(button, names, macro)
 		if frame then
 			button:SetAttribute("type", "click")
 			button:SetAttribute("clickbutton", frame)
+			button:SetAttribute("macrotext", nil)
 			return
 		end
 	end
 
 	button:SetAttribute("type", "macro")
+	button:SetAttribute("clickbutton", nil)
 	button:SetAttribute("macrotext", macro or ("/click " .. table.concat(names, "\n/click ")))
 end
+
+-- Plain helper button clicked via SecureActionButton type="click" instead of "/run ..." macrotext:
+-- avoids Blizzard's first-run "You are attempting to run a custom script" warning popup while keeping
+-- the exact same behavior (works in combat too).
+local function actionHelper(name, fn)
+	local b = CreateFrame("Button", name, UIParent)
+	b:RegisterForClicks("AnyUp")
+	b:SetScript("OnClick", fn)
+	return b
+end
+
+actionHelper("ForeverGoToggleBags", function() if ToggleAllBags then ToggleAllBags() end end)
+actionHelper("ForeverGoToggleWorldMap", function() if ToggleWorldMap then ToggleWorldMap() end end)
+actionHelper("ForeverGoToggleProfessions", function() if ToggleProfessionsBook then ToggleProfessionsBook() end end)
 
 -- A round button linked to the wheel cluster (Edit Mode moves it relative to the main button; Reset brings it back).
 local function linkedElement(id, name, button, size, spot)
@@ -451,19 +467,19 @@ paintGlyph(menu, MENU_ATLAS, MENU_FILE, MENU_INSET)
 if menu.icon:GetAtlas() == MENU_ATLAS then menu.iconDy = MENU_DY end
 linkedElement("menu", "Menu", menu, MENU_DP, LINKED.menu)
 
--- Bags runs the B key's own binding body (Bindings_Camelot.xml OPENALLBAGS: ToggleAllBags()) as a secure macro. A "click" on
--- MainMenuBarBackpackButton did nothing: SECURE_ACTIONS.click hands it to Button:Click on that ItemButton, whose OnClick chain
--- (QuickKeybind, then BagSlotOnClick: PutItemInBackpack, else ToggleBag) runs on a button Hud.lua parks on a hidden frame,
--- and Click itself is refused on a frame with the ScriptedInput forbidden aspect. ToggleAllBags needs neither and works in combat.
+-- Bags clicks our ForeverGoToggleBags helper (ToggleAllBags) rather than MainMenuBarBackpackButton or "/run":
+-- a "click" on MainMenuBarBackpackButton did nothing because Hud.lua parks it on a hidden frame and Click is refused
+-- on frames with the ScriptedInput forbidden aspect, while "/run" triggers Blizzard's custom-script warning popup.
+-- ToggleAllBags via a helper button needs neither and works in combat.
 -- The rest is what the menu rail opens. Camelot shows SpellbookMicroButton and TalentMicroButton, not PlayerSpellsMicroButton.
 -- SocialsMicroButton is absent and QuickJoin is mainline-only; GuildMicroButton is the social button. The micro menu has no
--- map button, so that one runs ToggleWorldMap.
+-- map button, so that one clicks ForeverGoToggleWorldMap (ToggleWorldMap), and Professions falls back to ForeverGoToggleProfessions.
 local PANELS = {
 	{ id = "character", frame = "Character", name = "Character", icon = [[Interface\Icons\INV_Misc_Head_Human_01]], names = { "CharacterMicroButton" } },
 	{ id = "spellbook", frame = "Spellbook", name = "Spellbook", icon = [[Interface\Icons\INV_Misc_Book_09]], names = { "SpellbookMicroButton", "PlayerSpellsMicroButton" } },
-	{ id = "professions", frame = "Professions", name = "Professions", icon = [[Interface\Icons\Trade_BlackSmithing]], names = { "ProfessionMicroButton" }, macro = "/run ToggleProfessionsBook()" },
+	{ id = "professions", frame = "Professions", name = "Professions", icon = [[Interface\Icons\Trade_BlackSmithing]], names = { "ProfessionMicroButton", "ForeverGoToggleProfessions" } },
 	{ id = "talents", frame = "Talents", name = "Talents", icon = [[Interface\Icons\Ability_Marksmanship]], names = { "TalentMicroButton" } },
-	{ id = "map", frame = "Map", name = "Map", icon = [[Interface\Icons\INV_Misc_Map_01]], names = { "WorldMapMicroButton", "MiniMapWorldMapButton" }, macro = "/run ToggleWorldMap()" },
+	{ id = "map", frame = "Map", name = "Map", icon = [[Interface\Icons\INV_Misc_Map_01]], names = { "WorldMapMicroButton", "MiniMapWorldMapButton", "ForeverGoToggleWorldMap" } },
 	{ id = "quest", frame = "Quest", name = "Quest Log", icon = [[Interface\Icons\INV_Letter_15]], names = { "QuestLogMicroButton" } },
 	{ id = "social", frame = "Social", name = "Social", icon = [[Interface\Icons\INV_Misc_GroupLooking]], names = { "SocialsMicroButton", "QuickJoinToastButton", "GuildMicroButton" } },
 	{ id = "lfg", frame = "LFG", name = "LFG", icon = [[Interface\Icons\INV_Misc_GroupNeedMore]], names = { "LFDMicroButton", "LFGMicroButton" } },
@@ -473,7 +489,7 @@ local PANELS = {
 local bags = roundButton("ForeverywhereTouchBags", function() end, "SecureActionButtonTemplate")
 paintGlyph(bags, BAGS_ATLAS, BAGS_FILE, BAGS_INSET)
 onRelease(bags)
-bindSecure(bags, {}, "/run ToggleAllBags()")
+bindSecure(bags, { "ForeverGoToggleBags" })
 linkedElement("bags", "Bags", bags, SIZE, LINKED.bags)
 
 -- Menu rail ----------------------------------------------------------------------------------------------------------------
@@ -1180,7 +1196,8 @@ local function snapshot(button)
 	local icon, skin = button.icon, rawget(button, "fwtSlot")
 
 	return {
-		type = button:GetAttribute("type"), macrotext = button:GetAttribute("macrotext"), atlas = icon:GetAtlas(), texture = icon:GetTexture(),
+		type = button:GetAttribute("type"), clickbutton = button:GetAttribute("clickbutton"), macrotext = button:GetAttribute("macrotext"),
+		atlas = icon:GetAtlas(), texture = icon:GetTexture(),
 		coords = { icon:GetTexCoord() }, inset = button.iconInset, empty = skin and skin.backdrop:IsShown(),
 	}
 end
@@ -1190,6 +1207,7 @@ local function applyAction(id)
 	own[id] = own[id] or snapshot(button)
 	local base, icon = own[id], button.icon
 	button:SetAttribute("type", cfg and cfg.kind or base.type)
+	button:SetAttribute("clickbutton", not cfg and base.clickbutton or nil)
 	button:SetAttribute("spell", cfg and ns.Slotless.Castable(cfg.spell, cfg.name) or nil)
 	button:SetAttribute("macro", cfg and cfg.macro and ns.Slotless.Macro(cfg) or nil)
 	button:SetAttribute("macrotext", not cfg and base.macrotext or nil)
