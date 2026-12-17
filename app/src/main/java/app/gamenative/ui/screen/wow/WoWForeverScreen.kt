@@ -1,5 +1,6 @@
 package app.gamenative.ui.screen.wow
 
+import android.app.ActivityManager
 import android.content.Context
 import app.gamenative.ui.screen.wow.auth.BattleNetBrowserLogin
 import android.os.Build
@@ -221,15 +222,43 @@ internal data class GpuProfile(
             return measured
         }
 
+        private const val SIX_GB_THRESHOLD_BYTES = 6_979_321_856L   // 6.5 GiB (covers 6 GB phones after kernel/modem carveout)
+        private const val EIGHT_GB_THRESHOLD_BYTES = 9_126_805_504L // 8.5 GiB (covers 8 GB phones after kernel/modem carveout)
+
+        /**
+         * Conservative GPU memory cap in MB for lower-RAM devices so DXVK/wrapper allocations don't trigger
+         * Android's low-memory killer (LMK) in crowded areas. Returns 0 (no extra cap) on 12 GB+ devices or
+         * when total memory is unknown.
+         */
+        internal fun ramMemoryCapMb(totalMemBytes: Long): Int = when {
+            totalMemBytes <= 0L -> 0
+            totalMemBytes <= SIX_GB_THRESHOLD_BYTES -> 1536
+            totalMemBytes <= EIGHT_GB_THRESHOLD_BYTES -> 2048
+            else -> 0
+        }
+
+        internal fun applyRamMemoryCap(profile: GpuProfile, totalMemBytes: Long): GpuProfile {
+            val ramCap = ramMemoryCapMb(totalMemBytes)
+            if (ramCap <= 0) return profile
+            val capped = if (profile.maxDeviceMemory > 0) minOf(profile.maxDeviceMemory, ramCap) else ramCap
+            return if (capped == profile.maxDeviceMemory) profile else profile.copy(maxDeviceMemory = capped)
+        }
+
+        private fun readTotalMemoryBytes(context: Context): Long = runCatching {
+            val am = context.applicationContext.getSystemService(ActivityManager::class.java) ?: return 0L
+            ActivityManager.MemoryInfo().also(am::getMemoryInfo).totalMem
+        }.getOrDefault(0L)
+
         fun detect(context: Context): GpuProfile {
+            val totalMemBytes = readTotalMemoryBytes(context)
             val soc = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) Build.SOC_MODEL else ""
-            if (isMetaQuest3(Build.MANUFACTURER, Build.MODEL, soc)) return QUEST
+            if (isMetaQuest3(Build.MANUFACTURER, Build.MODEL, soc)) return applyRamMemoryCap(QUEST, totalMemBytes)
             val gl = runCatching { GPUInformation.getRenderer(context) }.getOrNull().orEmpty()
-            PanVk.profile(gl, Build.VERSION.SDK_INT)?.let { return it }
+            PanVk.profile(gl, Build.VERSION.SDK_INT)?.let { return applyRamMemoryCap(it, totalMemBytes) }
             val renderer = if (gl.contains("adreno", true)) gl else {
                 cachedVulkanRenderer(context).ifBlank { gl }
             }
-            return forRenderer(renderer, Build.VERSION.SDK_INT, soc, Build.HARDWARE)
+            return applyRamMemoryCap(forRenderer(renderer, Build.VERSION.SDK_INT, soc, Build.HARDWARE), totalMemBytes)
         }
 
         fun forRenderer(renderer: String, api: Int, soc: String = "", hardware: String = ""): GpuProfile {
