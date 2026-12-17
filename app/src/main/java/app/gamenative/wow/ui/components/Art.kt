@@ -19,8 +19,11 @@ import app.gamenative.utils.Net
 import java.io.File
 import java.security.MessageDigest
 import java.util.concurrent.ConcurrentHashMap
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import okhttp3.Request
 import timber.log.Timber
@@ -95,16 +98,23 @@ object ArtCache {
     fun peekSvg(icon: GameIcon, sizePx: Int): ImageBitmap? = memory.get("${icon.url}@$sizePx")
 
     internal suspend fun deduplicate(key: String, loader: suspend () -> ImageBitmap?): ImageBitmap? {
-        val created = CompletableDeferred<ImageBitmap?>()
-        val existing = inFlight.putIfAbsent(key, created)
-        if (existing != null) return existing.await()
-        return try {
-            loader().also { created.complete(it) }
-        } catch (t: Throwable) {
-            created.complete(null)
-            throw t
-        } finally {
-            inFlight.remove(key, created)
+        while (true) {
+            val created = CompletableDeferred<ImageBitmap?>()
+            val existing = inFlight.putIfAbsent(key, created)
+            if (existing == null) {
+                return try {
+                    loader().also { created.complete(it) }
+                } finally {
+                    inFlight.remove(key, created)
+                    created.cancel()
+                }
+            }
+            try {
+                return existing.await()
+            } catch (_: CancellationException) {
+                // The row that was loading it scrolled away, or this one did. Only the first case loads it again.
+                currentCoroutineContext().ensureActive()
+            }
         }
     }
 

@@ -8,7 +8,10 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.yield
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -44,6 +47,18 @@ class ArtCacheTest {
         assertEquals(2, ArtCache.computeSampleSize(3840, 2160, ArtCache.MAX_WIDTH))
         // Small 64px icon stays at 1.
         assertEquals(1, ArtCache.computeSampleSize(64, 64, 192))
+    }
+
+    @Test
+    fun aCanceledLoadIsTakenOverByTheNextCaller() = runBlocking {
+        val calls = AtomicInteger(0)
+        val first = launch { ArtCache.deduplicate("canceled") { calls.incrementAndGet(); delay(60_000); null } }
+        yield()
+        val second = async { ArtCache.deduplicate("canceled") { calls.incrementAndGet(); null } }
+        yield()
+        first.cancel()
+        withTimeout(5_000) { second.await() }
+        assertEquals(2, calls.get())
     }
 
     @Test
