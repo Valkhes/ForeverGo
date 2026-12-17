@@ -2,7 +2,7 @@
 ## Title: ForeverGo Touch
 ## Notes: ForeverGo's touch interface. ForeverGo loads it in touch mode.
 ## IconTexture: Interface\AddOns\ForeverGo\Crest
-## Version: 0.4.0
+## Version: 0.5.0
 ## Dependencies: ForeverGo
 ## LoadOnDemand: 1
 

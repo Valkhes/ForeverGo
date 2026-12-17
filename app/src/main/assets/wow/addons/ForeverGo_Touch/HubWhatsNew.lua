@@ -5,6 +5,18 @@ if not (ns and ns.app) then return end
 -- seen once the page is opened (ns.db.whatsNewSeen); until then spec.badge() is true for the tab's "new" marker. A version
 -- with no items is never new.
 local NEWS = {
+	{ version = "0.5.0", date = "2026-12-17", items = {
+		"Spellwheel: hold a spell to move it. Swipes turn the page without picking one up.",
+		"With the ForeverGo spellbook open, tap a wheel slot, then a spell to put it there. Undo takes back the last change.",
+		"Spellwheel page: Sync from Action Bars copies the spells on your action bars to the wheel.",
+		"Mounts work on the Spellwheel and on quick buttons.",
+		"Random favorite mount: a new button under Go actions in the spellbook.",
+		"Macros that share a name can each have their own button.",
+		"Reload works while this window is open.",
+		"Hold Jump to swim up.",
+		"Edit Mode: turn on Vertical layout to stand the stance bar upright.",
+		"Bags, World Map and Professions no longer bring up Blizzard's custom script warning.",
+	} },
 	{ version = "0.4.0", date = "2026-12-09", items = {
 		"The addon is now called ForeverGo, like the app. Your settings, layout and quick buttons came along.",
 		"New ForeverGo settings window: open it from the side rail, the app's quick menu, or /forevergo.",
