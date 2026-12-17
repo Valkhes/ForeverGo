@@ -51,7 +51,6 @@ public class PresentExtension implements Extension {
     // multiplier x the cap, so releases must track presents or its generated
     // frames starve the swapchain.
     private volatile boolean eagerIdleRelease = false;
-    private int supersededDrops = 0;
 
     public void setEagerIdleRelease(boolean eager) {
         this.eagerIdleRelease = eager;
@@ -66,10 +65,14 @@ public class PresentExtension implements Extension {
         }
     }
 
-    private final java.util.concurrent.ConcurrentHashMap<Integer, PendingIdle> pendingIdles =
-            new java.util.concurrent.ConcurrentHashMap<>();
+    private final java.util.concurrent.PriorityBlockingQueue<PendingIdle> vsyncQueue =
+            new java.util.concurrent.PriorityBlockingQueue<>(11,
+                    java.util.Comparator.comparingLong(p -> p.targetNs));
 
     private volatile android.view.Choreographer choreographer = null;
+    private volatile android.os.HandlerThread vsyncThread = null;
+    private volatile android.os.Handler vsyncHandler = null;
+    private volatile long lastVsyncNs = 0L;
     private volatile boolean choreographerChecked = false;
     private final Object choreographerLock = new Object();
 
@@ -88,11 +91,35 @@ public class PresentExtension implements Extension {
         this.frameRateLimit = next;
         if (old == 0 || (next != 0 && next <= old)) return;
 
+        windowTimings.clear();
         flushQueued = true;
         java.util.concurrent.locks.LockSupport.unpark(cpuPacerThread);
+        android.os.Handler vh = vsyncHandler;
+        if (vh != null) {
+            vh.post(this::flushPendingIdles);
+        } else {
+            flushPendingIdles();
+        }
+    }
+
+    private void flushPendingIdles() {
+        PendingIdle p;
+        while ((p = vsyncQueue.poll()) != null) {
+            sendIdleNotify(p.window, p.pixmap, p.serial, p.idleFence);
+        }
     }
 
     public void close() {
+        synchronized (choreographerLock) {
+            if (vsyncThread != null) {
+                vsyncThread.quitSafely();
+                vsyncThread = null;
+                vsyncHandler = null;
+            }
+            choreographer = null;
+            choreographerChecked = false;
+            choreographerPosted.set(false);
+        }
         if (cpuPacerThread != null) {
             cpuPacerThread.interrupt();
             cpuPacerThread = null;
@@ -104,14 +131,37 @@ public class PresentExtension implements Extension {
         synchronized (choreographerLock) {
             if (choreographerChecked) return choreographer;
             choreographerChecked = true;
+            android.os.HandlerThread ht = null;
             try {
-                if (renderer != null && renderer.xServerView != null) {
-                    choreographer = android.view.Choreographer.getInstance();
+                // Obtain Choreographer on a dedicated Looper thread: the X11 epoll thread has no Looper,
+                // and running sendIdleNotify on Android's main UI thread would risk stalling UI/input.
+                ht = new android.os.HandlerThread("PresentPacer-VSync", android.os.Process.THREAD_PRIORITY_DISPLAY);
+                ht.setDaemon(true);
+                ht.start();
+                android.os.Looper looper = ht.getLooper();
+                if (looper != null) {
+                    android.os.Handler handler = new android.os.Handler(looper);
+                    final android.view.Choreographer[] holder = new android.view.Choreographer[1];
+                    final java.util.concurrent.CountDownLatch latch = new java.util.concurrent.CountDownLatch(1);
+                    handler.post(() -> {
+                        try {
+                            holder[0] = android.view.Choreographer.getInstance();
+                        } catch (Throwable ignored) {
+                        } finally {
+                            latch.countDown();
+                        }
+                    });
+                    if (latch.await(500, java.util.concurrent.TimeUnit.MILLISECONDS) && holder[0] != null) {
+                        vsyncThread = ht;
+                        vsyncHandler = handler;
+                        choreographer = holder[0];
+                    }
                 }
-            } catch (Exception ignored) {
+            } catch (Throwable ignored) {
                 android.util.Log.w("PresentExtension", "Choreographer unavailable, using CPU pacer");
             }
             if (choreographer == null) {
+                if (ht != null) ht.quitSafely();
                 startCpuPacer();
             }
             return choreographer;
@@ -146,36 +196,49 @@ public class PresentExtension implements Extension {
         cpuPacerThread.start();
     }
 
-    private volatile boolean choreographerPosted = false;
+    private final java.util.concurrent.atomic.AtomicBoolean choreographerPosted =
+            new java.util.concurrent.atomic.AtomicBoolean(false);
     private final android.view.Choreographer.FrameCallback vsyncCallback = frameTimeNs -> {
-        choreographerPosted = false;
-        boolean anyRemaining = false;
-        for (java.util.Iterator<java.util.Map.Entry<Integer, PendingIdle>> it =
-             pendingIdles.entrySet().iterator(); it.hasNext(); ) {
-            PendingIdle p = it.next().getValue();
-            if (frameTimeNs >= p.targetNs) {
-                if (p.vsyncSkips > 0) {
-                    p.vsyncSkips--;
-                    anyRemaining = true;
-                } else if (pendingIdles.remove(p.window.id, p)) {
-                    sendIdleNotify(p.window, p.pixmap, p.serial, p.idleFence);
-                }
-            } else {
-                anyRemaining = true;
+        choreographerPosted.set(false);
+        lastVsyncNs = frameTimeNs;
+        while (true) {
+            PendingIdle p = vsyncQueue.peek();
+            if (p == null || frameTimeNs < p.targetNs) break;
+            if (p.vsyncSkips > 0) {
+                p.vsyncSkips--;
+                break;
+            }
+            if (vsyncQueue.remove(p)) {
+                sendIdleNotify(p.window, p.pixmap, p.serial, p.idleFence);
             }
         }
-        if (anyRemaining) postChoreographerCallback();
+        if (!vsyncQueue.isEmpty()) postChoreographerCallback();
     };
 
     private void postChoreographerCallback() {
-        if (choreographer == null || choreographerPosted) return;
-        choreographerPosted = true;
-        choreographer.postFrameCallback(vsyncCallback);
+        android.view.Choreographer ch = choreographer;
+        if (ch == null || !choreographerPosted.compareAndSet(false, true)) return;
+        ch.postFrameCallback(vsyncCallback);
     }
 
     private static class WindowTiming { long nextIdleNs = 0; }
     private final java.util.concurrent.ConcurrentHashMap<Integer, WindowTiming> windowTimings =
             new java.util.concurrent.ConcurrentHashMap<>();
+
+    /**
+     * Computes the next target idle release timestamp. When re-anchoring after a gap (or first frame),
+     * aligns to the most recent hardware VSync edge when available so a frame submitted slightly after
+     * VSync 0 doesn't miss VSync N and drop to half rate.
+     */
+    static long computeNextIdleNs(long prevNextIdleNs, long nowNs, long lastVsyncNs, long frameNs) {
+        if (prevNextIdleNs <= nowNs - frameNs) {
+            if (lastVsyncNs > 0L && nowNs >= lastVsyncNs && (nowNs - lastVsyncNs) < frameNs) {
+                return lastVsyncNs + frameNs;
+            }
+            return nowNs + frameNs;
+        }
+        return prevNextIdleNs + frameNs;
+    }
 
     private void scheduleIdleNotify(Window window, Pixmap pixmap, int serial,
                                     int idleFence, int targetFps, VulkanRenderer renderer) {
@@ -188,27 +251,19 @@ public class PresentExtension implements Extension {
         long now = System.nanoTime();
 
         WindowTiming wt = windowTimings.computeIfAbsent(window.id, k -> new WindowTiming());
-        if (wt.nextIdleNs <= now - frameNs) {
-            wt.nextIdleNs = now + frameNs;
-        } else {
-            wt.nextIdleNs += frameNs;
-        }
+        wt.nextIdleNs = computeNextIdleNs(wt.nextIdleNs, now, lastVsyncNs, frameNs);
         long fireTime = wt.nextIdleNs - FIRE_EARLY_NS;
 
         android.view.Choreographer ch = tryGetChoreographer(renderer);
         if (ch != null) {
-            PendingIdle superseded = pendingIdles.put(window.id,
-                    new PendingIdle(window, pixmap, serial, idleFence, fireTime, 0));
-            if (superseded != null) {
-                if (eagerIdleRelease) {
-                    sendIdleNotify(superseded.window, superseded.pixmap,
-                            superseded.serial, superseded.idleFence);
-                } else if (supersededDrops++ < 8) {
-                    android.util.Log.w("PresentExtension", "pending idle superseded and dropped"
-                            + " for window 0x" + Integer.toHexString(window.id)
-                            + " serial " + superseded.serial);
+            if (eagerIdleRelease) {
+                for (PendingIdle q : vsyncQueue) {
+                    if (q.window == window && vsyncQueue.remove(q)) {
+                        sendIdleNotify(q.window, q.pixmap, q.serial, q.idleFence);
+                    }
                 }
             }
+            vsyncQueue.offer(new PendingIdle(window, pixmap, serial, idleFence, fireTime, 0));
             postChoreographerCallback();
         } else {
             if (eagerIdleRelease) {
