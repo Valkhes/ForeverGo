@@ -33,6 +33,7 @@ public class XServerComponent extends EnvironmentComponent {
     @Override
     public void stop() {
         Log.d("XServerComponent", "Stopping...");
+        xServer.closeInputDispatcher();
         PresentExtension present = xServer.getExtension(PresentExtension.MAJOR_OPCODE);
         if (present != null) {
             present.close();
