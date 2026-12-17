@@ -322,7 +322,7 @@ fun QuickMenu(
     // Kept here rather than plumbed through XServerScreen: that composable sits at the
     // dex verifier's register limit and extra locals can produce invalid bytecode.
 
-    val controllerItems = buildList {
+    val textItems = buildList {
         add(
             QuickMenuItem(
                 id = QuickMenuAction.KEYBOARD,
@@ -455,6 +455,24 @@ fun QuickMenu(
                             modifier = Modifier.weight(1f),
                         )
                         QuickMenuCloseButton(onClick = onDismiss)
+                    }
+
+                    // Above the tabs, so they show whichever tab the menu opens on.
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = 10.dp, end = 10.dp, bottom = 4.dp)
+                            .focusGroup(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        textItems.forEachIndexed { index, item ->
+                            QuickMenuItemRow(
+                                item = item,
+                                onClick = { if (onItemSelected(item.id)) onDismiss() },
+                                focusRequester = if (index == 0) controllerItemFocusRequester else null,
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
                     }
 
                     Row(
@@ -635,14 +653,6 @@ fun QuickMenu(
                                         .focusGroup(),
                                     verticalArrangement = Arrangement.spacedBy(0.dp),
                                 ) {
-                                    controllerItems.forEachIndexed { index, item ->
-                                        QuickMenuItemRow(
-                                            item = item,
-                                            onClick = { if (onItemSelected(item.id)) onDismiss() },
-                                            focusRequester = if (index == 0) controllerItemFocusRequester else null,
-                                        )
-                                    }
-
                                     if (TouchSession.attached) {
                                         QuickMenuItemRow(
                                             item = QuickMenuItem(id = QuickMenuAction.OPEN_HUB, icon = Icons.Default.Settings, labelResId = R.string.fw_qm_open_hub),

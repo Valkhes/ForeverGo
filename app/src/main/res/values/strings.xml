@@ -381,6 +381,7 @@
     <string name="fw_adopted_storage_path_too_long">The game can\'t start while the app is installed on an SD card set up as internal storage: the paths there are too long for the game\'s window. Move the app to the phone\'s own storage (Settings > Apps > ForeverGo > Storage > Change) and try again.</string>
     <string name="fw_paste">Paste</string>
     <string name="fw_paste_pasting">Pasting into the game in a moment. Keep the text box selected.</string>
+    <string name="fw_paste_no_box">Tap a text box in the game first, then paste.</string>
     <string name="fw_paste_nothing">There\'s no text on the clipboard to paste.</string>
     <string name="fw_graphics_driver">Graphics driver</string>
     <string name="fw_more_turnip">More Turnip versions</string>

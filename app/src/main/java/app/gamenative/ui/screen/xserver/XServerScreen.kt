@@ -1112,10 +1112,13 @@ fun XServerScreen(
 
             // Pastes the Android clipboard into the game's focused text box, such as an addon's import box (#84).
             QuickMenuAction.PASTE -> {
-                val pasted = imeInputReceiver?.pasteFromClipboard() == true
-                app.gamenative.ui.util.SnackbarManager.show(
-                    context.getString(if (pasted) R.string.fw_paste_pasting else R.string.fw_paste_nothing),
-                )
+                val message = when {
+                    // Without a text box Ctrl+V would be a key binding. No beacon (login, character screens) means unknown.
+                    TouchSession.beacon?.typing == false -> R.string.fw_paste_no_box
+                    imeInputReceiver?.pasteFromClipboard() == true -> R.string.fw_paste_pasting
+                    else -> R.string.fw_paste_nothing
+                }
+                app.gamenative.ui.util.SnackbarManager.show(context.getString(message))
                 true
             }
 

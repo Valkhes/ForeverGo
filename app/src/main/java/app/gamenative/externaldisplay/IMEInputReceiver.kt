@@ -213,9 +213,9 @@ class IMEInputReceiver(
     /** Pastes the Android clipboard's text into the game. False when there's no text to paste. */
     fun pasteFromClipboard(): Boolean {
         val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? android.content.ClipboardManager ?: return false
-        val text = runCatching { clipboard.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(context)?.toString() }
-            .getOrNull()
-        if (text.isNullOrEmpty()) return false
+        // Only real text: a copied picture or file would paste its content:// address.
+        val text = runCatching { clipboard.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.text?.toString() }.getOrNull()
+        if (text.isNullOrBlank()) return false
         pasteText(text)
         return true
     }
