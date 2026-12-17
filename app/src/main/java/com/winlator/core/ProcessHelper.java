@@ -418,8 +418,15 @@ public abstract class ProcessHelper {
         return processes;
     }
 
+    private static final java.util.concurrent.atomic.AtomicInteger ioThreadId = new java.util.concurrent.atomic.AtomicInteger(1);
+    private static final java.util.concurrent.ExecutorService processIoExecutor = Executors.newCachedThreadPool(r -> {
+        Thread t = new Thread(r, "process-io-" + ioThreadId.getAndIncrement());
+        t.setDaemon(true);
+        return t;
+    });
+
     private static void createDebugThread(final InputStream inputStream) {
-        Executors.newSingleThreadExecutor().execute(() -> {
+        processIoExecutor.execute(() -> {
             try (BufferedReader reader = new BufferedReader(new InputStreamReader(inputStream))) {
                 String line;
                 while ((line = reader.readLine()) != null) {
@@ -441,7 +448,7 @@ public abstract class ProcessHelper {
     }
 
     private static void createDebugThread(final InputStream inputStream, final String streamType, final int pid) {
-        Executors.newSingleThreadExecutor().execute(() -> {
+        processIoExecutor.execute(() -> {
             try (BufferedReader reader = new BufferedReader(new InputStreamReader(inputStream))) {
                 String line;
                 while ((line = reader.readLine()) != null) {
@@ -467,7 +474,7 @@ public abstract class ProcessHelper {
 
 
     private static void createWaitForThread(java.lang.Process process, final Callback<Integer> terminationCallback) {
-        Executors.newSingleThreadExecutor().execute(new Runnable() {
+        processIoExecutor.execute(new Runnable() {
             @Override
             public void run() {
                 try {

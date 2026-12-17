@@ -52,6 +52,7 @@ import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 import timber.log.Timber;
@@ -82,6 +83,8 @@ public class WinHandler {
     private final ByteBuffer sendData;
     private final DatagramPacket sendPacket;
     private DatagramSocket socket;
+    private ExecutorService sendExecutor;
+    private ExecutorService receiveExecutor;
     private final ArrayList<Integer> xinputProcesses;
     private final XServer xServer;
     private final XServerRendererView xServerView;
@@ -519,41 +522,60 @@ public class WinHandler {
     }
 
     private void startSendThread() {
-        Executors.newSingleThreadExecutor().execute(() -> {
+        ExecutorService executor = Executors.newSingleThreadExecutor(r -> {
+            Thread t = new Thread(r, "winhandler-send");
+            t.setDaemon(true);
+            return t;
+        });
+        this.sendExecutor = executor;
+        executor.execute(() -> {
             while (this.running) {
                 synchronized (this.actions) {
-                    while (this.initReceived && !this.actions.isEmpty()) {
+                    while (this.running && this.initReceived && !this.actions.isEmpty()) {
                         this.actions.poll().run();
                     }
+                    if (!this.running) break;
                     try {
                         this.actions.wait();
                     } catch (InterruptedException e) {
+                        if (!this.running) break;
                     }
                 }
             }
         });
     }
 
-    public void stop() {
+    public synchronized void stop() {
+        boolean wasRunning = this.running;
         this.running = false;
         if (activeInstance == this) activeInstance = null;
-        for (int slot = 0; slot < MAX_PLAYERS; slot++) {
-            rumbleTeardown(slot);
-        }
-        try {
-            if (rumblePollerThreads != null && rumblePollerThreads.length > 0) {
-                for (Thread t : rumblePollerThreads) {
-                    if (t != null) {
-                        t.join();
-                    }
-                }
-            }
-        } catch (InterruptedException ignored) {
-        }
+
         DatagramSocket datagramSocket = this.socket;
         if (datagramSocket != null) {
             datagramSocket.close();
             this.socket = null;
+        }
+
+        if (wasRunning) {
+            for (int slot = 0; slot < MAX_PLAYERS; slot++) {
+                try {
+                    rumbleTeardown(slot);
+                } catch (Throwable ignored) {
+                }
+            }
+        }
+        if (rumblePollerThreads != null) {
+            for (int i = 0; i < rumblePollerThreads.length; i++) {
+                Thread t = rumblePollerThreads[i];
+                rumblePollerThreads[i] = null;
+                if (t != null) {
+                    t.interrupt();
+                    try {
+                        t.join(500);
+                    } catch (InterruptedException ignored) {
+                    }
+                }
+            }
         }
         try {
             if (gamepadRaf != null) {
@@ -569,7 +591,15 @@ public class WinHandler {
         } catch (IOException ignored) {
         }
         synchronized (this.actions) {
-            this.actions.notify();
+            this.actions.notifyAll();
+        }
+        if (this.sendExecutor != null) {
+            this.sendExecutor.shutdownNow();
+            this.sendExecutor = null;
+        }
+        if (this.receiveExecutor != null) {
+            this.receiveExecutor.shutdownNow();
+            this.receiveExecutor = null;
         }
     }
 
@@ -781,10 +811,21 @@ public class WinHandler {
             }
         }
         refreshControllerMappings();
+        if (this.running) return;
+        WinHandler previous = activeInstance;
+        if (previous != null && previous != this) {
+            previous.stop();
+        }
         this.running = true;
         activeInstance = this;
         startSendThread();
-        Executors.newSingleThreadExecutor().execute(() -> {
+        ExecutorService recvExecutor = Executors.newSingleThreadExecutor(r -> {
+            Thread t = new Thread(r, "winhandler-recv");
+            t.setDaemon(true);
+            return t;
+        });
+        this.receiveExecutor = recvExecutor;
+        recvExecutor.execute(() -> {
             try {
                 DatagramSocket datagramSocket = new DatagramSocket((SocketAddress) null);
                 this.socket = datagramSocket;
@@ -855,6 +896,7 @@ public class WinHandler {
                     }
                  }
             }, "rumble-poller-" + sl);
+            thread.setDaemon(true);
             thread.start();
             rumblePollerThreads[sl] = thread;
         }

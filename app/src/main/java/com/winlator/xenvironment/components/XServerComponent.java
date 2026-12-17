@@ -8,6 +8,7 @@ import com.winlator.xconnector.UnixSocketConfig;
 import com.winlator.xserver.XClientConnectionHandler;
 import com.winlator.xserver.XClientRequestHandler;
 import com.winlator.xserver.XServer;
+import com.winlator.xserver.extensions.PresentExtension;
 
 public class XServerComponent extends EnvironmentComponent {
     private XConnectorEpoll connector;
@@ -32,6 +33,10 @@ public class XServerComponent extends EnvironmentComponent {
     @Override
     public void stop() {
         Log.d("XServerComponent", "Stopping...");
+        PresentExtension present = xServer.getExtension(PresentExtension.MAJOR_OPCODE);
+        if (present != null) {
+            present.close();
+        }
         if (connector != null) {
             connector.stop();
             connector = null;
