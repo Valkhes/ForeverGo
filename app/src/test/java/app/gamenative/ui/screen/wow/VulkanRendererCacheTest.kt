@@ -38,6 +38,13 @@ class VulkanRendererCacheTest {
     }
 
     @Test
+    fun failedProbeIsNotCached() {
+        val context = RuntimeEnvironment.getApplication()
+        assertEquals("Unknown", GpuProfile.cachedVulkanRenderer(context, fingerprint = "build-failed") { "Unknown" })
+        assertEquals("Xclipse 940", GpuProfile.cachedVulkanRenderer(context, fingerprint = "build-failed") { "Xclipse 940" })
+    }
+
+    @Test
     fun blankProbeResultIsNotCached() {
         val context = RuntimeEnvironment.getApplication()
         var calls = 0

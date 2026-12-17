@@ -196,6 +196,9 @@ internal data class GpuProfile(
         private const val VK_CACHE_RENDERER = "vk_renderer"
         private const val VK_CACHE_FINGERPRINT = "vk_fingerprint"
 
+        // What the native check answers when it fails. Kept, one bad start would hide the chip until the next Android update.
+        private const val VK_FAILED = "Unknown"
+
         internal fun cachedVulkanRenderer(
             context: Context,
             fingerprint: String = Build.FINGERPRINT.orEmpty(),
@@ -209,7 +212,7 @@ internal data class GpuProfile(
                 if (cached.isNotBlank()) return cached
             }
             val measured = probe().orEmpty().trim()
-            if (measured.isNotBlank() && prefs != null) {
+            if (measured.isNotBlank() && measured != VK_FAILED && prefs != null) {
                 prefs.edit()
                     .putString(VK_CACHE_FINGERPRINT, fingerprint)
                     .putString(VK_CACHE_RENDERER, measured)
