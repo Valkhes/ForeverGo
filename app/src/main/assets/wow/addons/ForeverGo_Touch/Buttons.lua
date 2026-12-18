@@ -304,12 +304,15 @@ end
 
 local petRoot = CreateFrame("Frame", "ForeverywhereTouchPet", ns.Secure)
 local petPortrait = Slot.Skin(petRoot).icon
+-- The action buttons' own parent: collapsing hides it alone, so each button keeps its own shown state for empty slots.
+local petRing = CreateFrame("Frame", "ForeverywhereTouchPetRing", petRoot, "SecureFrameTemplate")
+petRing:SetAllPoints(petRoot)
 
 local pet = {}
 local petSlots = api.petSlots(PET.r, PET_SLOTS)
 
 for i = 1, PET_SLOTS do
-	local ok, button = pcall(CreateFrame, "CheckButton", "ForeverywhereTouchPet" .. i, petRoot, "PetActionButtonTemplate")
+	local ok, button = pcall(CreateFrame, "CheckButton", "ForeverywhereTouchPet" .. i, petRing, "PetActionButtonTemplate")
 	if ok then
 		button:SetID(i)
 		button.index = i
@@ -317,6 +320,41 @@ for i = 1, PET_SLOTS do
 		pet[i] = button
 	end
 end
+
+-- Hold the portrait: the ring collapses or comes back. The app turns a still finger held 450 ms into a right click, with its
+-- haptic (GestureReducer.kt), so a secure click snippet does it, in combat too. The left button (a tap, a camera drag) passes
+-- through to the world, and without mouse motion the beacon's hover bit (GetMouseFoci) still reads world here.
+local petHold = CreateFrame("Button", "ForeverywhereTouchPetHold", petRoot, "SecureHandlerClickTemplate")
+petHold:SetPoint("CENTER", petRoot, "CENTER")
+petHold:EnableMouseMotion(false)
+petHold:RegisterForClicks("RightButtonUp")
+petHold:SetFrameRef("ring", petRing)
+petHold:SetAttribute("_onclick", [[
+	local ring = self:GetFrameRef("ring")
+	if ring:IsShown() then ring:Hide() else ring:Show() end
+]])
+petHold:HookScript("PostClick", function()
+	ns.char.petCollapsed = not petRing:IsShown()
+	ns.Dirty(true)
+end)
+ns.AfterCombat("pet:hold", function() petHold:SetPassThroughButtons("LeftButton") end)
+
+-- A camera drag during auto-run, and a two-finger turn, hold the right button down: the drag cancels the click, and the
+-- mouselook this button kept from the world starts here.
+local petTurning = false
+local function stopTurn()
+	if not petTurning then return end
+
+	petTurning = false
+	MouselookStop()
+end
+petHold:RegisterForDrag("RightButton")
+petHold:SetScript("OnDragStart", function()
+	petTurning = true
+	MouselookStart()
+end)
+petHold:SetScript("OnDragStop", stopTurn)
+petHold:SetScript("OnHide", stopTurn)
 
 -- Pet action buttons are protected: an empty slot goes by alpha at once (allowed in combat) and is hidden after combat.
 local function showPetSlots()
@@ -346,8 +384,8 @@ ns.Listen("UNIT_PORTRAIT_UPDATE", updatePet)
 ns.Listen("UNIT_MODEL_CHANGED", updatePet)
 
 -- PetActionBarMixin:OnUpdate's range poll, which runs only for the stock bar's own buttons: the native dot on ours. A child
--- frame of ours, so it stops while the pet cluster is hidden.
-local petRange, rangeWait = CreateFrame("Frame", nil, petRoot), 0
+-- frame of ours, so it stops while the pet ring is hidden or collapsed.
+local petRange, rangeWait = CreateFrame("Frame", nil, petRing), 0
 petRange:SetScript("OnUpdate", function(_, elapsed)
 	rangeWait = rangeWait - elapsed
 	if rangeWait > 0 or not ActionButton_UpdateRangeIndicator then return end
@@ -376,6 +414,9 @@ local function applyPet(place)
 		button:SetPoint("CENTER", petRoot, "CENTER", ns.Dp(petSlots[i].x), ns.Dp(petSlots[i].y))
 	end
 	anchor(petRoot, place)
+	petHold:SetSize(ns.Dp(PET.portrait), ns.Dp(PET.portrait))
+	petHold:SetShown(not editing)
+	petRing:SetShown(editing or not (ns.char and ns.char.petCollapsed))
 
 	local option = ns.On("petCluster")
 	RegisterStateDriver(petRoot, "visibility", api.petCondition(option and place.visible ~= false, editing and option))
