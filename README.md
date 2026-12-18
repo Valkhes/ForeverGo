@@ -131,7 +131,7 @@ These reports come from the two apps ForeverGo is based on, not from ForeverGo i
 
 A phone with the same chip as one that runs may work too, but we can't promise it. The Poco F9 Pro needed a different driver from the other Adreno 840 phones.
 
-To report a phone, post in [Discord](https://discord.gg/dxD5qAEGK) with your phone model, chip or GPU, Android version, ForeverGo version, graphics wrapper and driver, and how far you got. Leave out account details, login codes and raw logs.
+To report a phone, post in [Discord](https://discord.gg/dxD5qAEGK) with your phone model, chip or GPU, RAM, Android version, ForeverGo version, graphics wrapper and driver, and how far you got. Leave out account details, login codes and raw logs.
 
 ## Building from source
 
