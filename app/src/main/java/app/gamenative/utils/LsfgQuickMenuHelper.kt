@@ -42,12 +42,13 @@ object LsfgQuickMenuHelper {
         }
     }
 
-    /** Persist the backend and hot-apply it. */
-    fun applyBackend(container: Container, backend: String) {
+    /** Persist the backend and hot-apply it. [onApplied] runs on the apply thread. */
+    fun applyBackend(container: Container, backend: String, onApplied: () -> Unit) {
         applyExecutor.execute {
             container.putExtra(LsfgVkManager.EXTRA_BACKEND, backend)
             container.saveData()
             applySettings(container, readSettings(container))
+            onApplied()
         }
     }
 

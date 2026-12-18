@@ -278,6 +278,7 @@ class LsfgQuickMenuState(
     val onMultiplierChanged: (Int) -> Unit = {},
     val onFlowScaleChanged: (Float) -> Unit = {},
     val onPerformanceModeChanged: (Boolean) -> Unit = {},
+    val onBackendApplied: () -> Unit = {},
 )
 
 @Composable
@@ -586,7 +587,7 @@ fun QuickMenu(
                                     onBackendChanged = { backend ->
                                         lsfgBackend = backend
                                         container?.let {
-                                            app.gamenative.utils.LsfgQuickMenuHelper.applyBackend(it, backend)
+                                            app.gamenative.utils.LsfgQuickMenuHelper.applyBackend(it, backend, lsfg.onBackendApplied)
                                         }
                                     },
                                     presentMode = lsfgPresentMode,

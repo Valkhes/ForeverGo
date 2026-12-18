@@ -161,6 +161,10 @@ object LsfgVkManager {
         return container.getExtra(EXTRA_FPS_LIMITER_TARGET, "0").toIntOrNull()?.coerceAtLeast(0) ?: 0
     }
 
+    /** The host's Present pacer holds the game to the cap at native 2x or more, so the layer must not pace it as well. */
+    private fun layerFpsLimit(container: Container, multiplied: Boolean, limit: Int): Int =
+        if (multiplied && isNativeBackend(container)) 0 else limit
+
     // ---- Vsync clock ------------------------------------------------------
 
     private var vsyncClockHandler: Handler? = null
@@ -461,7 +465,7 @@ object LsfgVkManager {
                 multiplier = if (frameGenActive) savedMultiplier else 1,
                 flowScale = flowScale(container),
                 performanceMode = performanceMode(container) && frameGenActive,
-                fpsLimit = fpsLimit(container),
+                fpsLimit = layerFpsLimit(container, savedMultiplier >= 2, fpsLimit(container)),
                 presentMode = presentMode(container),
             )
             val ok = writeConfigAtomic(configFile, configText)
@@ -655,6 +659,7 @@ object LsfgVkManager {
         }
 
         return try {
+            val limit = layerFpsLimit(container, enabled, fpsLimitOverride ?: fpsLimit(container))
             val frameGenActive = enabled && dllPath != null && !isNativeBackend(container)
             val configText = buildConfigToml(
                 dllPath = dllPath,
@@ -662,7 +667,7 @@ object LsfgVkManager {
                 multiplier = if (frameGenActive) multiplier.coerceIn(2, 4) else 1,
                 flowScale = flowScale.coerceIn(0.25f, 1.0f),
                 performanceMode = performanceMode && frameGenActive,
-                fpsLimit = fpsLimitOverride ?: fpsLimit(container),
+                fpsLimit = limit,
                 presentMode = presentMode(container),
             )
 
@@ -670,7 +675,7 @@ object LsfgVkManager {
             if (ok) {
                 Timber.tag(TAG).i(
                     "Hot-reloaded conf.toml: enabled=%s, multiplier=%d, flowScale=%.2f, perf=%s, fpsLimit=%d",
-                    frameGenActive, multiplier, flowScale, performanceMode, fpsLimit(container)
+                    frameGenActive, multiplier, flowScale, performanceMode, limit
                 )
             }
             ok

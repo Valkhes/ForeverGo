@@ -152,6 +152,21 @@ object BatterySaver {
     /** The lower of two caps, where 0 means uncapped. Pure, unit tested. */
     fun lower(user: Int, auto: Int) = if (user <= 0) auto else if (auto <= 0) user else minOf(user, auto)
 
+    /** What each engine gets for a player limit and an automatic cap. */
+    data class CapRoute(val present: Int, val shm: Int, val hint: Int)
+
+    /**
+     * The caps count game frames, before any are generated. At 2x or more the legacy layer presents the multiplied frames
+     * through the X server and paces them itself, so the Present pacer stays off there; native generates after it, so the
+     * pacer holds the game to the cap, and keeps doing so when interpolation fails. The display hint would clamp the
+     * multiplied output, so it is 0 on both, and it never takes the automatic cap. Pure, unit tested.
+     */
+    fun route(user: Int, auto: Int, fgAvailable: Boolean, multiplier: Int, native: Boolean): CapRoute {
+        val paced = lower(user, auto)
+        val multiplied = fgAvailable && multiplier >= 2
+        return CapRoute(present = if (multiplied && !native) 0 else paced, shm = paced, hint = if (multiplied) 0 else user)
+    }
+
     /** [changed] runs whenever [cap] changes. */
     fun start(context: Context, changed: () -> Unit) {
         val appContext = context.applicationContext

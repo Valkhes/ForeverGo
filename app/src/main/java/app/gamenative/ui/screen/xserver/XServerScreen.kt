@@ -580,24 +580,26 @@ fun XServerScreen(
     }
 
     fun applyFpsLimiterToEngines(limit: Int) {
-        // With LSFG active the layer owns ALL pacing (vsync-locked via
+        // With legacy LSFG active the layer owns ALL pacing (vsync-locked via
         // vsync.txt) and presents at limit * multiplier. Both the renderer's
         // SurfaceControl frame-rate hint and the PresentExtension's scheduled
         // idle-release pacing must stay off: the hint would clamp the display
         // to the base rate, and the extension's Choreographer-scheduled pixmap
         // releases mix stale pixmaps under multiplied present traffic
         // (measured as constant multi-exposure ghosting on the X11/turnip
-        // present path).
+        // present path). Native LSFG multiplies in the renderer, after the
+        // game's presents, so there only the hint stays off.
         // The renderer's call is only a display refresh hint, so it keeps the player's own limit; the two pacers below
         // are what slow the game, and also take the battery saver's cap.
-        val paced = BatterySaver.lower(limit, BatterySaver.cap)
-        xServerView?.setFrameRateLimit(if (isLsfgAvailable && lsfgMultiplier >= 2) 0 else limit)
+        val native = LsfgVkManager.isNativeBackend(container)
+        val route = BatterySaver.route(limit, BatterySaver.cap, isLsfgAvailable, lsfgMultiplier, native)
+        xServerView?.setFrameRateLimit(route.hint)
         xServerView?.getxServer()
             ?.getExtension<PresentExtension>(PresentExtension.MAJOR_OPCODE.toInt())
-            ?.setFrameRateLimit(if (isLsfgAvailable && lsfgMultiplier >= 2) 0 else paced)
+            ?.setFrameRateLimit(route.present)
         // Not disarmed with LSFG: the layer only multiplies Vulkan-swapchain
         // presents, so SHM-presenting games never pass through it and would
-        ShmFramePacer.setFrameRateLimit(paced)
+        ShmFramePacer.setFrameRateLimit(route.shm)
     }
 
     fun effectiveFpsLimit(): Int =
@@ -2329,6 +2331,8 @@ fun XServerScreen(
                 onMultiplierChanged = ::applyLsfgMultiplier,
                 onFlowScaleChanged = ::applyLsfgFlowScale,
                 onPerformanceModeChanged = ::applyLsfgPerformanceMode,
+                // The Present pacer is on for native and off for legacy, and the backend is saved on another thread.
+                onBackendApplied = { (xServerView as? View)?.post { applyFpsLimiterToEngines(effectiveFpsLimit()) } },
             ),
             onAnimationComplete = { isMenuVisible ->
                 if (isMenuVisible) {
