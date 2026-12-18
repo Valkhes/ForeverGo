@@ -94,4 +94,56 @@ class LsfgVkManagerConfigTest {
         val route = BatterySaver.route(LsfgVkManager.fpsLimit(container), 0, true, LsfgVkManager.multiplier(container), native)
         assertEquals(BatterySaver.CapRoute(present = 35, shm = 35, hint = 0), route)
     }
+
+    private fun setLimit(limit: Int) {
+        container.putExtra("fpsLimiterTarget", limit)
+        LsfgQuickMenuHelper.applySettings(container, LsfgQuickMenuHelper.readSettings(container))
+    }
+
+    /** At 2x or more one side paces: the layer on legacy, the Present pacer on native. */
+    private fun assertOneOwner(limit: Int) {
+        val native = LsfgVkManager.isNativeBackend(container)
+        val route = BatterySaver.route(LsfgVkManager.fpsLimit(container), 0, true, LsfgVkManager.multiplier(container), native)
+        assertEquals(if (native) "0" else "$limit", written("fps_limit"))
+        assertEquals(if (native) limit else 0, route.present)
+        assertEquals(if (native) "1" else LsfgVkManager.multiplier(container).toString(), written("multiplier"))
+    }
+
+    @Test
+    fun switchingTheBackendInTheGameMovesTheLimit() {
+        launch("native", 2)
+        LsfgQuickMenuHelper.applyMode(container, backend = "legacy")
+        assertOneOwner(35)
+        setLimit(20)
+        assertOneOwner(20)
+        select(3)
+        assertOneOwner(20)
+        LsfgQuickMenuHelper.applyMode(container, backend = "native")
+        assertOneOwner(20)
+        setLimit(45)
+        assertOneOwner(45)
+        assertEquals(3, LsfgVkManager.multiplier(container))
+    }
+
+    @Test
+    fun theBackendAndThePresentModeLeaveEachOtherAlone() {
+        launch("legacy", 2)
+        LsfgQuickMenuHelper.applyMode(container, presentMode = "fifo")
+        assertEquals("\"fifo\"", written("experimental_present_mode"))
+        assertEquals("legacy", LsfgVkManager.backend(container))
+        LsfgQuickMenuHelper.applyMode(container, backend = "native")
+        assertEquals("fifo", LsfgVkManager.presentMode(container))
+    }
+
+    @Test
+    fun aFailedWriteKeepsTheBackendAndThePresentMode() {
+        launch("legacy", 2)
+        // The rename can't replace a directory that isn't empty.
+        config.delete()
+        File(config, "blocked").apply { parentFile?.mkdirs() }.writeText("")
+        LsfgQuickMenuHelper.applyMode(container, backend = "native")
+        LsfgQuickMenuHelper.applyMode(container, presentMode = "fifo")
+        assertEquals("legacy", LsfgVkManager.backend(container))
+        assertEquals("unset", container.getExtra(LsfgVkManager.EXTRA_PRESENT_MODE, "unset"))
+    }
 }

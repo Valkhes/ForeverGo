@@ -1250,6 +1250,7 @@ fun XServerScreen(
         onDispose {
             Timber.d("XServerScreen leaving, clearing back action")
             LsfgVkManager.stopVsyncClock()
+            LsfgVkManager.releaseNativeRuntime(xServerView?.renderer)
             removePerformanceHud()
             performanceHudHost = null
             imeInputReceiver?.hideKeyboard()
@@ -1681,7 +1682,8 @@ fun XServerScreen(
             }
             val xServerView = xServerViewInstance.apply {
                 xServerView = this
-                setFrameRateLimit(if (fpsLimiterEnabled) fpsLimiterTarget else 0)
+                // Before the setup below starts the game, so it never runs uncapped.
+                applyFpsLimiterToEngines(effectiveFpsLimit())
                 val renderer = this.renderer
                 if (!useGLRenderer && renderer is VulkanRenderer) {
                     renderer.setFrameGenerationArmed(isLsfgAvailable)
@@ -2331,8 +2333,8 @@ fun XServerScreen(
                 onMultiplierChanged = ::applyLsfgMultiplier,
                 onFlowScaleChanged = ::applyLsfgFlowScale,
                 onPerformanceModeChanged = ::applyLsfgPerformanceMode,
-                // The Present pacer is on for native and off for legacy, and the backend is saved on another thread.
-                onBackendApplied = { (xServerView as? View)?.post { applyFpsLimiterToEngines(effectiveFpsLimit()) } },
+                // The Present pacer is on for native and off for legacy.
+                onBackendApplied = { applyFpsLimiterToEngines(effectiveFpsLimit()) },
             ),
             onAnimationComplete = { isMenuVisible ->
                 if (isMenuVisible) {

@@ -585,16 +585,18 @@ fun QuickMenu(
                                     onPerformanceModeChanged = onLsfgPerformanceModeChanged,
                                     backend = lsfgBackend,
                                     onBackendChanged = { backend ->
-                                        lsfgBackend = backend
-                                        container?.let {
-                                            app.gamenative.utils.LsfgQuickMenuHelper.applyBackend(it, backend, lsfg.onBackendApplied)
+                                        // Until the start has written the config, a change here could be overwritten by it.
+                                        if (container != null && app.gamenative.PluviaApp.xEnvironment != null) {
+                                            app.gamenative.utils.LsfgQuickMenuHelper.applyMode(container, backend = backend)
+                                            lsfgBackend = app.gamenative.utils.LsfgVkManager.backend(container)
+                                            lsfg.onBackendApplied()
                                         }
                                     },
                                     presentMode = lsfgPresentMode,
                                     onPresentModeChanged = { mode ->
-                                        lsfgPresentMode = mode
-                                        container?.let {
-                                            app.gamenative.utils.LsfgQuickMenuHelper.applyPresentMode(it, mode)
+                                        if (container != null && app.gamenative.PluviaApp.xEnvironment != null) {
+                                            app.gamenative.utils.LsfgQuickMenuHelper.applyMode(container, presentMode = mode)
+                                            lsfgPresentMode = app.gamenative.utils.LsfgVkManager.presentMode(container)
                                         }
                                     },
                                     scrollState = lsfgScrollState,
