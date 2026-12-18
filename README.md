@@ -45,39 +45,93 @@ Share feature suggestions and device compatibility reports there, too. For confi
 
 ## Requirements
 
-| | |
-| :--- | :--- |
-| **Chip** | Snapdragon with an Adreno 7xx or 8xx GPU. Other GPUs, such as [Arm Mali](MALI.md), Samsung Xclipse and PowerVR, are experimental and may not run the game |
-| **Android** | Android 10 or newer, 64-bit |
-| **Storage** | About 80 GB free for the game, plus about 4 GB for the app |
-| **Account** | A Battle.net account with WoW Forever |
+ForeverGo runs the full desktop version of World of Warcraft: Forever, so it asks far more of a phone than a mobile game does. The table is based on our own tests and on reports from players, so treat it as a guide. Results differ between phones, even with the same chip.
+
+<table>
+<tr><td></td><th align="left">Minimum</th><th align="left">Recommended</th></tr>
+<tr><th align="left">Chip</th><td>Snapdragon 8 Gen 2, 8 Gen 3 or 8s Gen 4</td><td>Snapdragon 8 Elite or newer</td></tr>
+<tr><th align="left">Memory</th><td>12 GB RAM</td><td>16 GB RAM</td></tr>
+<tr><th align="left">Android</th><td colspan="2">Android 10 or newer, 64-bit</td></tr>
+<tr><th align="left">Storage</th><td colspan="2">Up to about 60 GB for the game, which downloads as you play, plus about 4 GB for the app</td></tr>
+<tr><th align="left">Account</th><td colspan="2">Your own Battle.net account with World of Warcraft: Forever</td></tr>
+</table>
+
+**Speed:** Near the minimum, we have two reports of about 30 FPS on lower settings. One of them is from an app ForeverGo is based on, and it dropped to 17 to 25 FPS in Stormwind. Phones get hot while playing.
+
+**8 GB phones:** One player's 8 GB device ran out of memory in a city and froze. That was on an app ForeverGo is based on. We don't have enough reports from 8 GB phones on ForeverGo to say more.
+
+**Too slow in reports so far:** Snapdragon 7 Gen 4 and 8+ Gen 1. On the apps ForeverGo is based on, also Snapdragon 7 Gen 3 and 865.
+
+**Experimental:** Some players got the game running on the Pixel 11 Pro, 11 Pro XL and 11 Pro Fold, on MediaTek phones with Mali-G615 or Immortalis-G925, and on the Exynos 2600. It may crash, run slowly or show graphics errors there.
 
 ## Phones
 
-**Tested by us:** Samsung Galaxy S26 Ultra (Adreno 840).
+**Tested by us:** Samsung Galaxy S26 Ultra (Snapdragon 8 Elite Gen 5, Adreno 840). It runs. It is the only phone we have tested ourselves.
 
-**Reported by players**, up to December 17, 2026. We haven't tested these phones ourselves.
+### Reported by players
 
-| GPU | Phone | Report |
+Players and contributors told us about the phones below, up to December 18, 2026. Most rows are one person's report, and we haven't tested these phones ourselves. "Runs" means the game worked for the person who reported it. It doesn't tell you how well it will run on yours.
+
+#### Snapdragon
+
+| Phone | Chip or GPU | Report |
 | :--- | :--- | :--- |
-| **Snapdragon (Adreno)** | Galaxy Z Fold 8, Z Fold 8 Ultra, OnePlus 15 (Adreno 840) | Runs |
-| | Redmagic 12 Pro (Adreno 850) | Runs |
-| | Galaxy S24 Ultra (Adreno 750) | Runs |
-| | Oppo Find X9 Ultra (Adreno 840), OnePlus 15R (Adreno 829) | Runs |
-| | OnePlus 12R (Adreno 740) | Runs, but freezes and crashes |
-| | Poco F9 Pro (Adreno 840) | Starts after switching the driver to Turnip Gen8 V41. Not played yet |
-| **Mali and Immortalis**, experimental | Motorola Edge 60 Pro (G615) | Runs |
-| | Xiaomi 15T Pro (G925) | Runs |
-| | Pixel 9 Pro XL (G715) | Runs with lag, on a modified version of the app |
-| **Samsung Xclipse**, experimental | Galaxy S26+ with Exynos 2600 | Runs at 25 FPS on very low settings, with the GameNative wrapper and the phone's own driver |
-| **PowerVR**, experimental | Pixel 11 Pro, 11 Pro XL | Runs on [Beta 4](https://github.com/racha/ForeverGo/releases) |
-| | Pixel 11 Pro Fold | Runs on Beta 4, with the GameNative wrapper and the phone's own driver |
+| Samsung Galaxy Z Fold 8 | 8 Elite Gen 5 | Runs. One player called it smooth but very hot. Another can't get past login. |
+| Samsung Galaxy Z Fold 8 Ultra | Adreno 840 | Runs, with some lag. |
+| Samsung Galaxy S24 Ultra | Adreno 750 | Runs. |
+| RedMagic 12 Pro | Adreno 850 | Runs smoothly on default settings. |
+| RedMagic 10 Pro | Adreno 830 | Runs. The player reported 60 FPS in Stormwind. |
+| OnePlus 15 | Adreno 840 | Runs. |
+| OnePlus 15R | Adreno 829 | Runs. |
+| OnePlus 12R | 8 Gen 2, Adreno 740 | Runs with a 30 FPS limit. It froze and crashed at first, then ran for 45 minutes on the Turnip v27.0.0-R1 driver. |
+| Oppo Find X9 Ultra | Adreno 840 | Runs. |
+| Poco F9 Pro | 8 Elite Gen 5, Adreno 840 | Starts after switching the driver to Turnip Gen8 V41. Not played yet. |
 
-**Not working yet:** Pixel 10 Pro (PowerVR). Players report that the game doesn't load.
+#### Google Pixel, experimental
 
-If your phone has the same GPU as one that runs, and uses the same driver, ForeverGo likely works on it too. We can't promise it: the Poco F9 Pro needed a different driver from the other Adreno 840 phones.
+| Phone | GPU | Report |
+| :--- | :--- | :--- |
+| Pixel 11 Pro XL | PowerVR | Runs at about 30 FPS at 720p on a contributor's test build. |
+| Pixel 11 Pro Fold | PowerVR | Runs at about 30 to 45 FPS at 720p on the lowest settings, on a Beta 4 test build. |
+| Pixel 11 Pro | PowerVR | Runs on a Beta 4 test build, not smoothly in Stormwind. |
+| Pixel 9 Pro XL | Mali-G715 | Runs with lag, on a modified version of the app. |
 
-To report a phone, post in [Discord](https://discord.gg/dxD5qAEGK) with your phone model, chip or GPU, Android version, ForeverGo version, graphics wrapper and driver, and how far you got. Leave out account details, login codes and raw logs.
+We don't have a Pixel 11 report from the released Beta 4 yet. If you have one, tell us how it runs.
+
+#### MediaTek, experimental
+
+Read the [Mali guide](MALI.md) first.
+
+| Phone | GPU | Report |
+| :--- | :--- | :--- |
+| Motorola Edge 60 Pro | Mali-G615 | Runs. No FPS given. |
+| Xiaomi 15T Pro | Immortalis-G925 | Runs. No FPS given. |
+
+#### Samsung Exynos, experimental
+
+| Phone | GPU | Report |
+| :--- | :--- | :--- |
+| Samsung Galaxy S26+ (Exynos 2600) | Xclipse | Ran at 25 FPS on very low settings, with the GameNative wrapper and the phone's own driver. The graphics broke after a phone and app update. |
+
+### Too slow or not working yet
+
+| Phone | Chip or GPU | Report |
+| :--- | :--- | :--- |
+| Asus ROG Phone 6 | Snapdragon 8+ Gen 1 | Mostly under 20 FPS, and close to 0 in Stormwind. |
+| Honor 600 | Snapdragon 7 Gen 4 | 9 to 15 FPS. |
+| Google Pixel 10 Pro | PowerVR | Doesn't load. |
+| Google Pixel 8 Pro | Mali-G715 | Closes as soon as it opens, on Beta 4. |
+| Poco X8 Pro Max | Dimensity 9500s | Starts, but the colours are broken. |
+
+### Reported on similar apps
+
+These reports come from the two apps ForeverGo is based on, not from ForeverGo itself. [See them on the devices page](https://racha.github.io/ForeverGo/devices.html#similar-apps).
+
+### Phone not listed?
+
+A phone with the same chip as one that runs may work too, but we can't promise it. The Poco F9 Pro needed a different driver from the other Adreno 840 phones.
+
+To report a phone, post in [Discord](https://discord.gg/dxD5qAEGK) with your phone model, chip or GPU, RAM, Android version, ForeverGo version, graphics wrapper and driver, and how far you got. Leave out account details, login codes and raw logs.
 
 ## Building from source
 
