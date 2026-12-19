@@ -560,5 +560,106 @@ settings.bigClose = false
 fire("FWT_SETTING", "bigClose")
 assert(finderClose.scale == 1 and finderClose.insets[1] == 0 and keyed.CloseButton.scale == 1 and lateWin.CloseButton.insets[1] == 0, "bigClose off restores every close button")
 settings.bigClose = true
-print("windows_spec ok")
 
+-- Mailbox with a letter open: OpenMailFrame sits on UIParent, 46 units right of the mailbox (MailFrame.xml).
+do
+	for frame in pairs(slots) do slots[frame] = nil end
+	cutDepth = 0
+	local mail, letter = newFrame("MailFrame", 338, 424), newFrame("OpenMailFrame", 338, 424)
+	letter.point = { "TOPLEFT", mail, "TOPRIGHT", 46, 0 }
+	_G.MailFrame, _G.OpenMailFrame = mail, letter
+	_G.UIPanelWindows.MailFrame = { area = "left", pushable = 0 }
+	settings.winNpc, settings.dim = true, true
+	fire("ADDON_LOADED")
+	local pair = 338 + 46 + 338
+	local function check(scale, label)
+		local inset = ns.Cutout() + ns.Dp(10)
+		assert(math.abs(mail.scale - scale) < 1e-9 and math.abs(letter.scale - scale) < 1e-9, label .. " scale " .. mail.scale .. " and " .. letter.scale .. " want " .. scale)
+		assert(math.abs(mail.point[4] * scale - inset) < 1e-6, label .. " left inset")
+		assert(math.abs(panelRight - (inset + 338 * scale)) < 1e-6, label .. " right edge")
+		assert(dimmer().shown, label .. " dim")
+		return inset + pair * scale
+	end
+	local function poll(label)
+		tick()
+		local before = calls.SetScale
+		for _ = 1, 3 do tick() end
+		assert(calls.SetScale == before, label .. " settles in one poll")
+	end
+
+	-- A wide phone: both fit at the sheet scale, so nothing changes.
+	blizzShow(mail)
+	local sheet = leftSheet(338, 424)
+	check(sheet, "wide, closed")
+	letter.shown = true
+	poll("wide")
+	assert(check(sheet, "wide, letter") <= UIParent.w, "wide phone already fits both")
+	letter.shown = false
+	poll("wide closed")
+	check(sheet, "wide, closed again")
+
+	-- Unfolded, 2448x1848.
+	UIParent.w = 768 * 2448 / 1848
+	fire("FWT_SCREEN")
+	sheet = leftSheet(338, 424)
+	check(sheet, "fold, closed")
+	assert(ns.Dp(10) + pair * sheet > UIParent.w, "the sheet scale alone would cut the letter off")
+	letter.shown = true
+	poll("fold")
+	local fit = (UIParent.w - ns.Dp(10)) / pair
+	assert(fit < sheet and check(fit, "fold, letter") <= UIParent.w + 1e-6, "both fit on the fold")
+	-- Another letter, shown in the same frame.
+	letter.shown = false
+	letter.shown = true
+	poll("fold, next letter")
+	check(fit, "fold, next letter")
+	letter.shown = false
+	poll("fold closed")
+	check(sheet, "fold, closed again")
+
+	-- Too narrow for the floor: ending on the screen wins.
+	UIParent.w, letter.shown = 500, true
+	fire("FWT_SCREEN")
+	assert(mail.scale < FLOOR and check((500 - ns.Dp(10)) / pair, "narrow, letter") <= 500 + 1e-6, "under the floor, still on the screen")
+	letter.shown = false
+	poll("narrow closed")
+	check(leftSheet(338, 424), "narrow, closed keeps the floor")
+
+	-- A secret width is unknown, and a letter someone else moved is not beside the mailbox.
+	UIParent.w = 768 * 2448 / 1848
+	fire("FWT_SCREEN")
+	_G.issecretvalue = function(v) return v == "secret" end
+	letter.shown, letter.w = true, "secret"
+	poll("secret")
+	check(sheet, "secret letter width")
+	_G.issecretvalue, letter.w = nil, 338
+	letter.point[2] = UIParent
+	poll("moved")
+	check(sheet, "letter moved away")
+	letter.point[2] = mail
+	poll("back")
+	check(fit, "letter back")
+
+	-- In combat a protected mailbox waits.
+	mail.protected, lockdown, letter.shown = true, true, false
+	tick()
+	assert(math.abs(mail.scale - fit) < 1e-9 and queued["win:MailFrame"], "waits for the end of combat")
+	lockdown, mail.protected = false, false
+	queued["win:MailFrame"]()
+	check(sheet, "after combat")
+
+	-- Docking off with a letter open: both back to stock.
+	letter.shown = true
+	poll("open again")
+	settings.dockLeft = false
+	fire("FWT_SETTING", "dockLeft")
+	assert(mail.scale == 1 and letter.scale == 1 and panelRight == nil, "stock scale with docking off")
+	settings.dockLeft = true
+	fire("FWT_SETTING", "dockLeft")
+	check(fit, "docking back on")
+	letter.shown = false
+	blizzHide(mail)
+	assert(panelRight == nil and next(mail.hooks) == nil and next(letter.hooks) == nil and next(letter.attrs) == nil, "no hooks, no attributes, edge cleared")
+	UIParent.w = 1664
+end
+print("windows_spec ok")
