@@ -11,6 +11,10 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.res.Configuration
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
 import android.hardware.display.DisplayManager
 import android.net.ConnectivityManager
 import android.net.Network
@@ -51,6 +55,8 @@ internal object PhoneLog {
         app.registerComponentCallbacks(Components)
         app.registerReceiver(Power, IntentFilter().apply { POWER_EVENTS.forEach(::addAction) }, null, handler)
         app.getSystemService(DisplayManager::class.java).registerDisplayListener(Displays(app), handler)
+        val sensors = app.getSystemService(SensorManager::class.java)
+        if (Build.VERSION.SDK_INT >= 30) sensors.getDefaultSensor(Sensor.TYPE_HINGE_ANGLE)?.let { sensors.registerListener(Hinge, it, SensorManager.SENSOR_DELAY_NORMAL, handler) }
         network = Net().also { runCatching { app.getSystemService(ConnectivityManager::class.java).registerDefaultNetworkCallback(it, handler) } }
         handler.post { runCatching { describe(app) }.onFailure { DebugParts.phone.warn { "not all of the phone could be read: $it" } } }
     }
@@ -61,6 +67,7 @@ internal object PhoneLog {
         val app = context as Application
         app.unregisterActivityLifecycleCallbacks(Activities)
         app.unregisterComponentCallbacks(Components)
+        app.getSystemService(SensorManager::class.java).unregisterListener(Hinge)
         runCatching { app.unregisterReceiver(Power) }
         displays?.let { app.getSystemService(DisplayManager::class.java).unregisterDisplayListener(it) }
         network?.let { runCatching { app.getSystemService(ConnectivityManager::class.java).unregisterNetworkCallback(it) } }
@@ -176,6 +183,21 @@ internal object PhoneLog {
 
         override fun onLowMemory() = DebugParts.phone.warn { "Android is out of memory" }
         override fun onTrimMemory(level: Int) = DebugParts.phone.log { "Android asks for memory back, level $level" }
+    }
+
+    /** A foldable's hinge: closed, half open or open. The display's new size comes from [Displays]. */
+    private object Hinge : SensorEventListener {
+        private var last = ""
+
+        override fun onSensorChanged(event: SensorEvent) {
+            val angle = event.values[0].toInt()
+            val now = if (angle < 15) "closed" else if (angle < 165) "half open" else "open"
+            if (now == last) return
+            last = now
+            DebugParts.phone.log { "fold $now, $angle degrees" }
+        }
+
+        override fun onAccuracyChanged(sensor: Sensor, accuracy: Int) = Unit
     }
 
     private val POWER_EVENTS = listOf(
