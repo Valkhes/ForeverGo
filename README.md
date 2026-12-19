@@ -50,7 +50,7 @@ ForeverGo runs the full desktop version of World of Warcraft: Forever, so it ask
 <table>
 <tr><td></td><th align="left">Minimum</th><th align="left">Recommended</th></tr>
 <tr><th align="left">Chip</th><td>Snapdragon 8 Gen 2, 8 Gen 3 or 8s Gen 4</td><td>Snapdragon 8 Elite or newer</td></tr>
-<tr><th align="left">Memory</th><td>12 GB RAM</td><td>16 GB RAM</td></tr>
+<tr><th align="left">Memory</th><td>8 GB RAM</td><td>12 GB RAM</td></tr>
 <tr><th align="left">Android</th><td colspan="2">Android 10 or newer, 64-bit</td></tr>
 <tr><th align="left">Storage</th><td colspan="2">Up to about 60 GB for the game, which downloads as you play, plus about 4 GB for the app</td></tr>
 <tr><th align="left">Account</th><td colspan="2">Your own Battle.net account with World of Warcraft: Forever</td></tr>
