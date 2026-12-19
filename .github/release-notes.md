@@ -1,27 +1,26 @@
-A small update to Beta 4 of ForeverGo: World of Warcraft: Forever with touch controls on Android.
+This update to ForeverGo, World of Warcraft: Forever with touch controls on Android, adds graphics presets, a warning on phones with little memory, and frame generation on every GPU.
 
-## WoW no longer starts by itself
+## Graphics presets
 
-After this update, opening ForeverGo takes you to the home screen, and WoW starts when you tap **Play**. If you want it to start by itself again, tick **Auto-start** next to the Play button. The same setting is in **Settings → App** and in the Quick Menu, where it's called "Start WoW when ForeverGo opens".
+**Settings → Graphics → Game graphics preset** sets WoW's own graphics options to Minimum, Low or Medium. Low is what ForeverGo has always used for a new install. Minimum also draws the game at 75% of your chosen resolution, with the lowest textures and view distance.
 
-It also decides what happens after a game update: without the tick, WoW waits for you to tap Play. Leaving the game doesn't start it again, ticked or not.
+If WoW has never started on your phone, Play asks you once which preset you want. You can skip it. If you already play, ForeverGo doesn't ask, and your settings only change if you pick a preset yourself. Presets don't change your resolution, driver, frame generation or battery settings.
 
-## Bank and hearthstone
+[Valkhes](https://github.com/Valkhes) made the presets.
 
-In touch mode, opening the bank could bring up a message that ForeverGo "has been blocked from an action only available to the Blizzard UI". The bank then looked empty, and your hearthstone and other items in your bags could stop working until you reloaded.
+## Memory
 
-No items were lost. Our addon handled the bags in a way that made WoW block its own bank window, so the bank couldn't show its slots. We changed how the addon checks which bags are open and how the Bags button opens them. If you still see the message, please tell us.
+ForeverGo now asks for at least 8 GB of RAM, and we recommend 12 GB.
 
-## Also changed
+On a phone below the minimum, usually one with 4 or 6 GB, Play now warns you that Android may close the game while the world loads. You can play anyway and turn the warning off. Valkhes made this too.
 
-- **Pet ring:** hold your pet's portrait to hide the buttons around it, and hold it again to bring them back. Each character remembers its own choice. Turning the camera now also works from that part of the screen.
-- **Frame generation:** the FPS limiter, the idle battery saver and Thermal protection now also work at 2x or more with the **Native** backend, which is the default.
+## Frame generation on every GPU
 
-## Exit notification
+Frame generation was only offered on Snapdragon. It's now in **Settings → Graphics** on every phone. You still need your own Lossless.dll from Lossless Scaling.
 
-When you tap **Exit** in the game notification, it now says "Safely exiting…" and "Saving your game, about 15 seconds", and it goes away once the game has closed. In Beta 4 the game saved too, but the notification kept saying "Game is still running", so it looked as if nothing was happening. You'll see the same message when you exit from the Quick Menu or swipe the app away.
+We have only tested it on Snapdragon. We don't have a Mali, Xclipse or PowerVR phone to try it on, so it might not work there. On those phones ForeverGo checks the graphics driver before the game starts. If the driver can't do it, the game starts without frame generation and a message says so. If the game closes at the start with frame generation on, turn it off in Settings.
 
-Everything else that's new is in the [Beta 4 release notes](https://github.com/racha/ForeverGo/releases/tag/v0.0.1-beta.4).
+Everything in the last update is in the [Beta 4.1 release notes](https://github.com/racha/ForeverGo/releases/tag/v0.0.1-beta.4.1%2B401).
 
 ## Known problems
 
@@ -35,8 +34,8 @@ If the game crashes or looks wrong after you change a graphics setting, use **Se
 
 ## Files
 
-- `ForeverGo-v0.0.1-beta.4.1+401.apk`: the app. Check it against `ForeverGo-v0.0.1-beta.4.1+401.apk.sha256`.
-- `ForeverGo-addon-v0.0.1-beta.4.1+401.zip`: the touch UI addon on its own. The app installs it for you; you only need this to install it by hand.
+- `ForeverGo-v0.0.1-beta.4.2+402.apk`: the app. Check it against `ForeverGo-v0.0.1-beta.4.2+402.apk.sha256`.
+- `ForeverGo-addon-v0.0.1-beta.4.2+402.zip`: the touch UI addon on its own. The app installs it for you; you only need this to install it by hand.
 - `WoW-Foreverywhere.apk`: the same APK under the name beta 1's updater looks for. You don't need to download it.
 
 ## Update
