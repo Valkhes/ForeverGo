@@ -182,8 +182,8 @@ internal fun installFakeGame(context: Context) {
 }
 
 /** The test device has no known GPU. */
-internal fun LauncherController.useSupportedGpu() {
-    LauncherController::class.java.getDeclaredField("gpu\$delegate").apply { isAccessible = true }.set(this, lazyOf(GpuProfile.ADRENO_740))
+internal fun LauncherController.useGpu(gpu: GpuProfile) {
+    LauncherController::class.java.getDeclaredField("gpu\$delegate").apply { isAccessible = true }.set(this, lazyOf(gpu))
 }
 
 /** Puts the launcher in a state that otherwise needs the network. */

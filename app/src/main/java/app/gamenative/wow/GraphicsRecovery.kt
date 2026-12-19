@@ -145,6 +145,12 @@ internal object GraphicsRecovery {
         }.commit()
     }
 
+    /** Whether the graphics chosen now are the ones that last lasted in the game world. The resolution can differ: it isn't what fails. */
+    fun hasWorked(context: Context): Boolean {
+        val now = current(context, "")
+        return decodeSetup(prefs(context).getString(WORKING, null))?.copy(resolution = now.resolution)?.sameChoices(now) == true
+    }
+
     /** Settles the launch an earlier process left behind, then says whether to offer recovery. [gpu] is only asked for then. */
     @Synchronized
     fun review(

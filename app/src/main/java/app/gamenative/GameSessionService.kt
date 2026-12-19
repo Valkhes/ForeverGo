@@ -107,13 +107,19 @@ class GameSessionService : Service() {
         const val ACTION_EXIT = "app.gamenative.action.EXIT_GAME"
         private const val PREF_ASKED = "game_session_notifications_asked"
 
-        /** True once, on the first Play on Android 13+ without notification access. The game starts whatever the answer. */
-        fun claimNotificationPrompt(context: Context): Boolean {
+        private fun prefs(context: Context) = context.getSharedPreferences("wow_settings", Context.MODE_PRIVATE)
+
+        /** Whether the next Play asks for notification access: once, on Android 13+. */
+        fun notificationPromptPending(context: Context): Boolean {
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return false
             if (context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) return false
-            val prefs = context.getSharedPreferences("wow_settings", Context.MODE_PRIVATE)
-            if (prefs.getBoolean(PREF_ASKED, false)) return false
-            prefs.edit().putBoolean(PREF_ASKED, true).apply()
+            return !prefs(context).getBoolean(PREF_ASKED, false)
+        }
+
+        /** True once, on the first Play on Android 13+ without notification access. The game starts whatever the answer. */
+        fun claimNotificationPrompt(context: Context): Boolean {
+            if (!notificationPromptPending(context)) return false
+            prefs(context).edit().putBoolean(PREF_ASKED, true).apply()
             return true
         }
 

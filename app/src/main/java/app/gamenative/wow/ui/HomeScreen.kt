@@ -479,8 +479,11 @@ private fun LaunchAnywayButton(launcher: LauncherController, onNeedSignIn: (() -
     )
 }
 
+/** Whether Play first asks how to sign in. */
+internal fun asksForSignIn(context: Context, product: WowProduct?) = product == WowProduct.FOREVER && !BattleNetBrowserLogin.chosen(context)
+
 private fun signInFirst(launcher: LauncherController, context: Context, onNeedSignIn: (() -> Unit) -> Unit, go: () -> Unit) {
-    if (launcher.files.product == WowProduct.FOREVER && !BattleNetBrowserLogin.chosen(context)) onNeedSignIn(go) else go()
+    if (asksForSignIn(context, launcher.files.product)) onNeedSignIn(go) else go()
 }
 
 @Composable
