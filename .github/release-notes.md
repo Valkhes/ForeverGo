@@ -6,13 +6,13 @@ This update to ForeverGo, World of Warcraft: Forever with touch controls on Andr
 
 If WoW has never started on your phone, Play asks you once which preset you want. You can skip it. If you already play, ForeverGo doesn't ask, and your settings only change if you pick a preset yourself. Presets don't change your resolution, driver, frame generation or battery settings. If you use the Forever Smart Graphics addon, it overrides the preset, and the preset window tells you so.
 
-[Valkhes](https://github.com/Valkhes) made the presets.
+[Valkhes](https://github.com/Valkhes) made the presets ([#27](https://github.com/racha/ForeverGo/pull/27)).
 
 ## Memory
 
 ForeverGo now asks for at least 8 GB of RAM, and we recommend 12 GB.
 
-On a phone below the minimum, usually one with 4 or 6 GB, Play now warns you that Android may close the game while the world loads. You can play anyway and turn the warning off. Valkhes made this too.
+On a phone below the minimum, usually one with 4 or 6 GB, Play now warns you that Android may close the game while the world loads. You can play anyway and turn the warning off. Valkhes made this too ([#26](https://github.com/racha/ForeverGo/pull/26)).
 
 ## Frame generation on every GPU
 
@@ -28,6 +28,10 @@ We have only tested it on Snapdragon. We don't have a Mali, Xclipse or PowerVR p
 - **What's new in the game:** the ForeverGo window now lists the addon changes since Beta 4, including how to hide the buttons around your pet.
 
 Everything in the last update is in the [Beta 4.1 release notes](https://github.com/racha/ForeverGo/releases/tag/v0.0.1-beta.4.1%2B401).
+
+## Thanks
+
+Thanks to Valkhes for both pull requests in this release, and to the players on Discord who reported the stuck download and the mail window.
 
 ## Known problems
 
