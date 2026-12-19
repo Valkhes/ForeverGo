@@ -445,7 +445,7 @@ private fun PlayRow(
             // Weighted, so a long label gives way before Play and the options do.
             AutoStartCheckbox(
                 stringResource(R.string.fw_auto_start),
-                Modifier.weight(1f, fill = false).height(52.dp).background(Fw.Ground.copy(alpha = 0.82f), Fw.Shape),
+                Modifier.weight(1f, fill = false).height(52.dp),
             )
         }
     }
