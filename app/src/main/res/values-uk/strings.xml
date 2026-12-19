@@ -973,6 +973,7 @@
     <string name="fw_preset_section">Пресет гри</string>
     <string name="fw_preset_dialog_title">Пресет графіки</string>
     <string name="fw_preset_dialog_message">Це можна змінити пізніше в налаштуваннях.</string>
+    <string name="fw_preset_overridden">Forever Smart Graphics це перезапише</string>
     <string name="fw_preset_settings_subtitle">Змінює графіку WoW, але не роздільність</string>
     <string name="fw_preset_minimum">Мінімум</string>
     <string name="fw_preset_minimum_desc">Найшвидше, м\'якша картинка</string>

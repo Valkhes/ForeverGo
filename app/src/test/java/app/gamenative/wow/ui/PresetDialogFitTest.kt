@@ -2,10 +2,12 @@ package app.gamenative.wow.ui
 
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import app.gamenative.R
@@ -45,11 +47,19 @@ class PresetDialogFitTest(private val language: String) {
     @Test
     fun fitsInSettings() = check(R.string.fw_preset_apply, R.string.fw_cancel, null)
 
-    private fun check(confirm: Int, dismiss: Int, message: Int?) {
+    @Test
+    fun fitsBeforeTheFirstStartWithTheAddon() = check(R.string.fw_preset_apply_and_play, R.string.fw_preset_skip, R.string.fw_preset_dialog_message, overridden = true)
+
+    @Test
+    fun fitsInSettingsWithTheAddon() = check(R.string.fw_preset_apply, R.string.fw_cancel, null, overridden = true)
+
+    private fun check(confirm: Int, dismiss: Int, message: Int?, overridden: Boolean = false) {
         val text = { id: Int -> RuntimeEnvironment.getApplication().getString(id) }
         rule.setContent {
-            ForeverGoTheme { GraphicsPresetDialog(GpuProfile("", "", "", "", ""), text(confirm), text(dismiss), {}, {}, message = message?.let(text)) }
+            ForeverGoTheme { GraphicsPresetDialog(GpuProfile("", "", "", "", ""), text(confirm), text(dismiss), {}, {}, message = message?.let(text), overridden = overridden) }
         }
+        rule.onAllNodesWithText(text(R.string.fw_preset_overridden)).assertCountEquals(if (overridden) 1 else 0)
+        message?.let { rule.onAllNodesWithText(text(it)).assertCountEquals(if (overridden) 0 else 1) }
         val rows = listOf(R.string.fw_preset_minimum_desc, R.string.fw_preset_low_desc, R.string.fw_preset_medium_desc)
             .map { rule.onNode(hasText(text(it)) and hasClickAction()) }
         fun bounds() = rows.map { it.fetchSemanticsNode().boundsInRoot }

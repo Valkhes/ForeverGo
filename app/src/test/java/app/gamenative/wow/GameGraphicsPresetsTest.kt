@@ -215,4 +215,36 @@ class GameGraphicsPresetsTest {
         GameGraphicsPresets.markPromptSeen(app)
         assertTrue(GameGraphicsPresets.promptSeen(app))
     }
+
+    @Test
+    fun smartGraphicsOverridesAPresetUnlessItIsOffForEveryCharacter() {
+        val game = createTempDirectory("smart-graphics").toFile()
+        fun character(name: String) = File(game, "WTF/Account/123#1/93/$name/AddOns.txt").apply { parentFile!!.mkdirs() }
+        val overridden = { GameGraphicsPresets.overriddenByAddon(game) }
+        try {
+            assertFalse("no game", GameGraphicsPresets.overriddenByAddon(null))
+            character("One").writeText("DBM-Core: enabled\r\nForeverSmartGraphics: enabled\r\n")
+            assertFalse("addon missing", overridden())
+
+            File(game, "Interface/AddOns/ForeverSmartGraphics").mkdirs()
+            assertTrue("on", overridden())
+            character("One").writeText("DBM-Core: enabled\r\nForeverSmartGraphics: disabled\r\n")
+            assertFalse("off for the only character", overridden())
+            character("Two").writeText("ForeverSmartGraphics: enabled\r\n")
+            assertTrue("off for one of two", overridden())
+            character("Two").writeText("ForeverSmartGraphics: disabled\r\n")
+            assertFalse("off for both", overridden())
+            character("Two").writeText("DBM-Core: disabled\r\n")
+            assertTrue("no line for it", overridden())
+            character("Two").delete()
+            assertTrue("no file", overridden())
+            // A folder in its place can't be read as a file.
+            character("Two").mkdirs()
+            assertTrue("unreadable", overridden())
+            File(game, "WTF").deleteRecursively()
+            assertTrue("never started", overridden())
+        } finally {
+            game.deleteRecursively()
+        }
+    }
 }

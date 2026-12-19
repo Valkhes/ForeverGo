@@ -880,6 +880,7 @@
     <string name="fw_preset_section">Game preset</string>
     <string name="fw_preset_dialog_title">Graphics preset</string>
     <string name="fw_preset_dialog_message">You can change this later in Settings.</string>
+    <string name="fw_preset_overridden">Forever Smart Graphics will override this</string>
     <string name="fw_preset_settings_subtitle">Changes WoW\'s graphics, not your resolution</string>
     <string name="fw_preset_minimum">Minimum</string>
     <string name="fw_preset_minimum_desc">Fastest, softer picture</string>

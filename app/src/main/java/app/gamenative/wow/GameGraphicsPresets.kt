@@ -102,6 +102,7 @@ enum class GraphicsPreset(
 }
 
 object GameGraphicsPresets {
+    private const val SMART_GRAPHICS = "ForeverSmartGraphics"
     private const val PREFS = "wow_settings"
     private const val KEY_PROMPT_SEEN = "graphics_preset_prompt_seen"
     private const val KEY_LAST_PRESET = "graphics_preset_last"
@@ -203,6 +204,20 @@ object GameGraphicsPresets {
 
         prefs.edit().remove(KEY_PENDING_PRESET).remove(KEY_PENDING_ROOT).apply()
         return Result.APPLIED
+    }
+
+    /**
+     * Whether Forever Smart Graphics undoes a preset: it writes its stored graphics values back when a character enters the world.
+     * WoW keeps addons on or off per character, one "Name: disabled" line in AddOns.txt; no line or no readable file means on.
+     */
+    fun overriddenByAddon(gameFolder: File?): Boolean {
+        if (gameFolder == null || !File(gameFolder, "Interface/AddOns/$SMART_GRAPHICS").isDirectory) return false
+        var folders = listOf(File(gameFolder, "WTF/Account"))
+        // Account, realm, character.
+        repeat(3) { folders = folders.flatMap { it.listFiles().orEmpty().filter(File::isDirectory) } }
+        return folders.isEmpty() || folders.any { character ->
+            runCatching { File(character, "AddOns.txt").readLines().none { it.trim().equals("$SMART_GRAPHICS: disabled", ignoreCase = true) } }.getOrDefault(true)
+        }
     }
 
     /** Through a second file, so a full disk can't leave the player with half a Config.wtf. */

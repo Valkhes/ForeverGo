@@ -977,6 +977,7 @@
     <string name="fw_preset_section">遊戲預設</string>
     <string name="fw_preset_dialog_title">畫質預設</string>
     <string name="fw_preset_dialog_message">之後可在設定中變更。</string>
+    <string name="fw_preset_overridden">Forever Smart Graphics 會覆寫此設定</string>
     <string name="fw_preset_settings_subtitle">變更 WoW 的畫質，不影響解析度</string>
     <string name="fw_preset_minimum">最低</string>
     <string name="fw_preset_minimum_desc">最快，畫面較柔和</string>
