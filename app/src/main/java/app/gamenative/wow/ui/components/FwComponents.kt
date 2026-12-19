@@ -1,9 +1,12 @@
 package app.gamenative.wow.ui.components
 
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.BringIntoViewSpec
+import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -23,9 +26,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
@@ -36,6 +41,7 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key as groupKey
 import androidx.compose.runtime.remember
@@ -49,6 +55,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
@@ -63,6 +70,8 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -75,6 +84,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.offset
 import androidx.compose.ui.unit.sp
 import app.gamenative.R
 import app.gamenative.wow.ui.theme.Fw
@@ -255,6 +265,56 @@ fun FwProgress(fraction: Float?, modifier: Modifier = Modifier) {
     }
 }
 
+/** How far [drawFocusRing] reaches outside its element. */
+private val FocusRingReach = 4.dp
+private val DialogFade = 16.dp
+
+/**
+ * A dialog's message and extra content: scrolls when a short landscape screen can't hold it, with a bar at the side
+ * and a fade at an edge with more behind it. [extra][FwDialog] must not bring its own vertical scroll.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun FwDialogScroll(content: @Composable ColumnScope.() -> Unit) {
+    val scroll = rememberScrollState()
+    val margin = with(LocalDensity.current) { (DialogFade + FocusRingReach).toPx() }
+    // Focus and bringIntoView stop short of the fade.
+    val intoView = remember(margin) {
+        object : BringIntoViewSpec {
+            override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float) =
+                if (size + 2 * margin > containerSize) super.calculateScrollDistance(offset, size, containerSize)
+                else super.calculateScrollDistance(offset - margin, size + 2 * margin, containerSize)
+        }
+    }
+    CompositionLocalProvider(LocalBringIntoViewSpec provides intoView) {
+        Column(
+            Modifier
+                // The scroll clips, so it gets room for the focus ring of its first and last element without moving anything.
+                .layout { measurable, constraints ->
+                    val reach = FocusRingReach.roundToPx()
+                    val placeable = measurable.measure(constraints.offset(vertical = 2 * reach))
+                    layout(placeable.width, (placeable.height - 2 * reach).coerceAtLeast(0)) { placeable.place(0, -reach) }
+                }
+                .drawWithContent {
+                    drawContent()
+                    val fade = DialogFade.toPx()
+                    if (scroll.canScrollBackward) drawRect(Brush.verticalGradient(listOf(Fw.Dialog, Color.Transparent), endY = fade), size = size.copy(height = fade))
+                    if (scroll.canScrollForward) drawRect(Brush.verticalGradient(listOf(Color.Transparent, Fw.Dialog), startY = size.height - fade), Offset(0f, size.height - fade))
+                    // In the dialog's side padding: a fade alone doesn't show when it falls between two rows.
+                    if (scroll.maxValue > 0) {
+                        val thumb = size.height * size.height / (size.height + scroll.maxValue)
+                        val top = (size.height - thumb) * scroll.value / scroll.maxValue
+                        drawRoundRect(Fw.Control, Offset(size.width + 10.dp.toPx(), top), Size(3.dp.toPx(), thumb), CornerRadius(1.5.dp.toPx()))
+                    }
+                }
+                .verticalScroll(scroll)
+                .padding(vertical = FocusRingReach),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            content = content,
+        )
+    }
+}
+
 @Composable
 fun FwDialog(
     title: String,
@@ -275,7 +335,7 @@ fun FwDialog(
         onDismissRequest = onDismiss,
         title = { Text(title, style = Fw.Title.copy(fontSize = 17.sp, lineHeight = 22.sp)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            FwDialogScroll {
                 Text(message, style = Fw.Secondary.copy(fontSize = 13.sp, lineHeight = 19.sp))
                 extra()
             }

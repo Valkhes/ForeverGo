@@ -47,6 +47,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Column
@@ -59,6 +60,7 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
@@ -67,7 +69,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -82,6 +83,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 
 import app.gamenative.R
@@ -994,7 +997,7 @@ private fun LayoutBackupSection(launcher: LauncherController) {
             onDismiss = { picking = false },
             dismiss = null,
         ) {
-            Column(Modifier.heightIn(max = 240.dp).verticalScroll(rememberScrollState())) {
+            Column {
                 backups.forEach { name ->
                     FwButton(LayoutBackup.label(name), {
                         picking = false
@@ -1495,6 +1498,7 @@ private fun presetDescription(preset: GraphicsPreset): String = stringResource(
     },
 )
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun GraphicsPresetDialog(
     gpu: GpuProfile,
@@ -1508,6 +1512,12 @@ internal fun GraphicsPresetDialog(
     val context = LocalContext.current
     val recommended = remember(gpu) { GameGraphicsPresets.recommended(gpu, DeviceMemory.totalBytes(context)) }
     var selected by remember(recommended) { mutableStateOf(recommended) }
+    val selectedRow = remember { BringIntoViewRequester() }
+    LaunchedEffect(selected) {
+        // After the layout: there is nothing to scroll before the first one, and the check mark can make a row taller.
+        withFrameNanos {}
+        selectedRow.bringIntoView()
+    }
     FwDialog(
         title = stringResource(R.string.fw_preset_dialog_title),
         message = stringResource(R.string.fw_preset_dialog_message),
@@ -1519,7 +1529,8 @@ internal fun GraphicsPresetDialog(
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             GraphicsPreset.entries.forEach { preset ->
-                FwRow(selected = preset == selected, onClick = { selected = preset }) {
+                val shown = if (preset == selected) Modifier.bringIntoViewRequester(selectedRow) else Modifier
+                FwRow(selected = preset == selected, onClick = { selected = preset }, modifier = shown) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
