@@ -50,7 +50,6 @@ import app.gamenative.wow.GraphicsWrapper
 import app.gamenative.wow.RecoveryChoice
 import app.gamenative.wow.RecoveryPrompt
 import app.gamenative.wow.WrapperSettings
-import app.gamenative.wow.allowsFrameGeneration
 import app.gamenative.wow.resolveWrapper
 import app.gamenative.wow.product.InstallRegistry
 import app.gamenative.wow.product.ProductConverter
@@ -708,7 +707,7 @@ class LauncherController(
         "Game version: ${files.product?.displayName ?: version.displayName}",
         "Region: ${GameRegions.chosen?.label ?: "not chosen (default)"}",
         "Resolution: ${RenderSizes.selected.label}",
-        "Frame generation: dll ${if (FrameGeneration.hasDll(context)) "added" else "not added"}, ${if (allowsFrameGeneration(gpu) && FrameGeneration.isEnabled(context)) "on" else "off"}",
+        "Frame generation: dll ${if (FrameGeneration.hasDll(context)) "added" else "not added"}, ${if (FrameGeneration.runs(context, gpu, gameFolder())) "on" else "off"}",
         "Game folder: $gamePath",
         "Installed: ${files.product?.displayName ?: "none"} ${versionStatus?.localVersion.orEmpty()}",
         "Live version: ${versionStatus?.remoteVersion ?: "unknown"}",

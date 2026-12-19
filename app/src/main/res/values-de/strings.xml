@@ -422,8 +422,10 @@
     <string name="fw_frame_generation">Frame-Generierung</string>
     <string name="fw_frame_generation_after_crash">Die Frame-Generierung ist für diesen Start ausgeschaltet, weil das Spiel beim letzten Mal beim Anwenden eines Grafik-Updates abgestürzt ist. Beim nächsten Mal ist sie wieder verfügbar.</string>
     <string name="fw_frame_generation_explanation">Die Frame-Generierung von Lossless Scaling (LSFG) kann die Bildrate durch zusätzlich berechnete Bilder erhöhen, auf Kosten einer leichten Eingabeverzögerung. Sie benötigt die Lossless.dll aus deiner eigenen Kopie von Lossless Scaling auf Steam: Auf deinem PC liegt sie in Steam/steamapps/common/Lossless Scaling. Kopiere sie auf dieses Gerät und wähle sie hier aus. Das Spielmenü (Zurück) enthält dann einen LSFG-Tab zur Einrichtung.</string>
+    <string name="fw_frame_generation_not_snapdragon">Dieses Handy hat keinen Snapdragon. Die Frame-Generierung wurde nur auf Snapdragon getestet und funktioniert hier möglicherweise nicht.</string>
     <string name="fw_frame_generation_missing_shaders">Diese Lossless.dll enthält die Shader für die Frame-Generierung nicht, daher startet das Spiel ohne Frame-Generierung. Wähle die Datei aus einer aktuellen Steam-Installation von Lossless Scaling.</string>
     <string name="fw_frame_generation_session_missing_shaders">Die Frame-Generierung ist für diese Sitzung ausgeschaltet: Deiner Lossless.dll fehlen die erforderlichen Shader. Wähle in den Einstellungen eine andere.</string>
+    <string name="fw_frame_generation_session_unsupported">Die Frame-Generierung ist in dieser Sitzung aus: Der Grafiktreiber dieses Handys unterstützt sie nicht.</string>
     <string name="fw_free_space">%1$.0f GB frei</string>
     <string name="fw_from">Von</string>
     <string name="fw_full_download_explanation">Normalerweise lädt das Spiel seine Weltdaten während des Spielens herunter. Bei langsamer Verbindung bedeutet das lange Ladebildschirme und fehlenden Text oder fehlende Zeichen. Lade stattdessen jetzt alles herunter, etwa 50 GB von den Servern von Blizzard.</string>

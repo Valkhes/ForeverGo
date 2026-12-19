@@ -423,8 +423,10 @@
     <string name="fw_frame_generation">Geração de quadros</string>
     <string name="fw_frame_generation_after_crash">A geração de quadros está desativada nesta inicialização porque o jogo travou da última vez ao aplicar uma atualização gráfica. Ela estará disponível na próxima vez.</string>
     <string name="fw_frame_generation_explanation">A geração de quadros do Lossless Scaling (LSFG) pode aumentar a taxa de quadros adicionando quadros gerados, ao custo de um pequeno atraso de entrada. Ela precisa do Lossless.dll da sua própria cópia do Lossless Scaling na Steam: no seu PC, ele fica em Steam/steamapps/common/Lossless Scaling. Copie-o para este dispositivo e escolha-o aqui. O menu do jogo (Voltar) então terá uma aba LSFG para configurá-la.</string>
+    <string name="fw_frame_generation_not_snapdragon">Este celular não é um Snapdragon. A geração de quadros só foi testada em Snapdragon, então pode não funcionar aqui.</string>
     <string name="fw_frame_generation_missing_shaders">Este Lossless.dll não tem os shaders de geração de quadros, então o jogo inicia sem geração de quadros. Escolha o de uma instalação atual do Lossless Scaling na Steam.</string>
     <string name="fw_frame_generation_session_missing_shaders">A geração de quadros está desativada nesta sessão: seu Lossless.dll não tem os shaders necessários. Escolha outro em Configurações.</string>
+    <string name="fw_frame_generation_session_unsupported">A geração de quadros está desativada nesta sessão: o driver gráfico deste celular não é compatível.</string>
     <string name="fw_free_space">%1$.0f GB livres</string>
     <string name="fw_from">De</string>
     <string name="fw_full_download_explanation">Normalmente o jogo baixa os dados do mundo enquanto você joga. Em uma conexão lenta, isso significa telas de carregamento longas e textos ou personagens ausentes. Baixe tudo agora, cerca de 50 GB dos servidores da Blizzard.</string>

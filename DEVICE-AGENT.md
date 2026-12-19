@@ -63,7 +63,7 @@ One hypothesis per attempt. Change one setting, exit cleanly, relaunch, check th
 | --- | --- |
 | Adreno | Automatic normally resolves to Standard with a profile-specific driver. If on Turnip, compare System first. For a System baseline, try GameNative separately. Only compare a compatible bundled Turnip exposed by the UI. Some profiles such as Adreno 722 and 850+ intentionally prefer System. |
 | Mali / Immortalis | Automatic uses GameNative + System. Compare Standard on System. Keep BCn conversion available. Skip PanVK in routine support. It can freeze or reboot devices. It is opt-in for eligible Android 12+ models only. If already tried, log any probe fallback to System. See [Mali notes](https://github.com/racha/ForeverGo/blob/main/MALI.md). |
-| Xclipse / PowerVR | Experimental GameNative + System. Compare Standard on System. No Turnip or frame generation. |
+| Xclipse / PowerVR | Experimental GameNative + System. Compare Standard on System. No Turnip. Frame generation has only been tested on Snapdragon and may not work, so keep it off while comparing. |
 | Unknown | Preserve renderer and profile separately. Stay on System. Report misclassification rather than forcing a different chip profile. |
 
 Do not import arbitrary ZIPs or bypass compatibility checks. Downloading an option doesn't select it. After two qualifying early faults on the same setup, recovery may offer **Restore last working**, **Use Automatic** or **Use System driver**. It cannot catch every exit. Do not manufacture crashes. Restore original settings manually where necessary.
@@ -232,7 +232,7 @@ Start only after the Stage 1 gate. Get the owner's priority (stable FPS, battery
 | Drops in crowds | Try Fair → Low with resolution fixed. Test optional addons separately. Keep zones and crowd conditions comparable. |
 | Stalls on first visit | Repeat the warmed route. In a separate diagnostic run, try **Show shader compilation** if offered. Correlation is a clue. Leave caches enabled for performance comparisons. |
 | Starts fast, degrades | Try a sustainable base cap such as 30. Compare minutes 1 and 10 at similar starting conditions. Report heat and power trade-offs. |
-| Stable base, owner wants smoother presentation | Optional separate Adreno trial with the owner's own Lossless Scaling installation. Never obtain or share `Lossless.dll`. Log multiplier, observed HUD output, artifacts and latency. The HUD may fall back to raw FPS. Do not infer output by multiplication or describe generated frames as base throughput. |
+| Stable base, owner wants smoother presentation | Optional separate frame-generation trial with the owner's own Lossless Scaling installation. It has only been tested on Snapdragon and may not work on other chips. Never obtain or share `Lossless.dll`. Log multiplier, observed HUD output, artifacts and latency. The HUD may fall back to raw FPS. Do not infer output by multiplication or describe generated frames as base throughput. |
 
 ### Compare drivers on this device
 

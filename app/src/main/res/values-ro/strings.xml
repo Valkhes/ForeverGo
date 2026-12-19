@@ -473,8 +473,10 @@
     <string name="fw_frame_generation">Generare de cadre</string>
     <string name="fw_frame_generation_after_crash">Generarea de cadre este dezactivată pentru această pornire, deoarece jocul s-a blocat data trecută la aplicarea unei actualizări grafice. Va fi disponibilă data viitoare.</string>
     <string name="fw_frame_generation_explanation">Generarea de cadre din Lossless Scaling (LSFG) poate crește rata de cadre adăugând cadre generate, cu prețul unei mici întârzieri a comenzilor. Necesită Lossless.dll din propria ta copie Lossless Scaling de pe Steam: pe PC se află în Steam/steamapps/common/Lossless Scaling. Copiază-l pe acest dispozitiv și alege-l aici. Meniul din joc (Înapoi) are apoi o filă LSFG pentru configurare.</string>
+    <string name="fw_frame_generation_not_snapdragon">Acest telefon nu este un Snapdragon. Generarea de cadre a fost testată doar pe Snapdragon, deci s-ar putea să nu funcționeze aici.</string>
     <string name="fw_frame_generation_missing_shaders">Acest Lossless.dll nu conține shaderele pentru generarea de cadre, așa că jocul pornește fără ea. Alege fișierul dintr-o instalare Steam actuală a Lossless Scaling.</string>
     <string name="fw_frame_generation_session_missing_shaders">Generarea de cadre este dezactivată pentru această sesiune: Lossless.dll-ului tău îi lipsesc shaderele necesare. Alege altul în Setări.</string>
+    <string name="fw_frame_generation_session_unsupported">Generarea de cadre este oprită în această sesiune: driverul grafic al acestui telefon nu o acceptă.</string>
     <string name="fw_free_space">%1$.0f GB liberi</string>
     <string name="fw_from">De la</string>
     <string name="fw_full_download_explanation">În mod normal, jocul descarcă datele despre lume cât joci. Pe o conexiune lentă asta înseamnă ecrane de încărcare lungi și text sau personaje lipsă. Descarcă-le pe toate acum, aproximativ 50 GB de pe serverele Blizzard.</string>

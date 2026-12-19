@@ -585,6 +585,7 @@ fun QuickMenu(
                                     onFlowScaleChanged = onLsfgFlowScaleChanged,
                                     onPerformanceModeChanged = onLsfgPerformanceModeChanged,
                                     backend = lsfgBackend,
+                                    nativeOnly = container != null && app.gamenative.utils.LsfgVkManager.nativeOnly(container),
                                     onBackendChanged = { backend ->
                                         // Until the start has written the config, a change here could be overwritten by it.
                                         if (container != null && app.gamenative.PluviaApp.xEnvironment != null) {
@@ -1180,6 +1181,8 @@ private fun LsfgQuickMenuTab(
     onFlowScaleChanged: (Float) -> Unit,
     onPerformanceModeChanged: (Boolean) -> Unit,
     backend: String,
+    /** No layer inside the container, so nothing that only the layer reads is offered. */
+    nativeOnly: Boolean,
     onBackendChanged: (String) -> Unit,
     presentMode: String,
     onPresentModeChanged: (String) -> Unit,
@@ -1243,57 +1246,59 @@ private fun LsfgQuickMenuTab(
 
                 Spacer(modifier = Modifier.height(4.dp))
 
-                // ── Performance Mode ──────────────────────────────────────
-                QuickMenuToggleRow(
-                    title = stringResource(R.string.lsfg_performance_mode),
-                    subtitle = stringResource(R.string.lsfg_performance_mode_desc),
-                    enabled = performanceMode,
-                    onToggle = { onPerformanceModeChanged(!performanceMode) },
-                    accentColor = accentColor,
-                )
+                if (!nativeOnly) {
+                    // ── Performance Mode ──────────────────────────────────────
+                    QuickMenuToggleRow(
+                        title = stringResource(R.string.lsfg_performance_mode),
+                        subtitle = stringResource(R.string.lsfg_performance_mode_desc),
+                        enabled = performanceMode,
+                        onToggle = { onPerformanceModeChanged(!performanceMode) },
+                        accentColor = accentColor,
+                    )
 
-                Spacer(modifier = Modifier.height(4.dp))
+                    Spacer(modifier = Modifier.height(4.dp))
 
-                // ── Present Mode (Mailbox / FIFO) ─────────────────────────
-                QuickMenuSectionHeader(
-                    title = stringResource(R.string.lsfg_present_mode),
-                    subtitle = stringResource(R.string.lsfg_present_mode_desc),
-                )
-                Row(
-                    modifier = Modifier.padding(horizontal = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    listOf("mailbox" to "Mailbox", "fifo" to "FIFO").forEach { (value, label) ->
-                        QuickMenuChoiceChip(
-                            text = label,
-                            selected = presentMode == value,
-                            onClick = { onPresentModeChanged(value) },
-                            modifier = Modifier.width(96.dp),
-                        )
+                    // ── Present Mode (Mailbox / FIFO) ─────────────────────────
+                    QuickMenuSectionHeader(
+                        title = stringResource(R.string.lsfg_present_mode),
+                        subtitle = stringResource(R.string.lsfg_present_mode_desc),
+                    )
+                    Row(
+                        modifier = Modifier.padding(horizontal = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        listOf("mailbox" to "Mailbox", "fifo" to "FIFO").forEach { (value, label) ->
+                            QuickMenuChoiceChip(
+                                text = label,
+                                selected = presentMode == value,
+                                onClick = { onPresentModeChanged(value) },
+                                modifier = Modifier.width(96.dp),
+                            )
+                        }
                     }
-                }
 
-                Spacer(modifier = Modifier.height(4.dp))
+                    Spacer(modifier = Modifier.height(4.dp))
 
-                // ── Backend (Legacy layer / Native renderer) ──────────────
-                QuickMenuSectionHeader(
-                    title = stringResource(R.string.lsfg_backend),
-                    subtitle = stringResource(R.string.lsfg_backend_desc),
-                )
-                Row(
-                    modifier = Modifier.padding(horizontal = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    listOf(
-                        "native" to stringResource(R.string.lsfg_backend_native),
-                        "legacy" to stringResource(R.string.lsfg_backend_legacy),
-                    ).forEach { (value, label) ->
-                        QuickMenuChoiceChip(
-                            text = label,
-                            selected = backend == value,
-                            onClick = { onBackendChanged(value) },
-                            modifier = Modifier.width(120.dp),
-                        )
+                    // ── Backend (Legacy layer / Native renderer) ──────────────
+                    QuickMenuSectionHeader(
+                        title = stringResource(R.string.lsfg_backend),
+                        subtitle = stringResource(R.string.lsfg_backend_desc),
+                    )
+                    Row(
+                        modifier = Modifier.padding(horizontal = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        listOf(
+                            "native" to stringResource(R.string.lsfg_backend_native),
+                            "legacy" to stringResource(R.string.lsfg_backend_legacy),
+                        ).forEach { (value, label) ->
+                            QuickMenuChoiceChip(
+                                text = label,
+                                selected = backend == value,
+                                onClick = { onBackendChanged(value) },
+                                modifier = Modifier.width(120.dp),
+                            )
+                        }
                     }
                 }
             }

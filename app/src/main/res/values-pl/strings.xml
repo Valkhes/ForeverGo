@@ -474,8 +474,10 @@
     <string name="fw_frame_generation">Generowanie klatek</string>
     <string name="fw_frame_generation_after_crash">Generowanie klatek jest wyłączone przy tym uruchomieniu, bo gra ostatnio uległa awarii podczas stosowania aktualizacji grafiki. Będzie dostępne następnym razem.</string>
     <string name="fw_frame_generation_explanation">Generowanie klatek Lossless Scaling (LSFG) może zwiększyć liczbę klatek na sekundę, dodając generowane klatki, kosztem niewielkiego opóźnienia sterowania. Wymaga pliku Lossless.dll z Twojej własnej kopii Lossless Scaling na Steam: na komputerze znajduje się w Steam/steamapps/common/Lossless Scaling. Skopiuj go na to urządzenie i wybierz tutaj. Menu w grze (Wstecz) ma wtedy kartę LSFG do konfiguracji.</string>
+    <string name="fw_frame_generation_not_snapdragon">Ten telefon nie ma Snapdragona. Generowanie klatek testowano tylko na Snapdragonie, więc tutaj może nie działać.</string>
     <string name="fw_frame_generation_missing_shaders">Ten Lossless.dll nie zawiera shaderów generowania klatek, więc gra uruchomi się bez generowania klatek. Wybierz plik z aktualnej instalacji Lossless Scaling ze Steam.</string>
     <string name="fw_frame_generation_session_missing_shaders">Generowanie klatek jest wyłączone w tej sesji: Twój Lossless.dll nie ma wymaganych shaderów. Wybierz inny w Ustawieniach.</string>
+    <string name="fw_frame_generation_session_unsupported">Generowanie klatek jest wyłączone w tej sesji: sterownik graficzny tego telefonu go nie obsługuje.</string>
     <string name="fw_free_space">Wolne: %1$.0f GB</string>
     <string name="fw_from">Z</string>
     <string name="fw_full_download_explanation">Gra zwykle pobiera dane świata podczas rozgrywki. Przy wolnym połączeniu oznacza to długie ekrany wczytywania oraz brakujące teksty lub postacie. Pobierz teraz wszystko naraz, około 50 GB z serwerów Blizzarda.</string>

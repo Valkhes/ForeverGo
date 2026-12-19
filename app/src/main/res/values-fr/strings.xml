@@ -474,8 +474,10 @@
     <string name="fw_frame_generation">Génération d\'images</string>
     <string name="fw_frame_generation_after_crash">La génération d\'images est désactivée pour ce lancement, car le jeu a planté la dernière fois lors de l\'application d\'une mise à jour graphique. Elle sera disponible la prochaine fois.</string>
     <string name="fw_frame_generation_explanation">La génération d\'images de Lossless Scaling (LSFG) peut augmenter la fréquence d\'images en ajoutant des images générées, au prix d\'un léger retard de réponse. Elle nécessite Lossless.dll provenant de votre propre copie de Lossless Scaling sur Steam : sur votre PC, il se trouve dans Steam/steamapps/common/Lossless Scaling. Copiez-le sur cet appareil et choisissez-le ici. Le menu en jeu (Retour) propose ensuite un onglet LSFG pour la configurer.</string>
+    <string name="fw_frame_generation_not_snapdragon">Ce téléphone n\'est pas un Snapdragon. La génération d\'images n\'a été testée que sur Snapdragon, elle peut donc ne pas fonctionner ici.</string>
     <string name="fw_frame_generation_missing_shaders">Ce Lossless.dll ne contient pas les shaders de génération d\'images, le jeu démarre donc sans génération d\'images. Choisissez celui d\'une installation Steam récente de Lossless Scaling.</string>
     <string name="fw_frame_generation_session_missing_shaders">La génération d\'images est désactivée pour cette session : votre Lossless.dll n\'a pas les shaders requis. Choisissez-en un autre dans les paramètres.</string>
+    <string name="fw_frame_generation_session_unsupported">La génération d\'images est désactivée pour cette session : le pilote graphique de ce téléphone ne la prend pas en charge.</string>
     <string name="fw_free_space">%1$.0f Go libres</string>
     <string name="fw_from">De</string>
     <string name="fw_full_download_explanation">Normalement, le jeu télécharge ses données du monde pendant que vous jouez. Avec une connexion lente, cela signifie de longs écrans de chargement et des textes ou caractères manquants. Téléchargez plutôt tout maintenant, environ 50 Go depuis les serveurs de Blizzard.</string>

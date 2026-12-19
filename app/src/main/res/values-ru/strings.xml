@@ -345,8 +345,10 @@
     <string name="fw_frame_generation">Генерация кадров</string>
     <string name="fw_frame_generation_after_crash">Генерация кадров отключена для этого запуска: в прошлый раз игра вылетела при применении обновления графики. В следующий раз она будет доступна.</string>
     <string name="fw_frame_generation_explanation">Генерация кадров Lossless Scaling (LSFG) может повысить частоту кадров за счёт добавления сгенерированных кадров, ценой небольшой задержки ввода. Для неё нужен файл Lossless.dll из вашей собственной копии Lossless Scaling в Steam: на ПК он находится в Steam/steamapps/common/Lossless Scaling. Скопируйте его на это устройство и выберите здесь. Затем во внутриигровом меню («Назад») появится вкладка LSFG для настройки.</string>
+    <string name="fw_frame_generation_not_snapdragon">Этот телефон не на Snapdragon. Генерация кадров проверена только на Snapdragon, поэтому здесь она может не работать.</string>
     <string name="fw_frame_generation_missing_shaders">В этом Lossless.dll нет шейдеров генерации кадров, поэтому игра запустится без генерации кадров. Выберите файл из актуальной установки Lossless Scaling в Steam.</string>
     <string name="fw_frame_generation_session_missing_shaders">Генерация кадров отключена для этого сеанса: в вашем Lossless.dll нет нужных шейдеров. Выберите другой файл в настройках.</string>
+    <string name="fw_frame_generation_session_unsupported">Генерация кадров отключена в этом сеансе: графический драйвер этого телефона её не поддерживает.</string>
     <string name="fw_free_space">Свободно: %1$.0f GB</string>
     <string name="fw_from">Из</string>
     <string name="fw_full_download_explanation">Обычно игра загружает данные мира во время игры. При медленном соединении это означает долгие экраны загрузки и отсутствующий текст или персонажей. Загрузите всё сразу: около 50 GB с серверов Blizzard.</string>

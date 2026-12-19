@@ -523,6 +523,7 @@
     <string name="fw_login_blocked_step_four">4. 仍然出现 BLZ51914500？密码不匹配，请通过“更改登录信息”重新输入。</string>
     <string name="fw_game_account_explanation">如果战网账号关联了多个魔兽世界账号，例如 WoW1 和 WoW2，请选择要游玩的账号。战网应用的账号菜单会列出这些账号。更改将在下次启动游戏时生效。</string>
     <string name="fw_frame_generation_explanation">Lossless Scaling 帧生成（LSFG）可通过插入生成帧提高帧率，但会略微增加输入延迟。您需要 Steam 上购买的 Lossless Scaling 中的 Lossless.dll；在电脑上，它位于 Steam/steamapps/common/Lossless Scaling。将文件复制到此设备并在此选择，随后可在游戏内菜单（Back）的 LSFG 标签页中设置。</string>
+    <string name="fw_frame_generation_not_snapdragon">这部手机不是骁龙（Snapdragon）机型。帧生成只在骁龙上测试过，在这里可能无法使用。</string>
     <string name="fw_frame_generation_missing_shaders">此 Lossless.dll 不含帧生成着色器，游戏将以未开启帧生成的状态启动。请选择 Steam 上当前安装的 Lossless Scaling 中的文件。</string>
     <string name="fw_controller_test_explanation">按下要检查的每个按键。下方会显示每次按键、来源设备以及游戏的响应。此页面打开时按键仅用于测试；长按 B 两秒或点击返回即可离开。</string>
     <string name="fw_error_clear_data">无法清除游戏数据：%1$s</string>
@@ -674,6 +675,7 @@
     <string name="fw_browser_login_load_failed">无法加载登录页面。请检查网络后重试。</string>
     <string name="fw_browser_login_page_failed">战网未能完成网页登录，请稍后重试。</string>
     <string name="fw_frame_generation_session_missing_shaders">本次运行已关闭帧生成：Lossless.dll 缺少所需的着色器。请在设置中换一个文件。</string>
+    <string name="fw_frame_generation_session_unsupported">本次游戏已关闭帧生成：这部手机的图形驱动不支持。</string>
     <string name="fw_frame_generation_after_crash">上次应用图形更新时游戏崩溃，本次启动已关闭帧生成。下次启动时会恢复。</string>
 
     <!-- ForeverGo -->

@@ -101,7 +101,7 @@ import app.gamenative.wow.GraphicsTuning
 import app.gamenative.wow.GraphicsWrapper
 import app.gamenative.wow.TurnipCatalog
 import app.gamenative.wow.WrapperSettings
-import app.gamenative.wow.allowsFrameGeneration
+import app.gamenative.wow.showsNotSnapdragonNotice
 import app.gamenative.wow.canUsePanVk
 import app.gamenative.wow.DriverOrigin
 import app.gamenative.wow.driverOrigin
@@ -519,7 +519,7 @@ fun SettingsScreen(
                             if (launcher.files.product != WowProduct.RETAIL) GamePresetSection(launcher)
                             WrapperAndDriverSection(launcher)
                             ResolutionSection(launcher)
-                            if (allowsFrameGeneration(launcher.gpu)) FrameGenerationSection()
+                            FrameGenerationSection(launcher.gpu)
                             BatterySaverSection()
                         }
                         SettingsPane.Troubleshooting -> {
@@ -1024,7 +1024,7 @@ private fun LayoutBackupSection(launcher: LauncherController) {
 
 /** Settings, Frame generation: the player's own Lossless.dll, which turns on the in-game LSFG tab. */
 @Composable
-private fun FrameGenerationSection() {
+private fun FrameGenerationSection(gpu: GpuProfile) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var hasDll by remember { mutableStateOf(FrameGeneration.hasDll(context)) }
@@ -1049,6 +1049,9 @@ private fun FrameGenerationSection() {
     }
     FwSection(stringResource(R.string.fw_frame_generation)) {
         Text(stringResource(R.string.fw_frame_generation_explanation), style = Fw.Secondary)
+        if (showsNotSnapdragonNotice(gpu, "${DebugReport.soc} ${android.os.Build.HARDWARE}")) {
+            Text(stringResource(R.string.fw_frame_generation_not_snapdragon), style = Fw.Secondary.copy(color = Fw.Warn))
+        }
         if (hasDll) {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 listOf(true to stringResource(R.string.fw_on), false to stringResource(R.string.fw_off)).forEach { (value, label) ->

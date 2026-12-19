@@ -68,6 +68,9 @@ object LsfgVkManager {
     const val EXTRA_PRESENT_MODE = "lsfgPresentMode"
     const val EXTRA_BACKEND = "lsfgBackend"
 
+    /** "true" when only the native backend may run: the layer inside the container has only been run on Adreno. */
+    const val EXTRA_NATIVE_ONLY = "lsfgNativeOnly"
+
     const val BACKEND_LEGACY = "legacy"
     const val BACKEND_NATIVE = "native"
 
@@ -145,7 +148,9 @@ object LsfgVkManager {
      */
     fun backend(container: Container): String =
         container.getExtra(EXTRA_BACKEND, BACKEND_NATIVE)
-            .takeIf { it == BACKEND_LEGACY } ?: BACKEND_NATIVE
+            .takeIf { it == BACKEND_LEGACY && !nativeOnly(container) } ?: BACKEND_NATIVE
+
+    fun nativeOnly(container: Container): Boolean = parseBool(container.getExtra(EXTRA_NATIVE_ONLY, "false"))
 
     @JvmStatic
     fun isNativeBackend(container: Container): Boolean =
@@ -290,7 +295,8 @@ object LsfgVkManager {
     fun prepareNativeCache(context: Context, container: Container): String? {
         val dll = containerDllPath(container)?.let { File(it) } ?: findSteamDll()
         if (dll == null || !dll.isFile) return null
-        val driverName = LosslessScaling.getDriverName(container)
+        // The host renderer runs on the phone's own driver (null), not on one picked for the game such as PanVK.
+        val driverName = if (nativeOnly(container)) null else LosslessScaling.getDriverName(container)
         val cache = LosslessScaling.resolveOrBuildCache(context, dll, driverName)
         nativeCachePath = cache?.absolutePath
         return nativeCachePath
@@ -510,6 +516,12 @@ object LsfgVkManager {
             disableLayerInContainer(container)
             Timber.tag(TAG).i("LSFG disabled (enabled=%s, dll=%s)",
                 container.getExtra(EXTRA_ARMED, "false"), dllPath ?: "null")
+            return false
+        }
+
+        if (nativeOnly(container)) {
+            disableLayerInContainer(container)
+            Timber.tag(TAG).i("LSFG armed on the native backend only")
             return false
         }
 

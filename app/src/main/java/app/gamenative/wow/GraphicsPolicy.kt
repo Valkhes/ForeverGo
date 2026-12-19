@@ -41,8 +41,17 @@ internal fun canUsePanVk(gpu: GpuProfile): Boolean = gpu.isMali && gpu.supported
 /** Turnip, its TU_DEBUG and Samsung's freedreno hint only exist for Adreno. */
 internal fun canUseTurnip(gpu: GpuProfile): Boolean = gpu.isAdreno
 
-/** The frame-generation layer has only been run on Adreno. */
-internal fun allowsFrameGeneration(gpu: GpuProfile): Boolean = gpu.isAdreno
+/** The frame-generation layer inside the container has only been run on Adreno; every other GPU gets the host renderer's. */
+internal fun allowsLegacyFrameGeneration(gpu: GpuProfile): Boolean = gpu.isAdreno
+
+private val SNAPDRAGON = Regex("""adreno|snapdragon|qualcomm|qcom|\bQTI\b""", RegexOption.IGNORE_CASE)
+
+/**
+ * Whether Settings says this phone isn't a Snapdragon. A Snapdragon whose GPU we don't support isn't [GpuProfile.isAdreno]
+ * either, so the GPU's name and the [soc] are asked too.
+ */
+internal fun showsNotSnapdragonNotice(gpu: GpuProfile, soc: String): Boolean =
+    !gpu.isAdreno && !SNAPDRAGON.containsMatchIn("${gpu.label} ${gpu.edition} $soc")
 
 /** Which flags a driver understands. Turnip and PanVK are Mesa drivers; OTHER is the device's own or another vendor build. */
 internal enum class DriverKind { TURNIP, PANVK, OTHER }

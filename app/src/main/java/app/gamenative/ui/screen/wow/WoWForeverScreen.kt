@@ -28,7 +28,7 @@ import app.gamenative.wow.GraphicsPlan
 import app.gamenative.wow.DriverKind
 import app.gamenative.wow.PanVk
 import app.gamenative.wow.afterPanVkProbe
-import app.gamenative.wow.allowsFrameGeneration
+import app.gamenative.wow.allowsLegacyFrameGeneration
 import app.gamenative.wow.canUseTurnip
 import app.gamenative.wow.driverKind
 import app.gamenative.wow.needsNoLrz
@@ -466,7 +466,12 @@ internal suspend fun prepareLaunch(
     val graphicsSummary = "profile=${gpu.label} chosenWrapper=$wrapper chosenDriver=${selectedDriver ?: "Automatic"} requested=${requested.driver} " +
         "archive=${app.gamenative.wow.WrapperArchive.forSelection(plan.wrapper)?.asset} ${plan.summary} config=${plan.config} env=[${plan.env}]"
     app.gamenative.wow.debug.DebugReport.recordGraphics(context, graphicsSummary)
-    val gxLog = File(gameRoot, "${product.flavorDir}/Logs/gx.log")
+    val blocker = if (FrameGeneration.isArmed(context)) FrameGeneration.blocker(context, gpu, FrameGeneration.gxLog(File(gameRoot, product.flavorDir))) else null
+    val frameGeneration = FrameGeneration.isArmed(context) && blocker == null
+    blocker?.let {
+        Timber.w("Frame generation skipped: $it")
+        app.gamenative.ui.util.SnackbarManager.show(context.getString(it.message))
+    }
     app.gamenative.wow.debug.LaunchHistory.start(
         context,
         app.gamenative.wow.debug.LaunchHistory.Launch(
@@ -478,11 +483,7 @@ internal suspend fun prepareLaunch(
             dxvk = plan.dxvk,
             resolution = screenSize,
             options = plan.overrides.entries.joinToString("+") { "${it.key.key}:${it.value}" }.ifEmpty { "none" },
-            // The same conditions the container gets below.
-            frameGeneration = allowsFrameGeneration(gpu) &&
-                FrameGeneration.isArmed(context) &&
-                FrameGeneration.hasShaders(context) &&
-                !FrameGeneration.sitsOutAfterRebuildCrash(context, gxLog),
+            frameGeneration = frameGeneration,
         ),
     )
     app.gamenative.wow.debug.DriverEvidence.start(context, plan.driver, gpu.isAdreno)
@@ -505,22 +506,9 @@ internal suspend fun prepareLaunch(
     check(containerManager.hasContainer(CONTAINER_ID)) { "Container creation failed. Check system storage and logs." }
     // Frame generation follows Settings; the in-game menu's own LSFG choices stay in the container.
     containerManager.getContainerById(CONTAINER_ID)?.apply {
-        // A Lossless.dll without the shaders would make the frame-generation layer close the game, so it's left out.
-        val frameGeneration = allowsFrameGeneration(gpu) && FrameGeneration.isArmed(context) && (FrameGeneration.hasShaders(context) || run {
-            Timber.w("Frame generation skipped: Lossless.dll is missing its shaders")
-            app.gamenative.ui.util.SnackbarManager.show(
-                context.getString(R.string.fw_frame_generation_session_missing_shaders),
-            )
-            false
-        }) && (!FrameGeneration.sitsOutAfterRebuildCrash(context, File(gameRoot, "${product.flavorDir}/Logs/gx.log")) || run {
-            Timber.w("Frame generation skipped: the last start crashed while the game rebuilt its graphics device")
-            app.gamenative.ui.util.SnackbarManager.show(
-                context.getString(R.string.fw_frame_generation_after_crash),
-            )
-            false
-        })
         FrameGeneration.setUsedLastLaunch(context, frameGeneration)
         putExtra(LsfgVkManager.EXTRA_ARMED, frameGeneration.toString())
+        putExtra(LsfgVkManager.EXTRA_NATIVE_ONLY, (!allowsLegacyFrameGeneration(gpu)).toString())
         saveData()
     }
     return CONTAINER_ID

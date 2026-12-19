@@ -474,8 +474,10 @@
     <string name="fw_frame_generation">Generazione di frame</string>
     <string name="fw_frame_generation_after_crash">La generazione di frame è disattivata per questo avvio perché il gioco si è bloccato l\'ultima volta durante un aggiornamento grafico. Sarà disponibile al prossimo avvio.</string>
     <string name="fw_frame_generation_explanation">La generazione di frame di Lossless Scaling (LSFG) può aumentare il frame rate aggiungendo frame generati, a costo di un piccolo ritardo di input. Richiede Lossless.dll dalla tua copia di Lossless Scaling su Steam: sul PC si trova in Steam/steamapps/common/Lossless Scaling. Copialo su questo dispositivo e sceglilo qui. Il menu in gioco (Indietro) ha poi una scheda LSFG per configurarlo.</string>
+    <string name="fw_frame_generation_not_snapdragon">Questo telefono non è uno Snapdragon. La generazione di frame è stata provata solo su Snapdragon, quindi qui potrebbe non funzionare.</string>
     <string name="fw_frame_generation_missing_shaders">Questo Lossless.dll non contiene gli shader per la generazione di frame, quindi il gioco si avvia senza. Scegli quello di un\'installazione Steam aggiornata di Lossless Scaling.</string>
     <string name="fw_frame_generation_session_missing_shaders">La generazione di frame è disattivata per questa sessione: al tuo Lossless.dll mancano gli shader necessari. Scegline un altro nelle Impostazioni.</string>
+    <string name="fw_frame_generation_session_unsupported">La generazione di frame è disattivata per questa sessione: il driver grafico di questo telefono non la supporta.</string>
     <string name="fw_free_space">%1$.0f GB liberi</string>
     <string name="fw_from">Da</string>
     <string name="fw_full_download_explanation">Di norma il gioco scarica i dati del mondo mentre giochi. Con una connessione lenta significa schermate di caricamento lunghe e testi o personaggi mancanti. Scarica invece tutto adesso, circa 50 GB dai server di Blizzard.</string>

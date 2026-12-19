@@ -2,9 +2,11 @@ package app.gamenative.wow
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
+import app.gamenative.ui.screen.wow.GpuProfile
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -112,6 +114,36 @@ class FrameGenerationTest {
         assertFalse(FrameGeneration.sitsOutAfterRebuildCrash(context, log))
         assertFalse(FrameGeneration.sitsOutAfterRebuildCrash(context, java.io.File(log.parentFile, "missing-gx.log")))
         log.delete()
+    }
+
+    @Test
+    fun offAdrenoTheDriverIsAskedFirstAndAFailedCheckLeavesFrameGenerationOut() {
+        FrameGeneration.import(context, dll().inputStream())
+        val others = listOf("Mali-G715", "Xclipse 940", "PowerVR D-Series").map { GpuProfile.forRenderer(it, 34) }
+        others.forEach {
+            assertEquals(it.label, FrameGeneration.Blocker.UNSUPPORTED, FrameGeneration.blocker(context, it, null) { false })
+            assertNull(it.label, FrameGeneration.blocker(context, it, null) { true })
+            // The native library can't load in a unit test, which counts as a no.
+            assertFalse(it.label, FrameGeneration.runs(context, it, null))
+        }
+        assertNull(FrameGeneration.blocker(context, GpuProfile.ADRENO_740, null) { error("Adreno is never asked") })
+        assertTrue(FrameGeneration.runs(context, GpuProfile.ADRENO_740, null))
+
+        FrameGeneration.setEnabled(context, false)
+        assertFalse(FrameGeneration.runs(context, GpuProfile.ADRENO_740, null))
+    }
+
+    @Test
+    fun missingShadersAndARebuildCrashAreReportedBeforeTheDriverIsAsked() {
+        val game = kotlin.io.path.createTempDirectory("fg-game").toFile()
+        FrameGeneration.gxLog(game).apply { parentFile?.mkdirs() }.writeText(crashedRebuild.joinToString("\n"))
+        FrameGeneration.setUsedLastLaunch(context, true)
+        val blocker = { FrameGeneration.blocker(context, GpuProfile.forRenderer("Mali-G715", 34), FrameGeneration.gxLog(game)) { error("asked") } }
+        assertEquals(FrameGeneration.Blocker.MISSING_SHADERS, blocker())
+        FrameGeneration.import(context, dll().inputStream())
+        assertEquals(FrameGeneration.Blocker.AFTER_CRASH, blocker())
+        assertFalse(FrameGeneration.runs(context, GpuProfile.ADRENO_740, game))
+        game.deleteRecursively()
     }
 
     @Test

@@ -7,7 +7,6 @@ import app.gamenative.ui.screen.wow.GpuProfile
 import app.gamenative.wow.FrameGeneration
 import app.gamenative.wow.GraphicsDrivers
 import app.gamenative.wow.WrapperSettings
-import app.gamenative.wow.allowsFrameGeneration
 import app.gamenative.wow.product.BuildInfo
 import app.gamenative.wow.product.RenderSizes
 import app.gamenative.wow.product.detectProduct
@@ -79,7 +78,7 @@ internal class DeviceTestReport(
             val build = root?.let(BuildInfo::read)?.active(product)?.get("Version").orEmpty()
             val game = product?.let { "${it.displayName} $build".trim() } ?: "no game found"
             val addon = onOff(TouchSettings.bool(context, TouchOption.ADDON_UI))
-            val frameGeneration = onOff(allowsFrameGeneration(gpu) && FrameGeneration.isArmed(context))
+            val frameGeneration = onOff(FrameGeneration.runs(context, gpu, DebugReport.gameFolder(context)))
             val controller = InputRouting.devices().any(ExternalController::isGameController)
             return DeviceTestReport(
                 device = listOf(

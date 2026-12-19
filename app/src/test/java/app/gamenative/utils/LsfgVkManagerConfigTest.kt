@@ -2,8 +2,10 @@ package app.gamenative.utils
 
 import app.gamenative.wow.touch.BatterySaver
 import com.winlator.container.Container
+import com.winlator.core.envvars.EnvVars
 import java.io.File
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -123,6 +125,25 @@ class LsfgVkManagerConfigTest {
         setLimit(45)
         assertOneOwner(45)
         assertEquals(3, LsfgVkManager.multiplier(container))
+    }
+
+    @Test
+    fun nativeOnlyIgnoresASavedLegacyChoiceAndNeverLoadsTheLayer() {
+        val manifest = File(container.rootDir, ".local/share/vulkan/implicit_layer.d/VkLayer_LS_frame_generation.json")
+        fun launchEnv(): EnvVars {
+            manifest.apply { parentFile?.mkdirs() }.writeText("{}")
+            return EnvVars().also { LsfgVkManager.applyLaunchEnv(container, it) }
+        }
+        launch("legacy", 2)
+        assertTrue(launchEnv().has("LSFG_CONFIG"))
+        assertTrue(manifest.exists())
+
+        container.putExtra(LsfgVkManager.EXTRA_NATIVE_ONLY, "true")
+        assertEquals("native", LsfgVkManager.backend(container))
+        assertEquals("0", launch("legacy", 2))
+        assertOneOwner(35)
+        assertFalse(launchEnv().has("LSFG_CONFIG"))
+        assertFalse(manifest.exists())
     }
 
     @Test

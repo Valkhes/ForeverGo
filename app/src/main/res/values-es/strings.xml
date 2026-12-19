@@ -475,8 +475,10 @@
     <string name="fw_frame_generation">Generación de fotogramas</string>
     <string name="fw_frame_generation_after_crash">La generación de fotogramas está desactivada en este inicio porque el juego se cerró la última vez al aplicar una actualización gráfica. Estará disponible la próxima vez.</string>
     <string name="fw_frame_generation_explanation">La generación de fotogramas de Lossless Scaling (LSFG) puede aumentar la tasa de fotogramas añadiendo fotogramas generados, a costa de un pequeño retraso de entrada. Necesita Lossless.dll de tu propia copia de Lossless Scaling en Steam: en tu PC está en Steam/steamapps/common/Lossless Scaling. Cópiala a este dispositivo y elígela aquí. El menú del juego (Atrás) tendrá entonces una pestaña LSFG para configurarla.</string>
+    <string name="fw_frame_generation_not_snapdragon">Este teléfono no es un Snapdragon. La generación de fotogramas solo se ha probado en Snapdragon, así que puede que aquí no funcione.</string>
     <string name="fw_frame_generation_missing_shaders">Este Lossless.dll no incluye los shaders de generación de fotogramas, así que el juego se inicia sin generación de fotogramas. Elige el de una instalación actual de Lossless Scaling en Steam.</string>
     <string name="fw_frame_generation_session_missing_shaders">La generación de fotogramas está desactivada en esta sesión: tu Lossless.dll no tiene los shaders necesarios. Elige otro en Ajustes.</string>
+    <string name="fw_frame_generation_session_unsupported">La generación de fotogramas está desactivada en esta sesión: el controlador gráfico de este teléfono no la admite.</string>
     <string name="fw_free_space">%1$.0f GB libres</string>
     <string name="fw_from">Desde</string>
     <string name="fw_full_download_explanation">Normalmente el juego descarga sus datos del mundo mientras juegas. Con una conexión lenta eso significa pantallas de carga largas y textos o personajes que faltan. Descárgalos todos ahora, unos 50 GB de los servidores de Blizzard.</string>
