@@ -84,17 +84,21 @@ class GameGraphicsPresetsTest {
     }
 
     @Test
-    fun pendingPresetAppliesOnceAfterInitialConfigWtfCreation() {
+    fun pendingPresetAppliesOnceAfterInitialConfigWtfCreationAndLeavesResolutionUntouched() {
         val app = RuntimeEnvironment.getApplication()
         val gameRoot = createTempDirectory("forevergo-preset-test").toFile()
         try {
             val product = WowProduct.FOREVER
             val configWtf = File(gameRoot, "${product.flavorDir}/WTF/Config.wtf")
 
-            // Before first boot, Config.wtf does not exist: apply() must not create a partial file.
+            RenderSizes.save(app, RenderSize.P900)
+            assertTrue(GameGraphicsPresets.shouldPromptOnLaunch(app, gameRoot, product))
+
+            // Before first boot, Config.wtf does not exist: apply() must not create a partial file
+            // and must leave the user's Resolution choice untouched.
             assertFalse(GameGraphicsPresets.apply(app, gameRoot, product, GraphicsPreset.MINIMUM))
             assertFalse(configWtf.exists())
-            assertEquals(RenderSize.P720, RenderSizes.selected)
+            assertEquals(RenderSize.P900, RenderSizes.selected)
             assertTrue(GameGraphicsPresets.promptSeen(app))
             assertEquals(GraphicsPreset.MINIMUM, GameGraphicsPresets.lastApplied(app))
 
@@ -114,6 +118,24 @@ class GameGraphicsPresetsTest {
             configWtf.writeText("SET portal \"EU\"\nSET RenderScale \"0.9\"\n")
             assertFalse(GameGraphicsPresets.applyPendingIfAny(app, gameRoot, product))
             assertTrue(configWtf.readLines().contains("SET RenderScale \"0.9\""))
+        } finally {
+            RenderSizes.save(app, RenderSize.DEFAULT)
+            gameRoot.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun skipsAutoPromptWhenConfigWtfAlreadyExists() {
+        val app = RuntimeEnvironment.getApplication()
+        val gameRoot = createTempDirectory("forevergo-preset-existing").toFile()
+        try {
+            val product = WowProduct.FOREVER
+            val configWtf = File(gameRoot, "${product.flavorDir}/WTF/Config.wtf")
+            assertTrue(GameGraphicsPresets.shouldPromptOnLaunch(app, gameRoot, product))
+
+            configWtf.parentFile?.mkdirs()
+            configWtf.writeText("SET portal \"US\"\n")
+            assertFalse(GameGraphicsPresets.shouldPromptOnLaunch(app, gameRoot, product))
         } finally {
             gameRoot.deleteRecursively()
         }

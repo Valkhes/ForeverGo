@@ -344,7 +344,8 @@ class LauncherController(
             unsupportedDeviceWarning = true
             return
         }
-        if (!confirmedPreset && !GameGraphicsPresets.promptSeen(context)) {
+        val root = gamePath.takeIf { it.isNotBlank() }?.let(::File)
+        if (!confirmedPreset && GameGraphicsPresets.shouldPromptOnLaunch(context, root, product)) {
             onPreparation(null, -1f)
             PluviaApp.events.emit(AndroidEvent.ClearBootingSplash)
             showPresetPrompt = true

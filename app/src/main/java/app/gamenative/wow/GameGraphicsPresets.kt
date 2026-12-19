@@ -3,23 +3,20 @@ package app.gamenative.wow
 import android.app.ActivityManager
 import android.content.Context
 import app.gamenative.ui.screen.wow.GpuProfile
-import app.gamenative.wow.product.RenderSize
-import app.gamenative.wow.product.RenderSizes
 import app.gamenative.wow.product.WowProduct
 import java.io.File
 
 /**
- * One-shot in-game graphics presets applied to WTF/Config.wtf and ForeverGo's resolution setting.
- * Never re-applied automatically on later launches, so changes the player makes inside WoW stay intact.
+ * One-shot in-game graphics presets applied to WTF/Config.wtf.
+ * Leaves ForeverGo's Resolution setting alone and is never re-applied automatically on later launches,
+ * so changes the player makes inside WoW or in Settings → Graphics stay intact.
  */
 enum class GraphicsPreset(
     val key: String,
-    val renderSize: RenderSize,
     val cvars: Map<String, String>,
 ) {
     MINIMUM(
         key = "minimum",
-        renderSize = RenderSize.P720,
         cvars = linkedMapOf(
             "graphicsQuality" to "\"0\"",
             "RAIDgraphicsQuality" to "\"0\"",
@@ -55,7 +52,6 @@ enum class GraphicsPreset(
     ),
     LOW(
         key = "low",
-        renderSize = RenderSize.P720,
         cvars = linkedMapOf(
             "graphicsQuality" to "\"0\"",
             "RAIDgraphicsQuality" to "\"0\"",
@@ -81,7 +77,6 @@ enum class GraphicsPreset(
     ),
     MEDIUM(
         key = "medium",
-        renderSize = RenderSize.P1080,
         cvars = linkedMapOf(
             "graphicsQuality" to "\"3\"",
             "RAIDgraphicsQuality" to "\"2\"",
@@ -141,6 +136,18 @@ object GameGraphicsPresets {
     fun promptSeen(context: Context): Boolean =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_PROMPT_SEEN, false)
 
+    /**
+     * Prompts only on a true first launch when `WTF/Config.wtf` does not exist yet, so existing
+     * installs with player-tuned settings are never nagged or overwritten on update.
+     */
+    fun shouldPromptOnLaunch(context: Context, gameRoot: File?, product: WowProduct?): Boolean {
+        if (promptSeen(context)) return false
+        if (gameRoot != null && product != null && File(gameRoot, "${product.flavorDir}/WTF/Config.wtf").isFile) {
+            return false
+        }
+        return true
+    }
+
     fun markPromptSeen(context: Context) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY_PROMPT_SEEN, true).apply()
     }
@@ -166,13 +173,12 @@ object GameGraphicsPresets {
     }
 
     /**
-     * Applies [preset] to ForeverGo's resolution setting and writes its CVars into WTF/Config.wtf.
+     * Writes [preset]'s CVars into WTF/Config.wtf without touching ForeverGo's Resolution setting.
      * If WTF/Config.wtf does not exist yet (brand-new install before first boot), queues the preset
      * so [applyPendingIfAny] merges it right after initial Config.wtf creation without skipping
      * portal/locale/gamepad defaults.
      */
     fun apply(context: Context, gameRoot: File?, product: WowProduct?, preset: GraphicsPreset): Boolean {
-        RenderSizes.save(context, preset.renderSize)
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         prefs.edit()
             .putBoolean(KEY_PROMPT_SEEN, true)

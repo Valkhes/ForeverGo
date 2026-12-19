@@ -512,10 +512,9 @@ fun SettingsScreen(
                             }
                         }
                         SettingsPane.Graphics -> {
-                            var renderSize by remember { mutableStateOf(RenderSizes.selected) }
-                            GamePresetSection(launcher, onPresetApplied = { renderSize = it.renderSize })
+                            GamePresetSection(launcher)
                             WrapperAndDriverSection(launcher)
-                            ResolutionSection(launcher, current = renderSize, onSelect = { renderSize = it })
+                            ResolutionSection(launcher)
                             if (allowsFrameGeneration(launcher.gpu)) FrameGenerationSection()
                             BatterySaverSection()
                         }
@@ -1516,7 +1515,7 @@ internal fun GraphicsPresetDialog(
 }
 
 @Composable
-private fun GamePresetSection(launcher: LauncherController, onPresetApplied: (GraphicsPreset) -> Unit) {
+private fun GamePresetSection(launcher: LauncherController) {
     val context = LocalContext.current
     var showDialog by remember { mutableStateOf(false) }
     var appliedPreset by remember { mutableStateOf(GameGraphicsPresets.lastApplied(context)) }
@@ -1547,7 +1546,6 @@ private fun GamePresetSection(launcher: LauncherController, onPresetApplied: (Gr
                 launcher.applyGraphicsPreset(preset, thenLaunch = false) {
                     appliedPreset = preset
                     statusMessage = appliedLabel
-                    onPresetApplied(preset)
                 }
             },
             onDismiss = { showDialog = false },
@@ -1556,8 +1554,9 @@ private fun GamePresetSection(launcher: LauncherController, onPresetApplied: (Gr
 }
 
 @Composable
-private fun ResolutionSection(launcher: LauncherController, current: RenderSize, onSelect: (RenderSize) -> Unit) {
+private fun ResolutionSection(launcher: LauncherController) {
     val context = LocalContext.current
+    var current by remember { mutableStateOf(RenderSizes.selected) }
     FwSection(stringResource(R.string.fw_resolution)) {
         Text(stringResource(R.string.fw_the_size_the_game_runs_at_higher), style = Fw.Secondary)
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -1565,7 +1564,7 @@ private fun ResolutionSection(launcher: LauncherController, current: RenderSize,
                 val result = remember(r) { fitScreenSizeToWindow(context, launcher.gpu.screenSize, r) }
                 FwRow(selected = r == current, onClick = {
                     RenderSizes.save(context, r)
-                    onSelect(r)
+                    current = r
                 }) {
                     Text(if (r == RenderSize.AUTO) stringResource(R.string.fw_automatic_for_this_device) else r.label, style = Fw.Text, modifier = Modifier.weight(1f))
                     Text(result, style = Fw.Data.copy(color = Fw.Ash))

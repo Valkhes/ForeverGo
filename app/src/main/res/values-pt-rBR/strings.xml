@@ -909,13 +909,13 @@
     <string name="fw_preset_section">Predefinição do jogo</string>
     <string name="fw_preset_dialog_title">Predefinição gráfica do jogo</string>
     <string name="fw_preset_dialog_message">Escolha uma predefinição gráfica inicial para este dispositivo. Você pode alterar tudo dentro do jogo depois ou reaplicar em Configurações → Gráficos.</string>
-    <string name="fw_preset_settings_subtitle">Aplica uma predefinição Mínimo, Baixo ou Médio ao Config.wtf do WoW e à resolução.</string>
+    <string name="fw_preset_settings_subtitle">Aplica uma predefinição Mínimo, Baixo ou Médio no Config.wtf do WoW sem alterar a resolução.</string>
     <string name="fw_preset_minimum">Mínimo</string>
-    <string name="fw_preset_minimum_desc">720p, escala de renderização em 75%, texturas e distância de visão no mínimo. Ideal para 4–8 GB de RAM ou GPU experimental.</string>
+    <string name="fw_preset_minimum_desc">Escala de renderização em 75%, texturas e distância de visão no mínimo, efeitos desativados. Ideal para 4–8 GB de RAM ou GPU experimental.</string>
     <string name="fw_preset_low">Baixo</string>
-    <string name="fw_preset_low_desc">720p, escala em 100%, sombras desativadas. Equilíbrio portátil padrão para dispositivos Adreno de 12 GB+.</string>
+    <string name="fw_preset_low_desc">Escala em 100%, distância de visão padrão, sombras desativadas. Equilíbrio portátil padrão para dispositivos Adreno de 12 GB+.</string>
     <string name="fw_preset_medium">Médio</string>
-    <string name="fw_preset_medium_desc">1080p, maior distância de visão e sombras leves. Para dispositivos Snapdragon topo de linha com 12 GB+ de RAM.</string>
+    <string name="fw_preset_medium_desc">Escala em 100%, maior distância de visão e sombras leves. Para dispositivos Snapdragon topo de linha com 12 GB+ de RAM.</string>
     <string name="fw_preset_recommended">Recomendado</string>
     <string name="fw_preset_apply">Aplicar</string>
     <string name="fw_preset_apply_and_play">Aplicar e jogar</string>
