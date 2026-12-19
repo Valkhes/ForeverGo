@@ -70,7 +70,7 @@ object WoWLauncherState {
 
     var shouldAutoLaunch = true
 
-    fun startsOnOpen(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_START_ON_OPEN, true)
+    fun startsOnOpen(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_START_ON_OPEN, false)
 
     /** Counts from the next time the app opens: a start still waiting for the update checks is dropped, whichever way this changes. */
     fun setStartsOnOpen(context: Context, enabled: Boolean) {

@@ -2,9 +2,8 @@ package app.gamenative.wow.ui
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
-import app.gamenative.ui.screen.wow.GamePath
 import app.gamenative.ui.screen.wow.WoWLauncherState
-import java.io.File
+import app.gamenative.wow.debug.DebugLog
 import kotlinx.coroutines.test.TestScope
 import org.junit.After
 import org.junit.Assert.assertFalse
@@ -22,37 +21,40 @@ class StartupDecisionTest {
     @After
     fun tearDown() {
         WoWLauncherState.shouldAutoLaunch = true
+        DebugLog.setEnabled(context, false)
     }
 
     @Test
     fun launchesOnlyWhenNothingNeedsTheUserFirst() {
-        assertTrue(shouldAutoLaunch(gameOutdated = false, appUpdate = false, switchToLaunch = false, supportedGpu = true))
-        assertFalse(shouldAutoLaunch(gameOutdated = true, appUpdate = false, switchToLaunch = false, supportedGpu = true))
-        assertFalse(shouldAutoLaunch(gameOutdated = false, appUpdate = true, switchToLaunch = false, supportedGpu = true))
-        assertFalse(shouldAutoLaunch(gameOutdated = false, appUpdate = false, switchToLaunch = false, supportedGpu = false))
+        assertTrue(shouldAutoLaunch(gameOutdated = false, appUpdate = false, switchToLaunch = false, supportedGpu = true, debugLogging = false, startOnOpen = true))
+        assertFalse(shouldAutoLaunch(gameOutdated = true, appUpdate = false, switchToLaunch = false, supportedGpu = true, debugLogging = false, startOnOpen = true))
+        assertFalse(shouldAutoLaunch(gameOutdated = false, appUpdate = true, switchToLaunch = false, supportedGpu = true, debugLogging = false, startOnOpen = true))
+        assertFalse(shouldAutoLaunch(gameOutdated = false, appUpdate = false, switchToLaunch = false, supportedGpu = false, debugLogging = false, startOnOpen = true))
     }
 
     @Test
     fun aBetaInstallWaitingForTheSwitchNeverAutoLaunches() {
-        assertFalse(shouldAutoLaunch(gameOutdated = false, appUpdate = false, switchToLaunch = true, supportedGpu = true))
+        assertFalse(shouldAutoLaunch(gameOutdated = false, appUpdate = false, switchToLaunch = true, supportedGpu = true, debugLogging = false, startOnOpen = true))
     }
 
     @Test
     fun debugLoggingKeepsTheGameFromStartingByItself() {
-        assertFalse(shouldAutoLaunch(gameOutdated = false, appUpdate = false, switchToLaunch = false, supportedGpu = true, debugLogging = true))
-        assertTrue(shouldAutoLaunch(gameOutdated = false, appUpdate = false, switchToLaunch = false, supportedGpu = true, debugLogging = false))
+        assertFalse(shouldAutoLaunch(gameOutdated = false, appUpdate = false, switchToLaunch = false, supportedGpu = true, debugLogging = true, startOnOpen = true))
+        assertTrue(shouldAutoLaunch(gameOutdated = false, appUpdate = false, switchToLaunch = false, supportedGpu = true, debugLogging = false, startOnOpen = true))
     }
 
     @Test
-    fun theSettingIsOnUntilThePlayerTurnsItOff() {
+    fun theSettingIsOffUntilThePlayerTurnsItOn() {
+        assertFalse(WoWLauncherState.startsOnOpen(context))
+        assertFalse(decide())
+
+        WoWLauncherState.setStartsOnOpen(context, true)
         assertTrue(WoWLauncherState.startsOnOpen(context))
         assertTrue(decide())
 
         WoWLauncherState.setStartsOnOpen(context, false)
+        assertFalse(WoWLauncherState.startsOnOpen(context))
         assertFalse(decide())
-        assertFalse(decide(debugLogging = true))
-        assertFalse(decide(appUpdate = true))
-        assertFalse(decide(gameOutdated = true))
     }
 
     @Test
@@ -75,20 +77,40 @@ class StartupDecisionTest {
 
     @Test
     fun playStartsTheGameWithTheSettingOff() {
-        val root = File(context.filesDir, "WoW Forever").apply { mkdirs() }
-        File(root, "Data/data").mkdirs()
-        File(root, "_forever_").mkdirs()
-        File(root, "_forever_/Wow-arm64.exe").createNewFile()
-        File(root, ".build.info").writeText("Branch!STRING:0|Active!DEC:1|Version!STRING:0|Product!STRING:0\nus|1|1.60.1.1|wowf\n")
-        GamePath.save(context, root.path)
         WoWLauncherState.setStartsOnOpen(context, false)
-        // The test scope never runs the preparation itself: only whether Play is accepted matters here.
-        val launcher = LauncherController(context, TestScope()) {}
+        val launcher = launcherWithGame()
         assertFalse(launcher.isLaunching)
 
         launcher.launchGame(confirmedUnsupported = true, confirmedRestart = true)
         assertTrue(launcher.isLaunching)
     }
+
+    @Test
+    fun aFinishedGameUpdateStartsTheGameOnlyWithTheSettingOn() {
+        assertFalse(startsAfterUpdate(onAtTap = false, onAtEnd = false))
+        assertTrue(startsAfterUpdate(onAtTap = true, onAtEnd = true))
+        // Changed while the update ran: turning it on waits for the next opening, turning it off counts.
+        assertFalse(startsAfterUpdate(onAtTap = false, onAtEnd = true))
+        assertFalse(startsAfterUpdate(onAtTap = true, onAtEnd = false))
+    }
+
+    @Test
+    fun debugLoggingHoldsTheStartAfterAnUpdateToo() {
+        DebugLog.setEnabled(context, true)
+        assertFalse(startsAfterUpdate(onAtTap = true, onAtEnd = true))
+    }
+
+    private fun startsAfterUpdate(onAtTap: Boolean, onAtEnd: Boolean): Boolean {
+        WoWLauncherState.setStartsOnOpen(context, onAtEnd)
+        val launcher = launcherWithGame().apply { useSupportedGpu() }
+        launcher.finishUpdate("1.60.1.1", autoStart = onAtTap)
+        assertFalse(launcher.isUpdating)
+        if (!launcher.isLaunching) assertTrue(launcher.canPlay)
+        return launcher.isLaunching
+    }
+
+    // The test scope never runs the preparation itself: only whether a start is accepted matters here.
+    private fun launcherWithGame() = installFakeGame(context).let { LauncherController(context, TestScope()) {} }
 
     private fun decide(gameOutdated: Boolean = false, appUpdate: Boolean = false, debugLogging: Boolean = false) =
         shouldAutoLaunch(gameOutdated, appUpdate, switchToLaunch = false, supportedGpu = true, debugLogging, WoWLauncherState.startsOnOpen(context))

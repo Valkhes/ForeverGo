@@ -824,7 +824,8 @@
     <string name="fw_tour_open_help">도움말 열기</string>
     <string name="fw_tour_again">터치 안내 다시 보기</string>
     <string name="fw_start_on_open">ForeverGo를 열 때 WoW 시작</string>
-    <string name="fw_start_on_open_hint">끄면 ForeverGo가 홈 화면으로 열리고, 플레이를 탭하면 WoW가 시작됩니다.</string>
+    <string name="fw_start_on_open_hint">게임 업데이트 후에도 WoW를 시작합니다. 끄면 플레이를 탭할 때 WoW가 시작됩니다.</string>
+    <string name="fw_auto_start">자동 시작</string>
     <string name="fw_app_language">앱 언어</string>
     <string name="fw_app_language_explanation">ForeverGo 앱의 언어입니다. 즉시 적용되며 게임 언어는 바뀌지 않습니다.</string>
     <string name="fw_app_language_system">시스템 기본값</string>

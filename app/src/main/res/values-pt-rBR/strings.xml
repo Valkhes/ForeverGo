@@ -773,7 +773,8 @@
     <string name="fw_tour_open_help">Abrir Ajuda</string>
     <string name="fw_tour_again">Mostrar o tutorial de toque de novo</string>
     <string name="fw_start_on_open">Iniciar o WoW ao abrir o ForeverGo</string>
-    <string name="fw_start_on_open_hint">Quando desativado, o ForeverGo abre na tela inicial e o WoW inicia quando você toca em Jogar.</string>
+    <string name="fw_start_on_open_hint">Também inicia o WoW após uma atualização do jogo. Quando desativado, o WoW inicia quando você toca em Jogar.</string>
+    <string name="fw_auto_start">Início automático</string>
     <string name="fw_app_language">Idioma do app</string>
     <string name="fw_app_language_explanation">O idioma do app ForeverGo. É aplicado na hora e não muda o idioma do jogo.</string>
     <string name="fw_app_language_system">Padrão do sistema</string>

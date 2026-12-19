@@ -389,6 +389,8 @@ class LauncherController(
         isUpdating = true
         updateStatusText = context.getString(R.string.fw_connecting_blizzard)
         errorMessage = null
+        // Turning it on during the update counts from the next time the app opens.
+        val autoStart = WoWLauncherState.startsOnOpen(context)
         scope.launch {
             try {
                 // The full installer, not upstream's binaries-only updater: patches also change the
@@ -403,10 +405,7 @@ class LauncherController(
                         }
                     }
                 }
-                checkFiles()
-                versionStatus = versionStatus?.copy(isOutdated = false, localVersion = target.remoteVersion)
-                isUpdating = false
-                launchGame()
+                finishUpdate(target.remoteVersion, autoStart)
             } catch (e: Exception) {
                 Timber.e(e, "Error updating game")
                 if (e.isPermissionDenied()) needsStoragePermission = true
@@ -415,6 +414,16 @@ class LauncherController(
             }
         }
     }
+
+    internal fun finishUpdate(installedVersion: String, autoStart: Boolean) {
+        checkFiles()
+        versionStatus = versionStatus?.copy(isOutdated = false, localVersion = installedVersion)
+        isUpdating = false
+        if (autoStart && startsByItself()) launchGame()
+    }
+
+    private fun startsByItself() =
+        shouldAutoLaunch(versionStatus?.isOutdated == true, appUpdate != null, canConvertToLaunch, supportedGpu, DebugLog.isEnabled(context), WoWLauncherState.startsOnOpen(context))
 
     /** The language the install has now, from its `.build.info`, for Settings to show (#63). */
     fun installedLanguage(): String? = files.product?.let { installLocale(File(gamePath), it) }
@@ -608,10 +617,10 @@ class LauncherController(
             else -> {
                 val updateJob = async { fetchAppUpdate() }
                 fetchVersionStatus()
-                val update = updateJob.await()
+                updateJob.await()
                 val autoLaunch = WoWLauncherState.shouldAutoLaunch
                 WoWLauncherState.shouldAutoLaunch = false
-                if (autoLaunch && shouldAutoLaunch(versionStatus?.isOutdated == true, update != null, canConvertToLaunch, supportedGpu, DebugLog.isEnabled(context), WoWLauncherState.startsOnOpen(context))) {
+                if (autoLaunch && startsByItself()) {
                     launchGame()
                 } else if (!isLaunching) {
                     // With the setting off there is no splash during the checks, so Play can already have been tapped; its splash stays.
@@ -679,9 +688,9 @@ internal fun keepLauncherOpen(gpu: GpuProfile, wrapper: GraphicsWrapper, driver:
     !gpu.isAdreno || wrapper != GraphicsWrapper.AUTO || driver != null || tuned
 
 /**
- * Whether the app starts the game by itself on opening: not when the game or the app needs an update,
+ * Whether the app starts the game by itself, on opening and after a game update: not when the game or the app needs an update,
  * when a beta install should switch to WoW Forever first, on a device the game can't run on, while debug
  * logging is on, or with "Start WoW when ForeverGo opens" off.
  */
-internal fun shouldAutoLaunch(gameOutdated: Boolean, appUpdate: Boolean, switchToLaunch: Boolean, supportedGpu: Boolean, debugLogging: Boolean = false, startOnOpen: Boolean = true): Boolean =
+internal fun shouldAutoLaunch(gameOutdated: Boolean, appUpdate: Boolean, switchToLaunch: Boolean, supportedGpu: Boolean, debugLogging: Boolean, startOnOpen: Boolean): Boolean =
     !gameOutdated && !appUpdate && !switchToLaunch && supportedGpu && !debugLogging && startOnOpen

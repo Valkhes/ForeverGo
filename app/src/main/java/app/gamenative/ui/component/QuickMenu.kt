@@ -115,6 +115,7 @@ import app.gamenative.wow.touch.UiMode
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.ui.platform.LocalContext
 import app.gamenative.ui.theme.PluviaTheme
+import app.gamenative.wow.ui.AutoStartCheckbox
 import app.gamenative.wow.ui.BackPressGuard
 import app.gamenative.ui.data.PerformanceHudSize
 import app.gamenative.ui.util.adaptivePanelWidth
@@ -675,9 +676,11 @@ fun QuickMenu(
                                                 kotlin.concurrent.thread { runCatching { DebugReport.reportIssue(context) }.onFailure { Timber.w(it, "Report issue failed") } }
                                             },
                                         )
-
-                                        WowUiModeSection()
                                     }
+
+                                    AutoStartCheckbox(stringResource(R.string.fw_start_on_open), Modifier.fillMaxWidth(), maxLines = Int.MAX_VALUE)
+
+                                    if (TouchSession.attached) WowUiModeSection()
                                 }
                             }
 

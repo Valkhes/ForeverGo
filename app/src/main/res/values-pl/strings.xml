@@ -824,7 +824,8 @@
     <string name="fw_tour_open_help">Otwórz Pomoc</string>
     <string name="fw_tour_again">Pokaż ponownie samouczek dotyku</string>
     <string name="fw_start_on_open">Uruchamiaj WoW po otwarciu ForeverGo</string>
-    <string name="fw_start_on_open_hint">Gdy wyłączone, ForeverGo otwiera się na ekranie startowym, a WoW uruchamia się po dotknięciu „Graj”.</string>
+    <string name="fw_start_on_open_hint">Uruchamia WoW także po aktualizacji gry. Gdy wyłączone, WoW uruchamia się po dotknięciu „Graj”.</string>
+    <string name="fw_auto_start">Autostart</string>
     <string name="fw_app_language">Język aplikacji</string>
     <string name="fw_app_language_explanation">Język aplikacji ForeverGo. Zmiana działa od razu i nie zmienia języka gry.</string>
     <string name="fw_app_language_system">Domyślny systemowy</string>

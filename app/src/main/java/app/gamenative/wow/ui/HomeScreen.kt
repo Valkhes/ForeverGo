@@ -75,8 +75,10 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 
+import android.content.Context
 import app.gamenative.R
 import androidx.compose.ui.platform.LocalContext
+import app.gamenative.ui.screen.wow.WoWLauncherState
 import app.gamenative.ui.screen.wow.auth.BattleNetBrowserLogin
 import app.gamenative.wow.product.WowProduct
 import app.gamenative.BuildConfig
@@ -90,6 +92,7 @@ import app.gamenative.wow.ui.components.FwButton
 import app.gamenative.wow.ui.components.ForeverArt
 import app.gamenative.wow.ui.components.FwProgress
 import app.gamenative.wow.ui.components.FwButtonKind
+import app.gamenative.wow.ui.components.FwCheckbox
 import app.gamenative.wow.ui.components.FwStatusPill
 import app.gamenative.GameSessionService
 import app.gamenative.PluviaApp
@@ -363,9 +366,18 @@ private fun BoxScope.BottomCluster(
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         VersionLabel(launcher)
-        if (narrow) {
+        val launchAnyway = launcher.versionStatus?.isOutdated == true && !launcher.busy && !launcher.filesMissing
+        // The status needs its own row where Play, the options and Auto-start fill the first one.
+        if (narrow || launchAnyway || LocalDensity.current.fontScale > 1.3f) {
             PlayRow(launcher, playFocus, gearFocus, addonsFocus, onOpenGame, onOpenOvernight, onNeedSignIn)
-            PlayStatus(launcher)
+
+            if (launchAnyway || launcher.busy || launcher.filesMissing) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    if (launchAnyway) LaunchAnywayButton(launcher, onNeedSignIn)
+
+                    PlayStatus(launcher, Modifier.weight(1f, fill = false))
+                }
+            }
         } else {
             Row(
                 Modifier.fillMaxWidth(),
@@ -412,14 +424,11 @@ private fun PlayRow(
     val context = LocalContext.current
     val notifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { launcher.launchGame() }
     val play = { if (GameSessionService.claimNotificationPrompt(context)) notifications.launch(android.Manifest.permission.POST_NOTIFICATIONS) else launcher.launchGame() }
-    fun signInFirst(go: () -> Unit) {
-        if (launcher.files.product == WowProduct.FOREVER && !BattleNetBrowserLogin.chosen(context)) onNeedSignIn(go) else go()
-    }
     val (label, enabled, onClick) = when {
         launcher.busy -> Triple(stringResource(R.string.fw_working), false, {})
         launcher.filesMissing -> Triple(stringResource(R.string.fw_install), true, onOpenGame)
         version?.isOutdated == true -> Triple(stringResource(R.string.fw_update), true, { launcher.performUpdate() })
-        else -> Triple(stringResource(R.string.fw_play), launcher.canPlay, { signInFirst(play) })
+        else -> Triple(stringResource(R.string.fw_play), launcher.canPlay, { signInFirst(launcher, context, onNeedSignIn, play) })
     }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         PlayButton(
@@ -432,16 +441,46 @@ private fun PlayRow(
         )
         if (!launcher.filesMissing) {
             GearButton(gearFocus, playFocus, onOpenGame, onOpenOvernight)
-        }
-        if (version?.isOutdated == true && !launcher.busy && !launcher.filesMissing) {
-            FwButton(
-                stringResource(R.string.fw_launch_anyway),
-                { signInFirst(launcher::launchGame) },
-                modifier = Modifier.height(52.dp),
-                kind = FwButtonKind.Ghost,
+
+            // Weighted, so a long label gives way before Play and the options do.
+            AutoStartCheckbox(
+                stringResource(R.string.fw_auto_start),
+                Modifier.weight(1f, fill = false).height(52.dp).background(Fw.Ground.copy(alpha = 0.82f), Fw.Shape),
             )
         }
     }
+}
+
+/** Also in the game's Quick Menu. It only saves the choice: ticking it never starts the game right away. */
+@Composable
+internal fun AutoStartCheckbox(label: String, modifier: Modifier = Modifier, maxLines: Int = 1) {
+    val context = LocalContext.current
+    var on by remember { mutableStateOf(WoWLauncherState.startsOnOpen(context)) }
+    FwCheckbox(
+        label = label,
+        checked = on,
+        onCheckedChange = {
+            on = it
+            WoWLauncherState.setStartsOnOpen(context, it)
+        },
+        modifier = modifier,
+        maxLines = maxLines,
+    )
+}
+
+@Composable
+private fun LaunchAnywayButton(launcher: LauncherController, onNeedSignIn: (() -> Unit) -> Unit) {
+    val context = LocalContext.current
+    FwButton(
+        stringResource(R.string.fw_launch_anyway),
+        { signInFirst(launcher, context, onNeedSignIn, launcher::launchGame) },
+        modifier = Modifier.height(52.dp),
+        kind = FwButtonKind.Ghost,
+    )
+}
+
+private fun signInFirst(launcher: LauncherController, context: Context, onNeedSignIn: (() -> Unit) -> Unit, go: () -> Unit) {
+    if (launcher.files.product == WowProduct.FOREVER && !BattleNetBrowserLogin.chosen(context)) onNeedSignIn(go) else go()
 }
 
 @Composable
