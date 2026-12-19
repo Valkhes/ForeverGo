@@ -333,6 +333,25 @@ ns.Listen("CVAR_UPDATE", function(name)
 	recordLayout("CVAR_UPDATE")
 end)
 
+-- For the debug log only: [onClick] after each press of one of our buttons. Those made later are found at the next call.
+local hooked = {}
+
+function ns.HookButtons(onClick)
+	if not EnumerateFrames or InCombatLockdown() then return end
+
+	local frame = EnumerateFrames()
+	while frame do
+		if not hooked[frame] and not (frame.IsForbidden and frame:IsForbidden()) then
+			local name = frame.GetName and frame:GetName()
+			if type(name) == "string" and not (issecretvalue and issecretvalue(name)) and name:find("^Forever") and frame:HasScript("PostClick") then
+				hooked[frame] = true
+				frame:HookScript("PostClick", onClick)
+			end
+		end
+		frame = EnumerateFrames(frame)
+	end
+end
+
 function ns.SetEditing(on)
 	if InCombatLockdown() or not ns.Secure.SetAttribute then return end
 

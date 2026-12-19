@@ -118,7 +118,10 @@ local handlers, eventFrame = {}, CreateFrame("Frame")
 
 local function run(fn, ...)
 	local ok, err = pcall(fn, ...)
-	if not ok then ns.Print("error skipped: " .. tostring(err)) end
+	if ok then return end
+
+	ns.Print("error skipped: " .. tostring(err))
+	if ns.debugOn then ns.DebugError(err) end
 end
 
 function ns.Fire(msg, ...)
@@ -264,6 +267,7 @@ local waiting, order = {}, {}
 
 function ns.AfterCombat(key, fn)
 	if not InCombatLockdown() then return run(fn) end
+	if ns.debugOn and not waiting[key] then ns.Debug("state", "waits for the end of combat: " .. key, "I", true) end
 	if not waiting[key] then order[#order + 1] = key end
 	waiting[key] = fn
 end

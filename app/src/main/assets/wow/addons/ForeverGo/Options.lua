@@ -98,6 +98,8 @@ local function dumpNames()
 	return names
 end
 
+ns.DumpNames = dumpNames
+
 local function dump()
 	local result, shown = {}, 0
 	for _, name in ipairs(dumpNames()) do
@@ -189,6 +191,10 @@ local function handle(input)
 		return ns.OpenWindow(rest)
 	end
 	if cmd == "dump" then return dump() end
+	if cmd == "debug" then
+		ns.SetDebug(rest == "on" or rest ~= "off" and not ns.debugOn)
+		return say("debug " .. (ns.debugOn and "on" or "off"))
+	end
 	if cmd == "hud" then
 		for _, line in ipairs(ns.HudReport and ns.HudReport() or { "hud is not loaded" }) do say(line) end
 		return
@@ -204,7 +210,7 @@ local function handle(input)
 		return say("diag cleared")
 	end
 
-	say("/ftui [on|off|scale <n>|status|pad|open <window>|dump|hud|edit|diag clear]")
+	say("/ftui [on|off|scale <n>|status|pad|open <window>|dump|debug [on/off]|hud|edit|diag clear]")
 end
 
 SLASH_FTUI1 = "/ftui"

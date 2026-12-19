@@ -59,7 +59,10 @@ local current, dim, loggedIn, refresh
 
 local function safe(fn, ...)
 	local ok, err = pcall(fn, ...)
-	if not ok then ns.Print("windows: " .. tostring(err)) end
+	if ok then return end
+
+	ns.Print("windows: " .. tostring(err))
+	if ns.debugOn then ns.DebugError(err) end
 end
 
 -- Geometry can come back secret on the Midnight-style client; a secret number is treated as unknown, never compared.
@@ -365,6 +368,10 @@ local function dockPanel(name)
 	syncHits(name)
 end
 
+local function note(name, what)
+	if ns.debugOn then ns.Debug("window", ("%s %s: %s"):format(name, what, ns.DebugBox(info[name].frame))) end
+end
+
 -- force: the frame Blizzard is placing right now (UpdateUIPanelPositions runs before its Show).
 local function apply(name, force)
 	local entry = info[name]
@@ -375,13 +382,20 @@ local function apply(name, force)
 		apply(name)
 		refresh()
 	end) end
-	if not on then return restore(name) end
+	if not on then
+		if entry.applied then note(name, "back to the game's place") end
+		return restore(name)
+	end
 	if frame.IsMaximized and frame:IsMaximized() then return end
 
 	if entry.kind == "panel" then
 		local first = lead()
-		if first and first ~= frame and UIPanelWindows and UIPanelWindows[name] then return restore(name) end
+		if first and first ~= frame and UIPanelWindows and UIPanelWindows[name] then
+			note(name, "left alone, another window leads")
+			return restore(name)
+		end
 		dockPanel(name)
+		note(name, isMap(name) and "docked as a map" or "docked")
 	else
 		entry.applied = true
 		if math.abs(frame:GetScale() - POPUP_SCALE) > 0.001 then frame:SetScale(POPUP_SCALE) end

@@ -31,7 +31,10 @@ local function layout()
 		if not first then return end
 
 		for i = 1, #frames do
-			if not ns.CanTouch(frames[i]) then return end
+			if not ns.CanTouch(frames[i]) then
+				if ns.debugOn then ns.Debug("window", "bags left alone: locked") end
+				return
+			end
 		end
 
 		local W, H = ns.Screen()
@@ -70,6 +73,7 @@ local function layout()
 			end
 			previous, avail = frame, avail - (height + 4) * s
 		end
+		if ns.debugOn then ns.Debug("window", ("%d bags docked%s, first %s"):format(#frames, saved and " where the player put them" or "", ns.DebugBox(first))) end
 	end)
 end
 

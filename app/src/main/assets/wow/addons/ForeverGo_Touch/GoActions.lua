@@ -103,7 +103,10 @@ end
 -- (the FG: prefix keeps either out of the book's Macros tab). Out of combat only; nil when both are full, with the engine's
 -- reason in chat.
 function api.EnsureMacro(entry, icon)
-	if InCombatLockdown() or not (GetMacroIndexByName and CreateMacro) then return nil end
+	if InCombatLockdown() or not (GetMacroIndexByName and CreateMacro) then
+		if ns.debugOn then ns.Debug("button", "macro " .. entry[1] .. " not made: in combat or no macro API", "W", true) end
+		return nil
+	end
 
 	local name, body, tex = api.MacroName(entry[1]), entry[3], macroIcon(icon)
 	local index = GetMacroIndexByName(name)
@@ -116,6 +119,7 @@ function api.EnsureMacro(entry, icon)
 	if not (ok and made) then ok, made = pcall(CreateMacro, name, tex, body, false) end
 	if ok and made then return name end
 
+	if ns.debugOn then ns.Debug("button", "macro " .. entry[1] .. " not made: " .. ns.DiagText(made), "W") end
 	ns.Print("No free character macro slot for " .. entry[2] .. "." .. (ok and "" or " (" .. tostring(made) .. ")"))
 	return nil
 end

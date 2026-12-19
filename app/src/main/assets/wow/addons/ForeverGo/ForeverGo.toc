@@ -3,11 +3,12 @@
 ## Notes: Touch-friendly windows, HUD and key bindings for the ForeverGo app. Loads ForeverGo_Touch or ForeverGo_Controller for the mode.
 ## IconTexture: Interface\AddOns\ForeverGo\Crest
 ## Version: 0.5.1
-## SavedVariables: ForeverGoDB, ForeverywhereTouchDB
+## SavedVariables: ForeverGoDB, ForeverGoDebug, ForeverywhereTouchDB
 ## SavedVariablesPerCharacter: ForeverGoCharDB, ForeverywhereTouchCharDB
 
 Settings.lua
 Core.lua
+Debug.lua
 Control.lua
 ForeverGo.lua
 Beacon.lua
