@@ -611,9 +611,10 @@ class LauncherController(
                 val update = updateJob.await()
                 val autoLaunch = WoWLauncherState.shouldAutoLaunch
                 WoWLauncherState.shouldAutoLaunch = false
-                if (autoLaunch && shouldAutoLaunch(versionStatus?.isOutdated == true, update != null, canConvertToLaunch, supportedGpu, DebugLog.isEnabled(context))) {
+                if (autoLaunch && shouldAutoLaunch(versionStatus?.isOutdated == true, update != null, canConvertToLaunch, supportedGpu, DebugLog.isEnabled(context), WoWLauncherState.startsOnOpen(context))) {
                     launchGame()
-                } else {
+                } else if (!isLaunching) {
+                    // With the setting off there is no splash during the checks, so Play can already have been tapped; its splash stays.
                     PluviaApp.events.emit(AndroidEvent.ClearBootingSplash)
                 }
             }
@@ -679,7 +680,8 @@ internal fun keepLauncherOpen(gpu: GpuProfile, wrapper: GraphicsWrapper, driver:
 
 /**
  * Whether the app starts the game by itself on opening: not when the game or the app needs an update,
- * when a beta install should switch to WoW Forever first, or on a device the game can't run on.
+ * when a beta install should switch to WoW Forever first, on a device the game can't run on, while debug
+ * logging is on, or with "Start WoW when ForeverGo opens" off.
  */
-internal fun shouldAutoLaunch(gameOutdated: Boolean, appUpdate: Boolean, switchToLaunch: Boolean, supportedGpu: Boolean, debugLogging: Boolean = false): Boolean =
-    !gameOutdated && !appUpdate && !switchToLaunch && supportedGpu && !debugLogging
+internal fun shouldAutoLaunch(gameOutdated: Boolean, appUpdate: Boolean, switchToLaunch: Boolean, supportedGpu: Boolean, debugLogging: Boolean = false, startOnOpen: Boolean = true): Boolean =
+    !gameOutdated && !appUpdate && !switchToLaunch && supportedGpu && !debugLogging && startOnOpen

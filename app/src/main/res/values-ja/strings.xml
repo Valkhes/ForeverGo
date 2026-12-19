@@ -820,6 +820,8 @@
     <string name="fw_tour_skip">スキップ</string>
     <string name="fw_tour_open_help">ヘルプを開く</string>
     <string name="fw_tour_again">タッチツアーをもう一度見る</string>
+    <string name="fw_start_on_open">ForeverGoを開いたらWoWを起動</string>
+    <string name="fw_start_on_open_hint">オフにすると、ForeverGoはホーム画面で開き、「プレイ」をタップするとWoWが起動します。</string>
     <string name="fw_app_language">アプリの言語</string>
     <string name="fw_app_language_explanation">ForeverGoアプリの言語です。すぐに反映され、ゲームの言語は変わりません。</string>
     <string name="fw_app_language_system">システムのデフォルト</string>

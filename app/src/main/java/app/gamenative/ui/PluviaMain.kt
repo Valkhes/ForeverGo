@@ -286,7 +286,7 @@ fun PluviaMain(
             )
 
             var initialSplash by remember {
-                mutableStateOf(WoWLauncherState.shouldAutoLaunch && GamePath.isReady(context))
+                mutableStateOf(WoWLauncherState.shouldAutoLaunch && WoWLauncherState.startsOnOpen(context) && GamePath.isReady(context))
             }
             var preLaunchJob by remember { mutableStateOf<Job?>(null) }
 
