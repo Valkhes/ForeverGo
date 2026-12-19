@@ -107,7 +107,9 @@ _G.C_Timer = { After = function(_, fn) table.insert(timers, fn) end }
 local menuCloses, sheetFires, sheetArg, cutDepth = 0, 0, "unset", 0
 local wheelEl, hudEl = newFrame("wheelEl"), newFrame("hudEl")
 local elements = { { id = "wheel", frame = wheelEl }, { id = "mic", frame = hudEl } }
+local shownBags = {}
 local ns = {
+	BagsShown = function() return shownBags end,
 	app = {},
 	Print = print,
 	Get = function(k) return settings[k] end,
@@ -448,8 +450,6 @@ assert(gtab.insets[1] == -4 and gtab.insets[3] == -14, "tab hit after combat")
 assert(gtab.hits == nil and next(gtab.hooks) == nil, "no fields or hooks on the tab")
 blizzHide(plain)
 
-local shownBags = {}
-_G.ContainerFrameSettingsManager = { GetBagsShown = function() return shownBags end }
 local beforeBags = menuCloses
 shownBags[1] = true
 tick()

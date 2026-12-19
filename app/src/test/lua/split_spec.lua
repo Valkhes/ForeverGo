@@ -71,7 +71,7 @@ local function boot(mode, char)
 	ChatFrame1 = blizz("ChatFrame1")
 	MinimapCluster = blizz("MinimapCluster")
 	EditModeManagerFrame = blizz("EditModeManagerFrame", { editModeActive = false })
-	ContainerFrameSettingsManager = blizz("ContainerFrameSettingsManager")
+	ContainerFrameSettingsManager, ContainerFrameCombinedBags = blizz("ContainerFrameSettingsManager"), blizz("ContainerFrameCombinedBags")
 	-- A chat filter is Blizzard contact too (ChatFrameUtil's, or the older global).
 	ChatFrameUtil = blizz("ChatFrameUtil", { ActivateChat = function() end, DeactivateChat = function() end })
 	ChatFrame_AddMessageEventFilter = function() blizzCalls[#blizzCalls + 1] = "ChatFrame_AddMessageEventFilter" end
@@ -164,7 +164,7 @@ local function clean(what)
 	assert(#blizzCalls == 0, what .. ": Blizzard frame calls " .. table.concat(blizzCalls, ", "))
 	assert(#editModeCalls == 0, what .. ": C_EditMode." .. table.concat(editModeCalls, ", C_EditMode."))
 	for _, h in ipairs(hooked) do assert(h:find("^ChatFrameUtil%."), what .. ": hooksecurefunc " .. h) end
-	for _, r in ipairs(blizzReads) do assert(not r:find("^ContainerFrameSettingsManager"), what .. ": bags read in pad mode") end
+	for _, r in ipairs(blizzReads) do assert(not r:find("^ContainerFrame"), what .. ": bags read in pad mode") end
 end
 clean("pad boot")
 assert(#hooked == 0, "no hooks at all in controller mode")

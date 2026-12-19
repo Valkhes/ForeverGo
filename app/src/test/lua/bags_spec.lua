@@ -44,7 +44,12 @@ function InCombatLockdown() return lockdown end
 function time() return os.time() end
 function GetCVar(k) return cvars[k] end
 function SetCVar(k, v) cvars[k] = v end
-ContainerFrameSettingsManager = { GetBagsShown = function() return shown end }
+-- Like Blizzard's: the first call stores its list, so a call from addon code leaves a tainted field behind.
+ContainerFrameSettingsManager = { GetBagsShown = function(self)
+	self.bagsShown = self.bagsShown or shown
+	return self.bagsShown
+end }
+ContainerFrameContainer = { ContainerFrames = shown }
 local restored = 0
 function UpdateContainerFrameAnchors() restored = restored + 1 end
 local hook
@@ -239,5 +244,13 @@ for _, wh in ipairs({ { 1472, 652 }, { 1734, 768 } }) do
 	leftEdge = assertRight(b, label .. " beside")
 	near(leftEdge, panelRight + ns.Dp(16), label .. " gap")
 end
+
+-- The list itself: the combined bag first, hidden frames left out, and Blizzard's own cache never written.
+ContainerFrameCombinedBags = newFrame(430, 330)
+shown[1], shown[2] = newFrame(200, 100), newFrame(200, 100)
+shown[1].visible = false
+local open = ns.BagsShown()
+assert(#open == 2 and open[1] == ContainerFrameCombinedBags and open[2] == shown[2], "combined bag first, hidden bags skipped")
+assert(ContainerFrameSettingsManager.bagsShown == nil, "Blizzard's bag list is never written from addon code")
 
 print("bags_spec ok")

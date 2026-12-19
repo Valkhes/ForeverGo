@@ -375,12 +375,7 @@ local function apply(name, force)
 	end
 end
 
--- Blizzard's own list of open bags (the frame names differ between clients).
-local function bagsShown()
-	local manager = ContainerFrameSettingsManager
-	local ok, shown = pcall(function() return manager and #manager:GetBagsShown() > 0 end)
-	return ok and shown or false
-end
+local function bagsShown() return #ns.BagsShown() > 0 end
 
 -- Spellbook only: the wheel stays solid so a spell can be dragged onto it. Other spell frames still fade the HUD.
 local SPELLBOOKS = { "PlayerSpellsFrame", "SpellBookFrame" }

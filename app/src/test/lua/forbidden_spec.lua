@@ -43,7 +43,8 @@ local function badHookScript(line)
 	end
 end
 
-local CALLS = { "ShowUIPanel(", "HideUIPanel(", "UpdateContainerFrameAnchors(" }
+-- GetBagsShown looks like a read but stores its list for Blizzard's own code (ns.BagsShown in Core.lua).
+local CALLS = { "ShowUIPanel(", "HideUIPanel(", "UpdateContainerFrameAnchors(", ":GetBagsShown(" }
 -- Edit Mode layouts sync to the player's PC: no layout write, import or switch, and no Blizzard Edit Mode dialog driven from code.
 local EDIT_MODE = { "SaveLayouts", "SetActiveLayout", "DeleteLayout", "ImportLayout", "OnLayoutAdded", "OnLayoutDeleted", "ShowImportLayoutDialog", "MakeNewLayout" }
 
@@ -168,6 +169,7 @@ assertBad("X.lua", 'HelpTip.framePool = nil\n')
 assertBad("X.lua", "ShowUIPanel(frame)\n")
 assertBad("X.lua", "HideUIPanel(frame)\n")
 assertBad("X.lua", "UpdateContainerFrameAnchors()\n")
+assertBad("X.lua", "local frames = ContainerFrameSettingsManager:GetBagsShown()\n")
 assertBad("Core.lua", "SetCVar(name, value)\n")
 assertBad("Core.lua", 'pcall(SetCVar, name, value)\n')
 assertBad("Hud.lua", 'pcall(hooksecurefunc, _G.BagsBar, "SetParent", function() end)\n')

@@ -21,6 +21,7 @@
 --   ns.Screen()                 UIParent width, height in UIParent units.
 --   ns.SetPanelRight(x)/ns.PanelRight()  the docked window's right edge in UIParent units, or nil (Windows sets it,
 --                               Bags reads it). A change fires FWT_DOCK_CHANGED.
+--   ns.BagsShown()              list of the open bag frames, the combined bag first.
 --   ns.Print(msg)               one chat line.
 --   ns.Dp(v) / ns.Unit(v)       dp -> UIParent units (1 dp = UIParent height / (screen height / density)), and back.
 --   ns.Session()                touch session live (touch and not sessionOff). ns.SetSession(on, mode) stores mode
@@ -276,6 +277,20 @@ end)
 function ns.CanTouch(frame) return not (InCombatLockdown() and frame:IsProtected()) end
 
 function ns.Screen() return UIParent:GetWidth(), UIParent:GetHeight() end
+
+-- The frames themselves, never ContainerFrameSettingsManager:GetBagsShown(): that one stores its list (and the list of bag frames
+-- behind it) for Blizzard's own code, so a call from here taints the next bank visit. The free first bank slot is then refused
+-- ("blocked from an action") and BankPanel.bankType stays tainted, which blocks every item used from the bags after it.
+function ns.BagsShown()
+	local shown = {}
+	local combined, container = ContainerFrameCombinedBags, ContainerFrameContainer
+	if combined and combined:IsShown() then shown[1] = combined end
+	for _, frame in ipairs(container and container.ContainerFrames or {}) do
+		if frame:IsShown() then shown[#shown + 1] = frame end
+	end
+
+	return shown
+end
 
 local screenInfo = type(app.screen) == "table" and app.screen or {}
 
