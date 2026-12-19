@@ -78,7 +78,11 @@ local function shown(text) for _, fs in ipairs(texts) do if fs.text == text then
 
 -- The shipped notes: the newest version has items, so it starts out new.
 local newest = News.NEWS[1].version
-assert(newest == "0.5.0" and #News.NEWS[1].items > 0, "0.5.0 notes")
+assert(newest == "0.5.1" and #News.NEWS[1].items > 0, "0.5.1 notes")
+-- Someone who read the last notes sees the marker again.
+ns.db.whatsNewSeen = "0.5.0"
+assert(News.IsNew() == true, "0.5.1 is new after 0.5.0")
+ns.db.whatsNewSeen = nil
 for _, name in ipairs({ "ForeverGo", "ForeverGo_Touch", "ForeverGo_Controller" }) do
 	local toc = assert(io.open(DIR .. "../" .. name .. "/" .. name .. ".toc")):read("*a")
 	assert(toc:match("## Version: ([%d.]+)") == newest, name .. " has the version of the newest notes")

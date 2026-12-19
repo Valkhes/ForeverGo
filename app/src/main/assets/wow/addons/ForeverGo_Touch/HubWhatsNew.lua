@@ -5,6 +5,12 @@ if not (ns and ns.app) then return end
 -- seen once the page is opened (ns.db.whatsNewSeen); until then spec.badge() is true for the tab's "new" marker. A version
 -- with no items is never new.
 local NEWS = {
+	{ version = "0.5.1", date = "2026-12-19", items = {
+		"Pet ring: hold your pet's portrait to hide the buttons around it. Hold it again to bring them back. Each character remembers its own choice.",
+		"A tap on your pet's portrait, or a camera drag that starts there, now goes to the world behind it.",
+		"Bank: we fixed what made WoW block its own bank window and leave it empty.",
+		"Mail: on a nearly square screen, the mailbox gets smaller while a letter is open, so both fit.",
+	} },
 	{ version = "0.5.0", date = "2026-12-17", items = {
 		"Spellwheel: hold a spell to move it. Swipes turn the page without picking one up.",
 		"With the ForeverGo spellbook open, tap a wheel slot, then a spell to put it there. Undo takes back the last change.",
