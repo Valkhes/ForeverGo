@@ -66,6 +66,19 @@ list(APPEND WINDOW_SHADER_INCS ${CMAKE_CURRENT_BINARY_DIR}/window_${stage}.inc)
 endforeach()
 endif()
 
+# WFG's shaders, each as the <name>_comp array and <name>_comp_size its source includes.
+file(GLOB GLSLC_DIRS ${ANDROID_NDK}/shader-tools/*)
+find_program(GLSLC glslc HINTS ${GLSLC_DIRS} REQUIRED)
+file(GLOB WFG_SHADERS CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/wfg/include/shaders/*.comp)
+foreach(shader ${WFG_SHADERS})
+get_filename_component(name ${shader} NAME_WE)
+set(inc ${CMAKE_CURRENT_BINARY_DIR}/shaders/${name}_comp.inc)
+file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/shaders/${name}_comp.spv.h
+     "static const uint32_t ${name}_comp[] =\n#include \"${name}_comp.inc\"\n;\nstatic const size_t ${name}_comp_size = sizeof(${name}_comp);\n")
+add_custom_command(OUTPUT ${inc} COMMAND ${GLSLC} --target-env=vulkan1.1 -O -mfmt=c -o ${inc} ${shader} DEPENDS ${shader})
+list(APPEND WFG_SHADER_INCS ${inc})
+endforeach()
+
 add_library(vulkan_renderer SHARED
             winlator/vulkan_jni.cpp
             winlator/VulkanRendererContext.cpp
@@ -87,14 +100,31 @@ add_library(vulkan_renderer SHARED
             lsfg/lsfg_chain.cpp
             lsfg/lsfg_pacer.cpp
             lsfg/vkr_lsfg.cpp
+            framegen/framegen_support.c
+            framegen/framegen_report.cpp
+            framegen/framegen_lsfg.cpp
+            framegen/framegen_zerofg.cpp
+            framegen/framegen_wfg.cpp
+            wfg/src/vkr_dis.c
+            zerofg/src/zerofg.cc
+            zerofg/src/df/df_context.cc
+            zerofg/src/hud/hud_layer.cc
+            ${WFG_SHADER_INCS}
             ${CMAKE_CURRENT_BINARY_DIR}/window_vert.h
             ${CMAKE_CURRENT_BINARY_DIR}/window_frag.h
             ${WINDOW_SHADER_INCS})
+set_source_files_properties(zerofg/src/zerofg.cc zerofg/src/df/df_context.cc zerofg/src/hud/hud_layer.cc
+                            framegen/framegen_zerofg.cpp
+                            PROPERTIES COMPILE_FLAGS "-std=c++20 -Wno-missing-field-initializers")
 
 target_include_directories(vulkan_renderer PRIVATE
                            ${CMAKE_CURRENT_BINARY_DIR}
                            ${CMAKE_CURRENT_SOURCE_DIR}/winlator
-                           ${CMAKE_CURRENT_SOURCE_DIR}/lsfg)
+                           ${CMAKE_CURRENT_SOURCE_DIR}/lsfg
+                           ${CMAKE_CURRENT_SOURCE_DIR}/wfg/include
+                           ${CMAKE_CURRENT_SOURCE_DIR}/zerofg/include
+                           ${CMAKE_CURRENT_SOURCE_DIR}/zerofg/src
+                           ${CMAKE_CURRENT_SOURCE_DIR}/zerofg/shaders/prebuilt/rc3)
 
 set_target_properties(vulkan_renderer PROPERTIES
                       CXX_STANDARD 17

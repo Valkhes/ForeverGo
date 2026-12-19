@@ -4,6 +4,8 @@
 
 #include "lsfg_probe.h"
 
+#include "../framegen/framegen_support.h"
+
 #include <android/log.h>
 #include <dlfcn.h>
 #include <stdio.h>
@@ -316,9 +318,12 @@ static VkPhysicalDevice select_probe_device(const ProbeApi* api, VkInstance inst
     return devices[0];
 }
 
-static bool probe_instance(ProbeApi* api, VkInstance instance) {
+static bool probe_instance(ProbeApi* api, VkInstance instance, int engine) {
     VkPhysicalDevice device = select_probe_device(api, instance);
     if (device == VK_NULL_HANDLE) return false;
+    if (engine != FRAMEGEN_LSFG) {
+        return framegen_driver_supports(engine, api->GetInstanceProcAddr, instance, device);
+    }
 
     VkPhysicalDeviceProperties properties;
     memset(&properties, 0, sizeof(properties));
@@ -340,7 +345,7 @@ static bool probe_instance(ProbeApi* api, VkInstance instance) {
     return true;
 }
 
-bool lsfg_probe_support(JNIEnv* env, jobject context, const char* driver_name) {
+bool lsfg_probe_support(JNIEnv* env, jobject context, const char* driver_name, int engine) {
     void* library = winlator_open_vulkan(env, context, driver_name);
     if (!library) {
         PROBE_LOGW("Vulkan driver could not be opened for probing");
@@ -377,7 +382,7 @@ bool lsfg_probe_support(JNIEnv* env, jobject context, const char* driver_name) {
 
     bool supported = false;
     if (load_instance_api(&api, instance)) {
-        supported = probe_instance(&api, instance);
+        supported = probe_instance(&api, instance, engine);
     }
 
     if (api.DestroyInstance) api.DestroyInstance(instance, NULL);
@@ -469,4 +474,4 @@ bool lsfg_probe_fp16_support(JNIEnv* env, jobject context, const char* driver_na
     if (api.DestroyInstance) api.DestroyInstance(instance, NULL);
     dlclose(library);
     return supported;
-}
+}

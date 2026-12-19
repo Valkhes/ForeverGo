@@ -89,6 +89,11 @@ struct VkTable {
     PFN_vkWaitForFences WaitForFences;
     PFN_vkResetFences ResetFences;
     PFN_vkGetFenceStatus GetFenceStatus;
+    PFN_vkCreateQueryPool CreateQueryPool;
+    PFN_vkDestroyQueryPool DestroyQueryPool;
+    PFN_vkCmdResetQueryPool CmdResetQueryPool;
+    PFN_vkCmdWriteTimestamp CmdWriteTimestamp;
+    PFN_vkGetQueryPoolResults GetQueryPoolResults;
 
     PFN_vkGetAndroidHardwareBufferPropertiesANDROID GetAndroidHardwareBufferPropertiesANDROID;
 };
@@ -113,7 +118,10 @@ struct VkTable {
 
 static constexpr uint32_t MAX_FRAMES_IN_FLIGHT = 2;
 
-#include "../lsfg/vkr_lsfg.h"
+#include "../framegen/framegen_engine.h"
+#include "../framegen/framegen_report.h"
+
+static constexpr uint32_t MAX_GENERATED_FRAMES = 3;
 
 struct VkCompositeTarget {
     VkImage        image = VK_NULL_HANDLE;
@@ -151,6 +159,9 @@ public:
     void setFrameGenerationEnabled(bool enabled);
     bool isFrameGenerationSupported() const;
     void setFrameGenerationShaders(const std::string& cachePath);
+    // Which engine, one of the FRAMEGEN_ numbers. Safe while frames are being drawn.
+    void setFrameGenerationEngine(int kind);
+    std::string takeFrameGenerationReport() { return framegenReport.take(); }
     void setSourceFrameCount(uint64_t count);
     void setFrameGenerationRefreshRate(float hz);
     void setFrameGenerationMode(int multiplier, int targetRate, int flowScalePct);
@@ -373,7 +384,16 @@ private:
 
     const bool            framegenArmed = false;
     bool                  framegenArmWarned = false;
-    VkrLsfg*              lsfg = nullptr;
+    std::unique_ptr<FramegenEngine> framegen;
+    int                   framegenKind = FRAMEGEN_LSFG;
+    FramegenDevice        framegenDevice;
+    std::atomic<bool>     framegenFailed{false};
+    FramegenReport        framegenReport;
+    FramegenWindow        framegenWindow;
+    VkQueryPool           framegenQueries = VK_NULL_HANDLE;
+    // Generated frames timed in each frame in flight, 0 when that frame wasn't timed.
+    uint32_t              framegenTimed[MAX_FRAMES_IN_FLIGHT]{};
+    uint32_t              swapchainFailures = 0;
     std::string           lsfgCachePath;
     bool                  framegenRequested = false;
     bool                  framegenSupported = false;
@@ -390,7 +410,7 @@ private:
     uint64_t              framegenAcquireMisses = 0;
     uint64_t              framegenPresentFailures = 0;
 
-    VkSemaphore              imgAvailGenSems[MAX_FRAMES_IN_FLIGHT][VKR_LSFG_MAX_GENERATIONS]{};
+    VkSemaphore              imgAvailGenSems[MAX_FRAMES_IN_FLIGHT][MAX_GENERATED_FRAMES]{};
     std::vector<VkSemaphore> swapchainRenderFinished;
 
     VkSampler        sampler    = VK_NULL_HANDLE;
@@ -438,8 +458,15 @@ private:
     void destroyOneComposite(VkCompositeTarget& c);
     void destroyCompositeTargets();
     bool compositeFormatSupported();
-    void createLsfg();
-    void destroyLsfg();
+    void createFramegen();
+    void destroyFramegen();
+    void failFramegen(const char* reason);
+    bool framegenOn() const { return framegenRequested && !framegenFailed.load(); }
+    bool rebuildSwapchain();
+    bool startFramegenTimes(VkCommandBuffer cmd);
+    void markFramegenTime(VkCommandBuffer cmd, uint32_t mark);
+    void readFramegenTimes();
+    void logFramegenStats(uint32_t planned);
     uint32_t framegenExtraImages() const;
     void blitCompositeToSwapchain(VkCommandBuffer cmd, const VkCompositeTarget& src, VkImage dst);
 

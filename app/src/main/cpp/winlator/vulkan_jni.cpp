@@ -336,6 +336,18 @@ Java_com_winlator_renderer_VulkanRenderer_nativeSetFrameGenerationShaders(JNIEnv
 }
 
 extern "C" JNIEXPORT void JNICALL
+Java_com_winlator_renderer_VulkanRenderer_nativeSetFrameGenerationEngine(JNIEnv*, jobject, jlong handle, jint engine) {
+    auto* r = reinterpret_cast<VulkanRendererContext*>(handle);
+    if (r) r->setFrameGenerationEngine((int)engine);
+}
+
+extern "C" JNIEXPORT jstring JNICALL
+Java_com_winlator_renderer_VulkanRenderer_nativeTakeFrameGenerationReport(JNIEnv* env, jobject, jlong handle) {
+    auto* r = reinterpret_cast<VulkanRendererContext*>(handle);
+    return env->NewStringUTF(r ? r->takeFrameGenerationReport().c_str() : "");
+}
+
+extern "C" JNIEXPORT void JNICALL
 Java_com_winlator_renderer_VulkanRenderer_nativeSetSourceFrameCount(JNIEnv*, jobject, jlong handle, jlong count) {
     auto* r = reinterpret_cast<VulkanRendererContext*>(handle);
     if (r) r->setSourceFrameCount((uint64_t)count);

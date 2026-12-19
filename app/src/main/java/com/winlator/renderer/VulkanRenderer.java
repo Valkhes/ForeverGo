@@ -148,6 +148,8 @@ public class VulkanRenderer implements WindowManager.OnWindowModificationListene
 
     private native void nativeSetFrameGenerationEnabled(long handle, boolean enabled);
     private native boolean nativeIsFrameGenerationSupported(long handle);
+    private native void nativeSetFrameGenerationEngine(long handle, int engine);
+    private native String nativeTakeFrameGenerationReport(long handle);
     private native void nativeSetFrameGenerationShaders(long handle, String cachePath);
     private native void nativeSetSourceFrameCount(long handle, long count);
     private native void nativeSetFrameGenerationRefreshRate(long handle, float hz);
@@ -155,6 +157,7 @@ public class VulkanRenderer implements WindowManager.OnWindowModificationListene
     private native long nativeGetPresentedFrameCount(long handle);
 
     private boolean frameGenEnabled = false;
+    private int frameGenEngine = 0;
     private int frameGenMultiplier = 2;
     private int frameGenTargetRate = 0;
     private int frameGenFlowScalePct = 70;
@@ -811,6 +814,7 @@ public class VulkanRenderer implements WindowManager.OnWindowModificationListene
 
     private void applyFrameGenerationSettingsLocked() {
         if (nativeHandle == 0) return;
+        nativeSetFrameGenerationEngine(nativeHandle, frameGenEngine);
         if (frameGenShadersCachePath != null) {
             nativeSetFrameGenerationShaders(nativeHandle, frameGenShadersCachePath);
         }
@@ -840,6 +844,23 @@ public class VulkanRenderer implements WindowManager.OnWindowModificationListene
                 return nativeIsFrameGenerationSupported(nativeHandle);
             }
             return false;
+        }
+    }
+
+    /** Picks the frame generator (a FrameGenEngine id), also while one is running. */
+    public void setFrameGenerationEngine(int engine) {
+        synchronized (lock) {
+            this.frameGenEngine = engine;
+            if (nativeHandle != 0) {
+                nativeSetFrameGenerationEngine(nativeHandle, engine);
+            }
+        }
+    }
+
+    /** The frame generator's log lines since the last call, oldest first and one per line. */
+    public String takeFrameGenerationReport() {
+        synchronized (lock) {
+            return nativeHandle != 0 ? nativeTakeFrameGenerationReport(nativeHandle) : "";
         }
     }
 

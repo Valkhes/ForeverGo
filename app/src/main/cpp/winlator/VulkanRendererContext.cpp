@@ -41,7 +41,8 @@ VulkanRendererContext::~VulkanRendererContext() {
         if (wt.stg  != VK_NULL_HANDLE) { vk_.DestroyBuffer(device, wt.stg, nullptr); vk_.FreeMemory(device, wt.stgMem, nullptr); }
     }
     deleteQueue.clear();
-    destroyLsfg();
+    destroyFramegen();
+    if (framegenQueries != VK_NULL_HANDLE) vk_.DestroyQueryPool(device, framegenQueries, nullptr);
     destroyCompositeTargets();
     if (compositePass != VK_NULL_HANDLE) {
         vk_.DestroyRenderPass(device, compositePass, nullptr);
@@ -64,7 +65,7 @@ VulkanRendererContext::~VulkanRendererContext() {
             vk_.DestroySemaphore(device, imgAvailSems[i], nullptr);
             imgAvailSems[i] = VK_NULL_HANDLE;
         }
-        for (uint32_t g = 0; g < VKR_LSFG_MAX_GENERATIONS; g++) {
+        for (uint32_t g = 0; g < MAX_GENERATED_FRAMES; g++) {
             if (imgAvailGenSems[i][g] != VK_NULL_HANDLE) {
                 vk_.DestroySemaphore(device, imgAvailGenSems[i][g], nullptr);
                 imgAvailGenSems[i][g] = VK_NULL_HANDLE;
@@ -176,6 +177,11 @@ void VulkanRendererContext::loadDeviceDispatch() {
     LOAD_D2(WaitForFences);
     LOAD_D2(ResetFences);
     LOAD_D2(GetFenceStatus);
+    LOAD_D2(CreateQueryPool);
+    LOAD_D2(DestroyQueryPool);
+    LOAD_D2(CmdResetQueryPool);
+    LOAD_D2(CmdWriteTimestamp);
+    LOAD_D2(GetQueryPoolResults);
 
     vk_.GetAndroidHardwareBufferPropertiesANDROID =
         (PFN_vkGetAndroidHardwareBufferPropertiesANDROID)d("vkGetAndroidHardwareBufferPropertiesANDROID");
@@ -277,6 +283,10 @@ void VulkanRendererContext::createLogicalDevice() {
     fp16Features.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SHADER_FLOAT16_INT8_FEATURES;
     fp16Features.pNext = &memModel;
 
+    VkPhysicalDeviceSynchronization2Features sync2{};
+    sync2.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SYNCHRONIZATION_2_FEATURES;
+    if (props.apiVersion >= VK_API_VERSION_1_3) memModel.pNext = &sync2;
+
     VkPhysicalDeviceFeatures2 supportedFeatures{};
     supportedFeatures.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2;
     supportedFeatures.pNext = &fp16Features;
@@ -286,6 +296,9 @@ void VulkanRendererContext::createLogicalDevice() {
 
     VkPhysicalDeviceShaderFloat16Int8Features enableFp16{};
     enableFp16.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SHADER_FLOAT16_INT8_FEATURES;
+
+    VkPhysicalDeviceSynchronization2Features enableSync2{};
+    enableSync2.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SYNCHRONIZATION_2_FEATURES;
 
     VkPhysicalDeviceFeatures2 enableFeatures2{};
     enableFeatures2.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2;
@@ -300,6 +313,8 @@ void VulkanRendererContext::createLogicalDevice() {
         void** nextChain = &enableFeatures2.pNext;
         if (canEnableMemoryModel) {
             enableMemModel.vulkanMemoryModel = VK_TRUE;
+            // ZeroFG and WFG use device-scope atomics, which need this once the memory model is on.
+            enableMemModel.vulkanMemoryModelDeviceScope = memModel.vulkanMemoryModelDeviceScope;
             *nextChain = &enableMemModel;
             nextChain = &enableMemModel.pNext;
         }
@@ -310,6 +325,11 @@ void VulkanRendererContext::createLogicalDevice() {
             enableFp16.shaderFloat16 = VK_TRUE;
             *nextChain = &enableFp16;
             nextChain = &enableFp16.pNext;
+        }
+        if (sync2.synchronization2) {
+            enableSync2.synchronization2 = VK_TRUE;
+            *nextChain = &enableSync2;
+            nextChain = &enableSync2.pNext;
         }
         if (supportedFeatures.features.shaderStorageImageWriteWithoutFormat) {
             enableFeatures2.features.shaderStorageImageWriteWithoutFormat = VK_TRUE;
@@ -328,6 +348,14 @@ void VulkanRendererContext::createLogicalDevice() {
     if (framegenArmed && !vkd_load(instance, device, gipa)) {
         RLOG_E("Failed to load required Vulkan dispatch functions for LSFG");
     }
+    framegenDevice.instance = instance;
+    framegenDevice.physicalDevice = physicalDevice;
+    framegenDevice.device = device;
+    framegenDevice.gipa = gipa;
+    framegenDevice.apiVersion = props.apiVersion;
+    framegenDevice.sync2 = enableSync2.synchronization2;
+    framegenDevice.float16 = enableFp16.shaderFloat16;
+    framegenDevice.extendedFormats = enableFeatures2.features.shaderStorageImageExtendedFormats;
     vk_.GetDeviceQueue(device,graphicsQueueFamilyIndex,0,&graphicsQueue);
 
     vk_.GetPhysicalDeviceMemoryProperties(physicalDevice, &memProperties);
@@ -546,7 +574,7 @@ void VulkanRendererContext::createSyncObjects() {
             vk_.CreateSemaphore(device,&si,nullptr,&renderDoneSems[i])!=VK_SUCCESS||
             vk_.CreateFence(device,&fi,nullptr,&inFlightFences[i])!=VK_SUCCESS) throw std::runtime_error("sync");
         if (!framegenArmed) continue;
-        for (uint32_t g = 0; g < VKR_LSFG_MAX_GENERATIONS; g++) {
+        for (uint32_t g = 0; g < MAX_GENERATED_FRAMES; g++) {
             if (vk_.CreateSemaphore(device, &si, nullptr, &imgAvailGenSems[i][g]) != VK_SUCCESS)
                 throw std::runtime_error("sync gen");
         }
@@ -1071,9 +1099,32 @@ void VulkanRendererContext::renderLoop() {
               return !isRunning||(!surfaceDetached.load()&&(needsRender.load()||fbResized.load()))||cursorMoved.load(); }); }
         if (!isRunning) break;
 
-        if (swapchain == VK_NULL_HANDLE || cmdBufs.empty()) continue;
+        if ((swapchain == VK_NULL_HANDLE || cmdBufs.empty()) && !fbResized.load()) {
+            needsRender.store(false);
+            cursorMoved.store(false);
+            continue;
+        }
         try { renderFrame(); } catch(...) {}
     }
+}
+
+bool VulkanRendererContext::rebuildSwapchain() {
+    // Frame generation asks for more images than plain rendering does, so a failure gets one more try without it.
+    for (int attempt = 0; attempt < 2; attempt++) {
+        cleanupSwapchain();
+        try {
+            createSwapchain();
+            createFramebuffers();
+            createCmdBufs();
+            imgInFlight.assign(swapchainImages.size(), VK_NULL_HANDLE);
+            swapchainFailures = 0;
+            return true;
+        } catch (...) {}
+        if (!framegenOn()) break;
+        failFramegen("swapchain could not be created with frame generation on");
+    }
+    if (swapchainFailures++ % 8 == 0) RLOG_E("Swapchain could not be created (%u times so far)", swapchainFailures);
+    return false;
 }
 
 void VulkanRendererContext::flushDeleteQueue() {
@@ -1119,11 +1170,13 @@ void VulkanRendererContext::renderFrame() {
         for (auto& f:inFlightFences) {
             if (f != VK_NULL_HANDLE) vk_.WaitForFences(device,1,&f,VK_TRUE,UINT64_MAX);
         }
-        cleanupSwapchain();
-        bool ok=false;
-        try{createSwapchain();createFramebuffers();createCmdBufs();imgInFlight.assign(swapchainImages.size(),VK_NULL_HANDLE);
-ok=true;}catch(...){}
-        if (ok) fbResized.store(false);
+        if (framegenFailed.load()) destroyFramegen();
+        if (rebuildSwapchain()) { fbResized.store(false); return; }
+
+        frameLock.unlock();
+        std::unique_lock<std::mutex> lk(dirtyMutex);
+        dirtyCV.wait_for(lk, std::chrono::milliseconds(swapchainFailures < 8 ? 250 : 2000),
+                         [this]{ return !isRunning || surfaceDetached.load(); });
         return;
     }
 
@@ -1141,9 +1194,11 @@ ok=true;}catch(...){}
         currentFenceWaited = true;
     }
 
-    bool via_composite = framegenRequested && framegenSupported && swapchainTransferDst && !toXr;
+    readFramegenTimes();
 
-    if (via_composite && lsfg) {
+    bool via_composite = framegenOn() && framegenSupported && swapchainTransferDst && !toXr;
+
+    if (via_composite && framegen) {
         uint32_t guestW = containerWidth > 0 ? (uint32_t)containerWidth : swapchainExt.width;
         uint32_t guestH = containerHeight > 0 ? (uint32_t)containerHeight : swapchainExt.height;
         for (const auto& de : frameDraws) {
@@ -1153,14 +1208,14 @@ ok=true;}catch(...){}
                 break;
             }
         }
-        vkr_lsfg_set_guest_extent(lsfg, guestW, guestH);
+        framegen->setGuestExtent(guestW, guestH);
     }
 
     uint32_t framegen_capacity = 0;
-    if (via_composite && lsfg && swapchainImages.size() > 2) {
+    if (via_composite && framegen && swapchainImages.size() > 2) {
         framegen_capacity = (uint32_t)swapchainImages.size() - 2;
-        if (framegen_capacity > VKR_LSFG_MAX_GENERATIONS) {
-            framegen_capacity = VKR_LSFG_MAX_GENERATIONS;
+        if (framegen_capacity > MAX_GENERATED_FRAMES) {
+            framegen_capacity = MAX_GENERATED_FRAMES;
         }
         if (MAX_FRAMES_IN_FLIGHT + framegen_capacity > VK_MAX_COMPOSITE_TARGETS) {
             framegen_capacity = VK_MAX_COMPOSITE_TARGETS - MAX_FRAMES_IN_FLIGHT;
@@ -1173,22 +1228,23 @@ ok=true;}catch(...){}
             || compositeCount != composite_needed
             || composite[0].width != swapchainExt.width
             || composite[0].height != swapchainExt.height;
-        bool chain_stale = lsfg
-            && vkr_lsfg_needs_rebuild(lsfg, swapchainExt.width, swapchainExt.height, swapchainFmt);
+        bool chain_stale = framegen
+            && framegen->needsRebuild(swapchainExt.width, swapchainExt.height, swapchainFmt);
         if (composite_stale || chain_stale) {
             for (auto& f : inFlightFences) {
                 if (f != VK_NULL_HANDLE) vk_.WaitForFences(device, 1, &f, VK_TRUE, UINT64_MAX);
             }
             if (!createCompositeTargets(swapchainExt.width, swapchainExt.height, composite_needed)) {
-                RLOG_E("Composite targets unavailable; frame generation path disabled");
-                framegenSupported = false;
-                via_composite = false;
-                framegen_capacity = 0;
-            } else if (lsfg) {
-                vkr_lsfg_forget_targets(lsfg);
-                if (!vkr_lsfg_prepare(lsfg, swapchainExt.width, swapchainExt.height, swapchainFmt)) {
-                    framegen_capacity = 0;
+                failFramegen("composite images could not be made");
+                return;
+            } else if (framegen) {
+                framegen->forgetTargets();
+                if (!framegen->prepare(swapchainExt.width, swapchainExt.height, swapchainFmt)) {
+                    failFramegen("engine could not be set up at this size");
+                    return;
                 }
+                framegenReport.line("ready engine=\"%s\" size=%ux%u multiplier=%u images=%zu", framegen->name(),
+                                    swapchainExt.width, swapchainExt.height, framegenMultiplier, swapchainImages.size());
             }
         }
     } else if (compositeBuilt) {
@@ -1199,12 +1255,11 @@ ok=true;}catch(...){}
     }
 
     uint32_t framegen_planned = 0;
-    if (via_composite && lsfg) {
+    if (via_composite && framegen) {
         const int32_t pending_mhz = framegenRefreshMhz.load(std::memory_order_relaxed);
         framegenRefreshRate = pending_mhz > 0 ? (float)pending_mhz / 1000.0f : 0.0f;
-        vkr_lsfg_set_refresh_rate(lsfg, framegenRefreshRate);
-        framegen_planned = vkr_lsfg_plan(lsfg, framegen_capacity,
-                                         framegenRealFrames);
+        framegen->setRefreshRate(framegenRefreshRate);
+        framegen_planned = framegen->plan(framegen_capacity, framegenRealFrames);
     }
 
     VkCompositeTarget* compositeTarget = via_composite ? &composite[currentFrame] : nullptr;
@@ -1239,12 +1294,13 @@ ok=true;}catch(...){}
     }
 
     uint32_t gen_count = 0;
-    uint32_t gen_image_index[VKR_LSFG_MAX_GENERATIONS]{};
+    uint32_t gen_image_index[MAX_GENERATED_FRAMES]{};
     for (uint32_t g = 0; g < framegen_planned; g++) {
         uint32_t idx = 0;
         VkResult ga = vk_.AcquireNextImageKHR(device, swapchain, gen_acquire_timeout,
                                              imgAvailGenSems[currentFrame][g], VK_NULL_HANDLE, &idx);
         if (ga != VK_SUCCESS && ga != VK_SUBOPTIMAL_KHR) {
+            framegenWindow.dropped += framegen_planned - g;
             if (framegenAcquireMisses++ % 120 == 0) {
                 RLOG("Generated frame %u/%u dropped: acquire returned %d (swapchain images=%zu capacity=%u)",
                      g + 1, framegen_planned, (int)ga, swapchainImages.size(), framegen_capacity);
@@ -1327,8 +1383,9 @@ ok=true;}catch(...){}
         curUpload, hasCurUpload,
         ox, oy, sx, sy, cw, ch, ptrX, ptrY, curHotX, curHotY, curW, curH, effectiveCurVis);
 
+    bool timed = false;
     if (compositeTarget) {
-        if (lsfg && framegen_capacity > 0) {
+        if (framegen && framegen_capacity > 0) {
             uint32_t guestW = containerWidth > 0 ? (uint32_t)containerWidth : swapchainExt.width;
             uint32_t guestH = containerHeight > 0 ? (uint32_t)containerHeight : swapchainExt.height;
             for (const auto& de : frameDraws) {
@@ -1338,27 +1395,41 @@ ok=true;}catch(...){}
                     break;
                 }
             }
-            vkr_lsfg_set_guest_extent(lsfg, guestW, guestH);
+            framegen->setGuestExtent(guestW, guestH);
 
-            vkr_lsfg_process(lsfg, cmdBufs[currentFrame], compositeTarget->image,
-                             swapchainExt.width, swapchainExt.height, gen_count);
+            VkCommandBuffer cb = cmdBufs[currentFrame];
+            timed = gen_count > 0 && startFramegenTimes(cb);
+            framegen->process(cb, {compositeTarget->image, compositeTarget->view},
+                              swapchainExt.width, swapchainExt.height, gen_count);
+            if (timed) markFramegenTime(cb, 1);
 
             for (uint32_t g = 0; g < gen_count; g++) {
                 const uint32_t idx = gen_image_index[g];
                 VkCompositeTarget& gt = composite[MAX_FRAMES_IN_FLIGHT + g];
-                vkr_lsfg_generate_into(lsfg, cmdBufs[currentFrame], g, MAX_FRAMES_IN_FLIGHT + g,
-                                       gt.image, gt.view,
-                                       swapchainExt.width, swapchainExt.height);
-                blitCompositeToSwapchain(cmdBufs[currentFrame], gt, swapchainImages[idx]);
+                const bool made = framegen->generateInto(cb, g, MAX_FRAMES_IN_FLIGHT + g, {gt.image, gt.view},
+                                                         swapchainExt.width, swapchainExt.height);
+                // Its swapchain image is already acquired and has to show something: the real frame, then.
+                blitCompositeToSwapchain(cb, made ? gt : *compositeTarget, swapchainImages[idx]);
+                if (made) framegenWindow.made++;
+                else framegenWindow.dropped++;
+            }
+            if (timed) {
+                markFramegenTime(cb, 2);
+                framegenTimed[currentFrame] = gen_count;
             }
             framegenRealFrames++;
             framegenMadeFrames += gen_count;
+            framegenWindow.real++;
+            logFramegenStats(framegen_planned);
+            if (framegen->failed()) failFramegen("engine failed while recording a frame");
         }
 
         blitCompositeToSwapchain(cmdBufs[currentFrame], *compositeTarget, swapchainImages[imgIdx]);
     }
 
     auto recoverAcquiredFrame = [&]() -> bool {
+        framegenTimed[currentFrame] = 0;
+        if (framegenOn()) failFramegen("frame could not be submitted");
         VkFence stale = inFlightFences[currentFrame];
         for (auto& f : imgInFlight) {
             if (f == stale) f = VK_NULL_HANDLE;
@@ -1379,7 +1450,7 @@ ok=true;}catch(...){}
             if (vk_.CreateSemaphore(device, &sci, nullptr, &imgAvailSems[currentFrame]) != VK_SUCCESS) {
                 ok = false;
             }
-            for (uint32_t g = 0; g < VKR_LSFG_MAX_GENERATIONS; g++) {
+            for (uint32_t g = 0; g < MAX_GENERATED_FRAMES; g++) {
                 if (imgAvailGenSems[currentFrame][g] != VK_NULL_HANDLE) {
                     vk_.DestroySemaphore(device, imgAvailGenSems[currentFrame][g], nullptr);
                     imgAvailGenSems[currentFrame][g] = VK_NULL_HANDLE;
@@ -1445,7 +1516,7 @@ ok=true;}catch(...){}
         return;
     }
 
-    constexpr uint32_t MAX_FRAME_SEMAPHORES = 2 + VKR_LSFG_MAX_GENERATIONS;
+    constexpr uint32_t MAX_FRAME_SEMAPHORES = 2 + MAX_GENERATED_FRAMES;
     VkSemaphore waitSems[MAX_FRAME_SEMAPHORES];
     VkPipelineStageFlags waitStages[MAX_FRAME_SEMAPHORES];
     VkSemaphore signalSems[MAX_FRAME_SEMAPHORES];
@@ -1464,7 +1535,10 @@ ok=true;}catch(...){}
 
     for (uint32_t g = 0; g < gen_count; g++) {
         waitSems[waitCount] = imgAvailGenSems[currentFrame][g];
-        waitStages[waitCount] = VK_PIPELINE_STAGE_TRANSFER_BIT;
+        // A timed frame waits for its images before the scene pass, so the wait doesn't count as the engine's time.
+        waitStages[waitCount] = timed
+            ? (VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT | VK_PIPELINE_STAGE_TRANSFER_BIT)
+            : VK_PIPELINE_STAGE_TRANSFER_BIT;
         waitCount++;
         signalSems[signalCount++] = swapchainRenderFinished[gen_image_index[g]];
     }
@@ -1500,6 +1574,7 @@ ok=true;}catch(...){}
             VkResult gpr = vk_.QueuePresentKHR(graphicsQueue, &gpi);
             if (gpr != VK_SUCCESS && gpr != VK_SUBOPTIMAL_KHR) {
                 if (gpr == VK_ERROR_OUT_OF_DATE_KHR) genPresentOutOfDate = true;
+                framegenWindow.presentErrors++;
                 if (framegenPresentFailures++ % 120 == 0) {
                     RLOG("generated frame present failed (%d, failures=%llu)", (int)gpr,
                          (unsigned long long)framegenPresentFailures);
@@ -1566,12 +1641,7 @@ bool VulkanRendererContext::reattachSurface(ANativeWindow* newWindow) {
     }
     {
         std::unique_lock<std::shared_mutex> frameLock(frameMutex);
-        try {
-            createSwapchain();
-            createFramebuffers();
-            createCmdBufs();
-            imgInFlight.assign(swapchainImages.size(), VK_NULL_HANDLE);
-        } catch (...) {
+        if (!rebuildSwapchain()) {
             __android_log_print(ANDROID_LOG_ERROR, "Winlator_Renderer", "reattachSurface: swapchain recreate failed");
             return false;
         }

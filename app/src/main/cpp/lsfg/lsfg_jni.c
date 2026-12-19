@@ -45,10 +45,11 @@ JNIEXPORT jboolean JNICALL LSFG_FN(nativeCacheMatchesSource)(JNIEnv* env, jclass
 
 JNIEXPORT jboolean JNICALL LSFG_FN(nativeSupportsFrameGeneration)(JNIEnv* env, jclass clazz,
                                                                   jstring driverName,
-                                                                  jobject context) {
+                                                                  jobject context,
+                                                                  jint engine) {
     (void)clazz;
     char* driver = copy_utf(env, driverName);
-    const bool supported = lsfg_probe_support(env, context, driver);
+    const bool supported = lsfg_probe_support(env, context, driver, engine);
     free(driver);
     return supported ? JNI_TRUE : JNI_FALSE;
 }
