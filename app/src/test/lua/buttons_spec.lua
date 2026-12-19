@@ -224,7 +224,8 @@ local function blizz(name)
 	return f
 end
 -- Frames the 16001 camelot client actually creates. Socials, QuickJoin, LFG and the map buttons are absent.
-local backpack = blizz("MainMenuBarBackpackButton")
+blizz("MainMenuBarBackpackButton")
+blizz("GamepadMainActionBarFramePageUnitShortcutsActionBarActionButton7")
 local characterBtn = blizz("CharacterMicroButton")
 local spellbookBtn = blizz("SpellbookMicroButton")
 blizz("PlayerSpellsMicroButton")
@@ -861,27 +862,12 @@ local function secure(frame, target)
 	eq(frame.w, ns.Dp(36), frame.name)
 	assert(slotOf(frame) and slotOf(frame).d == ns.Dp(36), frame.name .. " wears the slot look")
 end
--- Bags clicks our secure ForeverGoToggleBags, which clicks Blizzard's backpack button: opening the bags from addon code would taint
--- the next bank visit. Never "/run"; once per tap, in combat too. Separate bags have no such button and keep ToggleAllBags.
+-- Bags presses the Bags button of Blizzard's hidden controller shortcuts bar, whose own code opens or closes every bag: doing that
+-- from addon code would taint the next bank visit. It needs the down click ("1"). Never "/run"; once per tap, in combat too.
 local bags = _G.ForeverywhereTouchBags
-eq(bags.attrs.type, "click") eq(bags.attrs.clickbutton, _G.ForeverGoToggleBags) eq(bags.attrs.macrotext, nil, "no /run script warning")
-do
-	local toggle, combined, toggled = _G.ForeverGoToggleBags, true, 0
-	assert(toggle.protected and not rawget(toggle, "scripts"), "a secure button with no addon click handler")
-	eq(toggle.attrs.useOnKeyDown, false, "acts on the up click a passed-on click is")
-	GetCVarBool = function(name) return name == "combinedBags" and combined end
-	ns.Fire("PLAYER_LOGIN")
-	eq(toggle.attrs.type, "click") eq(toggle.attrs.clickbutton, backpack, "combined bag: Blizzard's own backpack button")
-	combined = false
-	ns.Fire("USE_COMBINED_BAGS_CHANGED", false)
-	eq(toggle.attrs.clickbutton, _G.ForeverGoToggleSeparateBags, "separate bags")
-	ToggleAllBags = function() toggled = toggled + 1 end
-	_G.ForeverGoToggleSeparateBags.scripts.OnClick()
-	eq(toggled, 1, "opens every separate bag")
-	ToggleAllBags, combined = nil, true
-	ns.Fire("USE_COMBINED_BAGS_CHANGED", true)
-	eq(toggle.attrs.clickbutton, backpack)
-end
+local BAGS_MACRO = "/click GamepadMainActionBarFramePageUnitShortcutsActionBarActionButton7 LeftButton 1"
+eq(bags.attrs.type, "macro") eq(bags.attrs.macrotext, BAGS_MACRO) eq(bags.attrs.clickbutton, nil)
+assert(bags.protected and not (rawget(bags, "scripts") or {}).OnClick, "a secure button with no addon click handler")
 for _, keyDown in ipairs({ true, false }) do
 	cvarKeyDown = keyDown
 	eq(tap(bags), 1, "bags fires once per tap")
@@ -1145,11 +1131,11 @@ api.SetQuickGrid("slot", 32) api.SetQuickGrid("gap", 6)
 local bagsBtn = _G.ForeverywhereTouchBags
 assert(api.Customizable("bags") and api.Customizable("target:enemy") and not api.Customizable("menu") and not api.Customizable("quick:1"), "which buttons")
 eq(api.SetButtonAction("menu", { kind = "spell", spell = 1 }), false, "the cog keeps opening the menu")
-local bagsArt, bagsHelper = bagsBtn.icon.atlas, bagsBtn.attrs.clickbutton
-assert(bagsArt and bagsHelper == _G.ForeverGoToggleBags and bagsBtn.attrs.type == "click", "bags' own action and glyph")
+local bagsArt = bagsBtn.icon.atlas
+assert(bagsArt and bagsBtn.attrs.macrotext == BAGS_MACRO and bagsBtn.attrs.type == "macro", "bags' own action and glyph")
 combat = true
 assert(api.SetButtonAction("bags", { kind = "spell", spell = 133, name = "Fireball", icon = "fire" }))
-eq(bagsBtn.attrs.type, "click", "attributes wait for combat to end")
+eq(bagsBtn.attrs.type, "macro", "attributes wait for combat to end")
 endCombat()
 eq(bagsBtn.attrs.type, "spell") eq(bagsBtn.attrs.spell, 133) eq(bagsBtn.attrs.clickbutton, nil) eq(bagsBtn.attrs.macrotext, nil) eq(bagsBtn.icon.texture, "fire")
 eq(slotOf(bagsBtn).empty, false, "full icon, no black disc") eq(ns.char.buttons.bags.spell, 133, "stored per character")
@@ -1158,7 +1144,7 @@ api.SetButtonAction("target:enemy", { kind = "macro", macro = "Mine", name = "Mi
 local enemy = ns.Wheel.targets.enemy
 eq(enemy.attrs.type, "macro") eq(enemy.attrs.macro, "Mine") eq(enemy.attrs.macrotext, nil, "the macro, not its own text")
 api.SetButtonAction("bags", nil) api.SetButtonAction("target:enemy", nil)
-eq(bagsBtn.attrs.type, "click") eq(bagsBtn.attrs.clickbutton, bagsHelper) eq(bagsBtn.attrs.macrotext, nil) eq(bagsBtn.attrs.spell, nil) eq(bagsBtn.icon.atlas, bagsArt, "own art back")
+eq(bagsBtn.attrs.type, "macro") eq(bagsBtn.attrs.clickbutton, nil) eq(bagsBtn.attrs.macrotext, BAGS_MACRO) eq(bagsBtn.attrs.spell, nil) eq(bagsBtn.icon.atlas, bagsArt, "own art back")
 eq(enemy.attrs.macrotext, "/tEnemy") eq(enemy.attrs.macro, nil) eq(ns.char.buttons.bags, nil)
 
 -- A mount goes by name: the game ignores one cast by ID.
@@ -1209,7 +1195,7 @@ do
 	table.remove(list, 2) ns.Fire("UPDATE_MACROS")
 	eq(bagsBtn.attrs.macro, nil, "deleted: no other macro in its place") eq(enemy.attrs.macro, 2)
 	api.SetButtonAction("bags", nil) api.SetButtonAction("target:enemy", nil)
-	eq(bagsBtn.attrs.macrotext, bagsText, "its own action back") eq(enemy.attrs.macrotext, "/tEnemy")
+	eq(bagsBtn.attrs.macrotext, BAGS_MACRO, "its own action back") eq(enemy.attrs.macrotext, "/tEnemy")
 end
 
 -- A reload or relog: the file runs again over the saved state, with new frames. A combat reload applies it after the fight.

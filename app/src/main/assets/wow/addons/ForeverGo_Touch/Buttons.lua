@@ -484,20 +484,6 @@ local function actionHelper(name, fn)
 	return b
 end
 
--- Addon code that opens the bags taints Blizzard's bag setup (ContainerFrameSettingsManager.bagSetupDirty), and the next bank visit
--- with it: see ns.BagsShown in Core.lua. So this one is secure and clicks Blizzard's own backpack button, which needs no visible
--- parent (Hud.lua parks it). That button opens every bag only as the combined bag.
--- ponytail: separate bags still go through ToggleAllBags and keep the taint; no Blizzard button opens them all without Shift.
-local toggleBags = CreateFrame("Button", "ForeverGoToggleBags", UIParent, "SecureActionButtonTemplate")
-onRelease(toggleBags)
-actionHelper("ForeverGoToggleSeparateBags", function() if ToggleAllBags then ToggleAllBags() end end)
-
-local function bindBags()
-	ns.AfterCombat("bags-toggle", function()
-		bindSecure(toggleBags, { GetCVarBool("combinedBags") and "MainMenuBarBackpackButton" or "ForeverGoToggleSeparateBags" })
-	end)
-end
-for _, event in ipairs({ "PLAYER_LOGIN", "VARIABLES_LOADED", "USE_COMBINED_BAGS_CHANGED" }) do ns.Listen(event, bindBags) end
 actionHelper("ForeverGoToggleWorldMap", function() if ToggleWorldMap then ToggleWorldMap() end end)
 actionHelper("ForeverGoToggleProfessions", function() if ToggleProfessionsBook then ToggleProfessionsBook() end end)
 
@@ -521,8 +507,7 @@ paintGlyph(menu, MENU_ATLAS, MENU_FILE, MENU_INSET)
 if menu.icon:GetAtlas() == MENU_ATLAS then menu.iconDy = MENU_DY end
 linkedElement("menu", "Menu", menu, MENU_DP, LINKED.menu)
 
--- Bags clicks our ForeverGoToggleBags (above), never "/run": that triggers Blizzard's custom-script warning popup.
--- The rest is what the menu rail opens. Camelot shows SpellbookMicroButton and TalentMicroButton, not PlayerSpellsMicroButton.
+-- What the menu rail opens. Camelot shows SpellbookMicroButton and TalentMicroButton, not PlayerSpellsMicroButton.
 -- SocialsMicroButton is absent and QuickJoin is mainline-only; GuildMicroButton is the social button. The micro menu has no
 -- map button, so that one clicks ForeverGoToggleWorldMap (ToggleWorldMap), and Professions falls back to ForeverGoToggleProfessions.
 local PANELS = {
@@ -540,7 +525,12 @@ local PANELS = {
 local bags = roundButton("ForeverywhereTouchBags", function() end, "SecureActionButtonTemplate")
 paintGlyph(bags, BAGS_ATLAS, BAGS_FILE, BAGS_INSET)
 onRelease(bags)
-bindSecure(bags, { "ForeverGoToggleBags" })
+-- Addon code that opens the bags taints Blizzard's bag setup, and the next bank visit with it (see ns.BagsShown in Core.lua), so this
+-- presses the Bags button of Blizzard's controller shortcuts bar (ShortcutsActionBar.lua, SetUpFaceRight; hidden in touch mode):
+-- Blizzard's own code then runs ToggleAllBags, in combat too. That button acts on the down click only, which "/click" alone can send.
+-- Without it, the backpack button, which opens only the combined bag or the backpack.
+local ALL_BAGS = "GamepadMainActionBarFramePageUnitShortcutsActionBarActionButton7"
+bindSecure(bags, _G[ALL_BAGS] and {} or { "MainMenuBarBackpackButton" }, "/click " .. ALL_BAGS .. " LeftButton 1")
 linkedElement("bags", "Bags", bags, SIZE, LINKED.bags)
 
 -- Menu rail ----------------------------------------------------------------------------------------------------------------
