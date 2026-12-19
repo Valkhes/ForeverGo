@@ -181,6 +181,7 @@
     <string name="fw_addon_pick_project">Выберите аддон CurseForge, к которому относится %1$s.</string>
     <string name="fw_addon_removing">Удаление %1$s</string>
     <string name="fw_addon_sites_unreachable">Не удалось подключиться к сайтам аддонов. Проверьте подключение.</string>
+    <string name="fw_addon_curseforge_unavailable">Поиск на CurseForge сейчас недоступен. Аддон по-прежнему можно добавить по ссылке GitHub кнопкой +.</string>
     <string name="fw_addon_suggestion">Привязать к %1$s от %2$s (CurseForge)?</string>
     <string name="fw_addon_updating">Обновление %1$s</string>
     <string name="fw_addon_version_unknown">Версия игры не указана. В %1$s может не работать.</string>

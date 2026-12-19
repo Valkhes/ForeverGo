@@ -310,6 +310,7 @@
     <string name="fw_addon_pick_project">Виберіть аддон CurseForge, до якого належить %1$s.</string>
     <string name="fw_addon_removing">Видалення %1$s</string>
     <string name="fw_addon_sites_unreachable">Не вдалося підключитися до сайтів аддонів. Перевірте з\'єднання.</string>
+    <string name="fw_addon_curseforge_unavailable">Пошук на CurseForge зараз недоступний. Аддон усе ще можна додати за посиланням GitHub кнопкою +.</string>
     <string name="fw_addon_suggestion">Прив\'язати до %1$s від %2$s (CurseForge)?</string>
     <string name="fw_addon_updating">Оновлення %1$s</string>
     <string name="fw_addon_version_unknown">Версію гри не вказано. У %1$s може не працювати.</string>

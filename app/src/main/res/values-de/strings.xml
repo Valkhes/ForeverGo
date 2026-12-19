@@ -258,6 +258,7 @@
     <string name="fw_addon_pick_project">Wähle das CurseForge-Addon, zu dem %1$s gehört.</string>
     <string name="fw_addon_removing">%1$s wird entfernt</string>
     <string name="fw_addon_sites_unreachable">Die Addon-Seiten sind nicht erreichbar. Prüfe deine Verbindung.</string>
+    <string name="fw_addon_curseforge_unavailable">Die CurseForge-Suche ist gerade nicht verfügbar. Du kannst weiterhin ein Addon über einen GitHub-Link mit der +-Taste hinzufügen.</string>
     <string name="fw_addon_suggestion">Mit %1$s von %2$s (CurseForge) verknüpfen?</string>
     <string name="fw_addon_updating">%1$s wird aktualisiert</string>
     <string name="fw_addon_version_unknown">Keine Spielversion angegeben. Funktioniert in %1$s möglicherweise nicht.</string>

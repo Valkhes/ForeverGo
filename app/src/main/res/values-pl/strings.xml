@@ -310,6 +310,7 @@
     <string name="fw_addon_pick_project">Wybierz dodatek z CurseForge, do którego należy %1$s.</string>
     <string name="fw_addon_removing">Usuwanie: %1$s</string>
     <string name="fw_addon_sites_unreachable">Nie udało się połączyć ze stronami dodatków. Sprawdź połączenie.</string>
+    <string name="fw_addon_curseforge_unavailable">Wyszukiwanie w CurseForge jest teraz niedostępne. Nadal możesz dodać dodatek z linku GitHub przyciskiem +.</string>
     <string name="fw_addon_suggestion">Połączyć z %1$s autorstwa %2$s (CurseForge)?</string>
     <string name="fw_addon_updating">Aktualizowanie: %1$s</string>
     <string name="fw_addon_version_unknown">Nie podano wersji gry. Może nie działać w %1$s.</string>

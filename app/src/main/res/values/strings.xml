@@ -604,6 +604,7 @@
     <string name="fw_switching_release">Switching to the launch version...</string>
     <string name="fw_switch_release_failed">Couldn\'t switch to the launch version: %1$s</string>
     <string name="fw_addon_sites_unreachable">Couldn\'t reach the addon sites. Check your connection.</string>
+    <string name="fw_addon_curseforge_unavailable">CurseForge search isn\'t available right now. You can still add an addon from a GitHub link with the + button.</string>
     <string name="fw_addon_job_queued">Queued</string>
     <string name="fw_addon_job_unpacking">Unpacking</string>
     <string name="fw_addon_job_failed">Failed</string>

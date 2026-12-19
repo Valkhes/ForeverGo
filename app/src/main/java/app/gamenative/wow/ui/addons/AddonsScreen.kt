@@ -334,7 +334,7 @@ private fun AddonList(c: AddonsController, modifier: Modifier, onOpen: () -> Uni
             c.listings.isEmpty() -> Text(
                 when (c.mode) {
                     AddonsController.Mode.INSTALLED -> if (c.installed == null) stringResource(R.string.fw_reading_your_addons_folder) else stringResource(R.string.fw_no_addons_installed_yet_switch_to_browse)
-                    AddonsController.Mode.BROWSE -> stringResource(R.string.fw_nothing_found_try_another_name)
+                    AddonsController.Mode.BROWSE -> c.browseError ?: stringResource(R.string.fw_nothing_found_try_another_name)
                 },
                 style = Fw.Secondary,
                 modifier = Modifier.padding(20.dp),

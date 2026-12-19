@@ -309,6 +309,7 @@
     <string name="fw_addon_pick_project">Alege addonul CurseForge de care aparține %1$s.</string>
     <string name="fw_addon_removing">Se elimină %1$s</string>
     <string name="fw_addon_sites_unreachable">Site-urile de addonuri nu au putut fi accesate. Verifică conexiunea.</string>
+    <string name="fw_addon_curseforge_unavailable">Căutarea pe CurseForge nu este disponibilă acum. Poți adăuga în continuare un addon dintr-un link GitHub cu butonul +.</string>
     <string name="fw_addon_suggestion">Legi de %1$s de la %2$s (CurseForge)?</string>
     <string name="fw_addon_updating">Se actualizează %1$s</string>
     <string name="fw_addon_version_unknown">Nicio versiune de joc indicată. Poate să nu funcționeze în %1$s.</string>

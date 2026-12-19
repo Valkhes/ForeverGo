@@ -321,7 +321,11 @@ class AddonManagerTest {
         gh.offline = true
 
         assertTrue(manager().checkUpdates().isEmpty())
+        // Passed on, so Browse can tell it from a search that found nothing. One site that answers is enough.
+        assertTrue(runCatching { manager().search("a") }.exceptionOrNull() is IOException)
+        gh.offline = false
         assertTrue(manager().search("a").isEmpty())
+        gh.offline = true
         // Installed addons are still listed from disk.
         assertEquals(listOf("A"), manager().installed().map { it.installed!!.name })
     }

@@ -18,7 +18,9 @@ import app.gamenative.wow.addons.ProviderIds
 import app.gamenative.wow.addons.SourceRef
 import app.gamenative.wow.addons.addonProviders
 import app.gamenative.wow.addons.addonTarget
+import app.gamenative.wow.addons.provider.AddonProvider
 import app.gamenative.wow.addons.provider.CurseForgeProvider
+import app.gamenative.wow.addons.provider.HttpStatusException
 import app.gamenative.wow.debug.DevLog
 import app.gamenative.wow.product.GameVersion
 import app.gamenative.wow.product.WowProduct
@@ -106,7 +108,13 @@ internal class AddonsBrowseCache(
 }
 
 /** UI state for the addon browser, bound to one `Interface/AddOns` folder whose addons are for [version]. */
-class AddonsController(val addonsDir: File, val version: GameVersion, private val scope: CoroutineScope, private val context: Context) {
+class AddonsController internal constructor(
+    val addonsDir: File,
+    val version: GameVersion,
+    private val scope: CoroutineScope,
+    private val context: Context,
+    private val providers: List<AddonProvider> = addonProviders(BuildConfig.CURSEFORGE_API_KEY, BuildConfig.CURSEFORGE_PROXY, version.addonTarget()),
+) {
     /** The addons of one of the app's own installs. */
     constructor(gameRoot: File, product: WowProduct, scope: CoroutineScope, context: Context) :
         this(File(gameRoot, "${product.flavorDir}/Interface/AddOns"), GameVersion.of(product), scope, context)
@@ -114,7 +122,6 @@ class AddonsController(val addonsDir: File, val version: GameVersion, private va
     enum class Mode { INSTALLED, BROWSE }
 
     private val target = version.addonTarget()
-    private val providers = addonProviders(BuildConfig.CURSEFORGE_API_KEY, BuildConfig.CURSEFORGE_PROXY, target)
     private val curseForge = providers.filterIsInstance<CurseForgeProvider>().firstOrNull()
     val curseForgeEnabled = curseForge != null
     private val browseProvider = if (curseForgeEnabled) ProviderIds.CURSEFORGE else ProviderIds.GITHUB
@@ -188,6 +195,9 @@ class AddonsController(val addonsDir: File, val version: GameVersion, private va
     var linking by mutableStateOf<AddonListing?>(null)
         private set
 
+    /** Why the last Browse search gave no answer, shown instead of "nothing found"; null when it worked. */
+    var browseError by mutableStateOf<String?>(null)
+        private set
     private var loadJob: Job? = null
     internal val browseCache = AddonsBrowseCache()
     // Counts while the phone sleeps, so a page from hours ago isn't shown as new.
@@ -208,6 +218,7 @@ class AddonsController(val addonsDir: File, val version: GameVersion, private va
             linking = null
             // It would show its Browse page in the installed list, and cache what the player picks there under the old category.
             loadJob?.cancel()
+            loading = false
         }
         selected = null
         if (newMode == Mode.INSTALLED) show(installed.orEmpty()) else load()
@@ -239,12 +250,15 @@ class AddonsController(val addonsDir: File, val version: GameVersion, private va
 
     private fun load(debounce: Boolean = false) {
         loadJob?.cancel()
+        browseError = null
         val key = BrowseCacheKey(category, query.trim().lowercase(Locale.ROOT))
         browseCache.get(key, clockMs())?.let { cached ->
             loading = false
             show(cached)
             return
         }
+        // While typing, the last results stay up for the delay; with none, the empty list would already say "nothing found".
+        loading = !debounce || listings.isEmpty()
         loadJob = scope.launch {
             if (debounce) delay(400)
             loading = true
@@ -258,11 +272,13 @@ class AddonsController(val addonsDir: File, val version: GameVersion, private va
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                message = context.getString(R.string.fw_addon_sites_unreachable)
                 Timber.w(e, "Addon search failed")
-            } finally {
-                loading = false
+                val refused = e is HttpStatusException && curseForgeEnabled
+                browseError = context.getString(if (refused) R.string.fw_addon_curseforge_unavailable else R.string.fw_addon_sites_unreachable)
+                show(emptyList())
             }
+            // Not in a finally: a cancelled search would end the "Searching" of the one that replaced it.
+            loading = false
         }
     }
 

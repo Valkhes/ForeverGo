@@ -61,12 +61,11 @@ class CurseForgeProvider(
 
     private suspend fun idsFor(category: AddonCategory): List<Long> {
         val all = categoryIds ?: run {
-            val body = http.fetchText("${apiBase.trimEnd('/')}/v1/categories?gameId=$GAME_ID", headers)
-            val list = body?.let { ProviderJson.decodeFromString<CfCategories>(it).data }.orEmpty()
-            list.filter { it.isClass != true }
+            val body = http.fetchText("${apiBase.trimEnd('/')}/v1/categories?gameId=$GAME_ID", headers) ?: throw HttpStatusException(404, "/v1/categories")
+            ProviderJson.decodeFromString<CfCategories>(body).data.filter { it.isClass != true }
                 .mapNotNull { c -> AddonCategory.fromName(c.name)?.let { it to c.id } }
                 .groupBy({ it.first }, { it.second })
-                .also { if (body != null) categoryIds = it }
+                .also { categoryIds = it }
         }
         return all[category].orEmpty()
     }
@@ -84,7 +83,7 @@ class CurseForgeProvider(
             .addQueryParameter("index", (page * PAGE_SIZE).toString())
             .addQueryParameter("pageSize", PAGE_SIZE.toString())
             .build()
-        val body = http.fetchText(url.toString(), headers) ?: return emptyList()
+        val body = http.fetchText(url.toString(), headers) ?: throw HttpStatusException(404, url.encodedPath)
         return ProviderJson.decodeFromString<CfList>(body).data.mapNotNull(::toRemote)
     }
 

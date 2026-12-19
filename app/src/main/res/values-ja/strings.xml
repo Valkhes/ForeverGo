@@ -307,6 +307,7 @@
     <string name="fw_addon_pick_project">%1$s が属する CurseForge のアドオンを選択してください。</string>
     <string name="fw_addon_removing">%1$s を削除中</string>
     <string name="fw_addon_sites_unreachable">アドオンのサイトに接続できませんでした。接続を確認してください。</string>
+    <string name="fw_addon_curseforge_unavailable">現在、CurseForge の検索は利用できません。+ ボタンを使えば、GitHub のリンクからアドオンを追加できます。</string>
     <string name="fw_addon_suggestion">%2$s 作成の %1$s にリンクしますか？(CurseForge)</string>
     <string name="fw_addon_updating">%1$s を更新中</string>
     <string name="fw_addon_version_unknown">ゲームバージョンが記載されていません。%1$s では動作しない場合があります。</string>

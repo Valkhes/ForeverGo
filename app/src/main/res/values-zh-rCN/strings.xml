@@ -548,6 +548,7 @@
     <string name="fw_switching_release">正在切换到正式版…</string>
     <string name="fw_switch_release_failed">无法切换到正式版：%1$s</string>
     <string name="fw_addon_sites_unreachable">无法连接插件网站，请检查网络连接。</string>
+    <string name="fw_addon_curseforge_unavailable">CurseForge 搜索目前不可用。你仍可以点按 + 按钮，通过 GitHub 链接添加插件。</string>
     <string name="fw_addon_installing">正在安装 %1$s</string>
     <string name="fw_addon_updating">正在更新 %1$s</string>
     <string name="fw_addon_removing">正在移除 %1$s</string>

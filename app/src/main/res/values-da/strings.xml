@@ -259,6 +259,7 @@
     <string name="fw_addon_pick_project">Vælg det CurseForge-addon, som %1$s hører til.</string>
     <string name="fw_addon_removing">Fjerner %1$s</string>
     <string name="fw_addon_sites_unreachable">Kunne ikke nå addon-siderne. Tjek din forbindelse.</string>
+    <string name="fw_addon_curseforge_unavailable">CurseForge-søgning er ikke tilgængelig lige nu. Du kan stadig tilføje en addon fra et GitHub-link med +-knappen.</string>
     <string name="fw_addon_suggestion">Forbind til %1$s af %2$s (CurseForge)?</string>
     <string name="fw_addon_updating">Opdaterer %1$s</string>
     <string name="fw_addon_version_unknown">Ingen spilversion angivet. Det virker måske ikke i %1$s.</string>
