@@ -44,6 +44,9 @@ class FlightRecorderDiagnosticsTest {
         // Second finish call must be a no-op (no duplicate end marker).
         WineFlightRecorder.finish("game_screen_closed")
 
+        // Waits for the first launch's queued writes; a late one would count the second launch's lines as already written.
+        WineFlightRecorder.flushNow()
+
         // Start a second launch to verify rotation preserves the crashed launch in wine_flight.prev.log.
         WineFlightRecorder.start(context, captureFullDebug = false)
         WineFlightRecorder.observe("info:  Second launch healthy")
