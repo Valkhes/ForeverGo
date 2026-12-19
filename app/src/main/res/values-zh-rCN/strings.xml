@@ -999,4 +999,7 @@
     <string name="fw_preset_apply_and_play">应用并开始</string>
     <string name="fw_preset_skip">跳过</string>
     <string name="fw_preset_applied">预设已应用，将在下次启动时生效。</string>
+    <string name="fw_low_ram_warning_title">内存不足</string>
+    <string name="fw_low_ram_warning_message">此设备可用内存为 %1$s GB，低于 WoW Forever 建议的 8 GB。进入游戏世界时系统可能会关闭游戏。关闭后台应用并在 设置 → 图形 → 高级 中将内存设为 1024 MB 可能会有所帮助。</string>
+    <string name="fw_dont_show_again">不再显示</string>
 </resources>

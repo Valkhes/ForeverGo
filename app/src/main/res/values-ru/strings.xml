@@ -847,4 +847,7 @@
     <string name="fw_preset_apply_and_play">Применить и играть</string>
     <string name="fw_preset_skip">Пропустить</string>
     <string name="fw_preset_applied">Пресет применён. Изменения вступят в силу при следующем запуске.</string>
+    <string name="fw_low_ram_warning_title">Недостаточно памяти</string>
+    <string name="fw_low_ram_warning_message">На устройстве доступно %1$s ГБ ОЗУ — меньше рекомендуемых 8 ГБ для WoW Forever. Android может закрыть игру при загрузке мира. Может помочь закрытие фоновых приложений и выбор 1024 МБ в Настройки → Графика → Дополнительно → Память.</string>
+    <string name="fw_dont_show_again">Больше не показывать</string>
 </resources>

@@ -972,4 +972,7 @@
     <string name="fw_preset_apply_and_play">適用してプレイ</string>
     <string name="fw_preset_skip">スキップ</string>
     <string name="fw_preset_applied">プリセットを適用しました。次回の起動から反映されます。</string>
+    <string name="fw_low_ram_warning_title">メモリ不足</string>
+    <string name="fw_low_ram_warning_message">この端末の利用可能 RAM は %1$s GB で、WoW Forever 推奨の 8 GB を下回っています。ワールド読み込み時に Android によりゲームが終了される可能性があります。バックグラウンドアプリを閉じ、設定 → グラフィック → 詳細 でメモリを 1024 MB に設定すると改善する場合があります。</string>
+    <string name="fw_dont_show_again">次回から表示しない</string>
 </resources>

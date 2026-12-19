@@ -882,4 +882,7 @@
     <string name="fw_preset_apply_and_play">Apply &amp; Play</string>
     <string name="fw_preset_skip">Skip</string>
     <string name="fw_preset_applied">Preset applied. It takes effect on the next launch.</string>
+    <string name="fw_low_ram_warning_title">Low memory</string>
+    <string name="fw_low_ram_warning_message">This device has %1$s GB of usable RAM, below the 8 GB recommended for WoW Forever. Android may close the game when loading into the world. Closing background apps and setting Memory to 1024 MB in Settings → Graphics → Advanced can help.</string>
+    <string name="fw_dont_show_again">Don\'t show again</string>
 </resources>

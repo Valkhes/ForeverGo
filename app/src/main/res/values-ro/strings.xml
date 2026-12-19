@@ -974,4 +974,7 @@
     <string name="fw_preset_apply_and_play">Aplică și joacă</string>
     <string name="fw_preset_skip">Omite</string>
     <string name="fw_preset_applied">Presetare aplicată. Va intra în vigoare la următoarea pornire.</string>
+    <string name="fw_low_ram_warning_title">Memorie insuficientă</string>
+    <string name="fw_low_ram_warning_message">Acest dispozitiv are %1$s GB de RAM utilizabil, sub cei 8 GB recomandați pentru WoW Forever. Android poate închide jocul la încărcarea lumii. Închiderea aplicațiilor din fundal și setarea Memoriei la 1024 MB în Setări → Grafică → Avansat pot ajuta.</string>
+    <string name="fw_dont_show_again">Nu mai afișa</string>
 </resources>

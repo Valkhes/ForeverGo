@@ -68,6 +68,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 import app.gamenative.wow.product.DeviceClock
+import app.gamenative.wow.product.DeviceMemory
 
 /**
  * Launch, game-update and app-update state for the active install. The logic is moved from upstream's
@@ -129,6 +130,9 @@ class LauncherController(
 
     /** Ask before trying an unsupported GPU or an older Android version on Mali. */
     var unsupportedDeviceWarning by mutableStateOf(false)
+
+    /** Set when Play is pressed on a low-RAM (< 8 GB) device unless dismissed: usable RAM in GB (e.g. "3.3"). */
+    var lowRamWarningGb by mutableStateOf<String?>(null)
 
     /** Shown once before the first launch so the player can pick a device-appropriate in-game preset. */
     var showPresetPrompt by mutableStateOf(false)
@@ -315,6 +319,10 @@ class LauncherController(
         scope.launch { fetchAppUpdate() }
     }
 
+    fun dismissLowRamWarning() {
+        DeviceMemory.dismissWarning(context)
+    }
+
     fun applyGraphicsPreset(preset: GraphicsPreset, thenLaunch: Boolean = false, onDone: (Boolean) -> Unit = {}) {
         val root = gamePath.takeIf { it.isNotBlank() }?.let(::File)
         val product = files.product
@@ -323,17 +331,18 @@ class LauncherController(
                 GameGraphicsPresets.apply(context, root, product, preset)
             }
             onDone(wroteConfig)
-            if (thenLaunch) launchGame(confirmedUnsupported = true, confirmedPreset = true)
+            if (thenLaunch) launchGame(confirmedUnsupported = true, confirmedLowRam = true, confirmedPreset = true)
         }
     }
 
     fun skipGraphicsPresetAndLaunch() {
         GameGraphicsPresets.markPromptSeen(context)
-        launchGame(confirmedUnsupported = true, confirmedPreset = true)
+        launchGame(confirmedUnsupported = true, confirmedLowRam = true, confirmedPreset = true)
     }
 
     fun launchGame(
         confirmedUnsupported: Boolean = false,
+        confirmedLowRam: Boolean = false,
         confirmedPreset: Boolean = false,
         confirmedRestart: Boolean = false,
     ) {
@@ -344,6 +353,14 @@ class LauncherController(
             onPreparation(null, -1f)
             unsupportedDeviceWarning = true
             return
+        }
+        if (!confirmedLowRam && !DeviceMemory.warningDismissed(context)) {
+            val totalMemBytes = DeviceMemory.totalBytes(context)
+            if (DeviceMemory.isLowRam(totalMemBytes)) {
+                onPreparation(null, -1f)
+                lowRamWarningGb = DeviceMemory.displayGb(totalMemBytes)
+                return
+            }
         }
         val root = gamePath.takeIf { it.isNotBlank() }?.let(::File)
         if (!confirmedPreset && GameGraphicsPresets.shouldPromptOnLaunch(context, root, product)) {
