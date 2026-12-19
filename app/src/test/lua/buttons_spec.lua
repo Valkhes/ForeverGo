@@ -861,15 +861,26 @@ local function secure(frame, target)
 	eq(frame.w, ns.Dp(36), frame.name)
 	assert(slotOf(frame) and slotOf(frame).d == ns.Dp(36), frame.name .. " wears the slot look")
 end
--- Bags clicks our ForeverGoToggleBags helper (ToggleAllBags), not the parked backpack ItemButton or "/run"; once per tap, in combat too.
+-- Bags clicks our secure ForeverGoToggleBags, which clicks Blizzard's backpack button: opening the bags from addon code would taint
+-- the next bank visit. Never "/run"; once per tap, in combat too. Separate bags have no such button and keep ToggleAllBags.
 local bags = _G.ForeverywhereTouchBags
 eq(bags.attrs.type, "click") eq(bags.attrs.clickbutton, _G.ForeverGoToggleBags) eq(bags.attrs.macrotext, nil, "no /run script warning")
 do
-	local toggled = 0
+	local toggle, combined, toggled = _G.ForeverGoToggleBags, true, 0
+	assert(toggle.protected and not rawget(toggle, "scripts"), "a secure button with no addon click handler")
+	eq(toggle.attrs.useOnKeyDown, false, "acts on the up click a passed-on click is")
+	GetCVarBool = function(name) return name == "combinedBags" and combined end
+	ns.Fire("PLAYER_LOGIN")
+	eq(toggle.attrs.type, "click") eq(toggle.attrs.clickbutton, backpack, "combined bag: Blizzard's own backpack button")
+	combined = false
+	ns.Fire("USE_COMBINED_BAGS_CHANGED", false)
+	eq(toggle.attrs.clickbutton, _G.ForeverGoToggleSeparateBags, "separate bags")
 	ToggleAllBags = function() toggled = toggled + 1 end
-	_G.ForeverGoToggleBags.scripts.OnClick()
-	eq(toggled, 1, "bags helper calls ToggleAllBags")
-	ToggleAllBags = nil
+	_G.ForeverGoToggleSeparateBags.scripts.OnClick()
+	eq(toggled, 1, "opens every separate bag")
+	ToggleAllBags, combined = nil, true
+	ns.Fire("USE_COMBINED_BAGS_CHANGED", true)
+	eq(toggle.attrs.clickbutton, backpack)
 end
 for _, keyDown in ipairs({ true, false }) do
 	cvarKeyDown = keyDown
