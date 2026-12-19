@@ -82,7 +82,7 @@ class RedactorTest {
     @Test
     fun addressesAndIds() {
         assertEquals("Address '[ip]' and [ip]:1119", clean("Address '203.0.113.7' and 192.168.1.20:1119"))
-        assertEquals("[ip] [ip] [ip]", clean("2001:db8::7 2001:db8:1:2:3:4:5:6 02:00:5e:10:00:ff"))
+        assertEquals("[ip] [ip] [mac]", clean("2001:db8::7 2001:db8:1:2:3:4:5:6 02:00:5e:10:00:ff"))
         assertEquals("auth.permit.[id],remember.auth.permit.[id],web.id", clean("auth.permit.0123ab,remember.auth.permit.0123ab,web.id"))
         assertEquals("[battletag] [character] [account]", clean("Elmer#12345 Player-1234-0ABCDEF1 126809765#1"))
         assertEquals("/storage/[sd card]/Games", clean("/storage/12AB-34CD/Games"))

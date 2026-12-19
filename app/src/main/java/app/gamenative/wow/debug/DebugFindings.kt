@@ -1,0 +1,90 @@
+package app.gamenative.wow.debug
+
+import android.app.ApplicationExitInfo
+import app.gamenative.wow.ProcessExit
+import app.gamenative.wow.exitReasonName
+import java.util.Locale
+
+/** What a session's log says went wrong, in plain words. [id] is stable, for programs; [at] is the wall-clock time. */
+internal data class Finding(val id: String, val text: String, val at: Long? = null)
+
+/** Pure: reads a session's lines and Android's record of how its process ended. */
+internal object DebugFindings {
+    private const val ENTERED = "state: world entered"
+    private val DEVICE_LOST = Regex("""(?i)VK_ERROR_DEVICE_LOST|device (?:was |is )?lost|gpu hang""")
+    private val NO_MEMORY = Regex("""VK_ERROR_OUT_OF_(?:DEVICE|HOST)_MEMORY|DXGI_ERROR_OUT_OF_MEMORY|failed to allocate (?:device )?memory""", RegexOption.IGNORE_CASE)
+    private val GAME_CRASH = Regex("""(?i)unhandled (?:page fault|exception)|ERROR #\d+""")
+    private val BLOCKED = Regex("""blocked: (\S+) (.*?)(?: < .*)?$""")
+    private val LUA = Regex("""lua: error: (?:\[(\S+)] )?(.*)""")
+    private val SIGNAL = Regex("""SIGNAL (?:app )?got (\w+)\(\d+\).*sender: (.*?)(?: receiver: .*)?$""")
+    private val HOT = setOf("SEVERE", "CRITICAL", "EMERGENCY", "SHUTDOWN")
+
+    fun of(lines: List<DebugLine>, exit: ProcessExit?, running: Boolean): List<Finding> = buildList {
+        val entered = lines.firstOrNull { ENTERED in it.text }
+        fun first(match: (DebugLine) -> Boolean) = lines.firstOrNull(match)
+        fun add(id: String, line: DebugLine?, text: (DebugLine) -> String) { line?.let { add(Finding(id, text(it), it.time.wall)) } }
+
+        ending(lines, exit, running)?.let(::add)
+        add("device_lost", first { DEVICE_LOST.containsMatchIn(it.text) }) { line ->
+            val after = entered?.takeIf { it.time.boot <= line.time.boot }?.let { seconds(line.time.boot - it.time.boot) + " after entering the world" }
+            "The GPU driver lost the device" + (after?.let { " $it" } ?: ", before the world was entered")
+        }
+        add("gpu_memory", first { NO_MEMORY.containsMatchIn(it.text) }) { "The GPU ran out of memory: ${short(it.text)}" }
+        add("game_crash", first { (it.part == "wine" || it.part == "game") && GAME_CRASH.containsMatchIn(it.text) }) { "The game crashed: ${short(it.text)}" }
+        add("signal", first { it.part == "process" && SIGNAL.containsMatchIn(it.text) }) { line ->
+            val (signal, sender) = SIGNAL.find(line.text)!!.destructured
+            "A process of the game was told to stop ($signal) by ${short(sender)}"
+        }
+        add("stall", first { "Main thread stall" in it.text }) { "The app itself stopped responding" }
+        add("black", first { it.part == "frames" && "picture is black" in it.text }) { "The picture went black" }
+        add("frozen", first { it.part == "frames" && "hasn't changed" in it.text }) { "The picture froze while the game kept running" }
+        add("no_frames", first { it.part == "frames" && it.text.startsWith("no frame") }) { "The game stopped drawing: ${it.text}" }
+        add("heat", first { line -> line.part == "phone" && HOT.any { "thermal $it" in line.text } }) { "The phone got too hot and slowed down" }
+        add("low_memory", first { it.part == "phone" && ("(LOW)" in it.text || "out of memory" in it.text) }) { "The phone ran low on memory" }
+        add("network", first { it.part == "phone" && it.text.startsWith("network lost") }) { "The network connection was lost" }
+        add("framegen_off", first { it.part == "framegen" && it.text.startsWith("off:") }) { "Frame generation did not run: ${it.text.removePrefix("off:").trim()}" }
+        lines.mapNotNull { line -> BLOCKED.find(line.text)?.takeIf { line.part == "addon" }?.let { line to it.groupValues } }
+            .groupBy { (_, groups) -> groups[1] + groups[2] }.values.take(5).forEach { same ->
+                val (line, groups) = same.first()
+                add(Finding("blocked", "The game blocked ${groups[1]}: ${short(groups[2])}${times(same.size)}", line.time.wall))
+            }
+        lines.mapNotNull { line -> LUA.find(line.text)?.takeIf { line.part == "addon" }?.let { line to it.groupValues } }
+            .groupBy { (_, groups) -> groups[2] }.values.take(5).forEach { same ->
+                val (line, groups) = same.first()
+                add(Finding("lua_error", "Lua error in ${groups[1].ifEmpty { "the game's interface" }}: ${short(groups[2])}${times(same.size)}", line.time.wall))
+            }
+        val long = lines.filter { it.part == "frames" && it.text.startsWith("long frame") }
+        if (long.size >= 5) add(Finding("stutter", "The picture stuttered ${long.size} times", long.first().time.wall))
+    }
+
+    /** How the session ended, or null when the player closed the game or it's still running. */
+    private fun ending(lines: List<DebugLine>, exit: ProcessExit?, running: Boolean): Finding? {
+        val ended = lines.lastOrNull { it.part == "session" && it.text.startsWith("game ended") }
+        if (running) return null
+        val javaCrash = lines.lastOrNull { it.part == "session" && it.text.startsWith("app crash") }
+        if (javaCrash != null) return Finding("app_crash", "ForeverGo crashed: ${short(javaCrash.text.removePrefix("app crash: "))}", javaCrash.time.wall)
+        val started = lines.any { it.part == "session" && it.text == "game start" }
+        if (ended != null || !started) {
+            val status = ended?.let { Regex("""guest_exit_(-?\d+)""").find(it.text)?.groupValues?.get(1)?.toInt() } ?: return null
+            return if (status == 0) null else Finding("game_exit", "The game ended by itself: ${SignalLog.exitText(status)}", ended.time.wall)
+        }
+        if (exit == null) return Finding("no_ending", "ForeverGo ended without a trace while the game was open: killed, or the phone went off", lines.lastOrNull()?.time?.wall)
+        val why = when (exit.reason) {
+            ApplicationExitInfo.REASON_LOW_MEMORY -> "Android closed ForeverGo: out of memory"
+            ApplicationExitInfo.REASON_CRASH_NATIVE -> "ForeverGo crashed in native code (signal ${exit.status})"
+            ApplicationExitInfo.REASON_CRASH -> "ForeverGo crashed"
+            ApplicationExitInfo.REASON_ANR -> "Android closed ForeverGo because it stopped responding"
+            ApplicationExitInfo.REASON_USER_REQUESTED, ApplicationExitInfo.REASON_USER_STOPPED -> "ForeverGo was closed by the player or stopped from outside while the game was open"
+            ApplicationExitInfo.REASON_SIGNALED -> "ForeverGo was killed with signal ${exit.status} while the game was open"
+            ApplicationExitInfo.REASON_EXCESSIVE_RESOURCE_USAGE -> "Android closed ForeverGo for using too much"
+            else -> "ForeverGo ended while the game was open: ${exitReasonName(exit.reason)}"
+        }
+        return Finding("app_exit_${exit.reason}", why, exit.at)
+    }
+
+    private fun times(count: Int) = if (count > 1) " ($count times)" else ""
+
+    private fun short(text: String) = text.lineSequence().first().trim().take(200)
+
+    private fun seconds(ms: Long) = if (ms < 10_000) String.format(Locale.US, "%.1f s", ms / 1000.0) else "${ms / 1000} s"
+}

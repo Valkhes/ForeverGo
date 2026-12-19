@@ -59,6 +59,7 @@ import java.util.List;
 import app.gamenative.BuildConfig;
 import app.gamenative.PluviaApp;
 import app.gamenative.events.AndroidEvent;
+import app.gamenative.wow.debug.SignalLog;
 
 public class BionicProgramLauncherComponent extends GuestProgramLauncherComponent {
     private String guestExecutable;
@@ -76,6 +77,8 @@ public class BionicProgramLauncherComponent extends GuestProgramLauncherComponen
     private final ContentProfile wineProfile;
     private Container container;
     private File workingDir;
+    private File signalLog;
+    private String[] gameEnvironment;
 
     public void setWineInfo(WineInfo wineInfo) {
         this.wineInfo = wineInfo;
@@ -114,11 +117,20 @@ public class BionicProgramLauncherComponent extends GuestProgramLauncherComponen
         this.wineProfile = wineProfile;
     }
 
+    // First in the list, so it sees a program's sigaction() before libredirect does.
+    private String withSignalRecorder(String preload, EnvVars envVars) {
+        File recorder = new File(environment.getContext().getApplicationInfo().nativeLibraryDir, SignalLog.LIBRARY);
+        if (signalLog == null || !recorder.exists()) return preload;
+        envVars.put(SignalLog.ENV, signalLog.getPath());
+        return recorder.getPath() + ":" + preload;
+    }
+
     private Runnable preUnpack;
     public void setPreUnpack(Runnable r) { this.preUnpack = r; }
     @Override
     public void start() {
         synchronized (lock) {
+            signalLog = SignalLog.start();
             stop();
             if (wineInfo.isArm64EC())
                 extractEmulatorsDlls();
@@ -127,7 +139,9 @@ public class BionicProgramLauncherComponent extends GuestProgramLauncherComponen
             if (preUnpack != null) preUnpack.run();
             pid = execGuestProgram();
             Log.d("BionicProgramLauncherComponent", "Process " + pid + " started");
+            SignalLog.log("the launched program is pid " + pid);
             app.gamenative.wow.debug.LaunchProbe.watch(environment.getContext(), pid);
+            app.gamenative.wow.debug.VulkanDump.INSTANCE.start(environment.getContext(), this);
             PluviaApp.setKeepAlive(true);
         }
     }
@@ -136,6 +150,7 @@ public class BionicProgramLauncherComponent extends GuestProgramLauncherComponen
     public void stop() {
         synchronized (lock) {
             if (pid != -1) {
+                SignalLog.logCaller("stops the game at pid " + pid + ": SIGKILL to all, then wineserver -k");
                 Process.killProcess(pid);
                 Log.d("BionicProgramLauncherComponent", "Stopped process " + pid);
                 List<ProcessHelper.ProcessInfo> subProcesses = ProcessHelper.listSubProcesses();
@@ -349,7 +364,7 @@ public class BionicProgramLauncherComponent extends GuestProgramLauncherComponen
         }
         if (replacePath != null) ld_preload += ":" + replacePath;
 
-        envVars.put("LD_PRELOAD", ld_preload);
+        envVars.put("LD_PRELOAD", withSignalRecorder(ld_preload, envVars));
         // WoW container: stable own host name for the DNS shim (gethostname), see MachineIdentity.
         String wowHostname = MachineIdentityApply.shimHostname(context, container);
         if (wowHostname != null) envVars.put(MachineIdentity.ENV_HOSTNAME, wowHostname);
@@ -438,8 +453,11 @@ public class BionicProgramLauncherComponent extends GuestProgramLauncherComponen
             FileUtils.chmod(box64File, 0755);
         }
 
+        app.gamenative.wow.debug.GameLog.launch(command, envVars);
+        gameEnvironment = envVars.toStringArray();
         return ProcessHelper.exec(command, envVars.toStringArray(), workingDir != null ? workingDir : rootDir, (status) -> {
             synchronized (lock) {
+                SignalLog.log("the launched program, pid " + pid + ", ended: " + SignalLog.exitText(status));
                 pid = -1;
             }
             Log.i("BionicProgramLauncherComponent", "Guest program exited with status " + status);
@@ -596,7 +614,7 @@ public class BionicProgramLauncherComponent extends GuestProgramLauncherComponen
 
         if (replacePath != null) ld_preload += ":" + replacePath;
 
-        envVars.put("LD_PRELOAD", ld_preload);
+        envVars.put("LD_PRELOAD", withSignalRecorder(ld_preload, envVars));
 
         String emulator = container.getEmulator();
         if (this.envVars != null) envVars.putAll(this.envVars);
@@ -620,6 +638,12 @@ public class BionicProgramLauncherComponent extends GuestProgramLauncherComponen
         Log.d("BionicProgramLauncherComponent", "Shell command is " + finalCommand);
         return ProcessHelper.execWithOutput(finalCommand, envVars.toStringArray(),
                 workingDir != null ? workingDir : imageFs.getRootDir(), includeStderr, timeoutSeconds);
+    }
+
+    @Override
+    public String runInGameEnvironment(String command, int timeoutSeconds) {
+        if (gameEnvironment == null) return "";
+        return ProcessHelper.execWithOutput(command, gameEnvironment, ImageFs.find(environment.getContext()).getRootDir(), true, timeoutSeconds);
     }
 
     public void restartWineServer() {

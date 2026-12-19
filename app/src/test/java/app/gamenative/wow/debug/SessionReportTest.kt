@@ -1,0 +1,129 @@
+package app.gamenative.wow.debug
+
+import android.app.ApplicationExitInfo
+import android.content.Context
+import androidx.test.core.app.ApplicationProvider
+import app.gamenative.wow.ProcessExit
+import java.io.File
+import java.util.Random
+import java.util.zip.ZipFile
+import org.json.JSONObject
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+@RunWith(RobolectricTestRunner::class)
+class SessionReportTest {
+    private val context: Context = ApplicationProvider.getApplicationContext()
+    private val root get() = DebugSessions.root(context)
+
+    @Before @After fun clean() { root.deleteRecursively() }
+
+    private fun line(at: Long, part: String, text: String, level: DebugLevel = DebugLevel.INFO) = DebugLine.of(DebugTime(1_000 + at, WALL + at), part, level, text)
+
+    private fun session(name: String = "20260101-000000-000", vararg lines: String) = File(root, name).apply {
+        mkdirs()
+        File(this, "session.json").writeText(JSONObject().put("v", 1).put("boot", 1_000L).put("wall", WALL).put("pid", 7).put("app", "9.9 (1)").toString())
+        File(this, "timeline.log").writeText(lines.joinToString(""))
+        File(this, "game").createNewFile()
+    }
+
+    private fun report(dir: File, exit: ProcessExit? = null, saved: List<Pair<Long, DebugLine>> = emptyList()) =
+        SessionReport.of(DebugSessions.list(root).first { it.dir == dir }, exit, running = false, saved)
+
+    private fun exit(reason: Int, status: Int = 0) = ProcessExit(7, "app", reason, status, WALL + 9_000, 100, 0, 0)
+
+    @Test fun clocksOfAllSourcesMeetInOneOrder() {
+        val dir = session(lines = arrayOf(line(0, "session", "game start"), line(3_000, "addon", "state: world entered (login), zone A"), line(6_000, "frames", "game 60 FPS")))
+        File(dir, "logcat.log").writeText(line(2_000, "logcat", "10 10 E AndroidRuntime: boom"))
+        File(dir, "wine.log").writeText(line(4_000, "wine", "err:   Presenter: VK_ERROR_DEVICE_LOST") + line(4_100, "wine", "trace: nothing to see"))
+        File(dir, "signals.log").writeText("${WALL + 5_000} SIGNAL got SIGTERM(15) si_pid=1 si_uid=1000 sender: app receiver: WoW.exe\n")
+        val saved = SessionReport.saved(listOf("ForeverGoDebug = {", "\"~${(WALL + 10_000) / 1000} 60000\",", "\"52500 cast W failed 133\",", "\"53000 state I world entered (login), zone A\",", "}"))
+        val report = report(dir, saved = saved)
+        assertEquals(listOf("session", "logcat", "addon", "addon", "wine", "process", "frames"), report.lines.map { it.part })
+        assertEquals("cast: failed 133", report.lines[2].text)
+        val lost = report.findings.first { it.id == "device_lost" }
+        assertEquals("The GPU driver lost the device 1.0 s after entering the world", lost.text)
+        assertTrue(report.findings.any { it.id == "signal" })
+        val text = report.timeline()
+        assertTrue(text, "+4.000 wine I err:" in text)
+        assertFalse("trace" in text)
+        assertEquals(setOf("session", "logcat", "addon", "wine", "process", "frames"), SessionReport.parts(text).keys)
+    }
+
+    @Test fun endingsInPlainWords() {
+        val dir = session(lines = arrayOf(line(0, "session", "game start"), line(1, "addon", "blocked: ForeverGo UseAction() (blocked), last button Bank, 0.1 s before < x", DebugLevel.ERROR), line(2, "addon", "lua: error: [Other] Other/x.lua:3: boom < Other", DebugLevel.ERROR)))
+        fun first(exit: ProcessExit?) = report(dir, exit).findings.first().text
+        assertEquals("Android closed ForeverGo: out of memory", first(exit(ApplicationExitInfo.REASON_LOW_MEMORY)))
+        assertEquals("ForeverGo crashed in native code (signal 11)", first(exit(ApplicationExitInfo.REASON_CRASH_NATIVE, 11)))
+        assertTrue(first(null).startsWith("ForeverGo ended without a trace"))
+        val findings = report(dir).findings
+        assertEquals("The game blocked ForeverGo: UseAction() (blocked), last button Bank, 0.1 s before", findings.first { it.id == "blocked" }.text)
+        assertTrue(findings.first { it.id == "lua_error" }.text.startsWith("Lua error in Other: Other/x.lua:3: boom"))
+        File(dir, "timeline.log").appendText(line(9, "session", "game ended: guest_exit_0", DebugLevel.ERROR))
+        assertTrue("a normal end is no finding", report(dir).findings.none { it.id.startsWith("app_") || it.id == "no_ending" || it.id == "game_exit" })
+    }
+
+    @Test fun plantedSecretsAreInNoFile() {
+        val game = File(context.cacheDir, "secret_test/_forever_").apply { parentFile?.deleteRecursively() }
+        fun gameFile(name: String, text: String) = File(game, name).apply { parentFile?.mkdirs() }.writeText(text)
+        val secrets = listOf(
+            "player@example.com", "Elmer#12345", "203.0.113.7", "02:00:5e:10:00:ff", "2001:db8::7", "s3cretPass", "Samplechar", "Sample Realm", "126809765",
+            "HomeNet", "R5CT1234567", "abcdef0123456789", "US-tok3n",
+        )
+        val planted = "mail player@example.com tag Elmer#12345 at 203.0.113.7 02:00:5e:10:00:ff 2001:db8::7 login s3cretPass as Samplechar on Sample Realm, folder 126809765#1, " +
+            "SSID: \"HomeNet\", serialno=R5CT1234567, cookie=abcdef0123456789, token: US-tok3n"
+        gameFile("WTF/Account/126809765#1/Sample Realm/Samplechar/AddOns.txt", "")
+        gameFile("WTF/Account/126809765#1/SavedVariables/ForeverGo.lua", "ForeverGoDebug = {\n\"~${WALL / 1000 + 1} 1000\",\n\"1100 test I $SAVED_PLANT\",\n}\n")
+        gameFile("Logs/Client.log", planted)
+        gameFile("Logs/WoWChatLog.txt", "Friend says: hello")
+        gameFile("Logs/WoWCombatLog.txt", "Friend hits")
+        val dir = session(lines = arrayOf(line(0, "app", planted), line(2_000, "addon", planted)))
+        File(dir, "logcat.log").writeText(line(1, "logcat", "10 10 E AndroidRuntime: $planted"))
+        File(dir, "wine.log").writeText(line(1, "wine", "err: $planted"))
+        File(dir, "signals.log").writeText("${WALL + 5} EXIT $planted\n")
+        File(dir, "vulkan_phone.json").writeText(planted)
+        File(dir, "marks/1").mkdirs()
+        File(dir, "marks/1/state.txt").writeText(planted)
+        File(dir, "marks/1/picture.jpg").writeBytes(byteArrayOf(1, 2, 3))
+
+        fun read(without: Set<File> = emptySet()) = ZipFile(DebugReport.build(context, listOf("Note: $planted"), game, listOf("s3cretPass"), without)).use { zip ->
+            zip.entries().toList().associate { it.name to zip.getInputStream(it).readBytes() }
+        }
+        val files = read()
+        for ((name, bytes) in files) for (secret in secrets + "Friend") assertFalse("$secret in $name", String(bytes).contains(secret, ignoreCase = true))
+        for (name in listOf("summary.txt", "summary.json", "timeline.log", "wine.log", "logcat.log", "vulkan_phone.json", "marks/1/state.txt", "marks/1/picture.jpg", "parts/addon.log")) assertTrue("$name in ${files.keys}", name in files)
+        assertTrue(String(files.getValue("timeline.log")).contains("[battletag]"))
+        val json = JSONObject(String(files.getValue("summary.json")))
+        assertEquals(1, json.getInt("version"))
+        assertEquals(dir.name, json.getJSONObject("session").getString("id"))
+        assertFalse("a picture the player left out", "marks/1/picture.jpg" in read(setOf(File(dir, "marks/1"))))
+        game.parentFile?.deleteRecursively()
+    }
+
+    @Test fun aBigReportDropsTheLeastUsefulFirstAndSaysSo() {
+        val random = Random(1)
+        fun noise(bytes: Int) = ByteArray(bytes).also(random::nextBytes)
+        val new = session("20260102-000000-000", line(0, "session", "game start"))
+        val old = session("20260101-000000-000", line(0, "session", "game start"))
+        for (dir in listOf(new, old)) for (n in 1..4) File(dir, "marks/$n").apply { mkdirs() }.let { File(it, "picture.jpg").writeBytes(noise(1_500_000)) }
+        val zip = DebugReport.build(context, emptyList(), null, emptyList())
+        assertTrue("${zip.length()}", zip.length() <= DebugReport.MAX_ZIP_BYTES)
+        ZipFile(zip).use { z ->
+            val names = z.entries().toList().map { it.name }
+            assertTrue((1..4).all { "marks/$it/picture.jpg" in names })
+            assertTrue(names.count { it.startsWith("sessions/") && it.endsWith(".jpg") } < 4)
+            assertTrue("Left out to stay under" in z.getInputStream(z.getEntry("summary.txt")).reader().readText())
+        }
+    }
+
+    private companion object {
+        const val WALL = 1_700_000_000_000
+        const val SAVED_PLANT = "Samplechar from 203.0.113.7"
+    }
+}

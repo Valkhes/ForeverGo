@@ -320,7 +320,9 @@ object LsfgVkManager {
             0,
             (flowScale(container) * 100f).toInt(),
         )
-        renderer.setFrameGenerationRefreshRate(displayRefreshRate(context))
+        val refreshRate = displayRefreshRate(context)
+        renderer.setFrameGenerationRefreshRate(refreshRate)
+        app.gamenative.wow.debug.GameLog.frameGeneration(container, enabled, refreshRate)
 
         val cachePath = nativeCachePath
         if (cachePath == null && enabled) {

@@ -35,6 +35,7 @@ interface TouchSink {
 enum class Control(val key: XKeycode) {
     SESSION_TOUCH(XKeycode.KEY_SEMICOLON), SESSION_PAD(XKeycode.KEY_APOSTROPHE), SESSION_DESKTOP(XKeycode.KEY_COMMA), RESYNC(XKeycode.KEY_PERIOD),
     WHEEL_ON(XKeycode.KEY_BRACKET_LEFT), WHEEL_OFF(XKeycode.KEY_BRACKET_RIGHT), RELOAD(XKeycode.KEY_SLASH), OPEN_HUB(XKeycode.KEY_BACKSLASH),
+    DEBUG_ON(XKeycode.KEY_EQUAL), DEBUG_OFF(XKeycode.KEY_MINUS), DEBUG_MARK(XKeycode.KEY_GRAVE),
 }
 
 // CHAT is Enter, the game's own open-chat key: the edit box takes focus and the IME follows it (Sync).

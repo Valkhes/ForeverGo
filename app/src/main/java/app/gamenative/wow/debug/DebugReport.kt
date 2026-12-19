@@ -7,8 +7,13 @@ import android.os.Process
 import androidx.core.content.FileProvider
 import android.os.SystemClock
 import app.gamenative.BuildConfig
+import app.gamenative.wow.FrameGeneration
+import app.gamenative.wow.GraphicsDrivers
 import app.gamenative.wow.GraphicsRecovery
+import app.gamenative.wow.GraphicsTuning
+import app.gamenative.wow.WrapperSettings
 import app.gamenative.wow.product.InstallRegistry
+import app.gamenative.wow.product.RenderSizes
 import app.gamenative.wow.touch.BeaconState
 import app.gamenative.wow.touch.TouchOption
 import app.gamenative.wow.touch.TouchSession
@@ -21,6 +26,8 @@ import java.util.Date
 import java.util.Locale
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
+import org.json.JSONArray
+import org.json.JSONObject
 import timber.log.Timber
 
 /**
@@ -32,6 +39,12 @@ object DebugReport {
     private const val MAX_FILE_BYTES = 1_000_000L
     private const val MAX_LOGCAT_CHARS = 3_000_000
     private const val GAME_LOGS = 8
+    internal const val MAX_ZIP_BYTES = 9_500_000
+    private const val ZIP_ENTRY_BYTES = 200
+    internal const val JSON_VERSION = 1
+
+    /** The game writes these when a player asks for them: what people said, and who fought. */
+    private val OTHER_PEOPLE = Regex("""(?i)^WoW(?:Chat|Combat)Log.*""")
 
     // GitHub refuses links over 8 KB, and one opened signed out is encoded a second time on its way through the sign-in page.
     internal const val MAX_ISSUE_URL = 5000
@@ -51,10 +64,17 @@ object DebugReport {
         return Redactor.of(context, game, logs)
     }
 
-    /** Builds the zip in the cache folder. [summary] is "label: value" lines from the caller's state. */
-    fun build(context: Context, summary: List<String>, gameFolder: File?, secrets: Collection<String>): File {
+    /** One file of the report. The higher [rank], the sooner it's left out when the report gets too big. */
+    private class Entry(val name: String, val bytes: ByteArray, val rank: Int)
+
+    /**
+     * Builds the zip in the cache folder. [summary] is "label: value" lines from the caller's state; the pictures of the marks in
+     * [withoutPictures] stay out. It's kept under [MAX_ZIP_BYTES], which is what Discord takes.
+     */
+    fun build(context: Context, summary: List<String>, gameFolder: File?, secrets: Collection<String>, withoutPictures: Set<File> = emptySet()): File {
         WineFlightRecorder.flushNow()
         SessionTelemetry.sampleNow("report")
+        DebugTimeline.flushNow()
         val stamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())
         val dir = File(context.cacheDir, "debug_report").apply { deleteRecursively(); mkdirs() }
         val zip = File(dir, "ForeverGo-report-$stamp.zip")
@@ -64,6 +84,11 @@ object DebugReport {
             if (file.isFile) runCatching { files[name] = tail(file) }.onFailure { Timber.w(it, "Report skipped $name") }
         }
 
+        val sessions = runCatching { SessionReport.all(context, gameFolder) }.onFailure { Timber.w(it, "Report without sessions") }.getOrDefault(emptyList())
+        // The last game is what a report is about. Without one it's this run of the app.
+        val main = sessions.firstOrNull { it.session.game } ?: sessions.firstOrNull()
+        val facts = PhoneLog.facts(context)
+        val settings = changedSettings(context)
         val graphics = lastGraphics(context)?.let { "Last graphics launch: $it" }
         val systemExtras = listOf(
             "Memory page size: ${GameConfigSnapshot.memoryPageSize()}",
@@ -72,8 +97,19 @@ object DebugReport {
             "Shader caches: ${GameConfigSnapshot.shaderCacheSummary(context)}",
         )
         val configSection = GameConfigSnapshot.configSection(gameFolder)?.let { "\n$it\n" }.orEmpty()
-        files["summary.txt"] = summaryText(summary + systemExtras + listOfNotNull(graphics, DriverEvidence.summary(context))) +
+        val known = summary + systemExtras + listOfNotNull(graphics, DriverEvidence.summary(context))
+        files["summary.txt"] = main?.let { overview(it, settings) }.orEmpty() + summaryText(known) + facts.map { (name, value) -> "Phone, $name: $value" }.joinToString("\n", "\n", "\n") +
             configSection + "\n" + LaunchHistory.report(context) + "\n" + GraphicsRecovery.exitReport(context)
+        files["summary.json"] = summaryJson(main, sessions, facts, settings, known).toString(1)
+        sessions.forEach { session ->
+            val at = if (session === main) "" else "sessions/${session.session.dir.name}/"
+            files["${at}timeline.log"] = session.timeline()
+            for (stream in listOf(DebugStream.LOGCAT, DebugStream.WINE)) {
+                SessionFiles.read(session.session.dir, stream).takeIf { it.isNotEmpty() }?.let { files[at + stream.file] = SessionReport(session.session, it, emptyList()).timeline() }
+            }
+            for (name in listOf(VulkanDump.PHONE, VulkanDump.GAME)) File(session.session.dir, name).takeIf { it.isFile }?.let { files[at + name] = it.readText() }
+            session.marks.forEach { putFile("${at}marks/${it.name}/${DebugMark.STATE}", File(it, DebugMark.STATE)) }
+        }
         files["diagnostics.txt"] = rawDiagnostics(context)
         files["logcat.txt"] = logcat()
         putFile("app.log", File(DebugLog.dir(context), "app.log"))
@@ -93,15 +129,101 @@ object DebugReport {
 
         // Only once everything is read: a name found in one file can be in any other.
         val redactor = Redactor.of(context, gameFolder, files.values, secrets)
+        val entries = files.map { (name, text) -> Entry(name, redactor.clean(text).toByteArray(), rank(name)) }.toMutableList()
+        entries.firstOrNull { it.name == "timeline.log" }?.let { timeline ->
+            SessionReport.parts(String(timeline.bytes)).forEach { (part, text) -> entries += Entry("parts/$part.log", text.toByteArray(), rank("parts/")) }
+        }
+        sessions.forEach { session ->
+            val at = if (session === main) "" else "sessions/${session.session.dir.name}/"
+            session.marks.filter { it !in withoutPictures }.map { it.name to File(it, DebugMark.PICTURE) }.filter { it.second.isFile }
+                .forEach { (number, file) -> entries += Entry("${at}marks/$number/${DebugMark.PICTURE}", file.readBytes(), rank(at + "marks/")) }
+        }
+        fit(zip, entries)
+        return zip
+    }
+
+    /** What to give up first in a report that's too big for Discord. 0 always stays. */
+    private fun rank(name: String) = when {
+        name.startsWith("summary") || name == "timeline.log" || name == "diagnostics.txt" -> 0
+        name.startsWith("vulkan_") || name.startsWith("crash_logs") || name.startsWith("game/Errors") -> 1
+        name.startsWith("marks/") -> 2
+        name.startsWith("game/") || name.startsWith("wine_flight") || name.startsWith("telemetry") -> 3
+        name == DebugStream.WINE.file || name == DebugStream.LOGCAT.file -> 4
+        name.startsWith("sessions/") -> if (name.endsWith("timeline.log")) 5 else 8
+        name.startsWith("parts/") -> 7
+        else -> 6
+    }
+
+    internal fun packed(bytes: ByteArray) = java.io.ByteArrayOutputStream().also { out -> java.util.zip.DeflaterOutputStream(out).use { it.write(bytes) } }.size()
+
+    private fun fit(zip: File, entries: List<Entry>, limit: Int = MAX_ZIP_BYTES) {
+        val sizes = entries.associateWith { packed(it.bytes) + ZIP_ENTRY_BYTES }
+        val kept = entries.toMutableList()
+        val left = ArrayList<String>()
+        while (kept.sumOf { sizes.getValue(it) } > limit) {
+            val next = kept.filter { it.rank > 0 }.maxWithOrNull(compareBy({ it.rank }, { sizes.getValue(it) })) ?: break
+            kept -= next
+            left += next.name
+        }
+        val note = if (left.isEmpty()) "" else "\nLeft out to stay under ${limit / 1_000_000} MB: ${left.joinToString()}\n"
         ZipOutputStream(zip.outputStream().buffered()).use { out ->
-            files.forEach { (name, text) ->
-                out.putNextEntry(ZipEntry(name))
-                out.write(redactor.clean(text).toByteArray())
+            kept.forEach {
+                out.putNextEntry(ZipEntry(it.name))
+                out.write(it.bytes)
+                if (it.name == "summary.txt") out.write(note.toByteArray())
                 out.closeEntry()
             }
         }
-        return zip
     }
+
+    /** The top of summary.txt: what happened, for someone who reads nothing else. */
+    private fun overview(report: SessionReport, settings: Map<String, String>) = buildString {
+        val time = SimpleDateFormat("HH:mm:ss", Locale.US)
+        fun at(wall: Long?) = wall?.let { " (${time.format(Date(it))})" }.orEmpty()
+        appendLine("What went wrong")
+        report.findings.forEach { appendLine("- ${it.text}${at(it.at)}") }
+        if (report.findings.isEmpty()) appendLine("- nothing the app noticed")
+        appendLine()
+        appendLine("Problems the player marked: ${report.marks.size}")
+        report.lines.filter { it.part == "mark" && it.level == 'E' }.forEach { appendLine("- ${it.text}${at(it.time.wall)}") }
+        appendLine()
+        appendLine("Settings that differ from the default")
+        settings.forEach { (name, value) -> appendLine("- $name = $value") }
+        if (settings.isEmpty()) appendLine("- none")
+        appendLine()
+    }
+
+    private fun changedSettings(context: Context): Map<String, String> = buildMap {
+        TouchOption.entries.forEach { option ->
+            val value: Any = if (option.default is Boolean) TouchSettings.bool(context, option) else TouchSettings.float(context, option)
+            if (value != option.default) put(option.key, "$value")
+        }
+        TouchSettings.uiMode(context).key.takeIf { it != "auto" }?.let { put("uiMode", it) }
+        WrapperSettings.chosen(context).name.takeIf { it != "AUTO" }?.let { put("wrapper", it) }
+        GraphicsDrivers.chosen(context)?.let { put("driver", it) }
+        GraphicsTuning.snapshot(context).takeIf { it.isNotEmpty() }?.let { put("graphicsTuning", it) }
+        if (FrameGeneration.isArmed(context)) put("frameGeneration", "on")
+        put("resolution", RenderSizes.selected.label)
+    }
+
+    /** For the bots. Names stay, new ones are only added; [JSON_VERSION] goes up when one has to change its meaning. */
+    private fun summaryJson(main: SessionReport?, sessions: List<SessionReport>, facts: Map<String, String>, settings: Map<String, String>, known: List<String>) = JSONObject()
+        .put("version", JSON_VERSION)
+        .put("app", JSONObject().put("name", BuildConfig.VERSION_NAME).put("code", BuildConfig.VERSION_CODE))
+        .put("phone", JSONObject().put("manufacturer", Build.MANUFACTURER).put("model", Build.MODEL).put("soc", soc).put("api", Build.VERSION.SDK_INT).put("facts", JSONObject(facts)))
+        .put("settings", JSONObject(settings))
+        .put("details", JSONObject(known.filter { ": " in it }.associate { it.substringBefore(": ") to it.substringAfter(": ") }))
+        .put("session", main?.let(::sessionJson) ?: JSONObject.NULL)
+        .put("olderSessions", JSONArray(sessions.filter { it !== main }.map(::sessionJson)))
+
+    private fun sessionJson(report: SessionReport) = JSONObject()
+        .put("id", report.session.dir.name)
+        .put("startedAt", report.session.started.wall)
+        .put("app", report.session.app)
+        .put("game", report.session.game)
+        .put("lines", report.lines.size)
+        .put("findings", JSONArray(report.findings.map { JSONObject().put("id", it.id).put("text", it.text).put("at", it.at ?: JSONObject.NULL) }))
+        .put("marks", JSONArray(report.marks.map { JSONObject().put("number", it.name.toIntOrNull() ?: 0).put("picture", File(it, DebugMark.PICTURE).isFile) }))
 
     // Keep the last launch choice available after a process crash, even if logcat has rolled over.
     internal fun recordGraphics(context: Context, summary: String) {
@@ -225,7 +347,7 @@ object DebugReport {
     }
 
     private fun newest(dir: File, count: Int): List<File> =
-        dir.listFiles { f -> f.isFile && f.extension.lowercase() in TEXT_FILES }.orEmpty().sortedByDescending { it.lastModified() }.take(count)
+        dir.listFiles { f -> f.isFile && f.extension.lowercase() in TEXT_FILES && !OTHER_PEOPLE.matches(f.name) }.orEmpty().sortedByDescending { it.lastModified() }.take(count)
 
     /** The last [MAX_FILE_BYTES] of a file: the end of a log is where a problem shows. */
     private fun tail(file: File): String = RandomAccessFile(file, "r").use { raf ->

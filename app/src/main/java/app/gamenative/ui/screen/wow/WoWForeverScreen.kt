@@ -389,6 +389,7 @@ internal suspend fun prepareLaunch(
     onProgress: (String, Float) -> Unit,
 ): String {
     val onStatus: (String) -> Unit = { onProgress(it, -1f) }
+    app.gamenative.wow.debug.DebugSessions.gameStarts(context)
     // On an SD card set up as internal storage (/mnt/expand/<id>/...) the game's display socket path is too long for
     // Linux, so the game would close as it opens its window (#70). Say so instead.
     check(fitsSocketPath(xSocketPath(ImageFs.find(context).rootDir))) { context.getString(R.string.fw_adopted_storage_path_too_long) }
@@ -487,6 +488,21 @@ internal suspend fun prepareLaunch(
         ),
     )
     app.gamenative.wow.debug.DriverEvidence.start(context, plan.driver, gpu.isAdreno)
+    app.gamenative.wow.debug.GameLog.starting(
+        context, File(gameRoot, product.flavorDir),
+        mapOf(
+            "chosen by the player" to "wrapper $wrapper, driver ${selectedDriver ?: "automatic"}, options ${plan.overrides.entries.joinToString { "${it.key.key}=${it.value}" }.ifEmpty { "none" }}",
+            "used" to graphicsSummary,
+            "driver version" to app.gamenative.wow.debug.DevLog.driverVersion(context, plan.driver),
+            "resolution" to "${RenderSizes.selected.label}, $screenSize",
+            "Proton" to PROTON_VERSION,
+        ),
+    )
+    when {
+        blocker != null -> app.gamenative.wow.debug.DebugParts.framegen.warn { "off: $blocker" }
+        !FrameGeneration.isArmed(context) -> app.gamenative.wow.debug.DebugParts.framegen.log { "not chosen: ${if (FrameGeneration.hasDll(context)) "switched off" else "no Lossless.dll"}" }
+        else -> app.gamenative.wow.debug.DebugParts.framegen.log { "chosen, shaders from the player's Lossless.dll" }
+    }
     if (BuildConfig.DEV) app.gamenative.wow.debug.DevLog.launch(graphicsSummary)
     val container = containerManager.getContainerById(CONTAINER_ID)
     if (touch) {

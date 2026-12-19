@@ -90,6 +90,8 @@ class CrashHandler(
     }
 
     override fun uncaughtException(thread: Thread, throwable: Throwable) {
+        app.gamenative.wow.debug.DebugParts.session.error { "app crash: $throwable\nin thread ${thread.name}\n${android.util.Log.getStackTraceString(throwable)}" }
+        app.gamenative.wow.debug.DebugTimeline.flushNow()
         saveCrashToFile(throwable)
         defaultHandler?.uncaughtException(thread, throwable)
     }

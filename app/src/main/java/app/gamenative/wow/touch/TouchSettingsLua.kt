@@ -4,6 +4,7 @@ import java.util.Locale
 import kotlin.math.roundToInt
 import android.content.Context
 import android.view.InputDevice
+import app.gamenative.wow.debug.DebugLog
 import com.winlator.inputcontrols.ExternalController
 
 /** The game surface the rects are fractions of. A letterboxed render size would skew them, so the addon keeps an 8-unit margin. */
@@ -33,6 +34,7 @@ data class AppSettingsFile(
     val heartbeat: Long = 0,
     val session: SessionMode = SessionMode.TOUCH,
     val sessionAt: Long = 0,
+    val debug: Boolean = false,
 )
 
 /** Renders the addon's Settings.lua (v = 4, hub design 3.3) exactly as Core.lua reads it. Pure text, so it is unit tested without Android. */
@@ -67,6 +69,7 @@ object TouchSettingsLua {
                 heartbeat = beat,
                 session = sessionMode(TouchSettings.uiMode(context), TouchSettings.bool(context, TouchOption.PAD_HANDOFF), pads),
                 sessionAt = beat,
+                debug = DebugLog.isEnabled(context),
             ),
         )
     }
@@ -80,6 +83,7 @@ object TouchSettingsLua {
         sb.appendLine("\theartbeat = $heartbeat,")
         sb.appendLine("\tsession = { v = \"${session.name.lowercase(Locale.US)}\", at = $sessionAt },")
         sb.appendLine("\ttouch = $touch,")
+        if (debug) sb.appendLine("\tdebug = true,")
         sb.appendLine("\tkeysStamp = $keysStamp,")
         sb.appendLine("\tappValues = {")
         sb.appendLine("\t\ttouch = $touch,")

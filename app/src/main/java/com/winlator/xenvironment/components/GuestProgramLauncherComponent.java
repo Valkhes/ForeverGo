@@ -369,6 +369,11 @@ public class GuestProgramLauncherComponent extends EnvironmentComponent {
         ProcessHelper.resumeAllWineProcesses();
     }
 
+    /** Runs a native program with the environment the game was started with, and returns what it printed. */
+    public String runInGameEnvironment(String command, int timeoutSeconds) {
+        return "";
+    }
+
     public String execShellCommand(String command){
         return execShellCommand(command, true);
     }

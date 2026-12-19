@@ -69,6 +69,7 @@ object InputRouting {
     /** What the touch controls sent the game, newest last, for Copy diagnostics. Discrete actions only, never stick or cursor moves. */
     @Synchronized
     fun log(line: String) {
+        DebugParts.input.log { line }
         lines.addLast("${time.format(Date())} $line")
         while (lines.size > LOG_LINES) lines.removeFirst()
     }

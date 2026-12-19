@@ -313,6 +313,12 @@ object TouchSession {
     /** Quick menu row: opens the ForeverGo settings hub in game (the addon refuses in combat). */
     fun openHub() = sink?.control(Control.OPEN_HUB)
 
+    /** The addon follows Debug Log while the game runs; Settings.lua carries it from the next UI load. */
+    fun debug(on: Boolean) = handler.post { sink?.control(if (on) Control.DEBUG_ON else Control.DEBUG_OFF) }
+
+    /** Mark problem: the addon writes its full state into the log. */
+    fun markProblem() = handler.post { sink?.control(Control.DEBUG_MARK) }
+
     /** Quick menu Reload: lets go of every held key, button and latch, re-plugs the stick's pad and reloads the addon UI. */
     fun reload() {
         val target = sink ?: return

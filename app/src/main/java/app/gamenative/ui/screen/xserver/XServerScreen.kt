@@ -2223,6 +2223,8 @@ fun XServerScreen(
             frameRating?.setVisibility(View.GONE)
             xServerView.renderer.setFrameRating(frameRating)
             frameRating?.let { rating -> app.gamenative.wow.debug.SessionTelemetry.start(context) { rating.currentFPS } }
+            app.gamenative.wow.debug.PlaySampler.start(context)
+            app.gamenative.wow.debug.FrameLog.presented = { (xServerView.renderer as? VulkanRenderer)?.presentedFrameCount }
             if (BuildConfig.DEV) frameRating?.let { rating -> app.gamenative.wow.debug.DevLog.startStats(context) { rating.currentFPS } }
 
             if (isPerformanceHudEnabled) {
@@ -2583,18 +2585,19 @@ private fun setupXEnvironment(
             "+" + wineDebugChannels.replace(",", ",+")
         else if (foreverGoDebug)
             // Each DLL load too, so a start-up that hangs without an error shows how far it got (issue #9).
-            "-all,err+all,+loaddll"
+            "-all,+timestamp,+pid,+tid,err+all,+loaddll"
         else
             "-all",
     )
-    // Always keep a bounded head+tail flight recorder; also write a bounded rotating wine_debug.log when verbose logging is on.
-    val captureLogs = enableWineDebug || enableBox86Logs || foreverGoDebug
+    // Always keep a bounded head+tail flight recorder. Wine's own debug settings also write a rotating wine_debug.log; Debug Log has its own.
+    val captureLogs = enableWineDebug || enableBox86Logs
     app.gamenative.wow.debug.WineFlightRecorder.start(context, captureFullDebug = captureLogs)
 
     ProcessHelper.addDebugCallback { line ->
         app.gamenative.wow.debug.LaunchProbe.onOutput()
         app.gamenative.wow.debug.DriverEvidence.observe(line)
         app.gamenative.wow.debug.WineFlightRecorder.observe(line)
+        if (app.gamenative.wow.debug.DebugTimeline.on) app.gamenative.wow.debug.DebugTimeline.wine(line)
         if (BuildConfig.DEV) app.gamenative.wow.debug.DevLog.wine(line)
     }
 
@@ -2762,6 +2765,7 @@ private fun setupXEnvironment(
         // First: everything after this treats the launch as over.
         GraphicsRecovery.guestExited(context, status)
         app.gamenative.wow.debug.SessionTelemetry.stop("guest_exit_$status")
+        app.gamenative.wow.debug.GameLog.ended("guest_exit_$status")
         app.gamenative.wow.debug.WineFlightRecorder.finish("guest_exit", status)
         // Record the status for this launch before error handling or screen cleanup cancels sign-in.
         browserLogin?.onExit?.invoke(status)
@@ -2945,6 +2949,8 @@ private fun endSession(
 ) {
     if (BuildConfig.DEV) app.gamenative.wow.debug.DevLog.stopStats()
     app.gamenative.wow.debug.SessionTelemetry.stop(reason)
+    app.gamenative.wow.debug.GameLog.ended(reason)
+    app.gamenative.wow.debug.PlaySampler.stop()
     app.gamenative.wow.debug.WineFlightRecorder.finish(reason)
     // Before the kill below, so its exit status isn't taken for the game's.
     GraphicsRecovery.ended()
