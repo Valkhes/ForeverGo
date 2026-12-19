@@ -47,7 +47,7 @@
     <string name="performance_hud_fps_limiter">FPS-Begrenzer</string>
     <string name="performance_hud_fps_limiter_target">Ziel-FPS</string>
     <string name="performance_hud_fps_limiter_value">%1$d FPS</string>
-    <string name="performance_hud_fps_limiter_lsfg_base">Begrenzt die Basisrate. Die Bildschirmrate ist das Limit mal dem LSFG-Multiplikator.</string>
+    <string name="performance_hud_fps_limiter_lsfg_base">Begrenzt die Basisrate. Die Bildschirmrate ist das Limit mal dem Frame-Multiplikator.</string>
     <string name="performance_hud_presets">Voreinstellungen</string>
     <string name="performance_hud_preset_fps_only">1</string>
     <string name="performance_hud_preset_essential">2</string>
@@ -422,11 +422,18 @@
     <string name="fw_found_installs">%1$d Installationen gefunden. Wähle eine aus, um sie unverändert zu nutzen, ohne erneut herunterzuladen.</string>
     <string name="fw_frame_generation">Frame-Generierung</string>
     <string name="fw_frame_generation_after_crash">Die Frame-Generierung ist für diesen Start ausgeschaltet, weil das Spiel beim letzten Mal beim Anwenden eines Grafik-Updates abgestürzt ist. Beim nächsten Mal ist sie wieder verfügbar.</string>
-    <string name="fw_frame_generation_explanation">Die Frame-Generierung von Lossless Scaling (LSFG) kann die Bildrate durch zusätzlich berechnete Bilder erhöhen, auf Kosten einer leichten Eingabeverzögerung. Sie benötigt die Lossless.dll aus deiner eigenen Kopie von Lossless Scaling auf Steam: Auf deinem PC liegt sie in Steam/steamapps/common/Lossless Scaling. Kopiere sie auf dieses Gerät und wähle sie hier aus. Das Spielmenü (Zurück) enthält dann einen LSFG-Tab zur Einrichtung.</string>
+    <string name="fw_frame_generation_explanation">Die Frame-Generierung von Lossless Scaling (LSFG) kann die Bildrate durch zusätzlich berechnete Bilder erhöhen, auf Kosten einer leichten Eingabeverzögerung. Sie benötigt die Lossless.dll aus deiner eigenen Kopie von Lossless Scaling auf Steam: Auf deinem PC liegt sie in Steam/steamapps/common/Lossless Scaling. Kopiere sie auf dieses Gerät und wähle sie hier aus. Das Spielmenü (Zurück) enthält dann den Tab „Frame-Gen.“ zur Einrichtung.</string>
     <string name="fw_frame_generation_not_snapdragon">Dieses Handy hat keinen Snapdragon. Die Frame-Generierung wurde nur auf Snapdragon getestet und funktioniert hier möglicherweise nicht.</string>
     <string name="fw_frame_generation_missing_shaders">Diese Lossless.dll enthält die Shader für die Frame-Generierung nicht, daher startet das Spiel ohne Frame-Generierung. Wähle die Datei aus einer aktuellen Steam-Installation von Lossless Scaling.</string>
     <string name="fw_frame_generation_session_missing_shaders">Die Frame-Generierung ist für diese Sitzung ausgeschaltet: Deiner Lossless.dll fehlen die erforderlichen Shader. Wähle in den Einstellungen eine andere.</string>
     <string name="fw_frame_generation_session_unsupported">Die Frame-Generierung ist in dieser Sitzung aus: Der Grafiktreiber dieses Handys unterstützt sie nicht.</string>
+    <string name="fw_frame_gen_lsfg_line">Braucht deine eigene Lossless.dll</string>
+    <string name="fw_frame_gen_free_line">Kostenlos, bis zu 4x</string>
+    <string name="fw_frame_gen_engine">Engine</string>
+    <string name="fw_frame_gen_next_start">Gilt ab dem nächsten Start des Spiels.</string>
+    <string name="fw_frame_gen_stopped">Nach einem Fehler gestoppt. Das Spiel läuft normal weiter.</string>
+    <string name="fw_frame_gen_wfg_floor">Pausiert unter %1$d FPS.</string>
+    <string name="fw_frame_gen_refused">Der Grafiktreiber dieses Handys unterstützt %1$s nicht.</string>
     <string name="fw_free_space">%1$.0f GB frei</string>
     <string name="fw_from">Von</string>
     <string name="fw_full_download_explanation">Normalerweise lädt das Spiel seine Weltdaten während des Spielens herunter. Bei langsamer Verbindung bedeutet das lange Ladebildschirme und fehlenden Text oder fehlende Zeichen. Lade stattdessen jetzt alles herunter, etwa 50 GB von den Servern von Blizzard.</string>
@@ -546,7 +553,7 @@
     <string name="fw_qm_tab_controller">Controller</string>
     <string name="fw_qm_tab_effects">Effekte</string>
     <string name="fw_qm_tab_hud">HUD</string>
-    <string name="fw_qm_tab_lsfg">LSFG</string>
+    <string name="fw_qm_tab_lsfg">Frame-Gen.</string>
     <string name="fw_qm_tab_tools">Werkzeuge</string>
     <string name="fw_qm_ui_mode">UI-Modus</string>
     <string name="fw_qm_ui_mode_auto">Auto</string>

@@ -5,6 +5,9 @@ import android.view.KeyEvent
 import android.os.SystemClock
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.min
@@ -31,6 +34,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.geometry.Offset
 import com.winlator.winhandler.ProcessInfo
 import com.winlator.renderer.VulkanRenderer
+import com.winlator.renderer.lsfg.LosslessScaling
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
@@ -44,6 +48,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.layout.width
@@ -95,6 +100,11 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.BugReport
 import app.gamenative.wow.debug.DebugReport
+import app.gamenative.wow.FrameGenEngine
+import app.gamenative.wow.FrameGenReport
+import app.gamenative.wow.FrameGeneration
+import app.gamenative.utils.LsfgQuickMenuHelper
+import app.gamenative.utils.LsfgVkManager
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -105,6 +115,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 
 import app.gamenative.R
 import app.gamenative.PluviaApp
+import app.gamenative.BuildConfig
 import app.gamenative.PrefManager
 import app.gamenative.wow.ui.theme.Fw
 import app.gamenative.wow.touch.SessionMode
@@ -269,7 +280,7 @@ class PerformanceQuickMenuState(
     val onFpsLimiterChanged: (Int) -> Unit = {},
 )
 
-/** LSFG hot-reload state/callbacks as one QuickMenu parameter instead of seven — same
+/** Frame generation's hot-reload state/callbacks as one QuickMenu parameter instead of seven — same
  * register-limit reason as [PerformanceQuickMenuState]. Tab only visible when [isAvailable]. */
 class LsfgQuickMenuState(
     val isAvailable: Boolean = false,
@@ -578,6 +589,8 @@ fun QuickMenu(
 
                             QuickMenuTab.LSFG -> {
                                 LsfgQuickMenuTab(
+                                    container = container,
+                                    onEngineApplied = lsfg.onBackendApplied,
                                     multiplier = lsfgMultiplier,
                                     flowScale = lsfgFlowScale,
                                     performanceMode = lsfgPerformanceMode,
@@ -585,7 +598,8 @@ fun QuickMenu(
                                     onFlowScaleChanged = onLsfgFlowScaleChanged,
                                     onPerformanceModeChanged = onLsfgPerformanceModeChanged,
                                     backend = lsfgBackend,
-                                    nativeOnly = container != null && app.gamenative.utils.LsfgVkManager.nativeOnly(container),
+                                    nativeOnly = container != null &&
+                                        (app.gamenative.utils.LsfgVkManager.nativeOnly(container) || !app.gamenative.utils.LsfgVkManager.layerLoaded),
                                     onBackendChanged = { backend ->
                                         // Until the start has written the config, a change here could be overwritten by it.
                                         if (container != null && app.gamenative.PluviaApp.xEnvironment != null) {
@@ -1174,6 +1188,8 @@ private fun PerformanceHudQuickMenuTab(
 
 @Composable
 private fun LsfgQuickMenuTab(
+    container: Container?,
+    onEngineApplied: () -> Unit,
     multiplier: Int,
     flowScale: Float,
     performanceMode: Boolean,
@@ -1192,6 +1208,8 @@ private fun LsfgQuickMenuTab(
 ) {
     val accentColor = Fw.Accent
     val isEnabled = multiplier >= 2
+    val context = LocalContext.current
+    var engine by remember { mutableStateOf(FrameGeneration.engine(context)) }
 
     Column(
         modifier = modifier
@@ -1199,6 +1217,19 @@ private fun LsfgQuickMenuTab(
             .focusGroup(),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
+        if (container != null) {
+            FrameGenEnginePicker(
+                engine = engine,
+                container = container,
+                focusRequester = focusRequester,
+                onPicked = { picked ->
+                    LsfgQuickMenuHelper.applyEngine(context, container, picked)
+                    engine = picked
+                    onEngineApplied()
+                },
+            )
+        }
+
         // ── Multiplier (Off / 2x / 3x / 4x) ───────────────────────────────
         QuickMenuSectionHeader(
             title = stringResource(R.string.lsfg_multiplier),
@@ -1214,13 +1245,13 @@ private fun LsfgQuickMenuTab(
                     selected = multiplier == value || (value == 0 && multiplier < 2),
                     onClick = { onMultiplierChanged(value) },
                     modifier = Modifier.width(56.dp),
-                    focusRequester = if (value == 0) focusRequester else null,
+                    focusRequester = if (value == 0 && container == null) focusRequester else null,
                 )
             }
         }
 
         AnimatedVisibility(
-            visible = isEnabled,
+            visible = isEnabled && engine == FrameGenEngine.LSFG,
             enter = expandVertically() + fadeIn(),
             exit = shrinkVertically() + fadeOut(),
         ) {
@@ -1306,6 +1337,61 @@ private fun LsfgQuickMenuTab(
 
         Spacer(modifier = Modifier.height(12.dp))
     }
+}
+
+/** The engine chips, and one line under them when there is something to know. LSFG is only offered with a Lossless.dll. */
+@Composable
+private fun FrameGenEnginePicker(
+    engine: FrameGenEngine,
+    container: Container,
+    focusRequester: FocusRequester?,
+    onPicked: (FrameGenEngine) -> Unit,
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val engines = remember { FrameGenEngine.entries.filter { it != FrameGenEngine.LSFG || FrameGeneration.hasDll(context) } }
+    var refused by remember { mutableStateOf<FrameGenEngine?>(null) }
+    var gaveUp by remember { mutableStateOf(false) }
+    LaunchedEffect(container) {
+        while (true) {
+            gaveUp = LsfgVkManager.rendererGaveUp(container)
+            delay(1_000)
+        }
+    }
+
+    QuickMenuSectionHeader(title = stringResource(R.string.fw_frame_gen_engine))
+    Row(
+        modifier = Modifier.padding(horizontal = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        engines.forEachIndexed { index, option ->
+            QuickMenuChoiceChip(
+                text = option.label,
+                selected = engine == option,
+                onClick = {
+                    // Until the start has written the config, a change here could be overwritten by it.
+                    if (option != engine && PluviaApp.xEnvironment != null) {
+                        scope.launch {
+                            // Like the start: LSFG on Adreno isn't asked about.
+                            val asks = option != FrameGenEngine.LSFG || LsfgVkManager.nativeOnly(container)
+                            val works = !asks || withContext(Dispatchers.IO) { LosslessScaling.supportsFrameGeneration(context, option.id) }
+                            refused = option.takeUnless { works }
+                            if (works) onPicked(option) else FrameGenReport.note("refused engine=\"${option.fullName}\" reason=unsupported")
+                        }
+                    }
+                },
+                modifier = Modifier.width(76.dp),
+                focusRequester = focusRequester.takeIf { index == 0 },
+            )
+        }
+    }
+    val note = refused?.let { stringResource(R.string.fw_frame_gen_refused, it.label) } ?: when {
+        engine != LsfgVkManager.engine(container) -> stringResource(R.string.fw_frame_gen_next_start)
+        gaveUp -> stringResource(R.string.fw_frame_gen_stopped)
+        engine == FrameGenEngine.WFG -> stringResource(R.string.fw_frame_gen_wfg_floor, FrameGenEngine.WFG_FLOOR_FPS)
+        else -> null
+    }
+    if (note != null) Text(note, style = Fw.Secondary, modifier = Modifier.padding(horizontal = 8.dp))
 }
 
 @Composable

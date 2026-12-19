@@ -96,6 +96,7 @@ import app.gamenative.wow.input.ControllerPaddles
 import app.gamenative.wow.input.KeyboardAppTyping
 import app.gamenative.wow.ui.theme.Fw
 import app.gamenative.wow.debug.DebugLog
+import app.gamenative.wow.FrameGenEngine
 import app.gamenative.wow.FrameGeneration
 import app.gamenative.wow.GameGraphicsPresets
 import app.gamenative.wow.DriverDevice
@@ -553,6 +554,8 @@ private val UPSTREAM_PROJECTS = listOf(
     "wow-forever-android" to "https://github.com/jaredgei/wow-forever-android",
     "GameNative" to "https://github.com/utkarshdalal/GameNative",
     "Winlator" to "https://github.com/brunodev85/winlator",
+    "ZeroFG" to "https://github.com/ZeroFGLabs/ZeroFG",
+    "WinNative (WFG)" to "https://github.com/WinNative-Emu/WinNative",
 )
 
 @Composable
@@ -1026,13 +1029,14 @@ private fun LayoutBackupSection(launcher: LauncherController) {
     }
 }
 
-/** Settings, Frame generation: the player's own Lossless.dll, which turns on the in-game LSFG tab. */
+/** Settings, Frame generation: on or off, the engine, and for LSFG the player's own Lossless.dll. */
 @Composable
 private fun FrameGenerationSection(gpu: GpuProfile) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var hasDll by remember { mutableStateOf(FrameGeneration.hasDll(context)) }
     var enabled by remember { mutableStateOf(FrameGeneration.isEnabled(context)) }
+    var engine by remember { mutableStateOf(FrameGeneration.engine(context)) }
     var message by remember { mutableStateOf<String?>(null) }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
@@ -1052,22 +1056,33 @@ private fun FrameGenerationSection(gpu: GpuProfile) {
         }
     }
     FwSection(stringResource(R.string.fw_frame_generation)) {
-        Text(stringResource(R.string.fw_frame_generation_explanation), style = Fw.Secondary)
+        FwSegmented(listOf(stringResource(R.string.fw_on), stringResource(R.string.fw_off)), if (enabled) 0 else 1, {
+            enabled = it == 0
+            FrameGeneration.setEnabled(context, enabled)
+        }, Modifier.fillMaxWidth())
+
         if (showsNotSnapdragonNotice(gpu, "${DebugReport.soc} ${android.os.Build.HARDWARE}")) {
             Text(stringResource(R.string.fw_frame_generation_not_snapdragon), style = Fw.Secondary.copy(color = Fw.Warn))
         }
-        if (hasDll) {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                listOf(true to stringResource(R.string.fw_on), false to stringResource(R.string.fw_off)).forEach { (value, label) ->
-                    FwRow(selected = enabled == value, onClick = {
-                        FrameGeneration.setEnabled(context, value)
-                        enabled = value
-                    }) {
-                        Text(label, style = Fw.Text, modifier = Modifier.weight(1f))
-                        if (enabled == value) Text(stringResource(R.string.fw_selected), style = Fw.Data.copy(color = Fw.Brass))
+
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            FrameGenEngine.entries.forEach { option ->
+                FwRow(selected = engine == option, compact = true, onClick = {
+                    FrameGeneration.setEngine(context, option)
+                    engine = option
+                }) {
+                    Column(Modifier.weight(1f)) {
+                        Text(option.label, style = Fw.Text)
+                        Text(stringResource(if (option == FrameGenEngine.LSFG) R.string.fw_frame_gen_lsfg_line else R.string.fw_frame_gen_free_line), style = Fw.Secondary)
                     }
+                    if (engine == option) Text(stringResource(R.string.fw_selected), style = Fw.Data.copy(color = Fw.Brass))
                 }
             }
+        }
+        if (engine != FrameGenEngine.LSFG) return@FwSection
+
+        Text(stringResource(R.string.fw_frame_generation_explanation), style = Fw.Secondary)
+        if (hasDll) {
             val usable = remember(hasDll, message) { FrameGeneration.hasShaders(context) }
             if (usable) {
                 Text(stringResource(R.string.fw_lossless_dll_added_a_change_applies_the), style = Fw.Data)

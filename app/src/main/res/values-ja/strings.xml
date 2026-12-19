@@ -71,7 +71,7 @@
     <string name="performance_hud_fps_limiter">FPSリミッター</string>
     <string name="performance_hud_fps_limiter_target">ターゲットFPS</string>
     <string name="performance_hud_fps_limiter_value">%1$d FPS</string>
-    <string name="performance_hud_fps_limiter_lsfg_base">ベースフレームレートを制限します。画面上のレートは上限×LSFG倍率です。</string>
+    <string name="performance_hud_fps_limiter_lsfg_base">ベースフレームレートを制限します。画面上のレートは上限×フレーム倍率です。</string>
     <string name="performance_hud_presets">プリセット</string>
     <string name="performance_hud_preset_fps_only">1</string>
     <string name="performance_hud_preset_essential">2</string>
@@ -471,11 +471,18 @@
     <string name="fw_found_installs">%1$d 件のインストールが見つかりました。再ダウンロードせずにそのまま使うには、1 つ選択してください。</string>
     <string name="fw_frame_generation">フレーム生成</string>
     <string name="fw_frame_generation_after_crash">前回、グラフィックスの更新を適用中にゲームがクラッシュしたため、今回の起動ではフレーム生成がオフです。次回から利用できます。</string>
-    <string name="fw_frame_generation_explanation">Lossless Scaling のフレーム生成 (LSFG) は、生成したフレームを追加してフレームレートを向上させます。代わりに、入力遅延がわずかに増えます。Steam にあるお客様ご自身の Lossless Scaling の Lossless.dll が必要です。PC では Steam/steamapps/common/Lossless Scaling にあります。それをこの端末にコピーして、ここで選択してください。ゲーム内メニュー (戻る) の LSFG タブで設定できます。</string>
+    <string name="fw_frame_generation_explanation">Lossless Scaling のフレーム生成 (LSFG) は、生成したフレームを追加してフレームレートを向上させます。代わりに、入力遅延がわずかに増えます。Steam にあるお客様ご自身の Lossless Scaling の Lossless.dll が必要です。PC では Steam/steamapps/common/Lossless Scaling にあります。それをこの端末にコピーして、ここで選択してください。ゲーム内メニュー (戻る) の 「フレーム生成」タブで設定できます。</string>
     <string name="fw_frame_generation_not_snapdragon">この端末は Snapdragon ではありません。フレーム生成は Snapdragon でしかテストしていないため、動作しない可能性があります。</string>
     <string name="fw_frame_generation_missing_shaders">この Lossless.dll にはフレーム生成シェーダーが含まれていないため、フレーム生成なしでゲームが起動します。最新の Steam 版 Lossless Scaling に入っているものを選択してください。</string>
     <string name="fw_frame_generation_session_missing_shaders">このセッションではフレーム生成がオフです。お使いの Lossless.dll に必要なシェーダーがありません。設定で別のファイルを選択してください。</string>
     <string name="fw_frame_generation_session_unsupported">このセッションではフレーム生成はオフです。この端末のグラフィックドライバーが対応していません。</string>
+    <string name="fw_frame_gen_lsfg_line">ご自身の Lossless.dll が必要</string>
+    <string name="fw_frame_gen_free_line">無料、最大 4x</string>
+    <string name="fw_frame_gen_engine">エンジン</string>
+    <string name="fw_frame_gen_next_start">次にゲームを起動したときに反映されます。</string>
+    <string name="fw_frame_gen_stopped">エラーのため停止しました。ゲームはそのまま続きます。</string>
+    <string name="fw_frame_gen_wfg_floor">%1$d FPS 未満では一時停止します。</string>
+    <string name="fw_frame_gen_refused">この端末のグラフィックドライバーは %1$s に対応していません。</string>
     <string name="fw_free_space">空き %1$.0f GB</string>
     <string name="fw_from">取得元</string>
     <string name="fw_full_download_explanation">ゲームは通常、プレイ中にワールドデータをダウンロードします。接続が遅いと、読み込み画面が長くなったり、文字やキャラクターが表示されなかったりします。代わりに今すぐすべてダウンロードします。Blizzard のサーバーから約 50 GB です。</string>
@@ -595,7 +602,7 @@
     <string name="fw_qm_tab_controller">コントローラー</string>
     <string name="fw_qm_tab_effects">エフェクト</string>
     <string name="fw_qm_tab_hud">HUD</string>
-    <string name="fw_qm_tab_lsfg">LSFG</string>
+    <string name="fw_qm_tab_lsfg">フレーム生成</string>
     <string name="fw_qm_tab_tools">ツール</string>
     <string name="fw_qm_ui_mode">UI モード</string>
     <string name="fw_qm_ui_mode_auto">自動</string>

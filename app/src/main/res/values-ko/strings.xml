@@ -48,7 +48,7 @@
     <string name="performance_hud_fps_limiter">FPS 제한기</string>
     <string name="performance_hud_fps_limiter_target">목표 FPS</string>
     <string name="performance_hud_fps_limiter_value">%1$d FPS</string>
-    <string name="performance_hud_fps_limiter_lsfg_base">기본 프레임 레이트를 제한합니다. 화면 표시 레이트는 제한 × LSFG 배수입니다.</string>
+    <string name="performance_hud_fps_limiter_lsfg_base">기본 프레임 레이트를 제한합니다. 화면 표시 레이트는 제한 × 프레임 배수입니다.</string>
     <string name="performance_hud_presets">프리셋</string>
     <string name="performance_hud_preset_fps_only">1</string>
     <string name="performance_hud_preset_essential">2</string>
@@ -474,11 +474,18 @@
     <string name="fw_found_installs">설치본 %1$d개를 찾았습니다. 다시 다운로드하지 않고 그대로 사용하려면 하나를 선택하세요.</string>
     <string name="fw_frame_generation">프레임 생성</string>
     <string name="fw_frame_generation_after_crash">지난번에 그래픽 업데이트를 적용하다가 게임이 비정상 종료되어 이번 실행에서는 프레임 생성이 꺼져 있습니다. 다음번부터 사용할 수 있습니다.</string>
-    <string name="fw_frame_generation_explanation">Lossless Scaling의 프레임 생성(LSFG)은 생성된 프레임을 추가해 프레임 속도를 높일 수 있으며, 대신 입력 지연이 조금 늘어납니다. Steam에 있는 본인의 Lossless Scaling에서 가져온 Lossless.dll이 필요합니다. PC에서는 Steam/steamapps/common/Lossless Scaling에 있습니다. 이 기기로 복사한 뒤 여기서 선택하세요. 그러면 게임 내 메뉴(뒤로)의 LSFG 탭에서 설정할 수 있습니다.</string>
+    <string name="fw_frame_generation_explanation">Lossless Scaling의 프레임 생성(LSFG)은 생성된 프레임을 추가해 프레임 속도를 높일 수 있으며, 대신 입력 지연이 조금 늘어납니다. Steam에 있는 본인의 Lossless Scaling에서 가져온 Lossless.dll이 필요합니다. PC에서는 Steam/steamapps/common/Lossless Scaling에 있습니다. 이 기기로 복사한 뒤 여기서 선택하세요. 그러면 게임 내 메뉴(뒤로)의 프레임 생성 탭에서 설정할 수 있습니다.</string>
     <string name="fw_frame_generation_not_snapdragon">이 휴대폰은 Snapdragon이 아닙니다. 프레임 생성은 Snapdragon에서만 테스트되어 여기서는 작동하지 않을 수 있습니다.</string>
     <string name="fw_frame_generation_missing_shaders">이 Lossless.dll에는 프레임 생성 셰이더가 없어서 프레임 생성 없이 게임이 시작됩니다. 최신 Steam 설치본의 Lossless Scaling에 있는 파일을 선택하세요.</string>
     <string name="fw_frame_generation_session_missing_shaders">이번 세션에서는 프레임 생성이 꺼져 있습니다. 사용 중인 Lossless.dll에 필요한 셰이더가 없습니다. 설정에서 다른 파일을 선택하세요.</string>
     <string name="fw_frame_generation_session_unsupported">이번 세션에서는 프레임 생성이 꺼져 있습니다. 이 휴대폰의 그래픽 드라이버가 지원하지 않습니다.</string>
+    <string name="fw_frame_gen_lsfg_line">본인의 Lossless.dll 필요</string>
+    <string name="fw_frame_gen_free_line">무료, 최대 4x</string>
+    <string name="fw_frame_gen_engine">엔진</string>
+    <string name="fw_frame_gen_next_start">다음에 게임을 시작할 때 적용됩니다.</string>
+    <string name="fw_frame_gen_stopped">오류로 중지되었습니다. 게임은 정상적으로 계속됩니다.</string>
+    <string name="fw_frame_gen_wfg_floor">%1$d FPS 미만에서는 일시 중지됩니다.</string>
+    <string name="fw_frame_gen_refused">이 휴대폰의 그래픽 드라이버는 %1$s을(를) 지원하지 않습니다.</string>
     <string name="fw_free_space">%1$.0fGB 사용 가능</string>
     <string name="fw_from">출처</string>
     <string name="fw_full_download_explanation">게임은 보통 플레이 중에 월드 데이터를 다운로드합니다. 연결이 느리면 로딩 화면이 길어지고 글자나 캐릭터가 표시되지 않을 수 있습니다. 대신 지금 전부 다운로드합니다. Blizzard 서버에서 약 50GB입니다.</string>
@@ -598,7 +605,7 @@
     <string name="fw_qm_tab_controller">컨트롤러</string>
     <string name="fw_qm_tab_effects">효과</string>
     <string name="fw_qm_tab_hud">HUD</string>
-    <string name="fw_qm_tab_lsfg">LSFG</string>
+    <string name="fw_qm_tab_lsfg">프레임 생성</string>
     <string name="fw_qm_tab_tools">도구</string>
     <string name="fw_qm_ui_mode">UI 모드</string>
     <string name="fw_qm_ui_mode_auto">자동</string>

@@ -47,7 +47,7 @@
     <string name="performance_hud_fps_limiter">FPS-begrænser</string>
     <string name="performance_hud_fps_limiter_target">Mål-FPS</string>
     <string name="performance_hud_fps_limiter_value">%1$d FPS</string>
-    <string name="performance_hud_fps_limiter_lsfg_base">Begrænser basisframeraten. Skærmraten er grænsen gange LSFG-multiplikatoren.</string>
+    <string name="performance_hud_fps_limiter_lsfg_base">Begrænser basisframeraten. Skærmraten er grænsen gange billedmultiplikatoren.</string>
     <string name="performance_hud_presets">Forudindstillinger</string>
     <string name="performance_hud_preset_fps_only">1</string>
     <string name="performance_hud_preset_essential">2</string>
@@ -423,11 +423,18 @@
     <string name="fw_found_installs">Fandt %1$d installationer. Vælg en for at bruge den, som den er, uden at hente igen.</string>
     <string name="fw_frame_generation">Billedgenerering</string>
     <string name="fw_frame_generation_after_crash">Billedgenerering er slået fra for denne start, fordi spillet crashede sidst, mens en grafikopdatering blev anvendt. Den er tilgængelig igen næste gang.</string>
-    <string name="fw_frame_generation_explanation">Lossless Scalings billedgenerering (LSFG) kan hæve billedhastigheden ved at tilføje genererede billeder, til gengæld for lidt inputforsinkelse. Den kræver Lossless.dll fra din egen kopi af Lossless Scaling på Steam: på din pc ligger den i Steam/steamapps/common/Lossless Scaling. Kopiér den til denne enhed, og vælg den her. Spilmenuen (Tilbage) har så en LSFG-fane til opsætning.</string>
+    <string name="fw_frame_generation_explanation">Lossless Scalings billedgenerering (LSFG) kan hæve billedhastigheden ved at tilføje genererede billeder, til gengæld for lidt inputforsinkelse. Den kræver Lossless.dll fra din egen kopi af Lossless Scaling på Steam: på din pc ligger den i Steam/steamapps/common/Lossless Scaling. Kopiér den til denne enhed, og vælg den her. Spilmenuen (Tilbage) har så fanen Billedgen. til opsætning.</string>
     <string name="fw_frame_generation_not_snapdragon">Denne telefon er ikke en Snapdragon. Billedgenerering er kun testet på Snapdragon, så det virker måske ikke her.</string>
     <string name="fw_frame_generation_missing_shaders">Denne Lossless.dll mangler shaderne til billedgenerering, så spillet starter uden billedgenerering. Vælg den fra en aktuel Steam-installation af Lossless Scaling.</string>
     <string name="fw_frame_generation_session_missing_shaders">Billedgenerering er slået fra i denne session: din Lossless.dll mangler de nødvendige shadere. Vælg en anden i Indstillinger.</string>
     <string name="fw_frame_generation_session_unsupported">Billedgenerering er slået fra i denne session: telefonens grafikdriver understøtter det ikke.</string>
+    <string name="fw_frame_gen_lsfg_line">Kræver din egen Lossless.dll</string>
+    <string name="fw_frame_gen_free_line">Gratis, op til 4x</string>
+    <string name="fw_frame_gen_engine">Motor</string>
+    <string name="fw_frame_gen_next_start">Gælder, næste gang du starter spillet.</string>
+    <string name="fw_frame_gen_stopped">Stoppet efter en fejl. Spillet kører normalt videre.</string>
+    <string name="fw_frame_gen_wfg_floor">Holder pause under %1$d FPS.</string>
+    <string name="fw_frame_gen_refused">Telefonens grafikdriver understøtter ikke %1$s.</string>
     <string name="fw_free_space">%1$.0f GB ledig</string>
     <string name="fw_from">Fra</string>
     <string name="fw_full_download_explanation">Spillet henter normalt sine verdensdata, mens du spiller. På en langsom forbindelse betyder det lange indlæsningsskærme og manglende tekst eller figurer. Hent det hele nu i stedet, omkring 50 GB fra Blizzards servere.</string>
@@ -547,7 +554,7 @@
     <string name="fw_qm_tab_controller">Controller</string>
     <string name="fw_qm_tab_effects">Effekter</string>
     <string name="fw_qm_tab_hud">HUD</string>
-    <string name="fw_qm_tab_lsfg">LSFG</string>
+    <string name="fw_qm_tab_lsfg">Billedgen.</string>
     <string name="fw_qm_tab_tools">Værktøjer</string>
     <string name="fw_qm_ui_mode">UI-tilstand</string>
     <string name="fw_qm_ui_mode_auto">Auto</string>
