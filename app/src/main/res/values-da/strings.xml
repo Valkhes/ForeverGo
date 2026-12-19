@@ -915,6 +915,7 @@
     <string name="fw_preset_section">Spilforudindstilling</string>
     <string name="fw_preset_dialog_title">Grafikforudindstilling</string>
     <string name="fw_preset_dialog_message">Du kan ændre det senere i Indstillinger.</string>
+    <string name="fw_preset_overridden">Forever Smart Graphics tilsidesætter dette</string>
     <string name="fw_preset_settings_subtitle">Ændrer WoWs grafik, ikke din opløsning</string>
     <string name="fw_preset_minimum">Minimum</string>
     <string name="fw_preset_minimum_desc">Hurtigst, blødere billede</string>

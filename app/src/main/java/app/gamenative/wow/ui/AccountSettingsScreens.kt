@@ -1499,6 +1499,11 @@ private fun presetDescription(preset: GraphicsPreset): String = stringResource(
     },
 )
 
+/** [GameGraphicsPresets.overriddenByAddon]; null until the files are read, so the dialog opens at its final height. */
+@Composable
+internal fun presetOverridden(gameFolder: File?): Boolean? =
+    produceState<Boolean?>(null, gameFolder) { value = withContext(Dispatchers.IO) { GameGraphicsPresets.overriddenByAddon(gameFolder) } }.value
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun GraphicsPresetDialog(
@@ -1510,6 +1515,8 @@ internal fun GraphicsPresetDialog(
     /** The dismiss button's own action; closing the dialog any other way is always [onDismiss]. */
     onSkip: () -> Unit = onDismiss,
     message: String? = null,
+    /** Says so in place of [message]; a short screen has no room for both. */
+    overridden: Boolean = false,
 ) {
     val context = LocalContext.current
     val recommended = remember(gpu) { GameGraphicsPresets.recommended(gpu, DeviceMemory.totalBytes(context)) }
@@ -1522,7 +1529,7 @@ internal fun GraphicsPresetDialog(
     }
     FwDialog(
         title = stringResource(R.string.fw_preset_dialog_title),
-        message = message,
+        message = message.takeUnless { overridden },
         confirm = confirmLabel,
         onConfirm = { onApply(selected) },
         onDismiss = onDismiss,
@@ -1530,6 +1537,7 @@ internal fun GraphicsPresetDialog(
         onDismissButton = onSkip,
         wide = true,
     ) {
+        if (overridden) Text(stringResource(R.string.fw_preset_overridden), style = Fw.Secondary.copy(color = Fw.Warn))
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             GraphicsPreset.entries.forEach { preset ->
                 val shown = if (preset == selected) Modifier.bringIntoViewRequester(selectedRow) else Modifier
@@ -1577,7 +1585,8 @@ private fun GamePresetSection(launcher: LauncherController) {
         }
     }
 
-    if (showDialog) {
+    val overridden = if (showDialog) presetOverridden(launcher.gameFolder()) else null
+    if (overridden != null) {
         GraphicsPresetDialog(
             gpu = launcher.gpu,
             confirmLabel = stringResource(R.string.fw_preset_apply),
@@ -1590,6 +1599,7 @@ private fun GamePresetSection(launcher: LauncherController) {
                 }
             },
             onDismiss = { showDialog = false },
+            overridden = overridden,
         )
     }
 }

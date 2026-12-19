@@ -966,6 +966,7 @@
     <string name="fw_preset_section">Préréglage du jeu</string>
     <string name="fw_preset_dialog_title">Préréglage graphique</string>
     <string name="fw_preset_dialog_message">Modifiable plus tard dans les Paramètres.</string>
+    <string name="fw_preset_overridden">Forever Smart Graphics remplacera ce choix</string>
     <string name="fw_preset_settings_subtitle">Change les graphismes de WoW, pas la résolution</string>
     <string name="fw_preset_minimum">Minimum</string>
     <string name="fw_preset_minimum_desc">Le plus rapide, image plus douce</string>

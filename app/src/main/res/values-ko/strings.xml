@@ -966,6 +966,7 @@
     <string name="fw_preset_section">게임 프리셋</string>
     <string name="fw_preset_dialog_title">그래픽 프리셋</string>
     <string name="fw_preset_dialog_message">나중에 설정에서 바꿀 수 있습니다.</string>
+    <string name="fw_preset_overridden">Forever Smart Graphics가 이 설정을 덮어씁니다</string>
     <string name="fw_preset_settings_subtitle">해상도는 그대로 두고 WoW 그래픽만 바꿉니다</string>
     <string name="fw_preset_minimum">최소</string>
     <string name="fw_preset_minimum_desc">가장 빠름, 부드러운 화면</string>

@@ -966,6 +966,7 @@
     <string name="fw_preset_section">Ustawienie gry</string>
     <string name="fw_preset_dialog_title">Profil graficzny</string>
     <string name="fw_preset_dialog_message">Możesz to później zmienić w Ustawieniach.</string>
+    <string name="fw_preset_overridden">Forever Smart Graphics to nadpisze</string>
     <string name="fw_preset_settings_subtitle">Zmienia grafikę WoW, nie rozdzielczość</string>
     <string name="fw_preset_minimum">Minimum</string>
     <string name="fw_preset_minimum_desc">Najszybszy, łagodniejszy obraz</string>

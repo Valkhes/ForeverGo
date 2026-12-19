@@ -377,7 +377,8 @@ fun ForeverGoApp(
                 }
             }
         }
-        if (launcher.showPresetPrompt) {
+        val presetOverridden = if (launcher.showPresetPrompt) presetOverridden(launcher.gameFolder()) else null
+        if (presetOverridden != null) {
             GraphicsPresetDialog(
                 gpu = launcher.gpu,
                 confirmLabel = stringResource(R.string.fw_preset_apply_and_play),
@@ -392,6 +393,7 @@ fun ForeverGoApp(
                 },
                 onDismiss = { launcher.showPresetPrompt = false },
                 message = stringResource(R.string.fw_preset_dialog_message),
+                overridden = presetOverridden,
             )
         }
         if (launcher.unsupportedDeviceWarning) {

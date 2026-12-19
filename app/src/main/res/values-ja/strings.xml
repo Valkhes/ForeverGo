@@ -963,6 +963,7 @@
     <string name="fw_preset_section">ゲームプリセット</string>
     <string name="fw_preset_dialog_title">グラフィックプリセット</string>
     <string name="fw_preset_dialog_message">あとで設定から変更できます。</string>
+    <string name="fw_preset_overridden">Forever Smart Graphics がこの設定を上書きします</string>
     <string name="fw_preset_settings_subtitle">WoW の画質だけを変更し、解像度は変えません</string>
     <string name="fw_preset_minimum">最低</string>
     <string name="fw_preset_minimum_desc">最速、画像はややソフト</string>

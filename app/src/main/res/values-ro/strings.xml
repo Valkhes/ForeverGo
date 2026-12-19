@@ -965,6 +965,7 @@
     <string name="fw_preset_section">Presetare joc</string>
     <string name="fw_preset_dialog_title">Presetare grafică</string>
     <string name="fw_preset_dialog_message">Poți schimba asta mai târziu în Setări.</string>
+    <string name="fw_preset_overridden">Forever Smart Graphics va suprascrie asta</string>
     <string name="fw_preset_settings_subtitle">Schimbă grafica WoW, nu rezoluția</string>
     <string name="fw_preset_minimum">Minim</string>
     <string name="fw_preset_minimum_desc">Cel mai rapid, imagine mai moale</string>
