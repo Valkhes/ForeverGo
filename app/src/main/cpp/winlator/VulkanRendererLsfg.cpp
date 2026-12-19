@@ -203,7 +203,8 @@ void VulkanRendererContext::createFramegen() {
 // Plain frames from here on. The engine itself goes once no frame in flight uses it, when the swapchain is rebuilt.
 void VulkanRendererContext::failFramegen(const char* reason) {
     if (framegenFailed.exchange(true)) return;
-    framegenReport.line("failed engine=%s reason=\"%s\"", framegen ? framegen->name() : std::to_string(framegenKind).c_str(),
+    static const char* const kNames[] = {"LSFG", "ZeroFG", "WFG"};
+    framegenReport.line("failed engine=\"%s\" reason=\"%s\"", framegen ? framegen->name() : kNames[framegenKind],
                         reason);
     fbResized.store(true);
 }

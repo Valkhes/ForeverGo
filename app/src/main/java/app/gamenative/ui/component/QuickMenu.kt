@@ -1342,7 +1342,7 @@ private fun LsfgQuickMenuTab(
     }
 }
 
-/** The engine chips, and one line under them when there is something to know. LSFG is only offered with a Lossless.dll. */
+/** The engine chips, and a note beside the heading when there is something to know. LSFG is only offered with a Lossless.dll. */
 @Composable
 private fun FrameGenEnginePicker(
     engine: FrameGenEngine,
@@ -1362,7 +1362,17 @@ private fun FrameGenEnginePicker(
         }
     }
 
-    QuickMenuSectionHeader(title = stringResource(R.string.fw_frame_gen_engine))
+    val note = refused?.let { stringResource(R.string.fw_frame_gen_refused, it.label) } ?: when {
+        engine != LsfgVkManager.engine(container) -> stringResource(R.string.fw_frame_gen_next_start)
+        gaveUp -> stringResource(R.string.fw_frame_gen_stopped)
+        engine == FrameGenEngine.WFG -> stringResource(R.string.fw_frame_gen_wfg_floor, FrameGenEngine.WFG_FLOOR_FPS)
+        else -> null
+    }
+    // Beside the heading: a line of its own pushes the multiplier out of view on a phone in landscape.
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        QuickMenuSectionHeader(title = stringResource(R.string.fw_frame_gen_engine))
+        if (note != null) Text(note, style = Fw.Secondary.copy(fontSize = 12.sp, lineHeight = 15.sp), modifier = Modifier.weight(1f).padding(end = 8.dp))
+    }
     Row(
         modifier = Modifier.padding(horizontal = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -1388,13 +1398,6 @@ private fun FrameGenEnginePicker(
             )
         }
     }
-    val note = refused?.let { stringResource(R.string.fw_frame_gen_refused, it.label) } ?: when {
-        engine != LsfgVkManager.engine(container) -> stringResource(R.string.fw_frame_gen_next_start)
-        gaveUp -> stringResource(R.string.fw_frame_gen_stopped)
-        engine == FrameGenEngine.WFG -> stringResource(R.string.fw_frame_gen_wfg_floor, FrameGenEngine.WFG_FLOOR_FPS)
-        else -> null
-    }
-    if (note != null) Text(note, style = Fw.Secondary, modifier = Modifier.padding(horizontal = 8.dp))
 }
 
 @Composable

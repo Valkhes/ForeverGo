@@ -82,7 +82,7 @@ object WoWLauncherState {
     }
 }
 
-private const val CONTAINER_ID = "wow_forever"
+internal const val CONTAINER_ID = "wow_forever"
 
 object GamePath {
     private const val PREFS = "wow_forever"
