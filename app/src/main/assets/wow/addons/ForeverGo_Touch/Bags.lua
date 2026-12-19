@@ -20,13 +20,13 @@ local function clamp(right, top, w, h)
 end
 
 local function layout()
-	if not ns.On("bags") or not ContainerFrameSettingsManager then return end
+	if not ns.On("bags") then return end
 
 	-- SetPoint/SetScale on a bag frame waits out of combat. A later layout replaces the waiting one.
 	ns.AfterCombat("bags", function()
-		if not ns.On("bags") or not ContainerFrameSettingsManager then return end
+		if not ns.On("bags") then return end
 
-		local frames = ContainerFrameSettingsManager:GetBagsShown()
+		local frames = ns.BagsShown()
 		local first = frames[1]
 		if not first then return end
 
@@ -127,8 +127,7 @@ end
 local function pressed(handle)
 	if not ns.char or InCombatLockdown() then return end
 
-	local frames = ContainerFrameSettingsManager and ContainerFrameSettingsManager:GetBagsShown()
-	local first = frames and frames[1]
+	local first = ns.BagsShown()[1]
 	if not first then return end
 
 	local saved = ns.char.bagPos
@@ -174,8 +173,7 @@ local function cover(handle, frame)
 end
 
 local function follow()
-	local ok, frames = pcall(function() return ns.On("bags") and ContainerFrameSettingsManager and ContainerFrameSettingsManager:GetBagsShown() end)
-	frames = ok and frames or {}
+	local frames = ns.On("bags") and ns.BagsShown() or {}
 	for i = 1, math.max(#frames, #handles) do
 		local frame = frames[i]
 		if frame then cover(handleAt(i), frame) elseif handles[i].window then handles[i].window = nil end

@@ -113,4 +113,80 @@ class BatterySaverTest {
         assertEquals(30, tracker.update(0, nowMs = 23_000L))
         assertEquals(0, tracker.update(0, nowMs = 23_500L))
     }
+
+    private fun route(present: Int, shm: Int, hint: Int) = BatterySaver.CapRoute(present, shm, hint)
+
+    private fun native(user: Int, auto: Int, multiplier: Int = 2) =
+        BatterySaver.route(user, auto, fgAvailable = true, multiplier = multiplier, native = true)
+
+    private fun legacy(user: Int, auto: Int, multiplier: Int = 2) =
+        BatterySaver.route(user, auto, fgAvailable = true, multiplier = multiplier, native = false)
+
+    @Test
+    fun routeWithoutGenerationPacesPresentAndShmOnBothBackends() {
+        for (backend in listOf(true, false)) {
+            assertEquals(route(20, 20, 20), BatterySaver.route(20, 0, fgAvailable = false, multiplier = 2, native = backend))
+            assertEquals(route(20, 20, 20), BatterySaver.route(20, 0, fgAvailable = true, multiplier = 1, native = backend))
+            assertEquals(route(0, 0, 0), BatterySaver.route(0, 0, fgAvailable = true, multiplier = 1, native = backend))
+        }
+    }
+
+    @Test
+    fun nativeGenerationHoldsTheGameToThePlayersCapUnchanged() {
+        // 35 means 35 game frames before interpolation, at every multiplier.
+        for (multiplier in 2..4) assertEquals(route(35, 35, 0), native(35, 0, multiplier))
+    }
+
+    @Test
+    fun nativeGenerationWithoutACapIsNotPaced() {
+        assertEquals(route(0, 0, 0), native(0, 0))
+    }
+
+    @Test
+    fun theLowestCapWinsWithNativeGeneration() {
+        assertEquals(route(20, 20, 0), native(60, 20))
+        assertEquals(route(20, 20, 0), native(20, 45))
+        val idle = cap(idle = after)
+        assertEquals(route(idle, idle, 0), native(0, idle))
+        // Input lifts the idle cap and only the player's own limit stays.
+        assertEquals(route(60, 60, 0), native(60, cap(idle = 0)))
+    }
+
+    @Test
+    fun legacyGenerationStillBypassesPresent() {
+        assertEquals(route(0, 20, 0), legacy(20, 0))
+        assertEquals(route(0, 15, 0), legacy(0, 15, multiplier = 3))
+    }
+
+    @Test
+    fun midSessionChangesRouteEachStep() {
+        // Cap on, generation switched 1x -> 2x -> 1x, cap removed.
+        val steps = listOf(20 to 1, 20 to 2, 20 to 1, 0 to 1)
+        assertEquals(listOf(20, 20, 20, 0), steps.map { (user, mult) -> native(user, 0, mult).present })
+        assertEquals(listOf(20, 0, 20, 0), steps.map { (user, mult) -> native(user, 0, mult).hint })
+        assertEquals(listOf(20, 0, 20, 0), steps.map { (user, mult) -> legacy(user, 0, mult).present })
+        assertEquals(listOf(20, 20, 20, 0), steps.map { (user, mult) -> legacy(user, 0, mult).shm })
+    }
+
+    @Test
+    fun automaticCapsNeverReachTheHint() {
+        val idle = cap(idle = after)
+        assertEquals(route(idle, idle, 0), BatterySaver.route(0, idle, fgAvailable = false, multiplier = 0, native = true))
+        assertEquals(route(20, 20, 60), BatterySaver.route(60, 20, fgAvailable = false, multiplier = 0, native = true))
+    }
+
+    @Test
+    fun thermalHoldReachesPresentWithNativeGenerationOnly() {
+        val tracker = ThermalCapTracker(holdHotMs = 1_000L, cooldownMs = 10_000L)
+        val thermalAt = { now: Long -> tracker.update(BatterySaver.thermalCapForStatus(PowerManager.THERMAL_STATUS_SEVERE), now) }
+        thermalAt(0L)
+        val held = thermalAt(1_000L)
+        assertEquals(BatterySaver.THERMAL_SEVERE_FPS, held)
+        val auto = BatterySaver.combinedCap(false, true, 0, after, false, thermalEnabled = true, thermalCap = held)
+        assertEquals(route(30, 30, 0), native(0, auto))
+        assertEquals(route(0, 30, 0), legacy(0, auto))
+        // With the protection off, the same heat caps nothing.
+        val off = BatterySaver.combinedCap(false, true, 0, after, false, thermalEnabled = false, thermalCap = held)
+        assertEquals(route(0, 0, 0), native(0, off))
+    }
 }

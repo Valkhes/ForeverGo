@@ -304,12 +304,17 @@ end
 
 local petRoot = CreateFrame("Frame", "ForeverywhereTouchPet", ns.Secure)
 local petPortrait = Slot.Skin(petRoot).icon
+-- Slot.Skin's mouse scripts turn the mouse on for the whole box, which then keeps taps and camera drags from the world.
+petRoot:EnableMouse(false)
+-- The action buttons' own parent: collapsing hides it alone, so each button keeps its own shown state for empty slots.
+local petRing = CreateFrame("Frame", "ForeverywhereTouchPetRing", petRoot, "SecureFrameTemplate")
+petRing:SetAllPoints(petRoot)
 
 local pet = {}
 local petSlots = api.petSlots(PET.r, PET_SLOTS)
 
 for i = 1, PET_SLOTS do
-	local ok, button = pcall(CreateFrame, "CheckButton", "ForeverywhereTouchPet" .. i, petRoot, "PetActionButtonTemplate")
+	local ok, button = pcall(CreateFrame, "CheckButton", "ForeverywhereTouchPet" .. i, petRing, "PetActionButtonTemplate")
 	if ok then
 		button:SetID(i)
 		button.index = i
@@ -317,6 +322,41 @@ for i = 1, PET_SLOTS do
 		pet[i] = button
 	end
 end
+
+-- Hold the portrait: the ring collapses or comes back. The app turns a still finger held 450 ms into a right click, with its
+-- haptic (GestureReducer.kt), so a secure click snippet does it, in combat too. The left button (a tap, a camera drag) passes
+-- through to the world, and without mouse motion the beacon's hover bit (GetMouseFoci) still reads world here.
+local petHold = CreateFrame("Button", "ForeverywhereTouchPetHold", petRoot, "SecureHandlerClickTemplate")
+petHold:SetPoint("CENTER", petRoot, "CENTER")
+petHold:EnableMouseMotion(false)
+petHold:RegisterForClicks("RightButtonUp")
+petHold:SetFrameRef("ring", petRing)
+petHold:SetAttribute("_onclick", [[
+	local ring = self:GetFrameRef("ring")
+	if ring:IsShown() then ring:Hide() else ring:Show() end
+]])
+petHold:HookScript("PostClick", function()
+	ns.char.petCollapsed = not petRing:IsShown()
+	ns.Dirty(true)
+end)
+ns.AfterCombat("pet:hold", function() petHold:SetPassThroughButtons("LeftButton") end)
+
+-- A camera drag during auto-run, and a two-finger turn, hold the right button down: the drag cancels the click, and the
+-- mouselook this button kept from the world starts here.
+local petTurning = false
+local function stopTurn()
+	if not petTurning then return end
+
+	petTurning = false
+	MouselookStop()
+end
+petHold:RegisterForDrag("RightButton")
+petHold:SetScript("OnDragStart", function()
+	petTurning = true
+	MouselookStart()
+end)
+petHold:SetScript("OnDragStop", stopTurn)
+petHold:SetScript("OnHide", stopTurn)
 
 -- Pet action buttons are protected: an empty slot goes by alpha at once (allowed in combat) and is hidden after combat.
 local function showPetSlots()
@@ -346,8 +386,8 @@ ns.Listen("UNIT_PORTRAIT_UPDATE", updatePet)
 ns.Listen("UNIT_MODEL_CHANGED", updatePet)
 
 -- PetActionBarMixin:OnUpdate's range poll, which runs only for the stock bar's own buttons: the native dot on ours. A child
--- frame of ours, so it stops while the pet cluster is hidden.
-local petRange, rangeWait = CreateFrame("Frame", nil, petRoot), 0
+-- frame of ours, so it stops while the pet ring is hidden or collapsed.
+local petRange, rangeWait = CreateFrame("Frame", nil, petRing), 0
 petRange:SetScript("OnUpdate", function(_, elapsed)
 	rangeWait = rangeWait - elapsed
 	if rangeWait > 0 or not ActionButton_UpdateRangeIndicator then return end
@@ -376,6 +416,9 @@ local function applyPet(place)
 		button:SetPoint("CENTER", petRoot, "CENTER", ns.Dp(petSlots[i].x), ns.Dp(petSlots[i].y))
 	end
 	anchor(petRoot, place)
+	petHold:SetSize(ns.Dp(PET.portrait), ns.Dp(PET.portrait))
+	petHold:SetShown(not editing)
+	petRing:SetShown(editing or not (ns.char and ns.char.petCollapsed))
 
 	local option = ns.On("petCluster")
 	RegisterStateDriver(petRoot, "visibility", api.petCondition(option and place.visible ~= false, editing and option))
@@ -443,7 +486,6 @@ local function actionHelper(name, fn)
 	return b
 end
 
-actionHelper("ForeverGoToggleBags", function() if ToggleAllBags then ToggleAllBags() end end)
 actionHelper("ForeverGoToggleWorldMap", function() if ToggleWorldMap then ToggleWorldMap() end end)
 actionHelper("ForeverGoToggleProfessions", function() if ToggleProfessionsBook then ToggleProfessionsBook() end end)
 
@@ -467,11 +509,7 @@ paintGlyph(menu, MENU_ATLAS, MENU_FILE, MENU_INSET)
 if menu.icon:GetAtlas() == MENU_ATLAS then menu.iconDy = MENU_DY end
 linkedElement("menu", "Menu", menu, MENU_DP, LINKED.menu)
 
--- Bags clicks our ForeverGoToggleBags helper (ToggleAllBags) rather than MainMenuBarBackpackButton or "/run":
--- a "click" on MainMenuBarBackpackButton did nothing because Hud.lua parks it on a hidden frame and Click is refused
--- on frames with the ScriptedInput forbidden aspect, while "/run" triggers Blizzard's custom-script warning popup.
--- ToggleAllBags via a helper button needs neither and works in combat.
--- The rest is what the menu rail opens. Camelot shows SpellbookMicroButton and TalentMicroButton, not PlayerSpellsMicroButton.
+-- What the menu rail opens. Camelot shows SpellbookMicroButton and TalentMicroButton, not PlayerSpellsMicroButton.
 -- SocialsMicroButton is absent and QuickJoin is mainline-only; GuildMicroButton is the social button. The micro menu has no
 -- map button, so that one clicks ForeverGoToggleWorldMap (ToggleWorldMap), and Professions falls back to ForeverGoToggleProfessions.
 local PANELS = {
@@ -489,7 +527,12 @@ local PANELS = {
 local bags = roundButton("ForeverywhereTouchBags", function() end, "SecureActionButtonTemplate")
 paintGlyph(bags, BAGS_ATLAS, BAGS_FILE, BAGS_INSET)
 onRelease(bags)
-bindSecure(bags, { "ForeverGoToggleBags" })
+-- Addon code that opens the bags taints Blizzard's bag setup, and the next bank visit with it (see ns.BagsShown in Core.lua), so this
+-- presses the Bags button of Blizzard's controller shortcuts bar (ShortcutsActionBar.lua, SetUpFaceRight; hidden in touch mode):
+-- Blizzard's own code then runs ToggleAllBags, in combat too. That button acts on the down click only, which "/click" alone can send.
+-- Without it, the backpack button, which opens only the combined bag or the backpack.
+local ALL_BAGS = "GamepadMainActionBarFramePageUnitShortcutsActionBarActionButton7"
+bindSecure(bags, _G[ALL_BAGS] and {} or { "MainMenuBarBackpackButton" }, "/click " .. ALL_BAGS .. " LeftButton 1")
 linkedElement("bags", "Bags", bags, SIZE, LINKED.bags)
 
 -- Menu rail ----------------------------------------------------------------------------------------------------------------

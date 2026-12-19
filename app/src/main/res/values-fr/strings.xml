@@ -823,6 +823,9 @@
     <string name="fw_tour_skip">Passer</string>
     <string name="fw_tour_open_help">Ouvrir l\'aide</string>
     <string name="fw_tour_again">Revoir la visite tactile</string>
+    <string name="fw_start_on_open">Lancer WoW à l’ouverture de ForeverGo</string>
+    <string name="fw_start_on_open_hint">Lance aussi WoW après une mise à jour du jeu. Si désactivé, WoW démarre quand vous touchez Jouer.</string>
+    <string name="fw_auto_start">Démarrage auto</string>
     <string name="fw_app_language">Langue de l\'application</string>
     <string name="fw_app_language_explanation">La langue de l\'application ForeverGo. S\'applique immédiatement et ne change pas la langue du jeu.</string>
     <string name="fw_app_language_system">Langue du système</string>

@@ -28,6 +28,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
@@ -324,6 +325,33 @@ fun FwSwitch(
                     .background(if (checked) Fw.Bone else SoftIvory, CircleShape),
             )
         }
+    }
+}
+
+/** A box and its label, both tappable. The box lines up with the icons of the Quick Menu's rows. */
+@Composable
+fun FwCheckbox(label: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit, modifier: Modifier = Modifier, maxLines: Int = 1) {
+    val interaction = remember { MutableInteractionSource() }
+    Row(
+        modifier
+            .heightIn(min = 48.dp)
+            .fwFocus(interaction, Fw.Shape, lift = false)
+            .toggleable(value = checked, role = Role.Checkbox, interactionSource = interaction, indication = null, onValueChange = onCheckedChange)
+            .padding(horizontal = 10.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Box(
+            Modifier
+                .size(20.dp)
+                .background(if (checked) Fw.Action else Color.Transparent, Fw.Shape)
+                .border(1.5.dp, if (checked) Fw.Bone else Fw.Ash, Fw.Shape),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (checked) Icon(Icons.Filled.Check, contentDescription = null, tint = Fw.OnAction, modifier = Modifier.size(16.dp))
+        }
+
+        Text(label, style = Fw.Text.copy(fontWeight = FontWeight(500)), maxLines = maxLines, overflow = TextOverflow.Ellipsis)
     }
 }
 

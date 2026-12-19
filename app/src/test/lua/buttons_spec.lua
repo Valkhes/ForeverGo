@@ -50,7 +50,13 @@ function frameMethods.CreateTexture(f) local t = newFrame("tex", f) local list =
 function frameMethods.CreateMaskTexture(f) return newFrame("mask", f) end
 function frameMethods.CreateAnimationGroup(f) return newFrame("anims", f) end
 function frameMethods.CreateAnimation(f) return newFrame("anim", f) end
-function frameMethods.SetScript(f, name, fn) f.scripts = f.scripts or {} f.scripts[name] = fn end
+-- Like WoW: a mouse script turns the frame's mouse on, also on a plain Frame, until EnableMouse(false).
+local MOUSE_SCRIPTS = { OnEnter = true, OnLeave = true, OnMouseDown = true, OnMouseUp = true }
+function frameMethods.SetScript(f, name, fn)
+	f.scripts = f.scripts or {}
+	f.scripts[name] = fn
+	if MOUSE_SCRIPTS[name] then f.mouse = true end
+end
 -- Like WoW: a hook runs after the script already set, or becomes the script.
 function frameMethods.HookScript(f, name, fn)
 	f.hooks = f.hooks or {}
@@ -58,6 +64,7 @@ function frameMethods.HookScript(f, name, fn)
 	f.scripts = f.scripts or {}
 	local old = f.scripts[name]
 	f.scripts[name] = old and function(...) old(...) fn(...) end or fn
+	if MOUSE_SCRIPTS[name] then f.mouse = true end
 end
 function frameMethods.SetFrameRef(f, k, v) f.refs = f.refs or {} f.refs[k] = v end
 function frameMethods.CreateFontString(f) return newFrame("label", f) end
@@ -69,6 +76,9 @@ function frameMethods.SetAtlas(f, name) f.atlas = name end
 function frameMethods.SetTexCoord(f, ...) f.coords = { ... } end
 function frameMethods.RegisterForClicks(f, ...) f.clicks = { ... } end
 function frameMethods.Setup(f, t) f.Text:SetText(t) end
+function frameMethods.EnableMouseMotion(f, v) f.motion = v end
+function frameMethods.SetPassThroughButtons(f, ...) guard(f, "SetPassThroughButtons") f.pass = { ... } end
+function frameMethods.RegisterForDrag(f, ...) f.drags = { ... } end
 function frameMethods.SetHitRectInsets(f, ...) f.hit = { ... } end
 function frameMethods.SetAlpha(f, a) f.alpha = a end
 local wraps = {}
@@ -121,7 +131,7 @@ AscendStop = function() end
 
 CreateFrame = function(kind, name, parent, template)
 	local f = newFrame(name, parent, template)
-	f.template = template
+	f.template, f.kind = template, kind
 	if template and template:find("DialogHeaderTemplate") then f.Text = newFrame("headerText", f) end
 	if template and template:find("ButtonFrameTemplate") then
 		f.TitleContainer, f.CloseButton = { TitleText = newFrame("titleText", f) }, newFrame("blizzClose", f)
@@ -221,7 +231,8 @@ local function blizz(name)
 	return f
 end
 -- Frames the 16001 camelot client actually creates. Socials, QuickJoin, LFG and the map buttons are absent.
-local backpack = blizz("MainMenuBarBackpackButton")
+blizz("MainMenuBarBackpackButton")
+blizz("GamepadMainActionBarFramePageUnitShortcutsActionBarActionButton7")
 local characterBtn = blizz("CharacterMicroButton")
 local spellbookBtn = blizz("SpellbookMicroButton")
 blizz("PlayerSpellsMicroButton")
@@ -249,6 +260,8 @@ ns.Slot = {
 	Skin = function(owner, icon)
 		local s = skinned[owner] or { icon = icon or newFrame("icon", owner), selected = false, empty = true }
 		skinned[owner] = s
+		-- The real one hooks OnEnter and OnMouseDown, which turns the owner's mouse on.
+		if rawget(owner, "mouse") == nil then owner.mouse = true end
 		return s
 	end,
 	Size = function(owner, d, inset, dy) local s = skinned[owner] if s then s.d, s.inset, s.dy = d, inset, dy end end,
@@ -858,16 +871,12 @@ local function secure(frame, target)
 	eq(frame.w, ns.Dp(36), frame.name)
 	assert(slotOf(frame) and slotOf(frame).d == ns.Dp(36), frame.name .. " wears the slot look")
 end
--- Bags clicks our ForeverGoToggleBags helper (ToggleAllBags), not the parked backpack ItemButton or "/run"; once per tap, in combat too.
+-- Bags presses the Bags button of Blizzard's hidden controller shortcuts bar, whose own code opens or closes every bag: doing that
+-- from addon code would taint the next bank visit. It needs the down click ("1"). Never "/run"; once per tap, in combat too.
 local bags = _G.ForeverywhereTouchBags
-eq(bags.attrs.type, "click") eq(bags.attrs.clickbutton, _G.ForeverGoToggleBags) eq(bags.attrs.macrotext, nil, "no /run script warning")
-do
-	local toggled = 0
-	ToggleAllBags = function() toggled = toggled + 1 end
-	_G.ForeverGoToggleBags.scripts.OnClick()
-	eq(toggled, 1, "bags helper calls ToggleAllBags")
-	ToggleAllBags = nil
-end
+local BAGS_MACRO = "/click GamepadMainActionBarFramePageUnitShortcutsActionBarActionButton7 LeftButton 1"
+eq(bags.attrs.type, "macro") eq(bags.attrs.macrotext, BAGS_MACRO) eq(bags.attrs.clickbutton, nil)
+assert(bags.protected and not (rawget(bags, "scripts") or {}).OnClick, "a secure button with no addon click handler")
 for _, keyDown in ipairs({ true, false }) do
 	cvarKeyDown = keyDown
 	eq(tap(bags), 1, "bags fires once per tap")
@@ -911,8 +920,8 @@ eq(_G.ForeverywhereTouchPet5.shown, true, "shown after combat") eq(_G.Foreverywh
 -- TOOLTIP_UPDATE_TIME while the cluster shows; secret values skipped.
 do
 	local poller
-	for _, f in ipairs(frames or {}) do if f.parent == _G.ForeverywhereTouchPet and f.scripts and f.scripts.OnUpdate then poller = f end end
-	assert(poller, "a range poller under the pet cluster")
+	for _, f in ipairs(frames or {}) do if f.parent == _G.ForeverywhereTouchPetRing and f.scripts and f.scripts.OnUpdate then poller = f end end
+	assert(poller, "a range poller under the pet ring, so it stops while collapsed")
 	local calls = {}
 	ActionButton_UpdateRangeIndicator = function(button, checksRange, inRange) calls[#calls + 1] = { button, checksRange, inRange } end
 	TOOLTIP_UPDATE_TIME = 0.2
@@ -933,6 +942,85 @@ do
 	assert(#calls > n, "polls again")
 	ActionButton_UpdateRangeIndicator, TOOLTIP_UPDATE_TIME = nil, nil
 	GetPetActionInfo = function(i) if i <= 6 then return "act" .. i end end
+end
+
+-- Hold the portrait to collapse the pet ring. The app's hold is a right click; the snippet runs as restricted code, so its Show
+-- and Hide are allowed in combat, while every insecure write to a protected frame still throws there (guard).
+local function petHoldOnce()
+	local hold, ring = _G.ForeverywhereTouchPetHold, _G.ForeverywhereTouchPetRing
+	if not (visible(hold) and registered(hold, "RightButtonUp")) then return false end
+	local handle = { IsShown = function() return ring.shown end, Show = function() ring.shown = true end, Hide = function() ring.shown = false end }
+	assert(hold.refs.ring == ring and ring.protected and hold.protected, "the snippet may drive the ring in combat")
+	assert(load("local self, button, down = ...\n" .. hold.attrs._onclick, "hold", "t", {}))({ GetFrameRef = function(_, label) return label == "ring" and handle or nil end }, "RightButton", false)
+	hold.scripts.PostClick(hold)
+	return true
+end
+-- Every frame of the pet cluster that takes a finger: shown with its mouse on, which a Button has from the start.
+local function petCatchers()
+	local out = {}
+	for _, f in ipairs(frames) do
+		local mouse, name = rawget(f, "mouse"), rawget(f, "name") or ""
+		if mouse == nil then mouse = (rawget(f, "kind") or ""):find("Button") ~= nil end
+		if mouse and visible(f) and name:find("^ForeverywhereTouchPet") then out[#out + 1] = name:match("^ForeverywhereTouchPet(.*)") end
+	end
+	table.sort(out, function(a, b) return (tonumber(a) or 0) < (tonumber(b) or 0) end)
+	return table.concat(out, " ")
+end
+local function petSeen(i) return visible(_G["ForeverywhereTouchPet" .. i]) end
+do
+	local root, hold, ring = _G.ForeverywhereTouchPet, _G.ForeverywhereTouchPetHold, _G.ForeverywhereTouchPetRing
+	ns.Fire("PET_BAR_UPDATE")
+	eq(ns.char.petCollapsed, nil, "nothing saved until the first hold") eq(petSeen(1), true, "expanded by default")
+	eq(hold.parent, root, "the hold area stays when the ring goes") eq(hold.w, ns.Dp(40), "portrait sized")
+	-- The box spans the portrait, the ring and the gaps. With mouse on, it swallows taps and the beacon calls a camera drag UI.
+	eq(not rawget(root, "mouse"), true, "the box lets taps and camera drags through") eq(rawget(ring, "mouse"), nil, "so does the ring")
+	eq(petCatchers(), "Hold 1 2 3 4 5 6", "only the portrait and the visible buttons take a finger")
+	eq(registered(hold, "LeftButtonUp"), false, "a tap does nothing here") eq(hold.pass[1], "LeftButton", "taps and camera drags pass to the world")
+	eq(hold.motion, false, "not a mouse focus: the app keeps its camera drag")
+
+	-- Collapse and expand: the portrait's frame is untouched.
+	local w, points, size, dirty = root.w, root.points, slotOf(root).d, ns.dirty
+	assert(petHoldOnce()) eq(ns.char.petCollapsed, true) eq(ns.dirty, dirty + 1, "unsaved until a reload")
+	for i = 1, 10 do eq(petSeen(i), false, "collapsed " .. i) end
+	eq(petCatchers(), "Hold", "hidden buttons leave their place to the world")
+	eq(visible(root), true, "portrait stays") eq(visible(hold), true) eq(root.w, w) eq(root.points, points) eq(slotOf(root).d, size)
+
+	-- Pet events, a resummon and a swap while collapsed leave it collapsed; the slots keep up underneath.
+	GetPetActionInfo = function(i) if i <= 3 then return "new" .. i end end
+	for _, event in ipairs({ "PET_BAR_UPDATE", "UNIT_PET", "UPDATE_VEHICLE_ACTIONBAR", "PET_BAR_UPDATE_COOLDOWN" }) do ns.Fire(event) end
+	root.shown = false root.shown = true root.scripts.OnShow(root)
+	for i = 1, 10 do eq(petSeen(i), false, "still collapsed " .. i) end
+	assert(petHoldOnce()) eq(ns.char.petCollapsed, false)
+	for i = 1, 10 do eq(petSeen(i), i <= 3, "expanded without empty slots " .. i) end
+
+	-- Combat: both ways, with a pet change in between, and the state kept when the fight ends.
+	combat = true
+	assert(petHoldOnce()) eq(petSeen(1), false, "collapsed in combat")
+	GetPetActionInfo = function(i) if i <= 2 then return "act" .. i end end
+	ns.Fire("PET_BAR_UPDATE") ns.Fire("FWT_LAYOUT", "pet")
+	eq(petSeen(1), false)
+	assert(petHoldOnce()) eq(petSeen(1), true, "back in combat") eq(_G.ForeverywhereTouchPet3.alpha, 0, "emptied slot faded")
+	assert(petHoldOnce())
+	endCombat()
+	eq(petSeen(1), false, "still collapsed after combat") eq(_G.ForeverywhereTouchPet3.shown, false)
+
+	-- Edit Mode: the full ring, no hold, then the saved state.
+	ns.Fire("FWT_EDIT", true)
+	eq(petSeen(1), true, "Edit Mode shows the ring") eq(petSeen(3), false, "empty slots stay hidden") eq(petHoldOnce(), false, "no hold in Edit Mode")
+	ns.Fire("FWT_EDIT", false)
+	eq(petSeen(1), false, "saved state back") eq(ns.char.petCollapsed, true) eq(visible(hold), true)
+
+	-- A right-button camera drag (auto-run) turns the camera; the engine sends no click after a drag.
+	local look = {}
+	MouselookStart = function() look[#look + 1] = "start" end
+	MouselookStop = function() look[#look + 1] = "stop" end
+	hold.scripts.OnHide(hold) eq(#look, 0, "hiding leaves the player's own mouselook alone")
+	eq(hold.drags[1], "RightButton") hold.scripts.OnDragStart(hold) hold.scripts.OnDragStop(hold) hold.scripts.OnHide(hold)
+	eq(table.concat(look, " "), "start stop") eq(ns.char.petCollapsed, true, "a drag is not a hold")
+
+	assert(petHoldOnce())
+	GetPetActionInfo = function(i) if i <= 6 then return "act" .. i end end
+	ns.Fire("PET_BAR_UPDATE")
 end
 
 -- Stance row: 30 dp slots above the chat, ending at the chat's right end, hidden with fewer than two forms.
@@ -1066,11 +1154,11 @@ api.SetQuickGrid("slot", 32) api.SetQuickGrid("gap", 6)
 local bagsBtn = _G.ForeverywhereTouchBags
 assert(api.Customizable("bags") and api.Customizable("target:enemy") and not api.Customizable("menu") and not api.Customizable("quick:1"), "which buttons")
 eq(api.SetButtonAction("menu", { kind = "spell", spell = 1 }), false, "the cog keeps opening the menu")
-local bagsArt, bagsHelper = bagsBtn.icon.atlas, bagsBtn.attrs.clickbutton
-assert(bagsArt and bagsHelper == _G.ForeverGoToggleBags and bagsBtn.attrs.type == "click", "bags' own action and glyph")
+local bagsArt = bagsBtn.icon.atlas
+assert(bagsArt and bagsBtn.attrs.macrotext == BAGS_MACRO and bagsBtn.attrs.type == "macro", "bags' own action and glyph")
 combat = true
 assert(api.SetButtonAction("bags", { kind = "spell", spell = 133, name = "Fireball", icon = "fire" }))
-eq(bagsBtn.attrs.type, "click", "attributes wait for combat to end")
+eq(bagsBtn.attrs.type, "macro", "attributes wait for combat to end")
 endCombat()
 eq(bagsBtn.attrs.type, "spell") eq(bagsBtn.attrs.spell, 133) eq(bagsBtn.attrs.clickbutton, nil) eq(bagsBtn.attrs.macrotext, nil) eq(bagsBtn.icon.texture, "fire")
 eq(slotOf(bagsBtn).empty, false, "full icon, no black disc") eq(ns.char.buttons.bags.spell, 133, "stored per character")
@@ -1079,7 +1167,7 @@ api.SetButtonAction("target:enemy", { kind = "macro", macro = "Mine", name = "Mi
 local enemy = ns.Wheel.targets.enemy
 eq(enemy.attrs.type, "macro") eq(enemy.attrs.macro, "Mine") eq(enemy.attrs.macrotext, nil, "the macro, not its own text")
 api.SetButtonAction("bags", nil) api.SetButtonAction("target:enemy", nil)
-eq(bagsBtn.attrs.type, "click") eq(bagsBtn.attrs.clickbutton, bagsHelper) eq(bagsBtn.attrs.macrotext, nil) eq(bagsBtn.attrs.spell, nil) eq(bagsBtn.icon.atlas, bagsArt, "own art back")
+eq(bagsBtn.attrs.type, "macro") eq(bagsBtn.attrs.clickbutton, nil) eq(bagsBtn.attrs.macrotext, BAGS_MACRO) eq(bagsBtn.attrs.spell, nil) eq(bagsBtn.icon.atlas, bagsArt, "own art back")
 eq(enemy.attrs.macrotext, "/tEnemy") eq(enemy.attrs.macro, nil) eq(ns.char.buttons.bags, nil)
 
 -- A mount goes by name: the game ignores one cast by ID.
@@ -1130,6 +1218,22 @@ do
 	table.remove(list, 2) ns.Fire("UPDATE_MACROS")
 	eq(bagsBtn.attrs.macro, nil, "deleted: no other macro in its place") eq(enemy.attrs.macro, 2)
 	api.SetButtonAction("bags", nil) api.SetButtonAction("target:enemy", nil)
-	eq(bagsBtn.attrs.macrotext, bagsText, "its own action back") eq(enemy.attrs.macrotext, "/tEnemy")
+	eq(bagsBtn.attrs.macrotext, BAGS_MACRO, "its own action back") eq(enemy.attrs.macrotext, "/tEnemy")
+end
+
+-- A reload or relog: the file runs again over the saved state, with new frames. A combat reload applies it after the fight.
+for _, inCombat in ipairs({ false, true }) do
+	for _, collapsed in ipairs({ true, false }) do
+		local before = _G.ForeverywhereTouchPetRing
+		ns.char.petCollapsed, ns.opts.petCluster = collapsed, true
+		ForeverGoUI = ns
+		chunk("ForeverGo", ns)
+		combat = inCombat
+		ns.Fire("FWT_READY") ns.Fire("FWT_LAYOUT", "pet")
+		endCombat()
+		assert(_G.ForeverywhereTouchPetRing ~= before, "new frames")
+		eq(petSeen(1), not collapsed, "saved state after a reload") eq(visible(_G.ForeverywhereTouchPetHold), true)
+		assert(petHoldOnce()) eq(petSeen(1), collapsed, "one hold flips it") eq(ns.char.petCollapsed, not collapsed)
+	end
 end
 print("buttons_spec ok")

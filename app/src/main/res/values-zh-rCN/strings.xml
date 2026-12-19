@@ -847,6 +847,9 @@
     <string name="fw_tour_skip">跳过</string>
     <string name="fw_tour_open_help">打开帮助</string>
     <string name="fw_tour_again">再次显示触控导览</string>
+    <string name="fw_start_on_open">打开 ForeverGo 时启动魔兽世界</string>
+    <string name="fw_start_on_open_hint">游戏更新后也会启动魔兽世界。关闭后，点按“开始游戏”才会启动魔兽世界。</string>
+    <string name="fw_auto_start">自动启动</string>
     <string name="fw_app_language">应用语言</string>
     <string name="fw_app_language_explanation">设置 ForeverGo 应用的界面语言。立即生效，不会更改游戏语言。</string>
     <string name="fw_app_language_system">跟随系统</string>

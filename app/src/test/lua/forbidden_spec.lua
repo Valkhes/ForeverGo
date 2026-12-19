@@ -43,7 +43,10 @@ local function badHookScript(line)
 	end
 end
 
-local CALLS = { "ShowUIPanel(", "HideUIPanel(", "UpdateContainerFrameAnchors(" }
+-- GetBagsShown looks like a read but stores its list for Blizzard's own code (ns.BagsShown in Core.lua).
+local CALLS = { "ShowUIPanel(", "HideUIPanel(", "UpdateContainerFrameAnchors(", ":GetBagsShown(" }
+-- Opening or closing the bags from addon code writes Blizzard's bag setup, which taints the next bank visit (Buttons.lua, bags).
+local BAGS = { "ToggleAllBags", "OpenAllBags", "CloseAllBags", "ToggleBackpack", "OpenBackpack", "CloseBackpack", "ToggleBag", "OpenBag", "CloseBag" }
 -- Edit Mode layouts sync to the player's PC: no layout write, import or switch, and no Blizzard Edit Mode dialog driven from code.
 local EDIT_MODE = { "SaveLayouts", "SetActiveLayout", "DeleteLayout", "ImportLayout", "OnLayoutAdded", "OnLayoutDeleted", "ShowImportLayoutDialog", "MakeNewLayout" }
 
@@ -130,6 +133,9 @@ local function problems(name, src)
 			if line:find(CALLS[c], 1, true) then out[#out + 1] = where .. " " .. CALLS[c] end
 		end
 		if name ~= "Control.lua" and line:find("SetCVar%s*[%(%:,]") then out[#out + 1] = where .. " SetCVar(" end
+		for _, fn in ipairs(BAGS) do
+			if line:find("%f[%w_]" .. fn .. "%f[^%w_]") then out[#out + 1] = where .. " " .. fn end
+		end
 		for _, fn in ipairs(EDIT_MODE) do
 			if line:find("%f[%w_]" .. fn .. "%f[^%w_]") then out[#out + 1] = where .. " " .. fn end
 		end
@@ -168,6 +174,9 @@ assertBad("X.lua", 'HelpTip.framePool = nil\n')
 assertBad("X.lua", "ShowUIPanel(frame)\n")
 assertBad("X.lua", "HideUIPanel(frame)\n")
 assertBad("X.lua", "UpdateContainerFrameAnchors()\n")
+assertBad("X.lua", "local frames = ContainerFrameSettingsManager:GetBagsShown()\n")
+assertBad("X.lua", "bags = function() OpenAllBags() end,\n")
+assertBad("X.lua", "if ToggleAllBags then pcall(ToggleAllBags) end\n")
 assertBad("Core.lua", "SetCVar(name, value)\n")
 assertBad("Core.lua", 'pcall(SetCVar, name, value)\n')
 assertBad("Hud.lua", 'pcall(hooksecurefunc, _G.BagsBar, "SetParent", function() end)\n')

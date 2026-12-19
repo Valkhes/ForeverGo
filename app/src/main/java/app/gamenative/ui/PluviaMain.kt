@@ -79,6 +79,7 @@ import app.gamenative.ui.screen.wow.auth.BattleNetBrowserLoginHost
 import app.gamenative.ui.screen.wow.GamePath
 import app.gamenative.wow.GameCloser
 import app.gamenative.wow.ui.ForeverGoApp
+import app.gamenative.wow.ui.showsStartSplash
 import app.gamenative.wow.ui.components.FwDialog
 import app.gamenative.wow.ui.components.FwProgress
 import app.gamenative.ui.screen.wow.WoWLauncherState
@@ -286,7 +287,7 @@ fun PluviaMain(
             )
 
             var initialSplash by remember {
-                mutableStateOf(WoWLauncherState.shouldAutoLaunch && GamePath.isReady(context))
+                mutableStateOf(showsStartSplash(context))
             }
             var preLaunchJob by remember { mutableStateOf<Job?>(null) }
 

@@ -37,6 +37,7 @@ import app.gamenative.wow.product.InstallScanner
 import app.gamenative.wow.product.GameVersion
 import app.gamenative.wow.product.GameRegions
 import app.gamenative.wow.product.RenderSizes
+import app.gamenative.GameSessionService
 import app.gamenative.wow.FrameGeneration
 import app.gamenative.wow.GraphicsDrivers
 import app.gamenative.wow.GraphicsRecovery
@@ -328,6 +329,8 @@ class LauncherController(
             needsStoragePermission = true
             return
         }
+        // Play during the update checks: the game screen cancels start() before it clears this, and leaving the game would start it again.
+        WoWLauncherState.shouldAutoLaunch = false
         isLaunching = true
         errorMessage = null
         statusText = context.getString(R.string.fw_preparing_components)
@@ -389,6 +392,8 @@ class LauncherController(
         isUpdating = true
         updateStatusText = context.getString(R.string.fw_connecting_blizzard)
         errorMessage = null
+        // Turning it on during the update counts from the next time the app opens.
+        val autoStart = WoWLauncherState.startsOnOpen(context)
         scope.launch {
             try {
                 // The full installer, not upstream's binaries-only updater: patches also change the
@@ -403,10 +408,7 @@ class LauncherController(
                         }
                     }
                 }
-                checkFiles()
-                versionStatus = versionStatus?.copy(isOutdated = false, localVersion = target.remoteVersion)
-                isUpdating = false
-                launchGame()
+                finishUpdate(target.remoteVersion, autoStart)
             } catch (e: Exception) {
                 Timber.e(e, "Error updating game")
                 if (e.isPermissionDenied()) needsStoragePermission = true
@@ -415,6 +417,18 @@ class LauncherController(
             }
         }
     }
+
+    internal fun finishUpdate(installedVersion: String, autoStart: Boolean) {
+        checkFiles()
+        versionStatus = versionStatus?.copy(isOutdated = false, localVersion = installedVersion)
+        isUpdating = false
+        if (autoStart && startsByItself()) launchGame()
+    }
+
+    internal fun startsByItself() =
+        shouldAutoLaunch(versionStatus?.isOutdated == true, appUpdate != null, canConvertToLaunch, waitsForPlayer(), WoWLauncherState.startsOnOpen(context))
+
+    private fun waitsForPlayer() = waitsForPlayer(context, files.product, gpu, graphicsRecovery != null)
 
     /** The language the install has now, from its `.build.info`, for Settings to show (#63). */
     fun installedLanguage(): String? = files.product?.let { installLocale(File(gamePath), it) }
@@ -586,14 +600,13 @@ class LauncherController(
         wipeLoginFile()
     }
 
-    /** Upstream's start-up sequence: auto-launch only when files, login, game and app are all current. */
+    /** The start-up sequence: with the setting on, the game starts once the files, the game and the app are current and nothing waits for the player. */
     suspend fun start() = coroutineScope {
         val ready = checkFilesAsync()
         if (!files.hasStorageAccess && (files.dataExists || files.buildInfoExists)) needsStoragePermission = true
         when {
-            // Show Settings immediately, even offline, after a manual choice, repeated early exits or on an experimental GPU.
-            !ready || !hasSavedLogin || graphicsRecovery != null ||
-                keepLauncherOpen(gpu, WrapperSettings.chosen(context), GraphicsDrivers.chosen(context), GraphicsTuning.snapshot(context).isNotEmpty()) -> {
+            // Show the home screen immediately, even offline.
+            !ready || waitsForPlayer() -> {
                 WoWLauncherState.shouldAutoLaunch = false
                 PluviaApp.events.emit(AndroidEvent.ClearBootingSplash)
                 if (ready) {
@@ -608,12 +621,13 @@ class LauncherController(
             else -> {
                 val updateJob = async { fetchAppUpdate() }
                 fetchVersionStatus()
-                val update = updateJob.await()
+                updateJob.await()
                 val autoLaunch = WoWLauncherState.shouldAutoLaunch
                 WoWLauncherState.shouldAutoLaunch = false
-                if (autoLaunch && shouldAutoLaunch(versionStatus?.isOutdated == true, update != null, canConvertToLaunch, supportedGpu, DebugLog.isEnabled(context))) {
+                if (autoLaunch && startsByItself()) {
                     launchGame()
-                } else {
+                } else if (!isLaunching) {
+                    // With the setting off there is no splash during the checks, so Play can already have been tapped; its splash stays.
                     PluviaApp.events.emit(AndroidEvent.ClearBootingSplash)
                 }
             }
@@ -673,13 +687,37 @@ class LauncherController(
 
 }
 
-/** Any manual graphics choice, [tuned] for the Advanced options, keeps the launcher open so it can be undone. */
+/** Any manual graphics choice, [tuned] for the Advanced options, keeps the launcher open so it can be undone, until it has worked. */
 internal fun keepLauncherOpen(gpu: GpuProfile, wrapper: GraphicsWrapper, driver: String?, tuned: Boolean = false): Boolean =
     !gpu.isAdreno || wrapper != GraphicsWrapper.AUTO || driver != null || tuned
 
 /**
- * Whether the app starts the game by itself on opening: not when the game or the app needs an update,
- * when a beta install should switch to WoW Forever first, or on a device the game can't run on.
+ * What the player has to see or settle before the game may start by itself; none of it needs the network. Everything a tap on
+ * Play would ask or warn about, a recovery question after failed starts, and debug logging, which keeps the last game's logs.
+ *
+ * Recovery only counts crashes, so graphics of the player's own choice or on an experimental GPU, which can also end in a black
+ * screen, wait for Play until they have worked once.
  */
-internal fun shouldAutoLaunch(gameOutdated: Boolean, appUpdate: Boolean, switchToLaunch: Boolean, supportedGpu: Boolean, debugLogging: Boolean = false): Boolean =
-    !gameOutdated && !appUpdate && !switchToLaunch && supportedGpu && !debugLogging
+internal fun waitsForPlayer(context: Context, product: WowProduct?, gpu: GpuProfile, recoveryPending: Boolean): Boolean =
+    recoveryPending || !gpu.supported || DebugLog.isEnabled(context) || asksForSignIn(context, product) ||
+        GameSessionService.notificationPromptPending(context) || DeviceClock.needsRestart(SystemClock.elapsedRealtime()) ||
+        (keepLauncherOpen(gpu, WrapperSettings.chosen(context), GraphicsDrivers.chosen(context), GraphicsTuning.snapshot(context).isNotEmpty()) &&
+            !GraphicsRecovery.hasWorked(context))
+
+/** Whether opening the app can really lead to a start, so the start splash may cover the home screen during the update checks. */
+internal fun showsStartSplash(context: Context, detectGpu: () -> GpuProfile = { GpuProfile.detect(context) }): Boolean {
+    if (!WoWLauncherState.shouldAutoLaunch || !WoWLauncherState.startsOnOpen(context)) return false
+    val status = GamePath.status(context, GamePath.load(context))
+    if (!status.isReady) return false
+
+    val gpu = detectGpu()
+    return !waitsForPlayer(context, status.product, gpu, GraphicsRecovery.review(context) { gpu } != null)
+}
+
+/**
+ * Whether the app starts the game by itself, on opening and after a game update: only with "Start WoW when ForeverGo opens"
+ * on, and not when the game or the app needs an update, when a beta install should switch to WoW Forever first, or when
+ * something [waitsForPlayer].
+ */
+internal fun shouldAutoLaunch(gameOutdated: Boolean, appUpdate: Boolean, switchToLaunch: Boolean, waitsForPlayer: Boolean, startOnOpen: Boolean): Boolean =
+    !gameOutdated && !appUpdate && !switchToLaunch && !waitsForPlayer && startOnOpen

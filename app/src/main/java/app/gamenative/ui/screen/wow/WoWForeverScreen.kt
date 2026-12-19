@@ -65,7 +65,18 @@ import timber.log.Timber
 import java.io.File
 
 object WoWLauncherState {
+    private const val PREFS = "wow_settings"
+    private const val KEY_START_ON_OPEN = "start_on_open"
+
     var shouldAutoLaunch = true
+
+    fun startsOnOpen(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_START_ON_OPEN, false)
+
+    /** Counts from the next time the app opens: a start still waiting for the update checks is dropped, whichever way this changes. */
+    fun setStartsOnOpen(context: Context, enabled: Boolean) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY_START_ON_OPEN, enabled).apply()
+        shouldAutoLaunch = false
+    }
 }
 
 private const val CONTAINER_ID = "wow_forever"

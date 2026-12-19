@@ -86,6 +86,7 @@ local ns = {
 	Get = function(k) return settings[k] end,
 	Session = function() return live.session ~= false end,
 	PanelRight = function() return live.panelRight end,
+	BagsShown = function() return live.bags or {} end,
 	Screen = function() return 1664, 768 end,
 	Listen = function(event, fn)
 		handlers[event] = handlers[event] or {}

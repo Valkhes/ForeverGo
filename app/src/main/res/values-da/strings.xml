@@ -772,6 +772,9 @@
     <string name="fw_tour_skip">Spring over</string>
     <string name="fw_tour_open_help">Åbn Hjælp</string>
     <string name="fw_tour_again">Vis touch-rundvisningen igen</string>
+    <string name="fw_start_on_open">Start WoW, når ForeverGo åbnes</string>
+    <string name="fw_start_on_open_hint">Starter også WoW efter en spilopdatering. Når det er slået fra, starter WoW, når du trykker på Spil.</string>
+    <string name="fw_auto_start">Autostart</string>
     <string name="fw_app_language">App-sprog</string>
     <string name="fw_app_language_explanation">Sproget i ForeverGo-appen. Træder i kraft med det samme og ændrer ikke spillets sprog.</string>
     <string name="fw_app_language_system">Systemstandard</string>

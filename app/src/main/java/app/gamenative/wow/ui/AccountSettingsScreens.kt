@@ -138,6 +138,7 @@ import app.gamenative.wow.ui.components.FwSettingRow
 import app.gamenative.ui.screen.wow.GpuProfile
 import app.gamenative.ui.screen.wow.fitScreenSizeToWindow
 import app.gamenative.ui.screen.wow.auth.BattleNetBrowserLogin
+import app.gamenative.ui.screen.wow.WoWLauncherState
 
 
 @Composable
@@ -485,6 +486,7 @@ fun SettingsScreen(
                     when (selected) {
                         SettingsPane.App -> {
                             AppSection(launcher)
+                            StartOnOpenRow()
                             AppLanguageRow(onOpen = { languagePage = true })
                         }
                         SettingsPane.Game -> {
@@ -641,6 +643,24 @@ private fun AppSection(launcher: LauncherController) {
                 FwButton(if (launcher.downloadedApk?.exists() == true) stringResource(R.string.fw_install_update) else stringResource(R.string.fw_update_app), launcher::performAppUpdate)
             }
         }
+    }
+}
+
+/** Settings, App: whether opening the app also starts the game. */
+@Composable
+internal fun StartOnOpenRow() {
+    val context = LocalContext.current
+    var on by remember { mutableStateOf(WoWLauncherState.startsOnOpen(context)) }
+    fun change(next: Boolean) {
+        on = next
+        WoWLauncherState.setStartsOnOpen(context, next)
+    }
+    FwSettingRow(
+        title = stringResource(R.string.fw_start_on_open),
+        subtitle = stringResource(R.string.fw_start_on_open_hint),
+        onClick = { change(!on) },
+    ) {
+        FwSwitch(on, { change(it) }, enabled = true)
     }
 }
 

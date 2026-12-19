@@ -1,6 +1,7 @@
 package app.gamenative
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -30,6 +31,16 @@ class GameSessionService : Service() {
         super.attachBaseContext(LocaleHelper.applyLanguage(newBase, PrefManager.appLanguage))
     }
 
+    override fun onCreate() {
+        super.onCreate()
+        service = this
+    }
+
+    override fun onDestroy() {
+        service = null
+        super.onDestroy()
+    }
+
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -55,7 +66,9 @@ class GameSessionService : Service() {
         return START_NOT_STICKY
     }
 
+    /** While the game closes it says so, without Exit. */
     private fun buildNotification(): Notification {
+        val closing = GameCloser.closing
         val manager = getSystemService(NotificationManager::class.java)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(CHANNEL_ID, getString(R.string.fw_game_session_channel), NotificationManager.IMPORTANCE_LOW).apply {
@@ -77,12 +90,12 @@ class GameSessionService : Service() {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) Notification.Builder(this, CHANNEL_ID) else @Suppress("DEPRECATION") Notification.Builder(this)
+        if (!closing) builder.addAction(Notification.Action.Builder(null, getString(R.string.fw_game_session_exit), exit).build())
         return builder
             .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle(getString(R.string.app_name))
-            .setContentText(getString(R.string.fw_game_session_text))
+            .setContentTitle(getString(if (closing) R.string.fw_closing_notification_title else R.string.app_name))
+            .setContentText(getString(if (closing) R.string.fw_closing_notification_text else R.string.fw_game_session_text))
             .setContentIntent(openApp)
-            .addAction(Notification.Action.Builder(null, getString(R.string.fw_game_session_exit), exit).build())
             .setOngoing(true)
             .setShowWhen(false)
             .build()
@@ -94,19 +107,34 @@ class GameSessionService : Service() {
         const val ACTION_EXIT = "app.gamenative.action.EXIT_GAME"
         private const val PREF_ASKED = "game_session_notifications_asked"
 
-        /** True once, on the first Play on Android 13+ without notification access. The game starts whatever the answer. */
-        fun claimNotificationPrompt(context: Context): Boolean {
+        private fun prefs(context: Context) = context.getSharedPreferences("wow_settings", Context.MODE_PRIVATE)
+
+        /** Whether the next Play asks for notification access: once, on Android 13+. */
+        fun notificationPromptPending(context: Context): Boolean {
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return false
             if (context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) return false
-            val prefs = context.getSharedPreferences("wow_settings", Context.MODE_PRIVATE)
-            if (prefs.getBoolean(PREF_ASKED, false)) return false
-            prefs.edit().putBoolean(PREF_ASKED, true).apply()
+            return !prefs(context).getBoolean(PREF_ASKED, false)
+        }
+
+        /** True once, on the first Play on Android 13+ without notification access. The game starts whatever the answer. */
+        fun claimNotificationPrompt(context: Context): Boolean {
+            if (!notificationPromptPending(context)) return false
+            prefs(context).edit().putBoolean(PREF_ASKED, true).apply()
             return true
         }
 
         @Volatile
         internal var running = false
             private set
+
+        // Main thread only, like every service callback.
+        @SuppressLint("StaticFieldLeak")
+        private var service: GameSessionService? = null
+
+        /** [GameCloser] started closing. Not startForeground: if Android refused it in the background, the game couldn't save. */
+        fun showClosing() {
+            if (running) service?.run { getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, buildNotification()) }
+        }
 
         /** Starts the service if it isn't running. Only works while the app is in the foreground; retried on resume. */
         fun ensureStarted(context: Context) {

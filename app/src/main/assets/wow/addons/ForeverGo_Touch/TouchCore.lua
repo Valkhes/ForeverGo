@@ -370,7 +370,7 @@ end)
 -- frames, never a vertical-layout category: Options' search reads every setting initializer and tainted on ours (FCT).
 local HEADER = "Touch-friendly settings for ForeverGo. They open in their own window beside the game."
 local CATEGORY_NAME = "ForeverGo"
-local OPEN_NAMES = "character, spells, map, bags, menu, settings, social, collections, group"
+local OPEN_NAMES = "character, spells, map, menu, settings, social, collections, group"
 
 local function say(msg) ns.Print(msg) end
 
@@ -386,7 +386,6 @@ local OPENERS = {
 	character = function() ToggleCharacter("PaperDollFrame", true) end,
 	spells = function() shownFirst("PlayerSpellsFrame", PlayerSpellsUtil.OpenToSpellBookTab) end,
 	map = function() shownFirst("WorldMapFrame", ToggleWorldMap) end,
-	bags = function() OpenAllBags() end,
 	menu = function() shownFirst("GameMenuFrame", GameMenuFrame_Show or ToggleGameMenu) end,
 	settings = function() shownFirst("SettingsPanel", function() SettingsPanel:Open() end) end,
 	social = function() shownFirst("FriendsFrame", ToggleFriendsFrame) end,

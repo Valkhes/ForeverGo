@@ -115,6 +115,7 @@ import app.gamenative.wow.touch.UiMode
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.ui.platform.LocalContext
 import app.gamenative.ui.theme.PluviaTheme
+import app.gamenative.wow.ui.AutoStartCheckbox
 import app.gamenative.wow.ui.BackPressGuard
 import app.gamenative.ui.data.PerformanceHudSize
 import app.gamenative.ui.util.adaptivePanelWidth
@@ -278,6 +279,7 @@ class LsfgQuickMenuState(
     val onMultiplierChanged: (Int) -> Unit = {},
     val onFlowScaleChanged: (Float) -> Unit = {},
     val onPerformanceModeChanged: (Boolean) -> Unit = {},
+    val onBackendApplied: () -> Unit = {},
 )
 
 @Composable
@@ -584,16 +586,18 @@ fun QuickMenu(
                                     onPerformanceModeChanged = onLsfgPerformanceModeChanged,
                                     backend = lsfgBackend,
                                     onBackendChanged = { backend ->
-                                        lsfgBackend = backend
-                                        container?.let {
-                                            app.gamenative.utils.LsfgQuickMenuHelper.applyBackend(it, backend)
+                                        // Until the start has written the config, a change here could be overwritten by it.
+                                        if (container != null && app.gamenative.PluviaApp.xEnvironment != null) {
+                                            app.gamenative.utils.LsfgQuickMenuHelper.applyMode(container, backend = backend)
+                                            lsfgBackend = app.gamenative.utils.LsfgVkManager.backend(container)
+                                            lsfg.onBackendApplied()
                                         }
                                     },
                                     presentMode = lsfgPresentMode,
                                     onPresentModeChanged = { mode ->
-                                        lsfgPresentMode = mode
-                                        container?.let {
-                                            app.gamenative.utils.LsfgQuickMenuHelper.applyPresentMode(it, mode)
+                                        if (container != null && app.gamenative.PluviaApp.xEnvironment != null) {
+                                            app.gamenative.utils.LsfgQuickMenuHelper.applyMode(container, presentMode = mode)
+                                            lsfgPresentMode = app.gamenative.utils.LsfgVkManager.presentMode(container)
                                         }
                                     },
                                     scrollState = lsfgScrollState,
@@ -672,9 +676,11 @@ fun QuickMenu(
                                                 kotlin.concurrent.thread { runCatching { DebugReport.reportIssue(context) }.onFailure { Timber.w(it, "Report issue failed") } }
                                             },
                                         )
-
-                                        WowUiModeSection()
                                     }
+
+                                    AutoStartCheckbox(stringResource(R.string.fw_start_on_open), Modifier.fillMaxWidth(), maxLines = Int.MAX_VALUE)
+
+                                    if (TouchSession.attached) WowUiModeSection()
                                 }
                             }
 

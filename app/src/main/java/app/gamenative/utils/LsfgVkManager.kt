@@ -161,6 +161,9 @@ object LsfgVkManager {
         return container.getExtra(EXTRA_FPS_LIMITER_TARGET, "0").toIntOrNull()?.coerceAtLeast(0) ?: 0
     }
 
+    /** The host's Present pacer holds the game to the cap at native 2x or more, so the layer must not pace it as well. */
+    private fun layerFpsLimit(native: Boolean, multiplied: Boolean, limit: Int): Int = if (multiplied && native) 0 else limit
+
     // ---- Vsync clock ------------------------------------------------------
 
     private var vsyncClockHandler: Handler? = null
@@ -318,14 +321,22 @@ object LsfgVkManager {
             val ctx = context.applicationContext
             vsyncWriteExecutor.execute {
                 val built = prepareNativeCache(ctx, container)
-                if (built != null) renderer.setFrameGenerationShaders(built)
-                renderer.setFrameGenerationEnabled(built != null)
+                Handler(Looper.getMainLooper()).post {
+                    // The player may have changed the settings, or left the game, while the cache was built.
+                    if (rendererRef?.get() !== renderer) return@post
+                    if (built != null) applyNativeRuntime(renderer, container, ctx) else renderer.setFrameGenerationEnabled(false)
+                }
             }
             return
         }
 
         if (cachePath != null) renderer.setFrameGenerationShaders(cachePath)
         renderer.setFrameGenerationEnabled(enabled)
+    }
+
+    /** Forgets [renderer] when its game screen goes, so a cache that finishes later leaves it alone. */
+    fun releaseNativeRuntime(renderer: Any?) {
+        if (renderer != null && rendererRef?.get() === renderer) rendererRef = null
     }
 
     /** Re-push settings to the renderer captured by [applyNativeRuntime], if any. */
@@ -461,7 +472,7 @@ object LsfgVkManager {
                 multiplier = if (frameGenActive) savedMultiplier else 1,
                 flowScale = flowScale(container),
                 performanceMode = performanceMode(container) && frameGenActive,
-                fpsLimit = fpsLimit(container),
+                fpsLimit = layerFpsLimit(isNativeBackend(container), savedMultiplier >= 2, fpsLimit(container)),
                 presentMode = presentMode(container),
             )
             val ok = writeConfigAtomic(configFile, configText)
@@ -643,6 +654,8 @@ object LsfgVkManager {
         flowScale: Float,
         performanceMode: Boolean,
         fpsLimitOverride: Int? = null,
+        native: Boolean = isNativeBackend(container),
+        presentMode: String = presentMode(container),
     ): Boolean {
         if (!isSupported(container)) return false
 
@@ -655,22 +668,23 @@ object LsfgVkManager {
         }
 
         return try {
-            val frameGenActive = enabled && dllPath != null && !isNativeBackend(container)
+            val limit = layerFpsLimit(native, enabled, fpsLimitOverride ?: fpsLimit(container))
+            val frameGenActive = enabled && dllPath != null && !native
             val configText = buildConfigToml(
                 dllPath = dllPath,
                 enabled = frameGenActive,
                 multiplier = if (frameGenActive) multiplier.coerceIn(2, 4) else 1,
                 flowScale = flowScale.coerceIn(0.25f, 1.0f),
                 performanceMode = performanceMode && frameGenActive,
-                fpsLimit = fpsLimitOverride ?: fpsLimit(container),
-                presentMode = presentMode(container),
+                fpsLimit = limit,
+                presentMode = presentMode,
             )
 
             val ok = writeConfigAtomic(configFile, configText)
             if (ok) {
                 Timber.tag(TAG).i(
                     "Hot-reloaded conf.toml: enabled=%s, multiplier=%d, flowScale=%.2f, perf=%s, fpsLimit=%d",
-                    frameGenActive, multiplier, flowScale, performanceMode, fpsLimit(container)
+                    frameGenActive, multiplier, flowScale, performanceMode, limit
                 )
             }
             ok

@@ -676,6 +676,8 @@
     <string name="fw_closing_title">Saving and closing</string>
     <string name="fw_closing_message">The game is saving your settings and addons. This can take up to 30 seconds.</string>
     <string name="fw_closing_now">Close now</string>
+    <string name="fw_closing_notification_title">Safely exiting…</string>
+    <string name="fw_closing_notification_text">Saving your game, about 15 seconds</string>
     <string name="fw_sign_in_method">Sign-in method</string>
     <string name="fw_sign_in_with">Sign in with</string>
     <string name="fw_sign_in_battlenet">Battle.net</string>
@@ -853,6 +855,9 @@
     <string name="fw_storage_error_incomplete">The copy wasn\'t complete, so ForeverGo still uses your old one. Try again.</string>
     <string name="fw_storage_error_stopped">The copy stopped, and ForeverGo still uses your old one: %1$s</string>
     <string name="fw_storage_error_timeout">Android stopped the copy because it ran in the background for too long. Try again and keep ForeverGo open.</string>
+    <string name="fw_start_on_open">Start WoW when ForeverGo opens</string>
+    <string name="fw_start_on_open_hint">Also starts WoW after a game update. When off, WoW starts when you tap Play.</string>
+    <string name="fw_auto_start">Auto-start</string>
     <string name="fw_app_language">App language</string>
     <string name="fw_app_language_explanation">The language of the ForeverGo app. Applies right away and doesn\'t change the game\'s language.</string>
     <string name="fw_app_language_system">System default</string>

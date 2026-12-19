@@ -27,14 +27,8 @@ local hover, bagsOpen, bookOpen = false, false, false
 local addonEdit, alertFlip, alertKind, pressFlip, errorFlip = false, false, 0, false, false
 local sampler
 
--- Blizzard's own list of open bags (the frame names differ between clients). Touch only: a controller session only reads Blizzard frames, and not these.
-local function bagShown()
-	if not ns.Session() then return false end
-
-	local manager = ContainerFrameSettingsManager
-	local ok, shown = pcall(function() return manager and #manager:GetBagsShown() > 0 end)
-	return ok and shown or false
-end
+-- Touch only: a controller session only reads Blizzard frames, and not these.
+local function bagShown() return ns.Session() and #ns.BagsShown() > 0 end
 
 local function hoverNow()
 	local focus = (GetMouseFoci() or {})[1] or (GetMouseFocus and GetMouseFocus())
@@ -81,10 +75,8 @@ end
 local function bagRight()
 	if not ns.Session() then return 0 end
 
-	local manager = ContainerFrameSettingsManager
-	local ok, frames = pcall(function() return manager and manager:GetBagsShown() end)
 	local right = 0
-	for _, frame in ipairs(ok and frames or {}) do
+	for _, frame in ipairs(ns.BagsShown()) do
 		local r = frame:GetRight()
 		if r and not (issecretvalue and issecretvalue(r)) then right = math.max(right, r * frame:GetEffectiveScale() / UIParent:GetEffectiveScale()) end
 	end

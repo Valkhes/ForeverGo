@@ -823,6 +823,9 @@
     <string name="fw_tour_skip">Пропустити</string>
     <string name="fw_tour_open_help">Відкрити довідку</string>
     <string name="fw_tour_again">Показати навчання жестам ще раз</string>
+    <string name="fw_start_on_open">Запускати WoW під час відкриття ForeverGo</string>
+    <string name="fw_start_on_open_hint">Запускає WoW і після оновлення гри. Якщо вимкнено, WoW запускається після натискання «Грати».</string>
+    <string name="fw_auto_start">Автозапуск</string>
     <string name="fw_app_language">Мова застосунку</string>
     <string name="fw_app_language_explanation">Мова інтерфейсу ForeverGo. Застосовується одразу й не змінює мову гри.</string>
     <string name="fw_app_language_system">Системна за замовчуванням</string>

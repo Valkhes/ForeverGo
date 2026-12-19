@@ -822,6 +822,9 @@
     <string name="fw_tour_skip">Omite</string>
     <string name="fw_tour_open_help">Deschide Ajutor</string>
     <string name="fw_tour_again">Arată din nou turul tactil</string>
+    <string name="fw_start_on_open">Pornește WoW la deschiderea ForeverGo</string>
+    <string name="fw_start_on_open_hint">Pornește WoW și după o actualizare a jocului. Când este dezactivat, WoW pornește când atingi Joacă.</string>
+    <string name="fw_auto_start">Pornire automată</string>
     <string name="fw_app_language">Limba aplicației</string>
     <string name="fw_app_language_explanation">Limba aplicației ForeverGo. Se aplică imediat și nu schimbă limba jocului.</string>
     <string name="fw_app_language_system">Implicită de sistem</string>
