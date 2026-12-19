@@ -40,6 +40,8 @@ import app.gamenative.wow.product.RenderSizes
 import app.gamenative.GameSessionService
 import app.gamenative.wow.FrameGeneration
 import app.gamenative.wow.GameGraphicsPresets
+import app.gamenative.ui.util.SnackbarManager
+import app.gamenative.wow.GameCloser
 import app.gamenative.wow.GraphicsDrivers
 import app.gamenative.wow.GraphicsPreset
 import app.gamenative.wow.GraphicsRecovery
@@ -323,14 +325,14 @@ class LauncherController(
         DeviceMemory.dismissWarning(context)
     }
 
-    fun applyGraphicsPreset(preset: GraphicsPreset, thenLaunch: Boolean = false, onDone: (Boolean) -> Unit = {}) {
+    fun applyGraphicsPreset(preset: GraphicsPreset, thenLaunch: Boolean = false, onDone: (GameGraphicsPresets.Result) -> Unit = {}) {
         val root = gamePath.takeIf { it.isNotBlank() }?.let(::File)
         val product = files.product
+        val gameRunning = isLaunching || PluviaApp.xEnvironment != null || GameCloser.closing
         scope.launch {
-            val wroteConfig = withContext(Dispatchers.IO) {
-                GameGraphicsPresets.apply(context, root, product, preset)
-            }
-            onDone(wroteConfig)
+            val result = withContext(Dispatchers.IO) { GameGraphicsPresets.apply(context, root, product, preset, gameRunning) }
+            onDone(result)
+            if (thenLaunch && result == GameGraphicsPresets.Result.FAILED) SnackbarManager.show(context.getString(R.string.fw_preset_failed))
             if (thenLaunch) launchGame(confirmedUnsupported = true, confirmedLowRam = true, confirmedPreset = true)
         }
     }
@@ -354,16 +356,14 @@ class LauncherController(
             unsupportedDeviceWarning = true
             return
         }
-        if (!confirmedLowRam && !DeviceMemory.warningDismissed(context)) {
-            val totalMemBytes = DeviceMemory.totalBytes(context)
-            if (DeviceMemory.isLowRam(totalMemBytes)) {
-                onPreparation(null, -1f)
-                lowRamWarningGb = DeviceMemory.displayGb(totalMemBytes)
-                return
-            }
+        if (!confirmedLowRam && DeviceMemory.warns(context)) {
+            onPreparation(null, -1f)
+            lowRamWarningGb = DeviceMemory.displayGb(DeviceMemory.totalBytes(context))
+            return
         }
         val root = gamePath.takeIf { it.isNotBlank() }?.let(::File)
-        if (!confirmedPreset && GameGraphicsPresets.shouldPromptOnLaunch(context, root, product)) {
+        // Without storage access an existing Config.wtf can't be seen; the access question below comes first then.
+        if (!confirmedPreset && files.hasStorageAccess && GameGraphicsPresets.shouldPromptOnLaunch(context, root, product)) {
             onPreparation(null, -1f)
             PluviaApp.events.emit(AndroidEvent.ClearBootingSplash)
             showPresetPrompt = true
@@ -751,6 +751,7 @@ internal fun keepLauncherOpen(gpu: GpuProfile, wrapper: GraphicsWrapper, driver:
 internal fun waitsForPlayer(context: Context, product: WowProduct?, gpu: GpuProfile, recoveryPending: Boolean): Boolean =
     recoveryPending || !gpu.supported || DebugLog.isEnabled(context) || asksForSignIn(context, product) ||
         GameSessionService.notificationPromptPending(context) || DeviceClock.needsRestart(SystemClock.elapsedRealtime()) ||
+        DeviceMemory.warns(context) || GameGraphicsPresets.shouldPromptOnLaunch(context, File(GamePath.load(context)), product) ||
         (keepLauncherOpen(gpu, WrapperSettings.chosen(context), GraphicsDrivers.chosen(context), GraphicsTuning.snapshot(context).isNotEmpty()) &&
             !GraphicsRecovery.hasWorked(context))
 

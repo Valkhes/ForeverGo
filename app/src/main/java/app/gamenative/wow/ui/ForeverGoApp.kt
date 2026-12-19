@@ -386,10 +386,11 @@ fun ForeverGoApp(
                     launcher.showPresetPrompt = false
                     launcher.applyGraphicsPreset(preset, thenLaunch = true)
                 },
-                onDismiss = {
+                onSkip = {
                     launcher.showPresetPrompt = false
                     launcher.skipGraphicsPresetAndLaunch()
                 },
+                onDismiss = { launcher.showPresetPrompt = false },
             )
         }
         if (launcher.unsupportedDeviceWarning) {

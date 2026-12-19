@@ -265,6 +265,8 @@ fun FwDialog(
     onDismiss: () -> Unit,
     /** The second button's label; null leaves it out. */
     dismiss: String? = stringResource(R.string.fw_cancel),
+    /** What the second button does when that isn't the same as closing the dialog. */
+    onDismissButton: () -> Unit = onDismiss,
     /** Confirm uses [Fw.DangerFill] when the action destroys something. */
     destructive: Boolean = false,
     extra: @Composable ColumnScope.() -> Unit = {},
@@ -281,7 +283,7 @@ fun FwDialog(
         confirmButton = {
             if (confirm == null) Unit else if (destructive) FwDangerConfirm(confirm, onConfirm) else FwButton(confirm, onConfirm)
         },
-        dismissButton = dismiss?.let { label -> { FwQuietButton(label, onDismiss) } },
+        dismissButton = dismiss?.let { label -> { FwQuietButton(label, onDismissButton) } },
         modifier = Modifier.widthIn(max = 420.dp).topStroke(Fw.DialogLine, Fw.SheetShape),
         containerColor = Fw.Dialog,
         shape = Fw.SheetShape,

@@ -17,6 +17,7 @@ import app.gamenative.utils.StorageUtils
 import app.gamenative.wow.product.WowProduct
 import app.gamenative.utils.LsfgVkManager
 import app.gamenative.wow.FrameGeneration
+import app.gamenative.wow.GameGraphicsPresets
 import app.gamenative.wow.GraphicsDrivers
 import app.gamenative.wow.WrapperSettings
 import app.gamenative.wow.GAMENATIVE_WRAPPER
@@ -419,7 +420,9 @@ internal suspend fun prepareLaunch(
     val gamePadEnable = if (touch || wasTouch) "1" else null
     try {
         ensureGameConfig(gameRoot, product, screenSize, gamePadEnable)
-        app.gamenative.wow.GameGraphicsPresets.applyPendingIfAny(context, gameRoot, product)
+        if (GameGraphicsPresets.applyPendingIfAny(context, gameRoot, product) == GameGraphicsPresets.Result.FAILED) {
+            app.gamenative.ui.util.SnackbarManager.show(context.getString(R.string.fw_preset_failed))
+        }
         app.gamenative.wow.LayoutBackup.backup(context, File(gameRoot, product.flavorDir))
         TouchAddonInstaller.sync(context, gameRoot, product, touch)
         app.gamenative.wow.debug.DebugReport.gameFolder = File(gameRoot, product.flavorDir)

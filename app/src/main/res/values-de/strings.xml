@@ -923,7 +923,8 @@
     <string name="fw_preset_apply_and_play">Anwenden &amp; Spielen</string>
     <string name="fw_preset_skip">Überspringen</string>
     <string name="fw_preset_applied">Voreinstellung angewendet. Sie gilt ab dem nächsten Start.</string>
+    <string name="fw_preset_failed">Die Voreinstellung konnte nicht gespeichert werden. Deine Spieleinstellungen sind unverändert.</string>
     <string name="fw_low_ram_warning_title">Wenig Arbeitsspeicher</string>
-    <string name="fw_low_ram_warning_message">Dieses Gerät hat %1$s GB nutzbaren RAM, weniger als die für WoW Forever empfohlenen 8 GB. Android schließt das Spiel möglicherweise beim Laden der Welt. Hintergrund-Apps schließen und unter Einstellungen → Grafik → Erweitert den Speicher auf 1024 MB setzen kann helfen.</string>
+    <string name="fw_low_ram_warning_message">Dieses Gerät hat %1$s GB nutzbaren RAM, weniger als die für WoW Forever mindestens nötigen 8 GB. Empfohlen sind 12 GB. Android schließt das Spiel möglicherweise beim Laden der Welt. Hintergrund-Apps schließen und unter Einstellungen → Grafik → Erweiterte Grafik das Videospeicher-Limit auf 1 GB setzen kann helfen.</string>
     <string name="fw_dont_show_again">Nicht mehr anzeigen</string>
 </resources>

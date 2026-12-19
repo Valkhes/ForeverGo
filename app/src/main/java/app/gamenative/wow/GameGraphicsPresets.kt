@@ -1,10 +1,10 @@
 package app.gamenative.wow
 
-import android.app.ActivityManager
 import android.content.Context
 import app.gamenative.ui.screen.wow.GpuProfile
 import app.gamenative.wow.product.WowProduct
 import java.io.File
+import timber.log.Timber
 
 /**
  * One-shot in-game graphics presets applied to WTF/Config.wtf.
@@ -54,7 +54,6 @@ enum class GraphicsPreset(
         key = "low",
         cvars = linkedMapOf(
             "graphicsQuality" to "\"0\"",
-            "RAIDgraphicsQuality" to "\"0\"",
             "ResampleQuality" to "\"0\"",
             "RenderScale" to "\"1\"",
             "farclip" to "\"1200\"",
@@ -107,6 +106,10 @@ object GameGraphicsPresets {
     private const val KEY_PROMPT_SEEN = "graphics_preset_prompt_seen"
     private const val KEY_LAST_PRESET = "graphics_preset_last"
     private const val KEY_PENDING_PRESET = "graphics_preset_pending"
+    private const val KEY_PENDING_ROOT = "graphics_preset_pending_root"
+
+    /** [QUEUED] is a success too: the next start of the game writes the preset. */
+    enum class Result { APPLIED, QUEUED, FAILED }
 
     /** 8.5 GiB: covers 4, 6, and 8 GB devices after kernel/modem carveout; 12 GB+ devices report ~10.8+ GiB. */
     private const val EIGHT_GB_THRESHOLD_BYTES = 9_126_805_504L
@@ -128,20 +131,16 @@ object GameGraphicsPresets {
         }
     }
 
-    internal fun totalMemoryBytes(context: Context): Long = runCatching {
-        val am = context.applicationContext.getSystemService(ActivityManager::class.java) ?: return 0L
-        ActivityManager.MemoryInfo().also(am::getMemoryInfo).totalMem
-    }.getOrDefault(0L)
-
     fun promptSeen(context: Context): Boolean =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_PROMPT_SEEN, false)
 
     /**
      * Prompts only on a true first launch when `WTF/Config.wtf` does not exist yet, so existing
-     * installs with player-tuned settings are never nagged or overwritten on update.
+     * installs with player-tuned settings are never nagged or overwritten on update. Retail is left out:
+     * it only gets the few defaults its own settings can't do without.
      */
     fun shouldPromptOnLaunch(context: Context, gameRoot: File?, product: WowProduct?): Boolean {
-        if (promptSeen(context)) return false
+        if (promptSeen(context) || product == WowProduct.RETAIL) return false
         if (gameRoot != null && product != null && File(gameRoot, "${product.flavorDir}/WTF/Config.wtf").isFile) {
             return false
         }
@@ -174,52 +173,47 @@ object GameGraphicsPresets {
 
     /**
      * Writes [preset]'s CVars into WTF/Config.wtf without touching ForeverGo's Resolution setting.
-     * If WTF/Config.wtf does not exist yet (brand-new install before first boot), queues the preset
-     * so [applyPendingIfAny] merges it right after initial Config.wtf creation without skipping
-     * portal/locale/gamepad defaults.
+     * Queues it for [applyPendingIfAny] instead when Config.wtf doesn't exist yet (a partial file would skip the
+     * portal/locale/gamepad defaults), or with [gameRunning]: WoW rewrites the file when it closes.
      */
-    fun apply(context: Context, gameRoot: File?, product: WowProduct?, preset: GraphicsPreset): Boolean {
-        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        prefs.edit()
+    fun apply(context: Context, gameRoot: File?, product: WowProduct?, preset: GraphicsPreset, gameRunning: Boolean = false): Result {
+        val configWtf = if (gameRoot != null && product != null) File(gameRoot, "${product.flavorDir}/WTF/Config.wtf") else null
+        val queue = gameRunning || configWtf?.isFile != true
+        if (!queue && !writePresetToFile(configWtf!!, preset)) return Result.FAILED
+
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
             .putBoolean(KEY_PROMPT_SEEN, true)
             .putString(KEY_LAST_PRESET, preset.key)
+            .putString(KEY_PENDING_PRESET, preset.key.takeIf { queue })
+            .putString(KEY_PENDING_ROOT, gameRoot?.path?.takeIf { queue })
             .apply()
-        val configWtf = if (gameRoot != null && product != null) {
-            File(gameRoot, "${product.flavorDir}/WTF/Config.wtf")
-        } else {
-            null
-        }
-        if (configWtf == null || !configWtf.isFile) {
-            prefs.edit().putString(KEY_PENDING_PRESET, preset.key).apply()
-            return false
-        }
-        return writePresetToFile(configWtf, preset).also { wrote ->
-            if (wrote) prefs.edit().remove(KEY_PENDING_PRESET).apply()
-        }
+        return if (queue) Result.QUEUED else Result.APPLIED
     }
 
     /**
-     * Consumes and applies a queued preset after initial `WTF/Config.wtf` creation during launch.
-     * No-op on subsequent launches so in-game edits remain untouched.
+     * Applies a queued preset once `WTF/Config.wtf` is there during launch, then forgets it, so in-game edits stay.
+     * Only for the install it was queued for, and kept for the next start when the write fails. Null means nothing to write.
      */
-    fun applyPendingIfAny(context: Context, gameRoot: File, product: WowProduct): Boolean {
+    fun applyPendingIfAny(context: Context, gameRoot: File, product: WowProduct): Result? {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        val key = prefs.getString(KEY_PENDING_PRESET, null) ?: return false
-        val preset = GraphicsPreset.entries.firstOrNull { it.key == key }
-        if (preset == null) {
-            prefs.edit().remove(KEY_PENDING_PRESET).apply()
-            return false
-        }
+        val preset = prefs.getString(KEY_PENDING_PRESET, null)?.let { key -> GraphicsPreset.entries.firstOrNull { it.key == key } } ?: return null
+        if (product == WowProduct.RETAIL || prefs.getString(KEY_PENDING_ROOT, null).let { it != null && it != gameRoot.path }) return null
         val configWtf = File(gameRoot, "${product.flavorDir}/WTF/Config.wtf")
-        if (!configWtf.isFile) return false
-        return writePresetToFile(configWtf, preset).also { wrote ->
-            if (wrote) prefs.edit().remove(KEY_PENDING_PRESET).apply()
-        }
+        if (!configWtf.isFile || !writePresetToFile(configWtf, preset)) return Result.FAILED
+
+        prefs.edit().remove(KEY_PENDING_PRESET).remove(KEY_PENDING_ROOT).apply()
+        return Result.APPLIED
     }
 
-    private fun writePresetToFile(configWtf: File, preset: GraphicsPreset): Boolean = runCatching {
-        val updated = applyToConfigLines(configWtf.readLines(), preset)
-        configWtf.writeText(updated.joinToString("\n") + "\n")
-        true
-    }.getOrDefault(false)
+    /** Through a second file, so a full disk can't leave the player with half a Config.wtf. */
+    private fun writePresetToFile(configWtf: File, preset: GraphicsPreset): Boolean {
+        val temp = File(configWtf.parentFile, "Config.wtf.preset")
+        return runCatching {
+            temp.writeText(applyToConfigLines(configWtf.readLines(), preset).joinToString("\n") + "\n")
+            check(temp.renameTo(configWtf)) { "Couldn't replace ${configWtf.path}" }
+        }.onFailure {
+            Timber.w(it, "Graphics preset not written")
+            temp.delete()
+        }.isSuccess
+    }
 }

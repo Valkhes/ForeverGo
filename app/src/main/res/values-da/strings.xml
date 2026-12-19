@@ -924,7 +924,8 @@
     <string name="fw_preset_apply_and_play">Anvend og spil</string>
     <string name="fw_preset_skip">Spring over</string>
     <string name="fw_preset_applied">Forudindstilling anvendt. Træder i kraft ved næste start.</string>
+    <string name="fw_preset_failed">Forudindstillingen kunne ikke gemmes. Dine spilindstillinger er ikke ændret.</string>
     <string name="fw_low_ram_warning_title">Lav hukommelse</string>
-    <string name="fw_low_ram_warning_message">Denne enhed har %1$s GB brugbar RAM, under de 8 GB der anbefales til WoW Forever. Android kan lukke spillet ved indlæsning af verdenen. Det kan hjælpe at lukke baggrundsapps og sætte Hukommelse til 1024 MB under Indstillinger → Grafik → Avanceret.</string>
+    <string name="fw_low_ram_warning_message">Denne enhed har %1$s GB brugbar RAM, under minimumskravet på 8 GB til WoW Forever. 12 GB anbefales. Android kan lukke spillet ved indlæsning af verdenen. Det kan hjælpe at lukke baggrundsapps og sætte Grænse for videohukommelse til 1 GB under Indstillinger → Grafik → Avanceret grafik.</string>
     <string name="fw_dont_show_again">Vis ikke igen</string>
 </resources>

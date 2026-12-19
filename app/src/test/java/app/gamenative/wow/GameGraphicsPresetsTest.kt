@@ -2,11 +2,13 @@ package app.gamenative.wow
 
 import android.app.Application
 import app.gamenative.ui.screen.wow.GpuProfile
+import app.gamenative.ui.screen.wow.buildConfigWtf
 import app.gamenative.wow.product.RenderSize
 import app.gamenative.wow.product.RenderSizes
 import app.gamenative.wow.product.WowProduct
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -96,7 +98,7 @@ class GameGraphicsPresetsTest {
 
             // Before first boot, Config.wtf does not exist: apply() must not create a partial file
             // and must leave the user's Resolution choice untouched.
-            assertFalse(GameGraphicsPresets.apply(app, gameRoot, product, GraphicsPreset.MINIMUM))
+            assertEquals(GameGraphicsPresets.Result.QUEUED, GameGraphicsPresets.apply(app, gameRoot, product, GraphicsPreset.MINIMUM))
             assertFalse(configWtf.exists())
             assertEquals(RenderSize.P900, RenderSizes.selected)
             assertTrue(GameGraphicsPresets.promptSeen(app))
@@ -107,7 +109,7 @@ class GameGraphicsPresetsTest {
             configWtf.writeText("SET portal \"EU\"\nSET textLocale \"frFR\"\nSET RenderScale \"1\"\n")
 
             // applyPendingIfAny() merges the queued preset once and clears pending.
-            assertTrue(GameGraphicsPresets.applyPendingIfAny(app, gameRoot, product))
+            assertEquals(GameGraphicsPresets.Result.APPLIED, GameGraphicsPresets.applyPendingIfAny(app, gameRoot, product))
             val lines = configWtf.readLines()
             assertTrue(lines.contains("SET portal \"EU\""))
             assertTrue(lines.contains("SET textLocale \"frFR\""))
@@ -116,7 +118,7 @@ class GameGraphicsPresetsTest {
 
             // Subsequent launches must not overwrite player edits made inside WoW.
             configWtf.writeText("SET portal \"EU\"\nSET RenderScale \"0.9\"\n")
-            assertFalse(GameGraphicsPresets.applyPendingIfAny(app, gameRoot, product))
+            assertNull(GameGraphicsPresets.applyPendingIfAny(app, gameRoot, product))
             assertTrue(configWtf.readLines().contains("SET RenderScale \"0.9\""))
         } finally {
             RenderSizes.save(app, RenderSize.DEFAULT)
@@ -139,6 +141,71 @@ class GameGraphicsPresetsTest {
         } finally {
             gameRoot.deleteRecursively()
         }
+    }
+
+    private fun withConfig(text: String = "SET portal \"EU\"\nSET RenderScale \"1\"\n", test: (app: Application, root: File, config: File) -> Unit) {
+        val root = createTempDirectory("forevergo-preset").toFile()
+        val config = File(root, "${WowProduct.FOREVER.flavorDir}/WTF/Config.wtf").apply { parentFile?.mkdirs(); writeText(text) }
+        try {
+            test(RuntimeEnvironment.getApplication(), root, config)
+        } finally {
+            config.parentFile?.setWritable(true)
+            root.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun aFailedWriteIsNotRecordedAndKeepsTheConfig() = withConfig { app, root, config ->
+        config.parentFile?.setWritable(false)
+        assertEquals(GameGraphicsPresets.Result.FAILED, GameGraphicsPresets.apply(app, root, WowProduct.FOREVER, GraphicsPreset.MEDIUM))
+        assertNull(GameGraphicsPresets.lastApplied(app))
+        assertEquals("SET portal \"EU\"\nSET RenderScale \"1\"\n", config.readText())
+
+        config.parentFile?.setWritable(true)
+        assertEquals(GameGraphicsPresets.Result.APPLIED, GameGraphicsPresets.apply(app, root, WowProduct.FOREVER, GraphicsPreset.MEDIUM))
+        assertEquals(GraphicsPreset.MEDIUM, GameGraphicsPresets.lastApplied(app))
+        assertEquals(listOf("Config.wtf"), config.parentFile?.list()?.toList())
+    }
+
+    @Test
+    fun aPresetPickedWhileTheGameRunsWaitsForTheNextStart() = withConfig { app, root, config ->
+        val before = config.readText()
+        assertEquals(GameGraphicsPresets.Result.QUEUED, GameGraphicsPresets.apply(app, root, WowProduct.FOREVER, GraphicsPreset.MINIMUM, gameRunning = true))
+        assertEquals(before, config.readText())
+
+        // A write that fails at the start is tried again at the next one.
+        config.parentFile?.setWritable(false)
+        assertEquals(GameGraphicsPresets.Result.FAILED, GameGraphicsPresets.applyPendingIfAny(app, root, WowProduct.FOREVER))
+        config.parentFile?.setWritable(true)
+        assertEquals(GameGraphicsPresets.Result.APPLIED, GameGraphicsPresets.applyPendingIfAny(app, root, WowProduct.FOREVER))
+        assertTrue(config.readLines().contains("SET RenderScale \"0.75\""))
+    }
+
+    @Test
+    fun aQueuedPresetLeavesAnotherInstallAlone() = withConfig { app, root, config ->
+        val before = config.readText()
+        GameGraphicsPresets.apply(app, File(root, "elsewhere"), WowProduct.FOREVER, GraphicsPreset.MINIMUM)
+        assertNull(GameGraphicsPresets.applyPendingIfAny(app, root, WowProduct.FOREVER))
+        assertEquals(before, config.readText())
+    }
+
+    @Test
+    fun retailIsNeitherAskedNorChanged() {
+        val app = RuntimeEnvironment.getApplication()
+        assertFalse(GameGraphicsPresets.shouldPromptOnLaunch(app, File("missing"), WowProduct.RETAIL))
+    }
+
+    /** Low is described as the defaults ForeverGo has always written. */
+    @Test
+    fun lowIsTheFirstBootConfig() {
+        val firstBoot = buildConfigWtf(null, WowProduct.FOREVER, "1280x720")!!
+        assertEquals(firstBoot.sorted(), GameGraphicsPresets.applyToConfigLines(firstBoot, GraphicsPreset.LOW).sorted())
+    }
+
+    @Test
+    fun presetsOnlyHoldGraphicsDetail() {
+        val keys = GraphicsPreset.entries.flatMap { it.cvars.keys }.map { it.lowercase() }
+        assertTrue(keys.none { key -> listOf("gx", "maxfps", "vsync", "windowsize", "fullscreen").any(key::startsWith) })
     }
 
     @Test

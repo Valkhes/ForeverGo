@@ -30,6 +30,9 @@ object DeviceMemory {
     fun warningDismissed(context: Context): Boolean =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_DISMISSED, false)
 
+    /** Whether Play warns about the memory first. */
+    fun warns(context: Context): Boolean = !warningDismissed(context) && isLowRam(totalBytes(context))
+
     fun dismissWarning(context: Context) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY_DISMISSED, true).apply()
     }

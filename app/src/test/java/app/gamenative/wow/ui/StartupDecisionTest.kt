@@ -1,6 +1,7 @@
 package app.gamenative.wow.ui
 
 import android.Manifest
+import android.app.ActivityManager
 import android.app.Application
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
@@ -12,6 +13,8 @@ import app.gamenative.ui.screen.wow.WoWLauncherState
 import app.gamenative.ui.screen.wow.auth.BattleNetBrowserLogin
 import app.gamenative.wow.EXITS_BEFORE_RECOVERY
 import app.gamenative.wow.GameCloser
+import app.gamenative.wow.GameGraphicsPresets
+import app.gamenative.wow.product.DeviceMemory
 import app.gamenative.wow.GraphicsOption
 import app.gamenative.wow.GraphicsRecovery
 import app.gamenative.wow.GraphicsTuning
@@ -22,6 +25,7 @@ import app.gamenative.wow.product.RenderSize
 import app.gamenative.wow.product.RenderSizes
 import app.gamenative.wow.product.WowProduct
 import java.io.File
+import java.time.Duration
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.TestScope
 import org.junit.After
@@ -34,6 +38,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowSystemClock
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
@@ -47,6 +52,7 @@ class StartupDecisionTest {
         WoWLauncherState.shouldAutoLaunch = true
         BattleNetBrowserLogin.setEnabled(context, true)
         shadowOf(context as Application).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        GameGraphicsPresets.markPromptSeen(context)
     }
 
     @After
@@ -188,6 +194,60 @@ class StartupDecisionTest {
             WoWLauncherState.setStartsOnOpen(context, enabled)
             assertFalse(WoWLauncherState.shouldAutoLaunch)
         }
+    }
+
+    private fun setRam(gib: Long) {
+        val memory = ActivityManager.MemoryInfo().apply { totalMem = gib * 1024 * 1024 * 1024 }
+        shadowOf(context.getSystemService(ActivityManager::class.java)).setMemoryInfo(memory)
+    }
+
+    private fun forgetPresetPrompt() {
+        context.getSharedPreferences("wow_settings", Context.MODE_PRIVATE).edit().remove("graphics_preset_prompt_seen").commit()
+    }
+
+    @Test
+    fun waitsWherePlayWouldWarnAboutMemoryOrAskForAPreset() {
+        setRam(5)
+        assertStarts(false)
+        DeviceMemory.dismissWarning(context)
+        assertStarts(true)
+
+        forgetPresetPrompt()
+        assertStarts(false)
+        File(context.filesDir, "WoW Forever/${WowProduct.FOREVER.flavorDir}/WTF").mkdirs()
+        File(context.filesDir, "WoW Forever/${WowProduct.FOREVER.flavorDir}/WTF/Config.wtf").writeText("SET portal \"EU\"")
+        assertStarts(true)
+    }
+
+    @Test
+    fun playAsksEachQuestionOnceAndInOrder() {
+        setRam(5)
+        forgetPresetPrompt()
+        ShadowSystemClock.advanceBy(Duration.ofDays(60))
+        val launcher = launcherWithGame().apply { useGpu(GpuProfile.forRenderer("PowerVR D-Series", 34)) }
+        fun asked() = buildList {
+            if (launcher.unsupportedDeviceWarning) add("gpu")
+            if (launcher.lowRamWarningGb != null) add("memory")
+            if (launcher.showPresetPrompt) add("preset")
+            if (launcher.restartWarningDays != null) add("restart")
+            if (launcher.isLaunching) add("start")
+        }
+
+        launcher.launchGame()
+        assertEquals(listOf("gpu"), asked())
+        launcher.unsupportedDeviceWarning = false
+        launcher.launchGame(confirmedUnsupported = true)
+        assertEquals(listOf("memory"), asked())
+        launcher.lowRamWarningGb = null
+        launcher.launchGame(confirmedUnsupported = true, confirmedLowRam = true)
+        assertEquals(listOf("preset"), asked())
+        launcher.showPresetPrompt = false
+        launcher.skipGraphicsPresetAndLaunch()
+        assertEquals(listOf("restart"), asked())
+        launcher.restartWarningDays = null
+        assertEquals("closing a question starts nothing", emptyList<String>(), asked())
+        launcher.launchGame(confirmedUnsupported = true, confirmedLowRam = true, confirmedPreset = true, confirmedRestart = true)
+        assertEquals(listOf("start"), asked())
     }
 
     @Test

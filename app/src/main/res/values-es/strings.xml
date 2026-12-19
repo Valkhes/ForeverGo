@@ -976,7 +976,8 @@
     <string name="fw_preset_apply_and_play">Aplicar y jugar</string>
     <string name="fw_preset_skip">Omitir</string>
     <string name="fw_preset_applied">Preajuste aplicado. Se activará en el próximo inicio.</string>
+    <string name="fw_preset_failed">No se pudo guardar el preajuste. Los ajustes del juego no han cambiado.</string>
     <string name="fw_low_ram_warning_title">Poca memoria</string>
-    <string name="fw_low_ram_warning_message">Este dispositivo tiene %1$s GB de RAM utilizable, por debajo de los 8 GB recomendados para WoW Forever. Android podría cerrar el juego al cargar el mundo. Cerrar aplicaciones en segundo plano y ajustar Memoria a 1024 MB en Ajustes → Gráficos → Avanzado puede ayudar.</string>
+    <string name="fw_low_ram_warning_message">Este dispositivo tiene %1$s GB de RAM utilizable, por debajo del mínimo de 8 GB para WoW Forever. Se recomiendan 12 GB. Android podría cerrar el juego al cargar el mundo. Cerrar aplicaciones en segundo plano y poner Límite de memoria de vídeo en 1 GB en Ajustes → Gráficos → Gráficos avanzados puede ayudar.</string>
     <string name="fw_dont_show_again">No volver a mostrar</string>
 </resources>

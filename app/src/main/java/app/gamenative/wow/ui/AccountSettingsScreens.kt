@@ -112,6 +112,8 @@ import app.gamenative.wow.debug.DeviceTestReport
 import app.gamenative.wow.touch.TouchOption
 import app.gamenative.wow.product.GameRegion
 import app.gamenative.wow.product.RenderSize
+import app.gamenative.wow.product.DeviceMemory
+import app.gamenative.wow.product.WowProduct
 import app.gamenative.ui.component.UiModeLabels
 import app.gamenative.wow.touch.UiMode
 import app.gamenative.wow.product.GameRegions
@@ -514,7 +516,7 @@ fun SettingsScreen(
                             }
                         }
                         SettingsPane.Graphics -> {
-                            GamePresetSection(launcher)
+                            if (launcher.files.product != WowProduct.RETAIL) GamePresetSection(launcher)
                             WrapperAndDriverSection(launcher)
                             ResolutionSection(launcher)
                             if (allowsFrameGeneration(launcher.gpu)) FrameGenerationSection()
@@ -1472,7 +1474,6 @@ private fun StickDeadzoneRow(enabled: Boolean) {
     }
 }
 
-/** Settings, Resolution: the game's screen size, from the device profile or picked here. */
 @Composable
 private fun presetTitle(preset: GraphicsPreset): String = stringResource(
     when (preset) {
@@ -1498,9 +1499,11 @@ internal fun GraphicsPresetDialog(
     dismissLabel: String,
     onApply: (GraphicsPreset) -> Unit,
     onDismiss: () -> Unit,
+    /** The dismiss button's own action; closing the dialog any other way is always [onDismiss]. */
+    onSkip: () -> Unit = onDismiss,
 ) {
     val context = LocalContext.current
-    val recommended = remember(gpu) { GameGraphicsPresets.recommended(gpu, GameGraphicsPresets.totalMemoryBytes(context)) }
+    val recommended = remember(gpu) { GameGraphicsPresets.recommended(gpu, DeviceMemory.totalBytes(context)) }
     var selected by remember(recommended) { mutableStateOf(recommended) }
     FwDialog(
         title = stringResource(R.string.fw_preset_dialog_title),
@@ -1509,6 +1512,7 @@ internal fun GraphicsPresetDialog(
         onConfirm = { onApply(selected) },
         onDismiss = onDismiss,
         dismiss = dismissLabel,
+        onDismissButton = onSkip,
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             GraphicsPreset.entries.forEach { preset ->
@@ -1539,7 +1543,7 @@ private fun GamePresetSection(launcher: LauncherController) {
     val context = LocalContext.current
     var showDialog by remember { mutableStateOf(false) }
     var appliedPreset by remember { mutableStateOf(GameGraphicsPresets.lastApplied(context)) }
-    var statusMessage by remember { mutableStateOf<String?>(null) }
+    var result by remember { mutableStateOf<GameGraphicsPresets.Result?>(null) }
 
     FwSection(stringResource(R.string.fw_preset_section)) {
         FwSettingRow(
@@ -1552,20 +1556,23 @@ private fun GamePresetSection(launcher: LauncherController) {
                 Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = Fw.Ash)
             }
         }
-        statusMessage?.let { Text(it, style = Fw.Secondary.copy(color = Fw.Brass)) }
+        when (result) {
+            null -> Unit
+            GameGraphicsPresets.Result.FAILED -> Text(stringResource(R.string.fw_preset_failed), style = Fw.Secondary.copy(color = Fw.Warn))
+            else -> Text(stringResource(R.string.fw_preset_applied), style = Fw.Secondary.copy(color = Fw.Brass))
+        }
     }
 
     if (showDialog) {
-        val appliedLabel = stringResource(R.string.fw_preset_applied)
         GraphicsPresetDialog(
             gpu = launcher.gpu,
             confirmLabel = stringResource(R.string.fw_preset_apply),
             dismissLabel = stringResource(R.string.fw_cancel),
             onApply = { preset ->
                 showDialog = false
-                launcher.applyGraphicsPreset(preset, thenLaunch = false) {
-                    appliedPreset = preset
-                    statusMessage = appliedLabel
+                launcher.applyGraphicsPreset(preset) {
+                    result = it
+                    appliedPreset = GameGraphicsPresets.lastApplied(context)
                 }
             },
             onDismiss = { showDialog = false },
@@ -1573,6 +1580,7 @@ private fun GamePresetSection(launcher: LauncherController) {
     }
 }
 
+/** Settings, Resolution: the game's screen size, from the device profile or picked here. */
 @Composable
 private fun ResolutionSection(launcher: LauncherController) {
     val context = LocalContext.current
