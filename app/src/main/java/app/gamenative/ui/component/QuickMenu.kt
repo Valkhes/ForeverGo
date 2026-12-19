@@ -100,6 +100,7 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.BugReport
 import app.gamenative.wow.debug.DebugReport
+import app.gamenative.wow.debug.DevQuickMenu
 import app.gamenative.wow.FrameGenEngine
 import app.gamenative.wow.FrameGenReport
 import app.gamenative.wow.FrameGeneration
@@ -331,6 +332,8 @@ fun QuickMenu(
         labelResId = R.string.exit_game,
         accentColor = PluviaTheme.colors.accentDanger,
     )
+
+    if (BuildConfig.DEV && container != null) DevQuickMenu(container, lsfg)
 
     // Kept here rather than plumbed through XServerScreen: that composable sits at the
     // dex verifier's register limit and extra locals can produce invalid bytecode.
