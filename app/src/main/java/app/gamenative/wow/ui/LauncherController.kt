@@ -329,6 +329,8 @@ class LauncherController(
             needsStoragePermission = true
             return
         }
+        // Play during the update checks: the game screen cancels start() before it clears this, and leaving the game would start it again.
+        WoWLauncherState.shouldAutoLaunch = false
         isLaunching = true
         errorMessage = null
         statusText = context.getString(R.string.fw_preparing_components)

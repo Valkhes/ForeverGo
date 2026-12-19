@@ -5,10 +5,13 @@ import android.app.Application
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import app.gamenative.GameSessionService
+import app.gamenative.PluviaApp
+import app.gamenative.events.AndroidEvent
 import app.gamenative.ui.screen.wow.GpuProfile
 import app.gamenative.ui.screen.wow.WoWLauncherState
 import app.gamenative.ui.screen.wow.auth.BattleNetBrowserLogin
 import app.gamenative.wow.EXITS_BEFORE_RECOVERY
+import app.gamenative.wow.GameCloser
 import app.gamenative.wow.GraphicsOption
 import app.gamenative.wow.GraphicsRecovery
 import app.gamenative.wow.GraphicsTuning
@@ -19,6 +22,7 @@ import app.gamenative.wow.product.RenderSize
 import app.gamenative.wow.product.RenderSizes
 import app.gamenative.wow.product.WowProduct
 import java.io.File
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.TestScope
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -47,6 +51,8 @@ class StartupDecisionTest {
 
     @After
     fun tearDown() {
+        PluviaApp.keepAlive = false
+        if (GameCloser.closing) GameCloser.stopNow()
         GraphicsRecovery.live = null
         GraphicsRecovery.handOff(null)
         RenderSizes.selected = RenderSize.DEFAULT
@@ -207,6 +213,68 @@ class StartupDecisionTest {
     fun debugLoggingHoldsTheStartAfterAnUpdateToo() {
         DebugLog.setEnabled(context, true)
         assertFalse(startsAfterUpdate(onAtTap = true, onAtEnd = true))
+    }
+
+    @Test
+    fun playUsesUpTheStartThatWaitsForTheUpdateChecks() {
+        play()
+        assertFalse(WoWLauncherState.shouldAutoLaunch)
+    }
+
+    @Test
+    fun noWayToEndTheGameStartsItAgain() {
+        val exits = mapOf<String, () -> Unit>(
+            "Exit in the Quick Menu, Close now" to { exitAndCloseNow {} },
+            "Exit in the notification, Close now" to { exitAndCloseNow { PluviaApp.events.emit(AndroidEvent.ForceCloseApp) } },
+            "Exit while the game still starts" to { GameCloser.close { PluviaApp.events.emit(AndroidEvent.ForceCloseApp) } },
+            "Exit Game in the game, or a game that closes after Exit" to { PluviaApp.events.emit(AndroidEvent.GuestProgramTerminated) },
+            "a crash of the game" to {
+                GraphicsRecovery.guestExited(context, 128 + 11)
+                PluviaApp.events.emit(AndroidEvent.GuestProgramTerminated)
+            },
+        )
+        exits.forEach { (name, exit) ->
+            WoWLauncherState.shouldAutoLaunch = true
+            play()
+            exit()
+            assertHomeStays(name)
+        }
+    }
+
+    @Test
+    fun tickingTheBoxDuringTheGameDoesNotStartItAfterExit() {
+        WoWLauncherState.setStartsOnOpen(context, false)
+        WoWLauncherState.shouldAutoLaunch = true
+        play()
+        WoWLauncherState.setStartsOnOpen(context, true)
+        exitAndCloseNow {}
+        assertHomeStays("ticked, then Exit")
+
+        // A new process starts with the mark set.
+        WoWLauncherState.shouldAutoLaunch = true
+        assertStarts(true)
+    }
+
+    private fun play() {
+        val launcher = launcherWithGame().apply { useGpu(GpuProfile.ADRENO_740) }
+        launcher.launchGame(confirmedRestart = true)
+        assertTrue(launcher.isLaunching)
+    }
+
+    private fun exitAndCloseNow(stop: () -> Unit) {
+        PluviaApp.keepAlive = true
+        GameCloser.close(stop = stop)
+        assertTrue(GameCloser.closing)
+        GameCloser.stopNow()
+        PluviaApp.keepAlive = false
+    }
+
+    /** The home screen is built again after a game, with a new launcher that runs the start-up sequence. */
+    private fun assertHomeStays(exit: String) {
+        assertFalse("$exit: splash", showsStartSplash(context) { GpuProfile.ADRENO_740 })
+        val launcher = launcherWithGame().apply { useGpu(GpuProfile.ADRENO_740) }
+        runBlocking { launcher.start() }
+        assertFalse("$exit: start", launcher.isLaunching)
     }
 
     private fun startsAfterUpdate(onAtTap: Boolean, onAtEnd: Boolean): Boolean {
