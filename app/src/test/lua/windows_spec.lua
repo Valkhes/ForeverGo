@@ -561,20 +561,24 @@ fire("FWT_SETTING", "bigClose")
 assert(finderClose.scale == 1 and finderClose.insets[1] == 0 and keyed.CloseButton.scale == 1 and lateWin.CloseButton.insets[1] == 0, "bigClose off restores every close button")
 settings.bigClose = true
 
--- Mailbox with a letter open: OpenMailFrame sits on UIParent, 46 units right of the mailbox (MailFrame.xml).
-do
+-- Mailbox with a letter open. OpenMailFrame sits on UIParent: 46 units right of the mailbox in WoW Forever and retail, at the
+-- right edge of the wider InboxFrame in Blizzard's Classic file.
+for _, classic in ipairs({ false, true }) do
 	for frame in pairs(slots) do slots[frame] = nil end
 	cutDepth = 0
-	local mail, letter = newFrame("MailFrame", 338, 424), newFrame("OpenMailFrame", 338, 424)
-	letter.point = { "TOPLEFT", mail, "TOPRIGHT", 46, 0 }
-	_G.MailFrame, _G.OpenMailFrame = mail, letter
+	local mail, letter = _G.MailFrame or newFrame("MailFrame", 338, 424), _G.OpenMailFrame or newFrame("OpenMailFrame", 338, 424)
+	local inbox = newFrame("InboxFrame", classic and 384 or 338, classic and 512 or 424)
+	inbox.parent = mail
+	local beside, gap = classic and inbox or mail, classic and 0 or 46
+	letter.point = { "TOPLEFT", beside, "TOPRIGHT", gap, 0 }
+	_G.MailFrame, _G.OpenMailFrame, _G.InboxFrame = mail, letter, inbox
 	_G.UIPanelWindows.MailFrame = { area = "left", pushable = 0 }
 	settings.winNpc, settings.dim = true, true
 	fire("ADDON_LOADED")
-	local pair = 338 + 46 + 338
+	local pair = beside.w + gap + 338
 	local function check(scale, label)
 		local inset = ns.Cutout() + ns.Dp(10)
-		assert(math.abs(mail.scale - scale) < 1e-9 and math.abs(letter.scale - scale) < 1e-9, label .. " scale " .. mail.scale .. " and " .. letter.scale .. " want " .. scale)
+		assert(math.abs(mail.scale - scale) < 1e-9 and math.abs(letter.scale - scale) < 1e-9, (classic and "classic " or "forever ") .. label .. " scale " .. mail.scale .. " and " .. letter.scale .. " want " .. scale)
 		assert(math.abs(mail.point[4] * scale - inset) < 1e-6, label .. " left inset")
 		assert(math.abs(panelRight - (inset + 338 * scale)) < 1e-6, label .. " right edge")
 		assert(dimmer().shown, label .. " dim")
@@ -604,7 +608,8 @@ do
 	sheet = leftSheet(338, 424)
 	check(sheet, "fold, closed")
 	assert(ns.Dp(10) + pair * sheet > UIParent.w, "the sheet scale alone would cut the letter off")
-	letter.shown = true
+	-- The letter's own scale can still be stock in the frame it opens.
+	letter.shown, letter.scale = true, 1
 	poll("fold")
 	local fit = (UIParent.w - ns.Dp(10)) / pair
 	assert(fit < sheet and check(fit, "fold, letter") <= UIParent.w + 1e-6, "both fit on the fold")
@@ -632,11 +637,14 @@ do
 	letter.shown, letter.w = true, "secret"
 	poll("secret")
 	check(sheet, "secret letter width")
-	_G.issecretvalue, letter.w = nil, 338
+	letter.w, letter.point[4] = 338, "secret"
+	poll("secret offset")
+	check(sheet, "secret letter offset")
+	_G.issecretvalue, letter.point[4] = nil, gap
 	letter.point[2] = UIParent
 	poll("moved")
 	check(sheet, "letter moved away")
-	letter.point[2] = mail
+	letter.point[2] = beside
 	poll("back")
 	check(fit, "letter back")
 
