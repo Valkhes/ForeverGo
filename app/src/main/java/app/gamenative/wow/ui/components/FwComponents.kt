@@ -86,6 +86,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.offset
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.DialogProperties
 import app.gamenative.R
 import app.gamenative.wow.ui.theme.Fw
 import kotlin.math.roundToInt
@@ -196,6 +197,8 @@ fun FwRow(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     onFocus: (() -> Unit)? = null,
+    /** A lower row, for two short lines where height is scarce. */
+    compact: Boolean = false,
     content: @Composable RowScope.() -> Unit,
 ) {
     val interaction = remember { MutableInteractionSource() }
@@ -204,12 +207,12 @@ fun FwRow(
     Row(
         modifier
             .fillMaxWidth()
-            .heightIn(min = 48.dp)
+            .heightIn(min = if (compact) 44.dp else 48.dp)
             .fwFocus(interaction, RowShape, lift = false)
             .background(if (selected) Fw.Selected else Fw.Stone, RowShape)
             .then(if (selected) Modifier.border(1.dp, Fw.Accent, RowShape) else Modifier)
             .clickable(interactionSource = interaction, indication = null, onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 10.dp),
+            .padding(horizontal = 14.dp, vertical = if (compact) 3.dp else 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         content = content,
@@ -318,7 +321,8 @@ private fun FwDialogScroll(content: @Composable ColumnScope.() -> Unit) {
 @Composable
 fun FwDialog(
     title: String,
-    message: String,
+    /** Null leaves it out, with no gap. */
+    message: String?,
     /** Null leaves the button out. */
     confirm: String?,
     onConfirm: () -> Unit,
@@ -329,6 +333,8 @@ fun FwDialog(
     onDismissButton: () -> Unit = onDismiss,
     /** Confirm uses [Fw.DangerFill] when the action destroys something. */
     destructive: Boolean = false,
+    /** Takes the full 420 dp on a phone too, where Android's own dialog width is about 320. */
+    wide: Boolean = false,
     extra: @Composable ColumnScope.() -> Unit = {},
 ) {
     AlertDialog(
@@ -336,7 +342,7 @@ fun FwDialog(
         title = { Text(title, style = Fw.Title.copy(fontSize = 17.sp, lineHeight = 22.sp)) },
         text = {
             FwDialogScroll {
-                Text(message, style = Fw.Secondary.copy(fontSize = 13.sp, lineHeight = 19.sp))
+                message?.let { Text(it, style = Fw.Secondary.copy(fontSize = 13.sp, lineHeight = 19.sp)) }
                 extra()
             }
         },
@@ -344,7 +350,8 @@ fun FwDialog(
             if (confirm == null) Unit else if (destructive) FwDangerConfirm(confirm, onConfirm) else FwButton(confirm, onConfirm)
         },
         dismissButton = dismiss?.let { label -> { FwQuietButton(label, onDismissButton) } },
-        modifier = Modifier.widthIn(max = 420.dp).topStroke(Fw.DialogLine, Fw.SheetShape),
+        modifier = (if (wide) Modifier.padding(horizontal = 24.dp) else Modifier).widthIn(max = 420.dp).topStroke(Fw.DialogLine, Fw.SheetShape),
+        properties = DialogProperties(usePlatformDefaultWidth = !wide),
         containerColor = Fw.Dialog,
         shape = Fw.SheetShape,
         // Tonal elevation would mix Action into the flat dialog color.

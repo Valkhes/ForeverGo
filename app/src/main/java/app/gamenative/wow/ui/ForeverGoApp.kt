@@ -391,6 +391,7 @@ fun ForeverGoApp(
                     launcher.skipGraphicsPresetAndLaunch()
                 },
                 onDismiss = { launcher.showPresetPrompt = false },
+                message = stringResource(R.string.fw_preset_dialog_message),
             )
         }
         if (launcher.unsupportedDeviceWarning) {

@@ -51,7 +51,7 @@ class ShortScreenDialogTest {
     fun setUp() = InstrumentationRegistry.getInstrumentation().setInTouchMode(false)
 
     private fun showPresets(gpu: GpuProfile = adreno, onApply: (GraphicsPreset) -> Unit = {}) = rule.setContent {
-        ForeverGoTheme { GraphicsPresetDialog(gpu, "Apply & Play", "Skip", onApply, onDismiss = {}) }
+        ForeverGoTheme { GraphicsPresetDialog(gpu, "Apply & Play", "Skip", onApply, onDismiss = {}, message = "You can change this later in Settings.") }
     }
 
     private fun assertWholeRowShown(title: String) {

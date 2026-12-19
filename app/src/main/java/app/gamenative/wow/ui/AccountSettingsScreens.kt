@@ -12,6 +12,7 @@ import android.content.ClipboardManager
 import kotlinx.coroutines.launch
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.Modifier
 import androidx.annotation.StringRes
 import androidx.compose.ui.Alignment
@@ -1508,44 +1509,43 @@ internal fun GraphicsPresetDialog(
     onDismiss: () -> Unit,
     /** The dismiss button's own action; closing the dialog any other way is always [onDismiss]. */
     onSkip: () -> Unit = onDismiss,
+    message: String? = null,
 ) {
     val context = LocalContext.current
     val recommended = remember(gpu) { GameGraphicsPresets.recommended(gpu, DeviceMemory.totalBytes(context)) }
     var selected by remember(recommended) { mutableStateOf(recommended) }
     val selectedRow = remember { BringIntoViewRequester() }
     LaunchedEffect(selected) {
-        // After the layout: there is nothing to scroll before the first one, and the check mark can make a row taller.
+        // Only a small screen or a large font scrolls. Before the first layout there is nothing to scroll yet.
         withFrameNanos {}
         selectedRow.bringIntoView()
     }
     FwDialog(
         title = stringResource(R.string.fw_preset_dialog_title),
-        message = stringResource(R.string.fw_preset_dialog_message),
+        message = message,
         confirm = confirmLabel,
         onConfirm = { onApply(selected) },
         onDismiss = onDismiss,
         dismiss = dismissLabel,
         onDismissButton = onSkip,
+        wide = true,
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             GraphicsPreset.entries.forEach { preset ->
                 val shown = if (preset == selected) Modifier.bringIntoViewRequester(selectedRow) else Modifier
-                FwRow(selected = preset == selected, onClick = { selected = preset }, modifier = shown) {
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            Text(presetTitle(preset), style = Fw.Text)
+                FwRow(selected = preset == selected, onClick = { selected = preset }, modifier = shown, compact = true) {
+                    Column(Modifier.weight(1f)) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(presetTitle(preset), style = Fw.Text.copy(fontWeight = FontWeight(500), lineHeight = 18.sp), modifier = Modifier.alignByBaseline())
                             if (preset == recommended) {
-                                Text(stringResource(R.string.fw_preset_recommended), style = Fw.Data.copy(color = Fw.Brass))
+                                Text(stringResource(R.string.fw_preset_recommended), style = Fw.Data.copy(fontSize = 11.sp), modifier = Modifier.alignByBaseline())
                             }
                         }
-                        Text(presetDescription(preset), style = Fw.Secondary)
+                        Text(presetDescription(preset), style = Fw.Secondary.copy(fontSize = 12.sp, lineHeight = 16.sp))
                     }
-                    if (preset == selected) {
-                        Icon(Icons.Filled.Check, contentDescription = null, tint = Fw.Brass, modifier = Modifier.size(18.dp))
-                    }
+                    // Always takes its place, so selecting a row moves nothing.
+                    val check = if (preset == selected) Fw.Brass else Color.Transparent
+                    Icon(Icons.Filled.Check, contentDescription = null, tint = check, modifier = Modifier.size(18.dp))
                 }
             }
         }

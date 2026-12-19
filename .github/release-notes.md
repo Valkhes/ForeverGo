@@ -2,7 +2,7 @@ This update to ForeverGo, World of Warcraft: Forever with touch controls on Andr
 
 ## Graphics presets
 
-**Settings → Graphics → Game graphics preset** sets WoW's own graphics options to Minimum, Low or Medium. Low is what ForeverGo has always used for a new install. Minimum also draws the game at 75% of your chosen resolution, with the lowest textures and view distance.
+**Settings → Graphics → Graphics preset** sets WoW's own graphics options to Minimum, Low or Medium. Low is what ForeverGo has always used for a new install. Minimum also draws the game at 75% of your chosen resolution, with the lowest textures and view distance.
 
 If WoW has never started on your phone, Play asks you once which preset you want. You can skip it. If you already play, ForeverGo doesn't ask, and your settings only change if you pick a preset yourself. Presets don't change your resolution, driver, frame generation or battery settings.
 
