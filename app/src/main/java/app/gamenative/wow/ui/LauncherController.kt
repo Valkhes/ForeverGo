@@ -39,14 +39,17 @@ import app.gamenative.wow.product.GameRegions
 import app.gamenative.wow.product.RenderSizes
 import app.gamenative.GameSessionService
 import app.gamenative.wow.FrameGeneration
+import app.gamenative.wow.GameGraphicsPresets
+import app.gamenative.ui.util.SnackbarManager
+import app.gamenative.wow.GameCloser
 import app.gamenative.wow.GraphicsDrivers
+import app.gamenative.wow.GraphicsPreset
 import app.gamenative.wow.GraphicsRecovery
 import app.gamenative.wow.GraphicsTuning
 import app.gamenative.wow.GraphicsWrapper
 import app.gamenative.wow.RecoveryChoice
 import app.gamenative.wow.RecoveryPrompt
 import app.gamenative.wow.WrapperSettings
-import app.gamenative.wow.allowsFrameGeneration
 import app.gamenative.wow.resolveWrapper
 import app.gamenative.wow.product.InstallRegistry
 import app.gamenative.wow.product.ProductConverter
@@ -66,6 +69,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 import app.gamenative.wow.product.DeviceClock
+import app.gamenative.wow.product.DeviceMemory
 
 /**
  * Launch, game-update and app-update state for the active install. The logic is moved from upstream's
@@ -127,6 +131,12 @@ class LauncherController(
 
     /** Ask before trying an unsupported GPU or an older Android version on Mali. */
     var unsupportedDeviceWarning by mutableStateOf(false)
+
+    /** Set when Play is pressed on a low-RAM (< 8 GB) device unless dismissed: usable RAM in GB (e.g. "3.3"). */
+    var lowRamWarningGb by mutableStateOf<String?>(null)
+
+    /** Shown once before the first launch so the player can pick a device-appropriate in-game preset. */
+    var showPresetPrompt by mutableStateOf(false)
 
     /** Set when Play is pressed on a device on for so long that the game's clock stops: how many days it's been on. */
     var restartWarningDays by mutableStateOf<Long?>(null)
@@ -310,13 +320,52 @@ class LauncherController(
         scope.launch { fetchAppUpdate() }
     }
 
-    fun launchGame(confirmedUnsupported: Boolean = false, confirmedRestart: Boolean = false) {
+    fun dismissLowRamWarning() {
+        DeviceMemory.dismissWarning(context)
+    }
+
+    fun applyGraphicsPreset(preset: GraphicsPreset, thenLaunch: Boolean = false, onDone: (GameGraphicsPresets.Result) -> Unit = {}) {
+        val root = gamePath.takeIf { it.isNotBlank() }?.let(::File)
+        val product = files.product
+        val gameRunning = isLaunching || PluviaApp.xEnvironment != null || GameCloser.closing
+        scope.launch {
+            val result = withContext(Dispatchers.IO) { GameGraphicsPresets.apply(context, root, product, preset, gameRunning) }
+            onDone(result)
+            if (thenLaunch && result == GameGraphicsPresets.Result.FAILED) SnackbarManager.show(context.getString(R.string.fw_preset_failed))
+            if (thenLaunch) launchGame(confirmedUnsupported = true, confirmedLowRam = true, confirmedPreset = true)
+        }
+    }
+
+    fun skipGraphicsPresetAndLaunch() {
+        GameGraphicsPresets.markPromptSeen(context)
+        launchGame(confirmedUnsupported = true, confirmedLowRam = true, confirmedPreset = true)
+    }
+
+    fun launchGame(
+        confirmedUnsupported: Boolean = false,
+        confirmedLowRam: Boolean = false,
+        confirmedPreset: Boolean = false,
+        confirmedRestart: Boolean = false,
+    ) {
         val product = files.product
         if (isLaunching || product == null) return
         if (GameTransferController.isRunning) return onPreparation(null, -1f)
         if (!supportedGpu && !confirmedUnsupported) {
             onPreparation(null, -1f)
             unsupportedDeviceWarning = true
+            return
+        }
+        if (!confirmedLowRam && DeviceMemory.warns(context)) {
+            onPreparation(null, -1f)
+            lowRamWarningGb = DeviceMemory.displayGb(DeviceMemory.totalBytes(context))
+            return
+        }
+        val root = gamePath.takeIf { it.isNotBlank() }?.let(::File)
+        // Without storage access an existing Config.wtf can't be seen; the access question below comes first then.
+        if (!confirmedPreset && files.hasStorageAccess && GameGraphicsPresets.shouldPromptOnLaunch(context, root, product)) {
+            onPreparation(null, -1f)
+            PluviaApp.events.emit(AndroidEvent.ClearBootingSplash)
+            showPresetPrompt = true
             return
         }
         if (!confirmedRestart && DeviceClock.needsRestart(SystemClock.elapsedRealtime())) {
@@ -658,7 +707,7 @@ class LauncherController(
         "Game version: ${files.product?.displayName ?: version.displayName}",
         "Region: ${GameRegions.chosen?.label ?: "not chosen (default)"}",
         "Resolution: ${RenderSizes.selected.label}",
-        "Frame generation: dll ${if (FrameGeneration.hasDll(context)) "added" else "not added"}, ${if (allowsFrameGeneration(gpu) && FrameGeneration.isEnabled(context)) "on" else "off"}",
+        "Frame generation: dll ${if (FrameGeneration.hasDll(context)) "added" else "not added"}, ${if (FrameGeneration.runs(context, gpu, gameFolder())) "on" else "off"}",
         "Game folder: $gamePath",
         "Installed: ${files.product?.displayName ?: "none"} ${versionStatus?.localVersion.orEmpty()}",
         "Live version: ${versionStatus?.remoteVersion ?: "unknown"}",
@@ -701,6 +750,7 @@ internal fun keepLauncherOpen(gpu: GpuProfile, wrapper: GraphicsWrapper, driver:
 internal fun waitsForPlayer(context: Context, product: WowProduct?, gpu: GpuProfile, recoveryPending: Boolean): Boolean =
     recoveryPending || !gpu.supported || DebugLog.isEnabled(context) || asksForSignIn(context, product) ||
         GameSessionService.notificationPromptPending(context) || DeviceClock.needsRestart(SystemClock.elapsedRealtime()) ||
+        DeviceMemory.warns(context) || GameGraphicsPresets.shouldPromptOnLaunch(context, File(GamePath.load(context)), product) ||
         (keepLauncherOpen(gpu, WrapperSettings.chosen(context), GraphicsDrivers.chosen(context), GraphicsTuning.snapshot(context).isNotEmpty()) &&
             !GraphicsRecovery.hasWorked(context))
 

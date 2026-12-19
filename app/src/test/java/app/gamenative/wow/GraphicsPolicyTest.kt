@@ -68,7 +68,7 @@ class GraphicsPolicyTest {
     @Test fun turnipDriversAndFlagsAreAdrenoOnly() {
         adreno.forEach {
             assertTrue(it.label, canUseTurnip(it))
-            assertTrue(it.label, allowsFrameGeneration(it))
+            assertTrue(it.label, allowsLegacyFrameGeneration(it))
             val turnip = it.driver != GraphicsDrivers.SYSTEM
             assertEquals(it.label, turnip, graphicsEnvironment(it, "samsung").contains("FD_DEV_FEATURES="))
             assertEquals(it.label, turnip, graphicsEnvironment(it, "samsung").contains("TU_DEBUG="))
@@ -76,12 +76,24 @@ class GraphicsPolicyTest {
         }
         (all - adreno.toSet()).forEach {
             assertFalse(it.label, canUseTurnip(it))
-            assertFalse(it.label, allowsFrameGeneration(it))
+            assertFalse(it.label, allowsLegacyFrameGeneration(it))
             val env = graphicsEnvironment(it, "samsung")
             assertFalse(it.label, env.contains("FD_DEV_FEATURES") || env.contains("TU_DEBUG"))
             assertEquals(it.label, !it.isMali, env.contains("MESA_VK_WSI_PRESENT_MODE=mailbox"))
             assertEquals(it.label, GraphicsDrivers.SYSTEM, GraphicsDrivers.applyTo(temp.root, it, "Turnip-WoW-26.3.2-kgsl").driver)
         }
+    }
+
+    @Test fun onlyPhonesWithoutASnapdragonAreToldSo() {
+        mapOf("Mali-G715" to "Google Tensor G3", "Xclipse 940" to "Samsung s5e9945", "PowerVR D-Series" to "Google Tensor G5", "" to "").forEach { (renderer, soc) ->
+            assertTrue(renderer, showsNotSnapdragonNotice(GpuProfile.forRenderer(renderer, 34), soc))
+        }
+        adreno.forEach { assertFalse(it.label, showsNotSnapdragonNotice(it, "")) }
+        val unsupportedAdreno = GpuProfile.forRenderer("Adreno (TM) 619", 34).copy(supported = false)
+        assertFalse(unsupportedAdreno.isAdreno)
+        assertFalse("named by its GPU", showsNotSnapdragonNotice(unsupportedAdreno, ""))
+        val unnamed = GpuProfile.forRenderer("", 34)
+        listOf("QTI SM6375 qcom", "Qualcomm SM8550", "unknown qcom").forEach { assertFalse(it, showsNotSnapdragonNotice(unnamed, it)) }
     }
 
     @Test fun panVkOnlyOnEligibleMali() {

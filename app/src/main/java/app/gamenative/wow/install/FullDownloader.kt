@@ -60,7 +60,8 @@ class FullDownloader(
 
         val downloadKey = buildConfig["download"]?.getOrNull(1) ?: throw IOException("This build has no download manifest")
         val manifest = DownloadManifest.parse(Blte.decode(cdn.require("data", downloadKey)))
-        val selected = manifest.select(setOf("Windows", req.arch, req.locale, req.region.uppercase()), DownloadManifest.OPTIONAL_TAGS)
+        val wanted = setOf("Windows", req.arch, manifest.shippedLocale(req.locale), req.region.uppercase())
+        val selected = manifest.select(wanted, DownloadManifest.OPTIONAL_TAGS)
         val work = Work(manifest, selected)
         val builder = StorageBuilder(File(data, STAGING))
         builder.forEachKey { key, offset -> work.find(key, offset).takeIf { it >= 0 }?.let { work.markDone(it) } }
@@ -338,12 +339,11 @@ class FullDownloader(
                 if (archive[j] < 0) {
                     tasks += Task(-1, intArrayOf(j))
                 } else {
-                    // Offsets fit in 32 bits and positions in 21, so one long sorts by offset and still carries j.
-                    byArchive.getOrPut(archive[j]) { ArrayList() } += (offsets[j] shl 21) or j.toLong()
+                    byArchive.getOrPut(archive[j]) { ArrayList() } += packSpot(offsets[j], j)
                 }
             }
             for ((a, packed) in byArchive) {
-                val order = packed.toLongArray().apply { sort() }.map { (it and 0x1FFFFF).toInt() }
+                val order = packed.toLongArray().apply { sort() }.map(::spotPosition)
                 var run = ArrayList<Int>()
                 for (j in order) {
                     val start = run.firstOrNull()?.let { offsets[it] }
@@ -383,6 +383,14 @@ class FullDownloader(
         private const val COMMIT_TICKS = 4
         private const val SPACE_MARGIN = 1.05
         private const val SPACE_RESERVE = 1_000_000_000L
+
+        /**
+         * An archive offset and a file's position in one long that sorts by offset. Offsets are 32 bits in the archive
+         * indexes and a position is never negative, so 31 bits hold any position and the long stays positive.
+         */
+        internal fun packSpot(offset: Long, position: Int) = (offset shl 31) or position.toLong()
+
+        internal fun spotPosition(spot: Long) = (spot and 0x7FFFFFFF).toInt()
 
         /** Whether everything for the installed build is downloaded. A game update brings new files to stream. */
         fun isComplete(root: File, product: WowProduct): Boolean {

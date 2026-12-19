@@ -12,6 +12,7 @@ import android.content.ClipboardManager
 import kotlinx.coroutines.launch
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.Modifier
 import androidx.annotation.StringRes
 import androidx.compose.ui.Alignment
@@ -47,6 +48,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Column
@@ -59,6 +61,7 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
@@ -67,7 +70,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -82,6 +84,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 
 import app.gamenative.R
@@ -93,13 +97,15 @@ import app.gamenative.wow.input.KeyboardAppTyping
 import app.gamenative.wow.ui.theme.Fw
 import app.gamenative.wow.debug.DebugLog
 import app.gamenative.wow.FrameGeneration
+import app.gamenative.wow.GameGraphicsPresets
 import app.gamenative.wow.DriverDevice
 import app.gamenative.wow.GraphicsDrivers
+import app.gamenative.wow.GraphicsPreset
 import app.gamenative.wow.GraphicsTuning
 import app.gamenative.wow.GraphicsWrapper
 import app.gamenative.wow.TurnipCatalog
 import app.gamenative.wow.WrapperSettings
-import app.gamenative.wow.allowsFrameGeneration
+import app.gamenative.wow.showsNotSnapdragonNotice
 import app.gamenative.wow.canUsePanVk
 import app.gamenative.wow.DriverOrigin
 import app.gamenative.wow.driverOrigin
@@ -110,6 +116,8 @@ import app.gamenative.wow.debug.DeviceTestReport
 import app.gamenative.wow.touch.TouchOption
 import app.gamenative.wow.product.GameRegion
 import app.gamenative.wow.product.RenderSize
+import app.gamenative.wow.product.DeviceMemory
+import app.gamenative.wow.product.WowProduct
 import app.gamenative.ui.component.UiModeLabels
 import app.gamenative.wow.touch.UiMode
 import app.gamenative.wow.product.GameRegions
@@ -512,9 +520,10 @@ fun SettingsScreen(
                             }
                         }
                         SettingsPane.Graphics -> {
+                            if (launcher.files.product != WowProduct.RETAIL) GamePresetSection(launcher)
                             WrapperAndDriverSection(launcher)
                             ResolutionSection(launcher)
-                            if (allowsFrameGeneration(launcher.gpu)) FrameGenerationSection()
+                            FrameGenerationSection(launcher.gpu)
                             BatterySaverSection()
                         }
                         SettingsPane.Troubleshooting -> {
@@ -989,7 +998,7 @@ private fun LayoutBackupSection(launcher: LauncherController) {
             onDismiss = { picking = false },
             dismiss = null,
         ) {
-            Column(Modifier.heightIn(max = 240.dp).verticalScroll(rememberScrollState())) {
+            Column {
                 backups.forEach { name ->
                     FwButton(LayoutBackup.label(name), {
                         picking = false
@@ -1019,7 +1028,7 @@ private fun LayoutBackupSection(launcher: LauncherController) {
 
 /** Settings, Frame generation: the player's own Lossless.dll, which turns on the in-game LSFG tab. */
 @Composable
-private fun FrameGenerationSection() {
+private fun FrameGenerationSection(gpu: GpuProfile) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var hasDll by remember { mutableStateOf(FrameGeneration.hasDll(context)) }
@@ -1044,6 +1053,9 @@ private fun FrameGenerationSection() {
     }
     FwSection(stringResource(R.string.fw_frame_generation)) {
         Text(stringResource(R.string.fw_frame_generation_explanation), style = Fw.Secondary)
+        if (showsNotSnapdragonNotice(gpu, "${DebugReport.soc} ${android.os.Build.HARDWARE}")) {
+            Text(stringResource(R.string.fw_frame_generation_not_snapdragon), style = Fw.Secondary.copy(color = Fw.Warn))
+        }
         if (hasDll) {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 listOf(true to stringResource(R.string.fw_on), false to stringResource(R.string.fw_off)).forEach { (value, label) ->
@@ -1465,6 +1477,129 @@ private fun StickDeadzoneRow(enabled: Boolean) {
             },
             valueLabel = "$percent%",
             modifier = Modifier.width(200.dp),
+        )
+    }
+}
+
+@Composable
+private fun presetTitle(preset: GraphicsPreset): String = stringResource(
+    when (preset) {
+        GraphicsPreset.MINIMUM -> R.string.fw_preset_minimum
+        GraphicsPreset.LOW -> R.string.fw_preset_low
+        GraphicsPreset.MEDIUM -> R.string.fw_preset_medium
+    },
+)
+
+@Composable
+private fun presetDescription(preset: GraphicsPreset): String = stringResource(
+    when (preset) {
+        GraphicsPreset.MINIMUM -> R.string.fw_preset_minimum_desc
+        GraphicsPreset.LOW -> R.string.fw_preset_low_desc
+        GraphicsPreset.MEDIUM -> R.string.fw_preset_medium_desc
+    },
+)
+
+/** [GameGraphicsPresets.overriddenByAddon]; null until the files are read, so the dialog opens at its final height. */
+@Composable
+internal fun presetOverridden(gameFolder: File?): Boolean? =
+    produceState<Boolean?>(null, gameFolder) { value = withContext(Dispatchers.IO) { GameGraphicsPresets.overriddenByAddon(gameFolder) } }.value
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+internal fun GraphicsPresetDialog(
+    gpu: GpuProfile,
+    confirmLabel: String,
+    dismissLabel: String,
+    onApply: (GraphicsPreset) -> Unit,
+    onDismiss: () -> Unit,
+    /** The dismiss button's own action; closing the dialog any other way is always [onDismiss]. */
+    onSkip: () -> Unit = onDismiss,
+    message: String? = null,
+    /** Says so in place of [message]; a short screen has no room for both. */
+    overridden: Boolean = false,
+) {
+    val context = LocalContext.current
+    val recommended = remember(gpu) { GameGraphicsPresets.recommended(gpu, DeviceMemory.totalBytes(context)) }
+    var selected by remember(recommended) { mutableStateOf(recommended) }
+    val selectedRow = remember { BringIntoViewRequester() }
+    LaunchedEffect(selected) {
+        // Only a small screen or a large font scrolls. Before the first layout there is nothing to scroll yet.
+        withFrameNanos {}
+        selectedRow.bringIntoView()
+    }
+    FwDialog(
+        title = stringResource(R.string.fw_preset_dialog_title),
+        message = message.takeUnless { overridden },
+        confirm = confirmLabel,
+        onConfirm = { onApply(selected) },
+        onDismiss = onDismiss,
+        dismiss = dismissLabel,
+        onDismissButton = onSkip,
+        wide = true,
+    ) {
+        if (overridden) Text(stringResource(R.string.fw_preset_overridden), style = Fw.Secondary.copy(color = Fw.Warn))
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            GraphicsPreset.entries.forEach { preset ->
+                val shown = if (preset == selected) Modifier.bringIntoViewRequester(selectedRow) else Modifier
+                FwRow(selected = preset == selected, onClick = { selected = preset }, modifier = shown, compact = true) {
+                    Column(Modifier.weight(1f)) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(presetTitle(preset), style = Fw.Text.copy(fontWeight = FontWeight(500), lineHeight = 18.sp), modifier = Modifier.alignByBaseline())
+                            if (preset == recommended) {
+                                Text(stringResource(R.string.fw_preset_recommended), style = Fw.Data.copy(fontSize = 11.sp), modifier = Modifier.alignByBaseline())
+                            }
+                        }
+                        Text(presetDescription(preset), style = Fw.Secondary.copy(fontSize = 12.sp, lineHeight = 16.sp))
+                    }
+                    // Always takes its place, so selecting a row moves nothing.
+                    val check = if (preset == selected) Fw.Brass else Color.Transparent
+                    Icon(Icons.Filled.Check, contentDescription = null, tint = check, modifier = Modifier.size(18.dp))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun GamePresetSection(launcher: LauncherController) {
+    val context = LocalContext.current
+    var showDialog by remember { mutableStateOf(false) }
+    var appliedPreset by remember { mutableStateOf(GameGraphicsPresets.lastApplied(context)) }
+    var result by remember { mutableStateOf<GameGraphicsPresets.Result?>(null) }
+
+    FwSection(stringResource(R.string.fw_preset_section)) {
+        FwSettingRow(
+            title = stringResource(R.string.fw_preset_dialog_title),
+            subtitle = stringResource(R.string.fw_preset_settings_subtitle),
+            onClick = { showDialog = true },
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                appliedPreset?.let { Text(presetTitle(it), style = Fw.Data.copy(color = Fw.Bone)) }
+                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = Fw.Ash)
+            }
+        }
+        when (result) {
+            null -> Unit
+            GameGraphicsPresets.Result.FAILED -> Text(stringResource(R.string.fw_preset_failed), style = Fw.Secondary.copy(color = Fw.Warn))
+            else -> Text(stringResource(R.string.fw_preset_applied), style = Fw.Secondary.copy(color = Fw.Brass))
+        }
+    }
+
+    val overridden = if (showDialog) presetOverridden(launcher.gameFolder()) else null
+    if (overridden != null) {
+        GraphicsPresetDialog(
+            gpu = launcher.gpu,
+            confirmLabel = stringResource(R.string.fw_preset_apply),
+            dismissLabel = stringResource(R.string.fw_cancel),
+            onApply = { preset ->
+                showDialog = false
+                launcher.applyGraphicsPreset(preset) {
+                    result = it
+                    appliedPreset = GameGraphicsPresets.lastApplied(context)
+                }
+            },
+            onDismiss = { showDialog = false },
+            overridden = overridden,
         )
     }
 }

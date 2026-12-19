@@ -310,6 +310,7 @@
     <string name="fw_addon_pick_project">Виберіть аддон CurseForge, до якого належить %1$s.</string>
     <string name="fw_addon_removing">Видалення %1$s</string>
     <string name="fw_addon_sites_unreachable">Не вдалося підключитися до сайтів аддонів. Перевірте з\'єднання.</string>
+    <string name="fw_addon_curseforge_unavailable">Пошук на CurseForge зараз недоступний. Аддон усе ще можна додати за посиланням GitHub кнопкою +.</string>
     <string name="fw_addon_suggestion">Прив\'язати до %1$s від %2$s (CurseForge)?</string>
     <string name="fw_addon_updating">Оновлення %1$s</string>
     <string name="fw_addon_version_unknown">Версію гри не вказано. У %1$s може не працювати.</string>
@@ -474,8 +475,10 @@
     <string name="fw_frame_generation">Генерація кадрів</string>
     <string name="fw_frame_generation_after_crash">Генерацію кадрів вимкнено для цього запуску: минулого разу гра вилетіла під час застосування оновлення графіки. Наступного разу вона буде доступна.</string>
     <string name="fw_frame_generation_explanation">Генерація кадрів Lossless Scaling (LSFG) може підвищити частоту кадрів завдяки додаванню згенерованих кадрів, ціною невеликої затримки введення. Для неї потрібен файл Lossless.dll з вашої власної копії Lossless Scaling у Steam: на ПК він розташований у Steam/steamapps/common/Lossless Scaling. Скопіюйте його на цей пристрій і виберіть тут. Потім у внутрішньоігровому меню («Назад») з\'явиться вкладка LSFG для налаштування.</string>
+    <string name="fw_frame_generation_not_snapdragon">Цей телефон не на Snapdragon. Генерацію кадрів перевірено лише на Snapdragon, тому тут вона може не працювати.</string>
     <string name="fw_frame_generation_missing_shaders">У цьому Lossless.dll немає шейдерів генерації кадрів, тому гра запуститься без генерації кадрів. Виберіть файл з актуальної інсталяції Lossless Scaling у Steam.</string>
     <string name="fw_frame_generation_session_missing_shaders">Генерацію кадрів вимкнено для цього сеансу: у вашому Lossless.dll немає потрібних шейдерів. Виберіть інший файл у налаштуваннях.</string>
+    <string name="fw_frame_generation_session_unsupported">Генерацію кадрів вимкнено в цьому сеансі: графічний драйвер цього телефона її не підтримує.</string>
     <string name="fw_free_space">Вільно: %1$.0f GB</string>
     <string name="fw_from">Із</string>
     <string name="fw_full_download_explanation">Зазвичай гра завантажує дані світу під час гри. За повільного з\'єднання це означає довгі екрани завантаження та відсутній текст чи персонажів. Завантажте все одразу: близько 50 GB із серверів Blizzard.</string>
@@ -960,4 +963,24 @@
     <string name="fw_install_notif_downloading_all">Завантаження всіх даних гри %1$s</string>
     <string name="fw_install_notif_installing">Встановлення %1$s</string>
     <string name="fw_install_notif_preparing">Підготовка завантаження…</string>
+    <string name="fw_preset_section">Пресет гри</string>
+    <string name="fw_preset_dialog_title">Пресет графіки</string>
+    <string name="fw_preset_dialog_message">Це можна змінити пізніше в налаштуваннях.</string>
+    <string name="fw_preset_overridden">Forever Smart Graphics це перезапише</string>
+    <string name="fw_preset_settings_subtitle">Змінює графіку WoW, але не роздільність</string>
+    <string name="fw_preset_minimum">Мінімум</string>
+    <string name="fw_preset_minimum_desc">Найшвидше, м\'якша картинка</string>
+    <string name="fw_preset_low">Низький</string>
+    <string name="fw_preset_low_desc">Баланс, без тіней</string>
+    <string name="fw_preset_medium">Середній</string>
+    <string name="fw_preset_medium_desc">Дальший огляд, легкі тіні</string>
+    <string name="fw_preset_recommended">Рекомендовано</string>
+    <string name="fw_preset_apply">Застосувати</string>
+    <string name="fw_preset_apply_and_play">Застосувати і грати</string>
+    <string name="fw_preset_skip">Пропустити</string>
+    <string name="fw_preset_applied">Пресет застосовано. Він набуде чинності під час наступного запуску.</string>
+    <string name="fw_preset_failed">Не вдалося зберегти пресет. Налаштування гри не змінилися.</string>
+    <string name="fw_low_ram_warning_title">Недостатньо пам\'яті</string>
+    <string name="fw_low_ram_warning_message">На пристрої доступно %1$s ГБ ОЗП — менше мінімальних 8 ГБ для WoW Forever. Рекомендовано 12 ГБ. Android може закрити гру під час завантаження світу. Може допомогти закриття фонових додатків і вибір 1 ГБ у Налаштування → Графіка → Розширена графіка → Ліміт відеопам\'яті.</string>
+    <string name="fw_dont_show_again">Більше не показувати</string>
 </resources>

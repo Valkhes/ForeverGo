@@ -503,6 +503,7 @@
     <string name="fw_login_blocked_step_four">4. 仍然出現 BLZ51914500？密碼不匹配，請透過“更改登入資訊”重新輸入。</string>
     <string name="fw_game_account_explanation">如果戰網帳號關聯了多個魔獸世界帳號，例如 WoW1 和 WoW2，請選擇要遊玩的帳號。戰網應用的帳號選單會列出這些帳號。更改將在下次啟動遊戲時生效。</string>
     <string name="fw_frame_generation_explanation">Lossless Scaling 幀生成（LSFG）可透過插入生成幀提高幀率，但會略微增加輸入延遲。您需要 Steam 上購買的 Lossless Scaling 中的 Lossless.dll；在電腦上，它位於 Steam/steamapps/common/Lossless Scaling。將檔案複製到此裝置並在此選擇，隨後可在遊戲內選單（Back）的 LSFG 標籤頁中設定。</string>
+    <string name="fw_frame_generation_not_snapdragon">這支手機不是 Snapdragon 機型。幀生成只在 Snapdragon 上測試過，在這裡可能無法使用。</string>
     <string name="fw_frame_generation_missing_shaders">此 Lossless.dll 不含幀生成著色器，遊戲將以未開啟幀生成的狀態啟動。請選擇 Steam 上當前安裝的 Lossless Scaling 中的檔案。</string>
     <string name="fw_controller_test_explanation">按下要檢查的每個按鍵。下方會顯示每次按鍵、來源裝置以及遊戲的響應。此頁面開啟時按鍵僅用於測試；長按 B 兩秒或點選返回即可離開。</string>
     <string name="fw_error_clear_data">無法清除遊戲資料：%1$s</string>
@@ -527,6 +528,7 @@
     <string name="fw_switching_release">正在切換到正式版…</string>
     <string name="fw_switch_release_failed">無法切換到正式版：%1$s</string>
     <string name="fw_addon_sites_unreachable">無法連線插件網站，請檢查網路連線。</string>
+    <string name="fw_addon_curseforge_unavailable">CurseForge 搜尋目前無法使用。你仍可以點按 + 按鈕，透過 GitHub 連結新增插件。</string>
     <string name="fw_addon_installing">正在安裝 %1$s</string>
     <string name="fw_addon_updating">正在更新 %1$s</string>
     <string name="fw_addon_removing">正在移除 %1$s</string>
@@ -654,6 +656,7 @@
     <string name="fw_browser_login_load_failed">無法載入登入頁面。請檢查網路後重試。</string>
     <string name="fw_browser_login_page_failed">Battle.net 無法完成網頁登入，請稍後重試。</string>
     <string name="fw_frame_generation_session_missing_shaders">本次執行已關閉影格生成：Lossless.dll 缺少所需的著色器。請在設定中換一個檔案。</string>
+    <string name="fw_frame_generation_session_unsupported">本次遊戲已關閉幀生成：這支手機的圖形驅動程式不支援。</string>
     <string name="fw_frame_generation_after_crash">上次套用圖形更新時遊戲當機，本次啟動已關閉影格生成。下次啟動時會恢復。</string>
 
     <!-- ForeverGo -->
@@ -964,4 +967,24 @@
     <string name="fw_install_notif_downloading_all">正在下載全部 %1$s 遊戲資料</string>
     <string name="fw_install_notif_installing">正在安裝 %1$s</string>
     <string name="fw_install_notif_preparing">正在準備下載…</string>
+    <string name="fw_preset_section">遊戲預設</string>
+    <string name="fw_preset_dialog_title">畫質預設</string>
+    <string name="fw_preset_dialog_message">之後可在設定中變更。</string>
+    <string name="fw_preset_overridden">Forever Smart Graphics 會覆寫此設定</string>
+    <string name="fw_preset_settings_subtitle">變更 WoW 的畫質，不影響解析度</string>
+    <string name="fw_preset_minimum">最低</string>
+    <string name="fw_preset_minimum_desc">最快，畫面較柔和</string>
+    <string name="fw_preset_low">低</string>
+    <string name="fw_preset_low_desc">均衡，關閉陰影</string>
+    <string name="fw_preset_medium">中</string>
+    <string name="fw_preset_medium_desc">視距更遠，輕度陰影</string>
+    <string name="fw_preset_recommended">推薦</string>
+    <string name="fw_preset_apply">套用</string>
+    <string name="fw_preset_apply_and_play">套用並開始</string>
+    <string name="fw_preset_skip">略過</string>
+    <string name="fw_preset_applied">已套用預設，將於下次啟動時生效。</string>
+    <string name="fw_preset_failed">無法儲存預設。遊戲設定沒有變更。</string>
+    <string name="fw_low_ram_warning_title">記憶體不足</string>
+    <string name="fw_low_ram_warning_message">此裝置可用記憶體為 %1$s GB，低於 WoW Forever 最低需求的 8 GB，建議 12 GB。載入遊戲世界時系統可能會關閉遊戲。關閉背景應用程式並在 設定 → 畫面 → 進階圖形 中將視訊記憶體上限設為 1 GB 可能會有幫助。</string>
+    <string name="fw_dont_show_again">不再顯示</string>
 </resources>

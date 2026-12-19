@@ -310,6 +310,7 @@
     <string name="fw_addon_pick_project">%1$s이(가) 속한 CurseForge 애드온을 선택하세요.</string>
     <string name="fw_addon_removing">%1$s 제거 중</string>
     <string name="fw_addon_sites_unreachable">애드온 사이트에 연결할 수 없습니다. 연결 상태를 확인하세요.</string>
+    <string name="fw_addon_curseforge_unavailable">지금은 CurseForge 검색을 사용할 수 없습니다. + 버튼으로 GitHub 링크에서 애드온을 추가할 수는 있습니다.</string>
     <string name="fw_addon_suggestion">%2$s의 %1$s에 연결하시겠습니까? (CurseForge)</string>
     <string name="fw_addon_updating">%1$s 업데이트 중</string>
     <string name="fw_addon_version_unknown">게임 버전이 표시되어 있지 않습니다. %1$s에서는 작동하지 않을 수 있습니다.</string>
@@ -474,8 +475,10 @@
     <string name="fw_frame_generation">프레임 생성</string>
     <string name="fw_frame_generation_after_crash">지난번에 그래픽 업데이트를 적용하다가 게임이 비정상 종료되어 이번 실행에서는 프레임 생성이 꺼져 있습니다. 다음번부터 사용할 수 있습니다.</string>
     <string name="fw_frame_generation_explanation">Lossless Scaling의 프레임 생성(LSFG)은 생성된 프레임을 추가해 프레임 속도를 높일 수 있으며, 대신 입력 지연이 조금 늘어납니다. Steam에 있는 본인의 Lossless Scaling에서 가져온 Lossless.dll이 필요합니다. PC에서는 Steam/steamapps/common/Lossless Scaling에 있습니다. 이 기기로 복사한 뒤 여기서 선택하세요. 그러면 게임 내 메뉴(뒤로)의 LSFG 탭에서 설정할 수 있습니다.</string>
+    <string name="fw_frame_generation_not_snapdragon">이 휴대폰은 Snapdragon이 아닙니다. 프레임 생성은 Snapdragon에서만 테스트되어 여기서는 작동하지 않을 수 있습니다.</string>
     <string name="fw_frame_generation_missing_shaders">이 Lossless.dll에는 프레임 생성 셰이더가 없어서 프레임 생성 없이 게임이 시작됩니다. 최신 Steam 설치본의 Lossless Scaling에 있는 파일을 선택하세요.</string>
     <string name="fw_frame_generation_session_missing_shaders">이번 세션에서는 프레임 생성이 꺼져 있습니다. 사용 중인 Lossless.dll에 필요한 셰이더가 없습니다. 설정에서 다른 파일을 선택하세요.</string>
+    <string name="fw_frame_generation_session_unsupported">이번 세션에서는 프레임 생성이 꺼져 있습니다. 이 휴대폰의 그래픽 드라이버가 지원하지 않습니다.</string>
     <string name="fw_free_space">%1$.0fGB 사용 가능</string>
     <string name="fw_from">출처</string>
     <string name="fw_full_download_explanation">게임은 보통 플레이 중에 월드 데이터를 다운로드합니다. 연결이 느리면 로딩 화면이 길어지고 글자나 캐릭터가 표시되지 않을 수 있습니다. 대신 지금 전부 다운로드합니다. Blizzard 서버에서 약 50GB입니다.</string>
@@ -960,4 +963,24 @@
     <string name="fw_install_notif_downloading_all">%1$s 게임 데이터 전체 다운로드 중</string>
     <string name="fw_install_notif_installing">%1$s 설치 중</string>
     <string name="fw_install_notif_preparing">다운로드 준비 중…</string>
+    <string name="fw_preset_section">게임 프리셋</string>
+    <string name="fw_preset_dialog_title">그래픽 프리셋</string>
+    <string name="fw_preset_dialog_message">나중에 설정에서 바꿀 수 있습니다.</string>
+    <string name="fw_preset_overridden">Forever Smart Graphics가 이 설정을 덮어씁니다</string>
+    <string name="fw_preset_settings_subtitle">해상도는 그대로 두고 WoW 그래픽만 바꿉니다</string>
+    <string name="fw_preset_minimum">최소</string>
+    <string name="fw_preset_minimum_desc">가장 빠름, 부드러운 화면</string>
+    <string name="fw_preset_low">낮음</string>
+    <string name="fw_preset_low_desc">균형, 그림자 끔</string>
+    <string name="fw_preset_medium">보통</string>
+    <string name="fw_preset_medium_desc">더 먼 시야, 가벼운 그림자</string>
+    <string name="fw_preset_recommended">추천</string>
+    <string name="fw_preset_apply">적용</string>
+    <string name="fw_preset_apply_and_play">적용 후 플레이</string>
+    <string name="fw_preset_skip">건너뛰기</string>
+    <string name="fw_preset_applied">프리셋이 적용되었습니다. 다음 실행부터 반영됩니다.</string>
+    <string name="fw_preset_failed">프리셋을 저장하지 못했습니다. 게임 설정은 바뀌지 않았습니다.</string>
+    <string name="fw_low_ram_warning_title">메모리 부족</string>
+    <string name="fw_low_ram_warning_message">이 기기의 사용 가능한 RAM은 %1$s GB로, WoW Forever 최소 사양인 8 GB 미만입니다. 12 GB를 권장합니다. 월드 로딩 시 Android가 게임을 종료할 수 있습니다. 백그라운드 앱을 닫고 설정 → 그래픽 → 고급 그래픽에서 비디오 메모리 제한을 1GB로 설정하면 도움이 될 수 있습니다.</string>
+    <string name="fw_dont_show_again">다시 표시하지 않기</string>
 </resources>

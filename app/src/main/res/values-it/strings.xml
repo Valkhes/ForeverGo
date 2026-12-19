@@ -310,6 +310,7 @@
     <string name="fw_addon_pick_project">Scegli l\'addon di CurseForge a cui appartiene %1$s.</string>
     <string name="fw_addon_removing">Rimozione di %1$s</string>
     <string name="fw_addon_sites_unreachable">Impossibile raggiungere i siti degli addon. Controlla la connessione.</string>
+    <string name="fw_addon_curseforge_unavailable">La ricerca su CurseForge non è disponibile al momento. Puoi comunque aggiungere un addon da un link GitHub con il pulsante +.</string>
     <string name="fw_addon_suggestion">Collegare a %1$s di %2$s (CurseForge)?</string>
     <string name="fw_addon_updating">Aggiornamento di %1$s</string>
     <string name="fw_addon_version_unknown">Nessuna versione di gioco indicata. Potrebbe non funzionare in %1$s.</string>
@@ -474,8 +475,10 @@
     <string name="fw_frame_generation">Generazione di frame</string>
     <string name="fw_frame_generation_after_crash">La generazione di frame è disattivata per questo avvio perché il gioco si è bloccato l\'ultima volta durante un aggiornamento grafico. Sarà disponibile al prossimo avvio.</string>
     <string name="fw_frame_generation_explanation">La generazione di frame di Lossless Scaling (LSFG) può aumentare il frame rate aggiungendo frame generati, a costo di un piccolo ritardo di input. Richiede Lossless.dll dalla tua copia di Lossless Scaling su Steam: sul PC si trova in Steam/steamapps/common/Lossless Scaling. Copialo su questo dispositivo e sceglilo qui. Il menu in gioco (Indietro) ha poi una scheda LSFG per configurarlo.</string>
+    <string name="fw_frame_generation_not_snapdragon">Questo telefono non è uno Snapdragon. La generazione di frame è stata provata solo su Snapdragon, quindi qui potrebbe non funzionare.</string>
     <string name="fw_frame_generation_missing_shaders">Questo Lossless.dll non contiene gli shader per la generazione di frame, quindi il gioco si avvia senza. Scegli quello di un\'installazione Steam aggiornata di Lossless Scaling.</string>
     <string name="fw_frame_generation_session_missing_shaders">La generazione di frame è disattivata per questa sessione: al tuo Lossless.dll mancano gli shader necessari. Scegline un altro nelle Impostazioni.</string>
+    <string name="fw_frame_generation_session_unsupported">La generazione di frame è disattivata per questa sessione: il driver grafico di questo telefono non la supporta.</string>
     <string name="fw_free_space">%1$.0f GB liberi</string>
     <string name="fw_from">Da</string>
     <string name="fw_full_download_explanation">Di norma il gioco scarica i dati del mondo mentre giochi. Con una connessione lenta significa schermate di caricamento lunghe e testi o personaggi mancanti. Scarica invece tutto adesso, circa 50 GB dai server di Blizzard.</string>
@@ -960,4 +963,24 @@
     <string name="fw_install_notif_downloading_all">Download di tutti i dati di gioco di %1$s</string>
     <string name="fw_install_notif_installing">Installazione di %1$s</string>
     <string name="fw_install_notif_preparing">Preparazione del download…</string>
+    <string name="fw_preset_section">Preimpostazione di gioco</string>
+    <string name="fw_preset_dialog_title">Preimpostazione grafica</string>
+    <string name="fw_preset_dialog_message">Puoi cambiarla più tardi nelle Impostazioni.</string>
+    <string name="fw_preset_overridden">Forever Smart Graphics annullerà questa scelta</string>
+    <string name="fw_preset_settings_subtitle">Cambia la grafica di WoW, non la risoluzione</string>
+    <string name="fw_preset_minimum">Minimo</string>
+    <string name="fw_preset_minimum_desc">Più veloce, immagine più morbida</string>
+    <string name="fw_preset_low">Basso</string>
+    <string name="fw_preset_low_desc">Bilanciato, senza ombre</string>
+    <string name="fw_preset_medium">Medio</string>
+    <string name="fw_preset_medium_desc">Visuale più ampia, ombre leggere</string>
+    <string name="fw_preset_recommended">Consigliato</string>
+    <string name="fw_preset_apply">Applica</string>
+    <string name="fw_preset_apply_and_play">Applica e gioca</string>
+    <string name="fw_preset_skip">Salta</string>
+    <string name="fw_preset_applied">Preimpostazione applicata. Avrà effetto al prossimo avvio.</string>
+    <string name="fw_preset_failed">Impossibile salvare la preimpostazione. Le impostazioni del gioco non sono cambiate.</string>
+    <string name="fw_low_ram_warning_title">Memoria insufficiente</string>
+    <string name="fw_low_ram_warning_message">Questo dispositivo ha %1$s GB di RAM utilizzabile, sotto il minimo di 8 GB per WoW Forever. Sono consigliati 12 GB. Android potrebbe chiudere il gioco al caricamento del mondo. Chiudere le app in background e impostare Limite memoria video su 1 GB in Impostazioni → Grafica → Grafica avanzata può aiutare.</string>
+    <string name="fw_dont_show_again">Non mostrare più</string>
 </resources>

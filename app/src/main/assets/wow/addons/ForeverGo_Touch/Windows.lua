@@ -270,6 +270,21 @@ local function unionWidth(name, w)
 	return union
 end
 
+-- Width in frame units from the mailbox's left edge to the right edge of its open letter; nil while no letter is open. The letter
+-- is a frame of its own on UIParent, so unionWidth never sees it. WoW Forever and retail anchor it to the mailbox (x = 46),
+-- Blizzard's Classic file to InboxFrame, which is wider but starts at the same left edge. Adds up widths, not screen edges: the
+-- letter only gets the mailbox's scale after this.
+local function letterWidth(name)
+	local letter = CHILDREN[name] and _G[CHILDREN[name]]
+	if not (letter and letter:IsShown()) then return nil end
+
+	local _, rel, _, x = letter:GetPoint(1)
+	if not rel or (rel ~= info[name].frame and rel ~= _G.InboxFrame) then return nil end
+
+	local base, gap, width = num(rel:GetWidth()), num(x), num(letter:GetWidth())
+	return base and gap and width and base + gap + width
+end
+
 -- Phone grid, UIParent units. L clears the camera cutout; T and B are the 10 dp sheet insets.
 local function sheetInsets()
 	local top, bottom = ns.Dp(10), ns.Dp(10)
@@ -335,6 +350,9 @@ local function dockPanel(name)
 	local union = unionWidth(name, w)
 	-- Height fills the sheet. The union (a side panel included) stays within 60% of the width, never under the floor.
 	local s = math.max(FLOOR_SCALE, math.min((H - top - bottom) / h, 0.6 * W / union))
+	-- An open letter has to end on the screen, even if that takes the pair under the floor. Both fit unshrunk on a wide phone.
+	local both = letterWidth(name)
+	if both then s = math.min(s, (W - left) / both) end
 	-- Same top-left dock: a short list there stays above the move stick zone (bottom-left 42% of the height).
 	if name == "LootFrame" then s = math.min(s, ns.Dp(LOOT_ROW_DP) / (_G.LootButton1 and num(_G.LootButton1:GetHeight()) or LOOT_ROW_FALLBACK)) end
 
@@ -510,7 +528,7 @@ local function signature(name)
 	local _, _, _, x, y = frame:GetPoint(1)
 	x, y = num(x), num(y)
 	-- The anchor too: Blizzard re-places a panel when another one opens, and that must re-dock it.
-	return ("%s:%s:%s:%s:%s:%s:%s"):format(tostring(isMap(name)), tostring(w), tostring(h), tostring(w and unionWidth(name, w)), tostring(x and math.floor(x + 0.5)), tostring(y and math.floor(y + 0.5)), tostring(frame:GetScale()))
+	return ("%s:%s:%s:%s:%s:%s:%s:%s"):format(tostring(isMap(name)), tostring(w), tostring(h), tostring(w and unionWidth(name, w)), tostring(letterWidth(name)), tostring(x and math.floor(x + 0.5)), tostring(y and math.floor(y + 0.5)), tostring(frame:GetScale()))
 end
 
 local function scan()

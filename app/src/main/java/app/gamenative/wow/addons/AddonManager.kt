@@ -239,9 +239,13 @@ class AddonManager(
         provider: String?,
         call: suspend (AddonProvider) -> List<RemoteAddon>,
     ): List<AddonListing> {
-        val results = coroutineScope {
-            providers.filter { it.enabled && (provider == null || it.id == provider) }.map { p -> async { safely { call(p) }.orEmpty() } }.awaitAll().flatten()
+        val answers = coroutineScope {
+            providers.filter { it.enabled && (provider == null || it.id == provider) }
+                .map { p -> async { runCatching { call(p) }.onFailure { if (it is CancellationException) throw it } } }.awaitAll()
         }
+        // One site may fail while another answers; when none did, an empty list would read as "nothing found".
+        if (answers.isNotEmpty() && answers.all { it.isFailure }) answers.first().getOrThrow()
+        val results = answers.flatMap { it.getOrDefault(emptyList()) }
         val records = db.load()
         return merge(results, records)
             .filter { includeClassic || it.bestFlavor != AddonFlavor.FALLBACK }

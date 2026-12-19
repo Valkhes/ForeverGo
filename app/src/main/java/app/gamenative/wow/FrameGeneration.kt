@@ -1,7 +1,11 @@
 package app.gamenative.wow
 
 import android.content.Context
+import androidx.annotation.StringRes
+import app.gamenative.R
+import app.gamenative.ui.screen.wow.GpuProfile
 import app.gamenative.utils.LsfgVkManager
+import com.winlator.renderer.lsfg.LosslessScaling
 import java.io.File
 import java.io.InputStream
 import java.nio.ByteBuffer
@@ -31,6 +35,35 @@ object FrameGeneration {
     fun setEnabled(context: Context, enabled: Boolean) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY_ENABLED, enabled).apply()
     }
+
+    /** Why a start with frame generation turned on goes without it, and what the player is told. */
+    enum class Blocker(@StringRes val message: Int) {
+        MISSING_SHADERS(R.string.fw_frame_generation_session_missing_shaders),
+        AFTER_CRASH(R.string.fw_frame_generation_after_crash),
+        UNSUPPORTED(R.string.fw_frame_generation_session_unsupported),
+    }
+
+    /**
+     * What keeps an [isArmed] frame generation from running, or null. Off Adreno the host renderer, which always runs on the
+     * phone's own driver, is asked first whether it can do it. Loads that driver, so not for the main thread.
+     */
+    internal fun blocker(
+        context: Context,
+        gpu: GpuProfile,
+        gxLog: File?,
+        supported: () -> Boolean = { LosslessScaling.supportsFrameGeneration(context) },
+    ): Blocker? = when {
+        !hasShaders(context) -> Blocker.MISSING_SHADERS
+        gxLog != null && sitsOutAfterRebuildCrash(context, gxLog) -> Blocker.AFTER_CRASH
+        !gpu.isAdreno && !supported() -> Blocker.UNSUPPORTED
+        else -> null
+    }
+
+    /** Whether the next start gets frame generation. [gameFolder] is the product folder. Not for the main thread. */
+    internal fun runs(context: Context, gpu: GpuProfile, gameFolder: File?): Boolean =
+        isArmed(context) && blocker(context, gpu, gameFolder?.let(::gxLog)) == null
+
+    fun gxLog(gameFolder: File) = File(gameFolder, "Logs/gx.log")
 
     /** True when frame generation should run at the next launch: a DLL is set and the switch is on. */
     fun isArmed(context: Context) = hasDll(context) && isEnabled(context)

@@ -523,6 +523,7 @@
     <string name="fw_login_blocked_step_four">4. 仍然出现 BLZ51914500？密码不匹配，请通过“更改登录信息”重新输入。</string>
     <string name="fw_game_account_explanation">如果战网账号关联了多个魔兽世界账号，例如 WoW1 和 WoW2，请选择要游玩的账号。战网应用的账号菜单会列出这些账号。更改将在下次启动游戏时生效。</string>
     <string name="fw_frame_generation_explanation">Lossless Scaling 帧生成（LSFG）可通过插入生成帧提高帧率，但会略微增加输入延迟。您需要 Steam 上购买的 Lossless Scaling 中的 Lossless.dll；在电脑上，它位于 Steam/steamapps/common/Lossless Scaling。将文件复制到此设备并在此选择，随后可在游戏内菜单（Back）的 LSFG 标签页中设置。</string>
+    <string name="fw_frame_generation_not_snapdragon">这部手机不是骁龙（Snapdragon）机型。帧生成只在骁龙上测试过，在这里可能无法使用。</string>
     <string name="fw_frame_generation_missing_shaders">此 Lossless.dll 不含帧生成着色器，游戏将以未开启帧生成的状态启动。请选择 Steam 上当前安装的 Lossless Scaling 中的文件。</string>
     <string name="fw_controller_test_explanation">按下要检查的每个按键。下方会显示每次按键、来源设备以及游戏的响应。此页面打开时按键仅用于测试；长按 B 两秒或点击返回即可离开。</string>
     <string name="fw_error_clear_data">无法清除游戏数据：%1$s</string>
@@ -547,6 +548,7 @@
     <string name="fw_switching_release">正在切换到正式版…</string>
     <string name="fw_switch_release_failed">无法切换到正式版：%1$s</string>
     <string name="fw_addon_sites_unreachable">无法连接插件网站，请检查网络连接。</string>
+    <string name="fw_addon_curseforge_unavailable">CurseForge 搜索目前不可用。你仍可以点按 + 按钮，通过 GitHub 链接添加插件。</string>
     <string name="fw_addon_installing">正在安装 %1$s</string>
     <string name="fw_addon_updating">正在更新 %1$s</string>
     <string name="fw_addon_removing">正在移除 %1$s</string>
@@ -674,6 +676,7 @@
     <string name="fw_browser_login_load_failed">无法加载登录页面。请检查网络后重试。</string>
     <string name="fw_browser_login_page_failed">战网未能完成网页登录，请稍后重试。</string>
     <string name="fw_frame_generation_session_missing_shaders">本次运行已关闭帧生成：Lossless.dll 缺少所需的着色器。请在设置中换一个文件。</string>
+    <string name="fw_frame_generation_session_unsupported">本次游戏已关闭帧生成：这部手机的图形驱动不支持。</string>
     <string name="fw_frame_generation_after_crash">上次应用图形更新时游戏崩溃，本次启动已关闭帧生成。下次启动时会恢复。</string>
 
     <!-- ForeverGo -->
@@ -984,4 +987,24 @@
     <string name="fw_install_notif_downloading_all">正在下载全部 %1$s 游戏数据</string>
     <string name="fw_install_notif_installing">正在安装 %1$s</string>
     <string name="fw_install_notif_preparing">正在准备下载…</string>
+    <string name="fw_preset_section">游戏预设</string>
+    <string name="fw_preset_dialog_title">画质预设</string>
+    <string name="fw_preset_dialog_message">之后可在设置中更改。</string>
+    <string name="fw_preset_overridden">Forever Smart Graphics 会覆盖此设置</string>
+    <string name="fw_preset_settings_subtitle">更改 WoW 的画质，不影响分辨率</string>
+    <string name="fw_preset_minimum">最低</string>
+    <string name="fw_preset_minimum_desc">最快，画面较柔和</string>
+    <string name="fw_preset_low">低</string>
+    <string name="fw_preset_low_desc">均衡，关闭阴影</string>
+    <string name="fw_preset_medium">中</string>
+    <string name="fw_preset_medium_desc">视距更远，轻度阴影</string>
+    <string name="fw_preset_recommended">推荐</string>
+    <string name="fw_preset_apply">应用</string>
+    <string name="fw_preset_apply_and_play">应用并开始</string>
+    <string name="fw_preset_skip">跳过</string>
+    <string name="fw_preset_applied">预设已应用，将在下次启动时生效。</string>
+    <string name="fw_preset_failed">无法保存预设。游戏设置没有改变。</string>
+    <string name="fw_low_ram_warning_title">内存不足</string>
+    <string name="fw_low_ram_warning_message">此设备可用内存为 %1$s GB，低于 WoW Forever 最低要求的 8 GB，建议 12 GB。进入游戏世界时系统可能会关闭游戏。关闭后台应用并在 设置 → 画面 → 高级图形 中将显存上限设为 1 GB 可能会有所帮助。</string>
+    <string name="fw_dont_show_again">不再显示</string>
 </resources>

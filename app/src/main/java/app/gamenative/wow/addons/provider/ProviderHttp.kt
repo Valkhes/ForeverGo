@@ -17,9 +17,12 @@ internal val ProviderJson = Json {
     isLenient = true
 }
 
+/** The site was reached, but answered with an error. */
+class HttpStatusException(code: Int, path: String) : IOException("HTTP $code for $path")
+
 /**
  * Performs a request on the IO dispatcher and returns the body text. Returns null on 404, throws
- * [IOException] on other non-2xx responses and network failures.
+ * [HttpStatusException] on other non-2xx responses and [IOException] on network failures.
  */
 internal suspend fun OkHttpClient.fetchText(
     url: String,
@@ -31,7 +34,7 @@ internal suspend fun OkHttpClient.fetchText(
     newCall(builder.build()).execute().use { response ->
         when {
             response.code == 404 -> null
-            !response.isSuccessful -> throw IOException("HTTP ${response.code} for ${response.request.url.encodedPath}")
+            !response.isSuccessful -> throw HttpStatusException(response.code, response.request.url.encodedPath)
             else -> response.body.string()
         }
     }

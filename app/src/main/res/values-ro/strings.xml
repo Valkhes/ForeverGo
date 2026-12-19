@@ -309,6 +309,7 @@
     <string name="fw_addon_pick_project">Alege addonul CurseForge de care aparține %1$s.</string>
     <string name="fw_addon_removing">Se elimină %1$s</string>
     <string name="fw_addon_sites_unreachable">Site-urile de addonuri nu au putut fi accesate. Verifică conexiunea.</string>
+    <string name="fw_addon_curseforge_unavailable">Căutarea pe CurseForge nu este disponibilă acum. Poți adăuga în continuare un addon dintr-un link GitHub cu butonul +.</string>
     <string name="fw_addon_suggestion">Legi de %1$s de la %2$s (CurseForge)?</string>
     <string name="fw_addon_updating">Se actualizează %1$s</string>
     <string name="fw_addon_version_unknown">Nicio versiune de joc indicată. Poate să nu funcționeze în %1$s.</string>
@@ -473,8 +474,10 @@
     <string name="fw_frame_generation">Generare de cadre</string>
     <string name="fw_frame_generation_after_crash">Generarea de cadre este dezactivată pentru această pornire, deoarece jocul s-a blocat data trecută la aplicarea unei actualizări grafice. Va fi disponibilă data viitoare.</string>
     <string name="fw_frame_generation_explanation">Generarea de cadre din Lossless Scaling (LSFG) poate crește rata de cadre adăugând cadre generate, cu prețul unei mici întârzieri a comenzilor. Necesită Lossless.dll din propria ta copie Lossless Scaling de pe Steam: pe PC se află în Steam/steamapps/common/Lossless Scaling. Copiază-l pe acest dispozitiv și alege-l aici. Meniul din joc (Înapoi) are apoi o filă LSFG pentru configurare.</string>
+    <string name="fw_frame_generation_not_snapdragon">Acest telefon nu este un Snapdragon. Generarea de cadre a fost testată doar pe Snapdragon, deci s-ar putea să nu funcționeze aici.</string>
     <string name="fw_frame_generation_missing_shaders">Acest Lossless.dll nu conține shaderele pentru generarea de cadre, așa că jocul pornește fără ea. Alege fișierul dintr-o instalare Steam actuală a Lossless Scaling.</string>
     <string name="fw_frame_generation_session_missing_shaders">Generarea de cadre este dezactivată pentru această sesiune: Lossless.dll-ului tău îi lipsesc shaderele necesare. Alege altul în Setări.</string>
+    <string name="fw_frame_generation_session_unsupported">Generarea de cadre este oprită în această sesiune: driverul grafic al acestui telefon nu o acceptă.</string>
     <string name="fw_free_space">%1$.0f GB liberi</string>
     <string name="fw_from">De la</string>
     <string name="fw_full_download_explanation">În mod normal, jocul descarcă datele despre lume cât joci. Pe o conexiune lentă asta înseamnă ecrane de încărcare lungi și text sau personaje lipsă. Descarcă-le pe toate acum, aproximativ 50 GB de pe serverele Blizzard.</string>
@@ -959,4 +962,24 @@
     <string name="fw_install_notif_downloading_all">Se descarcă toate datele de joc pentru %1$s</string>
     <string name="fw_install_notif_installing">Se instalează %1$s</string>
     <string name="fw_install_notif_preparing">Se pregătește descărcarea…</string>
+    <string name="fw_preset_section">Presetare joc</string>
+    <string name="fw_preset_dialog_title">Presetare grafică</string>
+    <string name="fw_preset_dialog_message">Poți schimba asta mai târziu în Setări.</string>
+    <string name="fw_preset_overridden">Forever Smart Graphics va suprascrie asta</string>
+    <string name="fw_preset_settings_subtitle">Schimbă grafica WoW, nu rezoluția</string>
+    <string name="fw_preset_minimum">Minim</string>
+    <string name="fw_preset_minimum_desc">Cel mai rapid, imagine mai moale</string>
+    <string name="fw_preset_low">Scăzut</string>
+    <string name="fw_preset_low_desc">Echilibrat, fără umbre</string>
+    <string name="fw_preset_medium">Mediu</string>
+    <string name="fw_preset_medium_desc">Vizibilitate mai mare, umbre ușoare</string>
+    <string name="fw_preset_recommended">Recomandat</string>
+    <string name="fw_preset_apply">Aplică</string>
+    <string name="fw_preset_apply_and_play">Aplică și joacă</string>
+    <string name="fw_preset_skip">Omite</string>
+    <string name="fw_preset_applied">Presetare aplicată. Va intra în vigoare la următoarea pornire.</string>
+    <string name="fw_preset_failed">Presetarea nu a putut fi salvată. Setările jocului nu s-au schimbat.</string>
+    <string name="fw_low_ram_warning_title">Memorie insuficientă</string>
+    <string name="fw_low_ram_warning_message">Acest dispozitiv are %1$s GB de RAM utilizabil, sub minimul de 8 GB pentru WoW Forever. Se recomandă 12 GB. Android poate închide jocul la încărcarea lumii. Închiderea aplicațiilor din fundal și setarea opțiunii Limită memorie video la 1 GB în Setări → Grafică → Grafică avansată pot ajuta.</string>
+    <string name="fw_dont_show_again">Nu mai afișa</string>
 </resources>

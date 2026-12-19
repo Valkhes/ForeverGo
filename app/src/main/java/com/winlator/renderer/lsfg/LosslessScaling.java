@@ -39,6 +39,19 @@ public final class LosslessScaling {
     }
 
     /**
+     * Whether the phone's own Vulkan driver, the one the host renderer runs on, can run the native pipeline.
+     * Creates a Vulkan instance, so not for the main thread.
+     */
+    public static boolean supportsFrameGeneration(Context context) {
+        try {
+            return nativeSupportsFrameGeneration(null, context);
+        } catch (Throwable t) {
+            Log.w(TAG, "Frame generation check failed: " + t.getMessage());
+            return false;
+        }
+    }
+
+    /**
      * Resolve the compiled shader cache for {@code dll}, building it when missing or
      * stale. Returns null when no usable cache could be produced.
      */
@@ -80,4 +93,6 @@ public final class LosslessScaling {
     private static native boolean nativeCacheMatchesSource(String cachePath, String dllPath);
 
     private static native boolean nativeSupportsFp16(String driverName, Context context);
+
+    private static native boolean nativeSupportsFrameGeneration(String driverName, Context context);
 }

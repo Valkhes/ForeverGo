@@ -310,6 +310,7 @@
     <string name="fw_addon_pick_project">Wybierz dodatek z CurseForge, do którego należy %1$s.</string>
     <string name="fw_addon_removing">Usuwanie: %1$s</string>
     <string name="fw_addon_sites_unreachable">Nie udało się połączyć ze stronami dodatków. Sprawdź połączenie.</string>
+    <string name="fw_addon_curseforge_unavailable">Wyszukiwanie w CurseForge jest teraz niedostępne. Nadal możesz dodać dodatek z linku GitHub przyciskiem +.</string>
     <string name="fw_addon_suggestion">Połączyć z %1$s autorstwa %2$s (CurseForge)?</string>
     <string name="fw_addon_updating">Aktualizowanie: %1$s</string>
     <string name="fw_addon_version_unknown">Nie podano wersji gry. Może nie działać w %1$s.</string>
@@ -474,8 +475,10 @@
     <string name="fw_frame_generation">Generowanie klatek</string>
     <string name="fw_frame_generation_after_crash">Generowanie klatek jest wyłączone przy tym uruchomieniu, bo gra ostatnio uległa awarii podczas stosowania aktualizacji grafiki. Będzie dostępne następnym razem.</string>
     <string name="fw_frame_generation_explanation">Generowanie klatek Lossless Scaling (LSFG) może zwiększyć liczbę klatek na sekundę, dodając generowane klatki, kosztem niewielkiego opóźnienia sterowania. Wymaga pliku Lossless.dll z Twojej własnej kopii Lossless Scaling na Steam: na komputerze znajduje się w Steam/steamapps/common/Lossless Scaling. Skopiuj go na to urządzenie i wybierz tutaj. Menu w grze (Wstecz) ma wtedy kartę LSFG do konfiguracji.</string>
+    <string name="fw_frame_generation_not_snapdragon">Ten telefon nie ma Snapdragona. Generowanie klatek testowano tylko na Snapdragonie, więc tutaj może nie działać.</string>
     <string name="fw_frame_generation_missing_shaders">Ten Lossless.dll nie zawiera shaderów generowania klatek, więc gra uruchomi się bez generowania klatek. Wybierz plik z aktualnej instalacji Lossless Scaling ze Steam.</string>
     <string name="fw_frame_generation_session_missing_shaders">Generowanie klatek jest wyłączone w tej sesji: Twój Lossless.dll nie ma wymaganych shaderów. Wybierz inny w Ustawieniach.</string>
+    <string name="fw_frame_generation_session_unsupported">Generowanie klatek jest wyłączone w tej sesji: sterownik graficzny tego telefonu go nie obsługuje.</string>
     <string name="fw_free_space">Wolne: %1$.0f GB</string>
     <string name="fw_from">Z</string>
     <string name="fw_full_download_explanation">Gra zwykle pobiera dane świata podczas rozgrywki. Przy wolnym połączeniu oznacza to długie ekrany wczytywania oraz brakujące teksty lub postacie. Pobierz teraz wszystko naraz, około 50 GB z serwerów Blizzarda.</string>
@@ -960,4 +963,24 @@
     <string name="fw_install_notif_downloading_all">Pobieranie wszystkich danych gry %1$s</string>
     <string name="fw_install_notif_installing">Instalowanie %1$s</string>
     <string name="fw_install_notif_preparing">Przygotowywanie pobierania…</string>
+    <string name="fw_preset_section">Ustawienie gry</string>
+    <string name="fw_preset_dialog_title">Profil graficzny</string>
+    <string name="fw_preset_dialog_message">Możesz to później zmienić w Ustawieniach.</string>
+    <string name="fw_preset_overridden">Forever Smart Graphics to nadpisze</string>
+    <string name="fw_preset_settings_subtitle">Zmienia grafikę WoW, nie rozdzielczość</string>
+    <string name="fw_preset_minimum">Minimum</string>
+    <string name="fw_preset_minimum_desc">Najszybszy, łagodniejszy obraz</string>
+    <string name="fw_preset_low">Niski</string>
+    <string name="fw_preset_low_desc">Zrównoważony, bez cieni</string>
+    <string name="fw_preset_medium">Średni</string>
+    <string name="fw_preset_medium_desc">Dalszy widok, lekkie cienie</string>
+    <string name="fw_preset_recommended">Zalecane</string>
+    <string name="fw_preset_apply">Zastosuj</string>
+    <string name="fw_preset_apply_and_play">Zastosuj i graj</string>
+    <string name="fw_preset_skip">Pomiń</string>
+    <string name="fw_preset_applied">Profil zastosowany. Zacznie działać przy kolejnym uruchomieniu.</string>
+    <string name="fw_preset_failed">Nie udało się zapisać profilu. Ustawienia gry się nie zmieniły.</string>
+    <string name="fw_low_ram_warning_title">Mało pamięci</string>
+    <string name="fw_low_ram_warning_message">To urządzenie ma %1$s GB dostępnego RAM-u, poniżej minimum 8 GB dla WoW Forever. Zalecane jest 12 GB. Android może zamknąć grę podczas ładowania świata. Zamknięcie aplikacji w tle i ustawienie opcji Limit pamięci wideo na 1 GB w Ustawienia → Grafika → Zaawansowana grafika może pomóc.</string>
+    <string name="fw_dont_show_again">Nie pokazuj ponownie</string>
 </resources>

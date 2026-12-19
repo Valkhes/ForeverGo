@@ -259,6 +259,7 @@
     <string name="fw_addon_pick_project">Vælg det CurseForge-addon, som %1$s hører til.</string>
     <string name="fw_addon_removing">Fjerner %1$s</string>
     <string name="fw_addon_sites_unreachable">Kunne ikke nå addon-siderne. Tjek din forbindelse.</string>
+    <string name="fw_addon_curseforge_unavailable">CurseForge-søgning er ikke tilgængelig lige nu. Du kan stadig tilføje en addon fra et GitHub-link med +-knappen.</string>
     <string name="fw_addon_suggestion">Forbind til %1$s af %2$s (CurseForge)?</string>
     <string name="fw_addon_updating">Opdaterer %1$s</string>
     <string name="fw_addon_version_unknown">Ingen spilversion angivet. Det virker måske ikke i %1$s.</string>
@@ -423,8 +424,10 @@
     <string name="fw_frame_generation">Billedgenerering</string>
     <string name="fw_frame_generation_after_crash">Billedgenerering er slået fra for denne start, fordi spillet crashede sidst, mens en grafikopdatering blev anvendt. Den er tilgængelig igen næste gang.</string>
     <string name="fw_frame_generation_explanation">Lossless Scalings billedgenerering (LSFG) kan hæve billedhastigheden ved at tilføje genererede billeder, til gengæld for lidt inputforsinkelse. Den kræver Lossless.dll fra din egen kopi af Lossless Scaling på Steam: på din pc ligger den i Steam/steamapps/common/Lossless Scaling. Kopiér den til denne enhed, og vælg den her. Spilmenuen (Tilbage) har så en LSFG-fane til opsætning.</string>
+    <string name="fw_frame_generation_not_snapdragon">Denne telefon er ikke en Snapdragon. Billedgenerering er kun testet på Snapdragon, så det virker måske ikke her.</string>
     <string name="fw_frame_generation_missing_shaders">Denne Lossless.dll mangler shaderne til billedgenerering, så spillet starter uden billedgenerering. Vælg den fra en aktuel Steam-installation af Lossless Scaling.</string>
     <string name="fw_frame_generation_session_missing_shaders">Billedgenerering er slået fra i denne session: din Lossless.dll mangler de nødvendige shadere. Vælg en anden i Indstillinger.</string>
+    <string name="fw_frame_generation_session_unsupported">Billedgenerering er slået fra i denne session: telefonens grafikdriver understøtter det ikke.</string>
     <string name="fw_free_space">%1$.0f GB ledig</string>
     <string name="fw_from">Fra</string>
     <string name="fw_full_download_explanation">Spillet henter normalt sine verdensdata, mens du spiller. På en langsom forbindelse betyder det lange indlæsningsskærme og manglende tekst eller figurer. Hent det hele nu i stedet, omkring 50 GB fra Blizzards servere.</string>
@@ -909,4 +912,24 @@
     <string name="fw_install_notif_downloading_all">Henter alle %1$s-spildata</string>
     <string name="fw_install_notif_installing">Installerer %1$s</string>
     <string name="fw_install_notif_preparing">Forbereder hentning…</string>
+    <string name="fw_preset_section">Spilforudindstilling</string>
+    <string name="fw_preset_dialog_title">Grafikforudindstilling</string>
+    <string name="fw_preset_dialog_message">Du kan ændre det senere i Indstillinger.</string>
+    <string name="fw_preset_overridden">Forever Smart Graphics tilsidesætter dette</string>
+    <string name="fw_preset_settings_subtitle">Ændrer WoWs grafik, ikke din opløsning</string>
+    <string name="fw_preset_minimum">Minimum</string>
+    <string name="fw_preset_minimum_desc">Hurtigst, blødere billede</string>
+    <string name="fw_preset_low">Lav</string>
+    <string name="fw_preset_low_desc">Balanceret, uden skygger</string>
+    <string name="fw_preset_medium">Mellem</string>
+    <string name="fw_preset_medium_desc">Længere udsyn, lette skygger</string>
+    <string name="fw_preset_recommended">Anbefalet</string>
+    <string name="fw_preset_apply">Anvend</string>
+    <string name="fw_preset_apply_and_play">Anvend og spil</string>
+    <string name="fw_preset_skip">Spring over</string>
+    <string name="fw_preset_applied">Forudindstilling anvendt. Træder i kraft ved næste start.</string>
+    <string name="fw_preset_failed">Forudindstillingen kunne ikke gemmes. Dine spilindstillinger er ikke ændret.</string>
+    <string name="fw_low_ram_warning_title">Lav hukommelse</string>
+    <string name="fw_low_ram_warning_message">Denne enhed har %1$s GB brugbar RAM, under minimumskravet på 8 GB til WoW Forever. 12 GB anbefales. Android kan lukke spillet ved indlæsning af verdenen. Det kan hjælpe at lukke baggrundsapps og sætte Grænse for videohukommelse til 1 GB under Indstillinger → Grafik → Avanceret grafik.</string>
+    <string name="fw_dont_show_again">Vis ikke igen</string>
 </resources>

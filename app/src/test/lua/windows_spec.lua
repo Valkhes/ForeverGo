@@ -560,5 +560,114 @@ settings.bigClose = false
 fire("FWT_SETTING", "bigClose")
 assert(finderClose.scale == 1 and finderClose.insets[1] == 0 and keyed.CloseButton.scale == 1 and lateWin.CloseButton.insets[1] == 0, "bigClose off restores every close button")
 settings.bigClose = true
-print("windows_spec ok")
 
+-- Mailbox with a letter open. OpenMailFrame sits on UIParent: 46 units right of the mailbox in WoW Forever and retail, at the
+-- right edge of the wider InboxFrame in Blizzard's Classic file.
+for _, classic in ipairs({ false, true }) do
+	for frame in pairs(slots) do slots[frame] = nil end
+	cutDepth = 0
+	local mail, letter = _G.MailFrame or newFrame("MailFrame", 338, 424), _G.OpenMailFrame or newFrame("OpenMailFrame", 338, 424)
+	local inbox = newFrame("InboxFrame", classic and 384 or 338, classic and 512 or 424)
+	inbox.parent = mail
+	local beside, gap = classic and inbox or mail, classic and 0 or 46
+	letter.point = { "TOPLEFT", beside, "TOPRIGHT", gap, 0 }
+	_G.MailFrame, _G.OpenMailFrame, _G.InboxFrame = mail, letter, inbox
+	_G.UIPanelWindows.MailFrame = { area = "left", pushable = 0 }
+	settings.winNpc, settings.dim = true, true
+	fire("ADDON_LOADED")
+	local pair = beside.w + gap + 338
+	local function check(scale, label)
+		local inset = ns.Cutout() + ns.Dp(10)
+		assert(math.abs(mail.scale - scale) < 1e-9 and math.abs(letter.scale - scale) < 1e-9, (classic and "classic " or "forever ") .. label .. " scale " .. mail.scale .. " and " .. letter.scale .. " want " .. scale)
+		assert(math.abs(mail.point[4] * scale - inset) < 1e-6, label .. " left inset")
+		assert(math.abs(panelRight - (inset + 338 * scale)) < 1e-6, label .. " right edge")
+		assert(dimmer().shown, label .. " dim")
+		return inset + pair * scale
+	end
+	local function poll(label)
+		tick()
+		local before = calls.SetScale
+		for _ = 1, 3 do tick() end
+		assert(calls.SetScale == before, label .. " settles in one poll")
+	end
+
+	-- A wide phone: both fit at the sheet scale, so nothing changes.
+	blizzShow(mail)
+	local sheet = leftSheet(338, 424)
+	check(sheet, "wide, closed")
+	letter.shown = true
+	poll("wide")
+	assert(check(sheet, "wide, letter") <= UIParent.w, "wide phone already fits both")
+	letter.shown = false
+	poll("wide closed")
+	check(sheet, "wide, closed again")
+
+	-- Unfolded, 2448x1848.
+	UIParent.w = 768 * 2448 / 1848
+	fire("FWT_SCREEN")
+	sheet = leftSheet(338, 424)
+	check(sheet, "fold, closed")
+	assert(ns.Dp(10) + pair * sheet > UIParent.w, "the sheet scale alone would cut the letter off")
+	-- The letter's own scale can still be stock in the frame it opens.
+	letter.shown, letter.scale = true, 1
+	poll("fold")
+	local fit = (UIParent.w - ns.Dp(10)) / pair
+	assert(fit < sheet and check(fit, "fold, letter") <= UIParent.w + 1e-6, "both fit on the fold")
+	-- Another letter, shown in the same frame.
+	letter.shown = false
+	letter.shown = true
+	poll("fold, next letter")
+	check(fit, "fold, next letter")
+	letter.shown = false
+	poll("fold closed")
+	check(sheet, "fold, closed again")
+
+	-- Too narrow for the floor: ending on the screen wins.
+	UIParent.w, letter.shown = 500, true
+	fire("FWT_SCREEN")
+	assert(mail.scale < FLOOR and check((500 - ns.Dp(10)) / pair, "narrow, letter") <= 500 + 1e-6, "under the floor, still on the screen")
+	letter.shown = false
+	poll("narrow closed")
+	check(leftSheet(338, 424), "narrow, closed keeps the floor")
+
+	-- A secret width is unknown, and a letter someone else moved is not beside the mailbox.
+	UIParent.w = 768 * 2448 / 1848
+	fire("FWT_SCREEN")
+	_G.issecretvalue = function(v) return v == "secret" end
+	letter.shown, letter.w = true, "secret"
+	poll("secret")
+	check(sheet, "secret letter width")
+	letter.w, letter.point[4] = 338, "secret"
+	poll("secret offset")
+	check(sheet, "secret letter offset")
+	_G.issecretvalue, letter.point[4] = nil, gap
+	letter.point[2] = UIParent
+	poll("moved")
+	check(sheet, "letter moved away")
+	letter.point[2] = beside
+	poll("back")
+	check(fit, "letter back")
+
+	-- In combat a protected mailbox waits.
+	mail.protected, lockdown, letter.shown = true, true, false
+	tick()
+	assert(math.abs(mail.scale - fit) < 1e-9 and queued["win:MailFrame"], "waits for the end of combat")
+	lockdown, mail.protected = false, false
+	queued["win:MailFrame"]()
+	check(sheet, "after combat")
+
+	-- Docking off with a letter open: both back to stock.
+	letter.shown = true
+	poll("open again")
+	settings.dockLeft = false
+	fire("FWT_SETTING", "dockLeft")
+	assert(mail.scale == 1 and letter.scale == 1 and panelRight == nil, "stock scale with docking off")
+	settings.dockLeft = true
+	fire("FWT_SETTING", "dockLeft")
+	check(fit, "docking back on")
+	letter.shown = false
+	blizzHide(mail)
+	assert(panelRight == nil and next(mail.hooks) == nil and next(letter.hooks) == nil and next(letter.attrs) == nil, "no hooks, no attributes, edge cleared")
+	UIParent.w = 1664
+end
+print("windows_spec ok")

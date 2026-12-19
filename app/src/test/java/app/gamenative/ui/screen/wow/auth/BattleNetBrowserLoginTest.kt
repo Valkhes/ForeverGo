@@ -281,15 +281,18 @@ class BattleNetBrowserLoginTest {
             .readLines().filter { "Wine launch exit status:" in it }
 
     private fun assertListenerClosed(port: Int) {
-        var connected = false
-        try {
-            Socket().use {
-                it.connect(InetSocketAddress("127.0.0.1", port), 500)
-                connected = true
-            }
-        } catch (_: IOException) {
-            // Expected: closing the attempt releases the listening socket synchronously.
+        // On Linux the port goes on answering until the thread waiting in accept has woken up, so give it a moment.
+        val deadline = System.nanoTime() + 5_000_000_000L
+        while (connects(port)) {
+            assertTrue("Cancelled browser login still accepts connections", System.nanoTime() < deadline)
+            Thread.sleep(10)
         }
-        assertFalse("Cancelled browser login still accepts connections", connected)
+    }
+
+    private fun connects(port: Int) = try {
+        Socket().use { it.connect(InetSocketAddress("127.0.0.1", port), 500) }
+        true
+    } catch (_: IOException) {
+        false
     }
 }

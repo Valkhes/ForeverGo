@@ -22,6 +22,13 @@ class DownloadManifest private constructor(
     private fun has(tag: String, i: Int) = tags[tag]?.second?.let { it[i / 8].toInt() and (0x80 ushr (i % 8)) != 0 } ?: false
 
     /**
+     * [locale] if this build has files for it, else enUS. WoW Forever has no enGB or itIT tag: UK English is the enUS
+     * files, and there is no Italian. Selecting by a tag the manifest lacks would take every language.
+     */
+    fun shippedLocale(locale: String): String =
+        listOf(locale, "enUS").firstOrNull { it in tags } ?: throw IOException("This build has no game data for $locale")
+
+    /**
      * Standard TACT selection, as [InstallManifest.select]: for every tag type holding one of [wanted], an
      * entry needs one wanted tag of that type. Entries carrying any [excluded] tag are left out.
      */
