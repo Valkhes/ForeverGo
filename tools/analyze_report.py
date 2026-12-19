@@ -11,6 +11,7 @@ Usage:
 
 from __future__ import annotations
 
+import json
 import pathlib
 import re
 import shutil
@@ -124,6 +125,16 @@ def analyze(zip_path: pathlib.Path, repo_root: pathlib.Path) -> None:
         print(f"ForeverGo Report: {zip_path.name} ({len(names)} files)")
         print("=" * 72)
 
+        # Beta 4.3 on: what the app itself found, and the problems the player marked.
+        try:
+            session = json.loads(read_entry(zf, "summary.json") or "{}").get("session") or {}
+        except (ValueError, AttributeError):
+            session = {}
+        if session:
+            print(f"Last session: {session.get('id')}, {session.get('lines')} timeline lines, {len(session.get('marks', []))} problem(s) marked")
+            for item in session.get("findings", []):
+                print(f"  - {item.get('text')}")
+
         dxvk_version = ""
         for line in summary.splitlines():
             if any(
@@ -189,7 +200,7 @@ def analyze(zip_path: pathlib.Path, repo_root: pathlib.Path) -> None:
 
         # Wine flight / debug errors
         findings: list[str] = []
-        for wname in ("wine_flight.log", "wine_flight.prev.log", "wine_debug.log"):
+        for wname in ("wine.log", "wine_flight.log", "wine_flight.prev.log", "wine_debug.log"):
             wtext = read_entry(zf, wname)
             if not wtext:
                 continue
