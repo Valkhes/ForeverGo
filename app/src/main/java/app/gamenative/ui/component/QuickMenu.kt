@@ -94,7 +94,11 @@ import androidx.compose.material.icons.filled.ContentPaste
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.BugReport
+import androidx.compose.material.icons.filled.Flag
+import app.gamenative.wow.debug.DebugMark
 import app.gamenative.wow.debug.DebugReport
+import app.gamenative.wow.debug.DebugTimeline
+import app.gamenative.ui.util.SnackbarManager
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -130,6 +134,7 @@ object QuickMenuAction {
     const val OPEN_HUB = 13
     const val RELOAD = 14
     const val REPORT_ISSUE = 15
+    const val MARK_PROBLEM = 16
 }
 
 private object QuickMenuTab {
@@ -658,6 +663,18 @@ fun QuickMenu(
                                         .focusGroup(),
                                     verticalArrangement = Arrangement.spacedBy(0.dp),
                                 ) {
+                                    if (DebugTimeline.on) {
+                                        val context = LocalContext.current
+                                        QuickMenuItemRow(
+                                            item = QuickMenuItem(id = QuickMenuAction.MARK_PROBLEM, icon = Icons.Default.Flag, labelResId = R.string.fw_qm_mark_problem),
+                                            onClick = {
+                                                val number = DebugMark.mark(context)
+                                                SnackbarManager.show(number?.let { context.getString(R.string.fw_qm_problem_marked, it) } ?: context.getString(R.string.fw_qm_marks_full))
+                                                onDismiss()
+                                            },
+                                        )
+                                    }
+
                                     if (TouchSession.attached) {
                                         QuickMenuItemRow(
                                             item = QuickMenuItem(id = QuickMenuAction.OPEN_HUB, icon = Icons.Default.Settings, labelResId = R.string.fw_qm_open_hub),

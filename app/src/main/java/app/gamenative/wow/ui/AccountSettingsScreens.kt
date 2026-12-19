@@ -89,6 +89,11 @@ import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 
 import app.gamenative.R
+import app.gamenative.wow.ui.components.FwCheckbox
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.foundation.Image
+import android.graphics.Bitmap
 import app.gamenative.BuildConfig
 import app.gamenative.PrefManager
 import app.gamenative.utils.LocaleHelper
@@ -96,6 +101,8 @@ import app.gamenative.wow.input.ControllerPaddles
 import app.gamenative.wow.input.KeyboardAppTyping
 import app.gamenative.wow.ui.theme.Fw
 import app.gamenative.wow.debug.DebugLog
+import app.gamenative.wow.debug.DebugMark
+import app.gamenative.wow.debug.DebugSessions
 import app.gamenative.wow.FrameGeneration
 import app.gamenative.wow.GameGraphicsPresets
 import app.gamenative.wow.DriverDevice
@@ -801,31 +808,35 @@ private fun TroubleshootingSection(launcher: LauncherController, onOpenControlle
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var logging by remember { mutableStateOf(DebugLog.isEnabled(context)) }
+    var deleting by remember { mutableStateOf(false) }
+    var marks by remember { mutableStateOf(emptyList<File>()) }
+    var leftOut by remember { mutableStateOf(emptySet<File>()) }
     var building by remember { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
     var copied by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { marks = withContext(Dispatchers.IO) { DebugMark.pictures(context) } }
     FwSection(stringResource(R.string.fw_troubleshooting)) {
         Text(stringResource(R.string.fw_if_a_button_doesn_t_work_in), style = Fw.Secondary)
         FwButton(stringResource(R.string.fw_controller_test), onOpenControllerTest, kind = FwButtonKind.Ghost)
         Text(stringResource(R.string.fw_device_test_explanation), style = Fw.Secondary)
         FwButton(stringResource(R.string.fw_device_test), onOpenDeviceTest, kind = FwButtonKind.Ghost)
-        Text(stringResource(R.string.fw_debug_report_private_explanation), style = Fw.Secondary)
-        FwSegmented(
-            options = listOf(stringResource(R.string.fw_debug_logging_off), stringResource(R.string.fw_debug_logging_on)),
-            selected = if (logging) 1 else 0,
-            onSelect = { index ->
-                val value = index == 1
-                DebugLog.setEnabled(context, value)
-                logging = value
-            },
-            modifier = Modifier.fillMaxWidth(),
-        )
+        FwSettingRow(stringResource(R.string.fw_debugging), subtitle = stringResource(R.string.fw_debugging_hint)) {
+            FwSwitch(logging, { on ->
+                DebugLog.setEnabled(context, on)
+                logging = on
+                deleting = !on
+            })
+        }
+
+        if (marks.isNotEmpty()) MarkedPictures(marks, leftOut) { mark, include -> leftOut = if (include) leftOut - mark else leftOut + mark }
+
+        Text(stringResource(R.string.fw_debug_report_contents), style = Fw.Secondary)
         FwButton(if (building) stringResource(R.string.fw_preparing_report) else stringResource(R.string.fw_share_debug_report), {
             building = true
             failed = false
             scope.launch {
                 val zip = withContext(Dispatchers.IO) {
-                    runCatching { DebugReport.build(context, launcher.debugSummary(), launcher.gameFolder(), launcher.debugSecrets()) }.getOrNull()
+                    runCatching { DebugReport.build(context, launcher.debugSummary(), launcher.gameFolder(), launcher.debugSecrets(), leftOut) }.getOrNull()
                 }
                 building = false
                 if (zip != null) DebugReport.share(context, zip) else failed = true
@@ -838,6 +849,40 @@ private fun TroubleshootingSection(launcher: LauncherController, onOpenControlle
         }, kind = FwButtonKind.Ghost)
 
         if (copied) Text(stringResource(R.string.fw_diagnostics_copied), style = Fw.Secondary)
+    }
+
+    if (!deleting) return
+    FwDialog(
+        title = stringResource(R.string.fw_debug_delete_title),
+        message = stringResource(R.string.fw_debug_delete_text),
+        confirm = stringResource(R.string.fw_storage_delete),
+        onConfirm = {
+            deleting = false
+            scope.launch {
+                withContext(Dispatchers.IO) { DebugSessions.clear(context) }
+                marks = emptyList()
+            }
+        },
+        onDismiss = { deleting = false },
+        dismiss = stringResource(R.string.fw_debug_keep),
+        destructive = true,
+    )
+}
+
+/** The pictures of the marked problems, so the player sees what a report would show and can leave one out. */
+@Composable
+private fun MarkedPictures(marks: List<File>, leftOut: Set<File>, onInclude: (File, Boolean) -> Unit) {
+    Text(stringResource(R.string.fw_debug_pictures), style = Fw.Secondary)
+
+    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        marks.forEachIndexed { index, mark ->
+            val picture by produceState<Bitmap?>(null, mark) { value = withContext(Dispatchers.IO) { DebugMark.preview(mark) } }
+            Column(Modifier.width(168.dp)) {
+                picture?.let { Image(it.asImageBitmap(), contentDescription = null, Modifier.fillMaxWidth().height(78.dp), contentScale = ContentScale.Crop) }
+
+                FwCheckbox(stringResource(R.string.fw_debug_picture, index + 1), mark !in leftOut, { onInclude(mark, it) })
+            }
+        }
     }
 }
 
