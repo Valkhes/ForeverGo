@@ -78,7 +78,7 @@ internal class DeviceTestReport(
             val build = root?.let(BuildInfo::read)?.active(product)?.get("Version").orEmpty()
             val game = product?.let { "${it.displayName} $build".trim() } ?: "no game found"
             val addon = onOff(TouchSettings.bool(context, TouchOption.ADDON_UI))
-            val frameGeneration = onOff(FrameGeneration.runs(context, gpu, DebugReport.gameFolder(context)))
+            val frameGeneration = FrameGeneration.summary(context, gpu, DebugReport.gameFolder(context))
             val controller = InputRouting.devices().any(ExternalController::isGameController)
             return DeviceTestReport(
                 device = listOf(

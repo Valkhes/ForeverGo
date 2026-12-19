@@ -153,4 +153,54 @@ class FrameGenerationTest {
         assertFalse(FrameGeneration.dllFile(context).exists())
         assertFalse(FrameGeneration.isArmed(context))
     }
+
+    @Test
+    fun `players from before the engine choice stay on LSFG with their switch`() {
+        val prefs = context.getSharedPreferences("wow_settings", 0)
+        prefs.edit().clear().commit()
+        assertEquals(FrameGenEngine.LSFG, FrameGeneration.engine(context))
+        assertFalse(FrameGeneration.isEnabled(context))
+
+        FrameGeneration.import(context, dll().inputStream())
+        assertTrue(FrameGeneration.isArmed(context))
+        assertEquals("on (LSFG 3.1)", FrameGeneration.summary(context, GpuProfile.ADRENO_740, null))
+
+        prefs.edit().putString("frame_generation_engine", "one from a newer build").commit()
+        assertEquals(FrameGenEngine.LSFG, FrameGeneration.engine(context))
+        prefs.edit().clear().commit()
+    }
+
+    @Test
+    fun `ZeroFG and WFG need the switch and the driver but no file`() {
+        FrameGeneration.setUsedLastLaunch(context, true)
+        val log = java.io.File.createTempFile("gx-", ".log").apply { writeText(crashedRebuild.joinToString("\n")) }
+        listOf(FrameGenEngine.ZEROFG, FrameGenEngine.WFG).forEach { engine ->
+            FrameGeneration.setEngine(context, engine)
+            FrameGeneration.setEnabled(context, false)
+            assertFalse(FrameGeneration.isArmed(context))
+            FrameGeneration.setEnabled(context, true)
+            assertTrue(FrameGeneration.isArmed(context))
+
+            // Asked on Adreno too, and no answer may mention Lossless.dll.
+            assertNull(FrameGeneration.blocker(context, GpuProfile.ADRENO_740, log) { it == engine })
+            val blocker = FrameGeneration.blocker(context, GpuProfile.ADRENO_740, log) { false }
+            assertEquals(FrameGeneration.Blocker.UNSUPPORTED, blocker)
+            assertFalse("Lossless" in context.getString(blocker!!.message))
+            assertEquals(engine, FrameGeneration.engine(context))
+        }
+        FrameGeneration.setEngine(context, FrameGenEngine.LSFG)
+        assertFalse(FrameGeneration.isArmed(context))
+        context.getSharedPreferences("wow_settings", 0).edit().clear().commit()
+    }
+
+    @Test
+    fun `names ids and the WFG floor match the renderer`() {
+        val cpp = java.io.File("src/main/cpp/framegen")
+        val support = java.io.File(cpp, "framegen_support.h").readText()
+        FrameGenEngine.entries.forEach {
+            assertTrue(it.name, "FRAMEGEN_${it.name} = ${it.id}," in support)
+            assertTrue(it.name, "return \"${it.fullName}\";" in java.io.File(cpp, "framegen_${it.key}.cpp").readText())
+        }
+        assertTrue("kMinFpsOff = ${FrameGenEngine.WFG_FLOOR_FPS}.0f;" in java.io.File(cpp, "framegen_wfg.cpp").readText())
+    }
 }

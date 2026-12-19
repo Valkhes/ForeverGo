@@ -19,7 +19,10 @@ import kotlinx.serialization.json.Json
  */
 @SuppressLint("ApplySharedPref") // A crash can follow within milliseconds, so these small writes can't wait for apply().
 internal object LaunchHistory {
-    /** [observed] is only stored once a newer launch exists; until then [DriverEvidence] has it. */
+    /**
+     * [observed] is only stored once a newer launch exists; until then [DriverEvidence] has it. [engine] is the frame
+     * generator with its version, the last one picked when it was changed in the game.
+     */
     @Serializable
     internal data class Launch(
         val at: Long,
@@ -31,6 +34,7 @@ internal object LaunchHistory {
         val resolution: String,
         val options: String,
         val frameGeneration: Boolean,
+        val engine: String? = null,
         val observed: String? = null,
         val avgFps: Int? = null,
         val seconds: Int? = null,
@@ -72,6 +76,15 @@ internal object LaunchHistory {
         live = context.applicationContext
     }
 
+    /** The player changed the frame generator in the running game, so a crash from here on is this one's. */
+    @Synchronized
+    fun engineChanged(engine: String) {
+        val context = live ?: return
+        val launches = list(context)
+        val launch = launches.lastOrNull() ?: return
+        save(context, launches.dropLast(1) + launch.copy(engine = engine))
+    }
+
     /** The game screen closed for [reason]. Only the first call after a [start] counts. [avgFps] is 0 without a reading. */
     @Synchronized
     fun complete(reason: String, avgFps: Float?, seconds: Float?) {
@@ -106,7 +119,7 @@ internal object LaunchHistory {
         "DXVK ${launch.dxvk}",
         launch.resolution,
         "options ${launch.options}",
-        "frame generation ${if (launch.frameGeneration) "on" else "off"}",
+        "frame generation " + if (launch.frameGeneration) listOfNotNull("on", launch.engine?.let { "($it)" }).joinToString(" ") else "off",
         launch.avgFps?.let { "$it FPS average" },
         launch.seconds?.let { if (it < 60) "$it s" else "${it / 60} min" },
         launch.ended ?: if (running) "still running" else "no exit recorded",

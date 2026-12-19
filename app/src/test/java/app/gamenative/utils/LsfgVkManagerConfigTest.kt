@@ -1,5 +1,7 @@
 package app.gamenative.utils
 
+import app.gamenative.wow.FrameGenEngine
+import app.gamenative.wow.FrameGeneration
 import app.gamenative.wow.touch.BatterySaver
 import com.winlator.container.Container
 import com.winlator.core.envvars.EnvVars
@@ -144,6 +146,55 @@ class LsfgVkManagerConfigTest {
         assertOneOwner(35)
         assertFalse(launchEnv().has("LSFG_CONFIG"))
         assertFalse(manifest.exists())
+    }
+
+    @Test
+    fun theOtherEnginesRunInTheHostRendererWithoutTheDllOrTheLayer() {
+        val context = RuntimeEnvironment.getApplication()
+        val manifest = File(container.rootDir, ".local/share/vulkan/implicit_layer.d/VkLayer_LS_frame_generation.json")
+        File(container.rootDir, ".local/share/lsfg-vk/Lossless.dll").delete()
+        assertFalse(LsfgVkManager.isArmed(container))
+
+        listOf(FrameGenEngine.ZEROFG, FrameGenEngine.WFG).forEach {
+            container.putExtra(LsfgVkManager.EXTRA_ENGINE, it.key)
+            assertTrue(LsfgVkManager.isArmed(container))
+            assertFalse(LsfgVkManager.ensureRuntimeInstalled(context, container))
+            container.putExtra(LsfgVkManager.EXTRA_BACKEND, "legacy")
+            manifest.apply { parentFile?.mkdirs() }.writeText("{}")
+            assertFalse(LsfgVkManager.applyLaunchEnv(container, EnvVars()))
+            assertFalse(manifest.exists())
+            assertTrue(LsfgVkManager.isNativeBackend(container))
+            assertNull(LsfgVkManager.prepareNativeCache(context, container))
+        }
+    }
+
+    @Test
+    fun switchingTheEngineInTheGameSilencesTheLayerAndOnlyWaitsForOneThatIsNotLoaded() {
+        val context = RuntimeEnvironment.getApplication()
+        launch("legacy", 3)
+        LsfgVkManager.applyLaunchEnv(container, EnvVars())
+        LsfgQuickMenuHelper.applyEngine(context, container, FrameGenEngine.ZEROFG)
+        assertEquals(FrameGenEngine.ZEROFG, LsfgVkManager.engine(container))
+        assertEquals("1", written("multiplier"))
+        assertOneOwnerIsTheHost()
+        LsfgQuickMenuHelper.applyEngine(context, container, FrameGenEngine.LSFG)
+        assertEquals("3", written("multiplier"))
+
+        // Started with ZeroFG the layer isn't there, so legacy LSFG is saved for the next start.
+        container.putExtra(LsfgVkManager.EXTRA_ENGINE, "zerofg")
+        LsfgVkManager.applyLaunchEnv(container, EnvVars())
+        LsfgQuickMenuHelper.applyEngine(context, container, FrameGenEngine.LSFG)
+        assertEquals(FrameGenEngine.ZEROFG, LsfgVkManager.engine(container))
+        assertEquals(FrameGenEngine.LSFG, FrameGeneration.engine(context))
+        container.putExtra(LsfgVkManager.EXTRA_BACKEND, "native")
+        LsfgQuickMenuHelper.applyEngine(context, container, FrameGenEngine.LSFG)
+        assertEquals(FrameGenEngine.LSFG, LsfgVkManager.engine(container))
+    }
+
+    private fun assertOneOwnerIsTheHost() {
+        assertEquals("0", written("fps_limit"))
+        val native = LsfgVkManager.isNativeBackend(container)
+        assertEquals(35, BatterySaver.route(35, 0, true, LsfgVkManager.multiplier(container), native).present)
     }
 
     @Test
