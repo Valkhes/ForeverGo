@@ -93,8 +93,10 @@ import app.gamenative.wow.input.KeyboardAppTyping
 import app.gamenative.wow.ui.theme.Fw
 import app.gamenative.wow.debug.DebugLog
 import app.gamenative.wow.FrameGeneration
+import app.gamenative.wow.GameGraphicsPresets
 import app.gamenative.wow.DriverDevice
 import app.gamenative.wow.GraphicsDrivers
+import app.gamenative.wow.GraphicsPreset
 import app.gamenative.wow.GraphicsTuning
 import app.gamenative.wow.GraphicsWrapper
 import app.gamenative.wow.TurnipCatalog
@@ -510,8 +512,10 @@ fun SettingsScreen(
                             }
                         }
                         SettingsPane.Graphics -> {
+                            var renderSize by remember { mutableStateOf(RenderSizes.selected) }
+                            GamePresetSection(launcher, onPresetApplied = { renderSize = it.renderSize })
                             WrapperAndDriverSection(launcher)
-                            ResolutionSection(launcher)
+                            ResolutionSection(launcher, current = renderSize, onSelect = { renderSize = it })
                             if (allowsFrameGeneration(launcher.gpu)) FrameGenerationSection()
                             BatterySaverSection()
                         }
@@ -1451,9 +1455,109 @@ private fun StickDeadzoneRow(enabled: Boolean) {
 
 /** Settings, Resolution: the game's screen size, from the device profile or picked here. */
 @Composable
-private fun ResolutionSection(launcher: LauncherController) {
+private fun presetTitle(preset: GraphicsPreset): String = stringResource(
+    when (preset) {
+        GraphicsPreset.MINIMUM -> R.string.fw_preset_minimum
+        GraphicsPreset.LOW -> R.string.fw_preset_low
+        GraphicsPreset.MEDIUM -> R.string.fw_preset_medium
+    },
+)
+
+@Composable
+private fun presetDescription(preset: GraphicsPreset): String = stringResource(
+    when (preset) {
+        GraphicsPreset.MINIMUM -> R.string.fw_preset_minimum_desc
+        GraphicsPreset.LOW -> R.string.fw_preset_low_desc
+        GraphicsPreset.MEDIUM -> R.string.fw_preset_medium_desc
+    },
+)
+
+@Composable
+internal fun GraphicsPresetDialog(
+    gpu: GpuProfile,
+    confirmLabel: String,
+    dismissLabel: String,
+    onApply: (GraphicsPreset) -> Unit,
+    onDismiss: () -> Unit,
+) {
     val context = LocalContext.current
-    var current by remember { mutableStateOf(RenderSizes.selected) }
+    val recommended = remember(gpu) { GameGraphicsPresets.recommended(gpu, GameGraphicsPresets.totalMemoryBytes(context)) }
+    var selected by remember(recommended) { mutableStateOf(recommended) }
+    FwDialog(
+        title = stringResource(R.string.fw_preset_dialog_title),
+        message = stringResource(R.string.fw_preset_dialog_message),
+        confirm = confirmLabel,
+        onConfirm = { onApply(selected) },
+        onDismiss = onDismiss,
+        dismiss = dismissLabel,
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            GraphicsPreset.entries.forEach { preset ->
+                FwRow(selected = preset == selected, onClick = { selected = preset }) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Text(presetTitle(preset), style = Fw.Text)
+                            if (preset == recommended) {
+                                Text(stringResource(R.string.fw_preset_recommended), style = Fw.Data.copy(color = Fw.Brass))
+                            }
+                        }
+                        Text(presetDescription(preset), style = Fw.Secondary)
+                    }
+                    if (preset == selected) {
+                        Icon(Icons.Filled.Check, contentDescription = null, tint = Fw.Brass, modifier = Modifier.size(18.dp))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun GamePresetSection(launcher: LauncherController, onPresetApplied: (GraphicsPreset) -> Unit) {
+    val context = LocalContext.current
+    var showDialog by remember { mutableStateOf(false) }
+    var appliedPreset by remember { mutableStateOf(GameGraphicsPresets.lastApplied(context)) }
+    var statusMessage by remember { mutableStateOf<String?>(null) }
+
+    FwSection(stringResource(R.string.fw_preset_section)) {
+        FwSettingRow(
+            title = stringResource(R.string.fw_preset_dialog_title),
+            subtitle = stringResource(R.string.fw_preset_settings_subtitle),
+            onClick = { showDialog = true },
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                appliedPreset?.let { Text(presetTitle(it), style = Fw.Data.copy(color = Fw.Bone)) }
+                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = Fw.Ash)
+            }
+        }
+        statusMessage?.let { Text(it, style = Fw.Secondary.copy(color = Fw.Brass)) }
+    }
+
+    if (showDialog) {
+        val appliedLabel = stringResource(R.string.fw_preset_applied)
+        GraphicsPresetDialog(
+            gpu = launcher.gpu,
+            confirmLabel = stringResource(R.string.fw_preset_apply),
+            dismissLabel = stringResource(R.string.fw_cancel),
+            onApply = { preset ->
+                showDialog = false
+                launcher.applyGraphicsPreset(preset, thenLaunch = false) {
+                    appliedPreset = preset
+                    statusMessage = appliedLabel
+                    onPresetApplied(preset)
+                }
+            },
+            onDismiss = { showDialog = false },
+        )
+    }
+}
+
+@Composable
+private fun ResolutionSection(launcher: LauncherController, current: RenderSize, onSelect: (RenderSize) -> Unit) {
+    val context = LocalContext.current
     FwSection(stringResource(R.string.fw_resolution)) {
         Text(stringResource(R.string.fw_the_size_the_game_runs_at_higher), style = Fw.Secondary)
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -1461,7 +1565,7 @@ private fun ResolutionSection(launcher: LauncherController) {
                 val result = remember(r) { fitScreenSizeToWindow(context, launcher.gpu.screenSize, r) }
                 FwRow(selected = r == current, onClick = {
                     RenderSizes.save(context, r)
-                    current = r
+                    onSelect(r)
                 }) {
                     Text(if (r == RenderSize.AUTO) stringResource(R.string.fw_automatic_for_this_device) else r.label, style = Fw.Text, modifier = Modifier.weight(1f))
                     Text(result, style = Fw.Data.copy(color = Fw.Ash))
