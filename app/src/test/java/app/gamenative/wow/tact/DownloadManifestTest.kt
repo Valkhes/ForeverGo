@@ -35,6 +35,18 @@ class DownloadManifestTest {
         assertEquals(listOf(0), manifest.select(wanted, DownloadManifest.OPTIONAL_TAGS).toList())
     }
 
+    @Test
+    fun aLanguageTheBuildDoesNotShipFallsBackToEnglish() {
+        val manifest = DownloadManifest.parse(TactFixtures.downloadManifest(entries, 3))
+        assertEquals("deDE", manifest.shippedLocale("deDE"))
+        for (locale in listOf("enGB", "itIT", "xxXX")) assertEquals("enUS", manifest.shippedLocale(locale))
+    }
+
+    @Test(expected = IOException::class)
+    fun refusesRatherThanTakeEveryLanguage() {
+        DownloadManifest.parse(TactFixtures.downloadManifest(entries.filter { "enUS" !in it.tags }, 3)).shippedLocale("itIT")
+    }
+
     @Test(expected = IOException::class)
     fun rejectsOtherFiles() {
         DownloadManifest.parse("IN".toByteArray() + ByteArray(20))

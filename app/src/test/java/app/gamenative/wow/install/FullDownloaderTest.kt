@@ -85,7 +85,7 @@ class FullDownloaderTest {
                 DownloadSpec(far.first, far.second.size.toLong(), us),
                 DownloadSpec(other.first, other.second.size.toLong(), us),
                 DownloadSpec(loose.first, loose.second.size.toLong(), us),
-                DownloadSpec(german.first, german.second.size.toLong(), setOf("Windows", "arm64", "deDE", "EU")),
+                DownloadSpec(german.first, german.second.size.toLong(), setOf("Windows", "arm64", "deDE", "US", "EU")),
                 DownloadSpec(missing, 1234, us),
             ),
             version = 2,
@@ -111,12 +111,17 @@ class FullDownloaderTest {
         }
         server.start()
 
+        writeBuildInfo("enUS", cdnKey)
+    }
+
+    private fun writeBuildInfo(locale: String, cdnKey: String = BuildInfo.read(root)!!.active(WowProduct.FOREVER)!!.getValue("CDN Key")) {
         val info = BuildInfo(
             GameInstaller.BUILD_INFO_HEADER,
             listOf(
                 mapOf(
                     "Branch" to "us", "Active" to "1", "Build Key" to buildKey, "CDN Key" to cdnKey, "CDN Path" to "tpr/wow",
-                    "CDN Hosts" to "${server.hostName}:${server.port}", "Tags" to "Windows arm64 US? enUS speech?:Windows arm64 US? enUS text?",
+                    "CDN Hosts" to "${server.hostName}:${server.port}",
+                    "Tags" to "Windows arm64 US? $locale speech?:Windows arm64 US? $locale text?",
                     "Version" to "1.60.1.70707", "Product" to WowProduct.FOREVER.code,
                 ),
             ),
@@ -127,8 +132,8 @@ class FullDownloaderTest {
     @After
     fun tearDown() = server.shutdown()
 
-    private fun downloader(gameRunning: () -> Boolean = { false }) =
-        FullDownloader(http = OkHttpClient(), cdnScheme = "http", workers = 2, usableSpace = { Long.MAX_VALUE }, gameRunning = gameRunning, retryDelayMs = { 0 }, gamePollMs = 10)
+    private fun downloader(space: Long = Long.MAX_VALUE, gameRunning: () -> Boolean = { false }) =
+        FullDownloader(http = OkHttpClient(), cdnScheme = "http", workers = 2, usableSpace = { space }, gameRunning = gameRunning, retryDelayMs = { 0 }, gamePollMs = 10)
 
     private val req get() = InstallRequest(root, WowProduct.FOREVER, full = true)
 
@@ -187,6 +192,61 @@ class FullDownloaderTest {
         assertFalse(requested.contains(cdnPath("data", archive1)))
         assertTrue(requested.contains(cdnPath("data", archive2)))
         assertEquals(5, stored(1).size)
+    }
+
+    @Test
+    fun languagesWithoutATagGetEnglishInsteadOfEveryLanguage() = runBlocking {
+        for ((i, locale) in listOf("enGB", "itIT").withIndex()) {
+            writeBuildInfo(locale)
+            val before = File(root, BuildInfo.FILE_NAME).readText()
+            downloader().run(req) {}
+            val keys = stored(i + 1)
+            assertEquals(locale, 5, keys.size)
+            assertFalse(locale, blte.getValue("german").first.substring(0, 18) in keys)
+            assertEquals("the install stays in the player's language", before, File(root, BuildInfo.FILE_NAME).readText())
+        }
+    }
+
+    @Test
+    fun resumesADownloadThatHoldsOtherLanguagesToo() = runBlocking {
+        writeBuildInfo("enGB")
+        val staged = StorageBuilder(File(root, "Data/${FullDownloader.STAGING}"))
+        staged.openSegment().use { segment ->
+            for (name in listOf("german", "near1")) {
+                val (key, bytes) = blte.getValue(name)
+                assertTrue(segment.append(TactFixtures.unhex(key), bytes.size, bytes.inputStream()))
+            }
+        }
+        staged.commit()
+        val near1 = blte.getValue("near1").second.size.toLong()
+        val total = listOf("near1", "near2", "far", "other", "loose").sumOf { blte.getValue(it).second.size.toLong() } + 1234
+
+        try {
+            downloader(space = 0).run(req) {}
+            throw AssertionError("expected failure")
+        } catch (e: InsufficientSpaceException) {
+            assertEquals("only the rest of the selection needs space", ((total - near1) * 1.05).toLong() + 1_000_000_000, e.needed)
+        }
+
+        val progress = CopyOnWriteArrayList<InstallProgress>()
+        downloader().run(req) { progress += it }
+        val downloading = progress.filter { it.phase == InstallProgress.Phase.DOWNLOADING }
+        assertEquals(near1, downloading.first().doneBytes)
+        assertTrue(progress.all { it.doneBytes <= it.totalBytes })
+        assertEquals(total to total, downloading.last().let { it.doneBytes to it.totalBytes })
+        assertTrue(downloading.last().detail!!.contains("6 of 6"))
+
+        val keys = stored(1)
+        assertEquals("the five selected files and the German one already there", 6, keys.size)
+        for ((key, bytes) in blte.values) assertArrayEquals(bytes, keys[key.substring(0, 18)])
+        assertTrue(FullDownloader.isComplete(root, WowProduct.FOREVER))
+    }
+
+    @Test
+    fun ordersArchiveFilesPastTwoMillionPositions() {
+        val spots = listOf(0xFFFFFFFFL to 2_105_684, 4097L to 0, 4096L to 2_097_152, 0L to Int.MAX_VALUE)
+        val order = spots.map { (offset, position) -> FullDownloader.packSpot(offset, position) }.sorted().map(FullDownloader::spotPosition)
+        assertEquals(listOf(Int.MAX_VALUE, 2_097_152, 0, 2_105_684), order)
     }
 
     @Test

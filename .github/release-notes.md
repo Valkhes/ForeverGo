@@ -24,6 +24,7 @@ We have only tested it on Snapdragon. We don't have a Mali, Xclipse or PowerVR p
 
 - **Mail:** on a nearly square screen, such as an unfolded foldable, an open letter could run off the right side of the screen. The mailbox now gets smaller while a letter is open, so both fit. We haven't tried this on a foldable yet, so please tell us if it's still cut off.
 - **Addons → Browse:** when CurseForge turns our search down, the list now says that CurseForge search isn't available. Before, it said "Nothing found". Without a connection, it tells you to check it.
+- **Download all game data:** the full game download now finishes for English (UK) and Italian, and no longer downloads every language.
 - **What's new in the game:** the ForeverGo window now lists the addon changes since Beta 4, including how to hide the buttons around your pet.
 
 Everything in the last update is in the [Beta 4.1 release notes](https://github.com/racha/ForeverGo/releases/tag/v0.0.1-beta.4.1%2B401).
