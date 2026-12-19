@@ -304,6 +304,8 @@ end
 
 local petRoot = CreateFrame("Frame", "ForeverywhereTouchPet", ns.Secure)
 local petPortrait = Slot.Skin(petRoot).icon
+-- Slot.Skin's mouse scripts turn the mouse on for the whole box, which then keeps taps and camera drags from the world.
+petRoot:EnableMouse(false)
 -- The action buttons' own parent: collapsing hides it alone, so each button keeps its own shown state for empty slots.
 local petRing = CreateFrame("Frame", "ForeverywhereTouchPetRing", petRoot, "SecureFrameTemplate")
 petRing:SetAllPoints(petRoot)

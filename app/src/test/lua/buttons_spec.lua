@@ -50,7 +50,13 @@ function frameMethods.CreateTexture(f) local t = newFrame("tex", f) local list =
 function frameMethods.CreateMaskTexture(f) return newFrame("mask", f) end
 function frameMethods.CreateAnimationGroup(f) return newFrame("anims", f) end
 function frameMethods.CreateAnimation(f) return newFrame("anim", f) end
-function frameMethods.SetScript(f, name, fn) f.scripts = f.scripts or {} f.scripts[name] = fn end
+-- Like WoW: a mouse script turns the frame's mouse on, also on a plain Frame, until EnableMouse(false).
+local MOUSE_SCRIPTS = { OnEnter = true, OnLeave = true, OnMouseDown = true, OnMouseUp = true }
+function frameMethods.SetScript(f, name, fn)
+	f.scripts = f.scripts or {}
+	f.scripts[name] = fn
+	if MOUSE_SCRIPTS[name] then f.mouse = true end
+end
 -- Like WoW: a hook runs after the script already set, or becomes the script.
 function frameMethods.HookScript(f, name, fn)
 	f.hooks = f.hooks or {}
@@ -58,6 +64,7 @@ function frameMethods.HookScript(f, name, fn)
 	f.scripts = f.scripts or {}
 	local old = f.scripts[name]
 	f.scripts[name] = old and function(...) old(...) fn(...) end or fn
+	if MOUSE_SCRIPTS[name] then f.mouse = true end
 end
 function frameMethods.SetFrameRef(f, k, v) f.refs = f.refs or {} f.refs[k] = v end
 function frameMethods.CreateFontString(f) return newFrame("label", f) end
@@ -124,7 +131,7 @@ AscendStop = function() end
 
 CreateFrame = function(kind, name, parent, template)
 	local f = newFrame(name, parent, template)
-	f.template = template
+	f.template, f.kind = template, kind
 	if template and template:find("DialogHeaderTemplate") then f.Text = newFrame("headerText", f) end
 	if template and template:find("ButtonFrameTemplate") then
 		f.TitleContainer, f.CloseButton = { TitleText = newFrame("titleText", f) }, newFrame("blizzClose", f)
@@ -253,6 +260,8 @@ ns.Slot = {
 	Skin = function(owner, icon)
 		local s = skinned[owner] or { icon = icon or newFrame("icon", owner), selected = false, empty = true }
 		skinned[owner] = s
+		-- The real one hooks OnEnter and OnMouseDown, which turns the owner's mouse on.
+		if rawget(owner, "mouse") == nil then owner.mouse = true end
 		return s
 	end,
 	Size = function(owner, d, inset, dy) local s = skinned[owner] if s then s.d, s.inset, s.dy = d, inset, dy end end,
@@ -946,13 +955,26 @@ local function petHoldOnce()
 	hold.scripts.PostClick(hold)
 	return true
 end
+-- Every frame of the pet cluster that takes a finger: shown with its mouse on, which a Button has from the start.
+local function petCatchers()
+	local out = {}
+	for _, f in ipairs(frames) do
+		local mouse, name = rawget(f, "mouse"), rawget(f, "name") or ""
+		if mouse == nil then mouse = (rawget(f, "kind") or ""):find("Button") ~= nil end
+		if mouse and visible(f) and name:find("^ForeverywhereTouchPet") then out[#out + 1] = name:match("^ForeverywhereTouchPet(.*)") end
+	end
+	table.sort(out, function(a, b) return (tonumber(a) or 0) < (tonumber(b) or 0) end)
+	return table.concat(out, " ")
+end
 local function petSeen(i) return visible(_G["ForeverywhereTouchPet" .. i]) end
 do
 	local root, hold, ring = _G.ForeverywhereTouchPet, _G.ForeverywhereTouchPetHold, _G.ForeverywhereTouchPetRing
 	ns.Fire("PET_BAR_UPDATE")
 	eq(ns.char.petCollapsed, nil, "nothing saved until the first hold") eq(petSeen(1), true, "expanded by default")
 	eq(hold.parent, root, "the hold area stays when the ring goes") eq(hold.w, ns.Dp(40), "portrait sized")
-	eq(rawget(root, "mouse"), nil, "no mouse on the box") eq(rawget(ring, "mouse"), nil, "nor on the ring")
+	-- The box spans the portrait, the ring and the gaps. With mouse on, it swallows taps and the beacon calls a camera drag UI.
+	eq(not rawget(root, "mouse"), true, "the box lets taps and camera drags through") eq(rawget(ring, "mouse"), nil, "so does the ring")
+	eq(petCatchers(), "Hold 1 2 3 4 5 6", "only the portrait and the visible buttons take a finger")
 	eq(registered(hold, "LeftButtonUp"), false, "a tap does nothing here") eq(hold.pass[1], "LeftButton", "taps and camera drags pass to the world")
 	eq(hold.motion, false, "not a mouse focus: the app keeps its camera drag")
 
@@ -960,6 +982,7 @@ do
 	local w, points, size, dirty = root.w, root.points, slotOf(root).d, ns.dirty
 	assert(petHoldOnce()) eq(ns.char.petCollapsed, true) eq(ns.dirty, dirty + 1, "unsaved until a reload")
 	for i = 1, 10 do eq(petSeen(i), false, "collapsed " .. i) end
+	eq(petCatchers(), "Hold", "hidden buttons leave their place to the world")
 	eq(visible(root), true, "portrait stays") eq(visible(hold), true) eq(root.w, w) eq(root.points, points) eq(slotOf(root).d, size)
 
 	-- Pet events, a resummon and a swap while collapsed leave it collapsed; the slots keep up underneath.
