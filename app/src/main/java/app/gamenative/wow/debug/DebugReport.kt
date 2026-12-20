@@ -81,41 +81,51 @@ object DebugReport {
         val zip = File(dir, "ForeverGo-report-$stamp.zip")
         val external = context.getExternalFilesDir(null) ?: context.filesDir
         val files = LinkedHashMap<String, String>()
+        val broken = StringBuilder()
+        // A part that can't be read is named in the report and doesn't cost the rest of it.
+        fun <T> part(name: String, otherwise: T, read: () -> T) = runCatching(read).getOrElse {
+            Timber.w(it, "Report without $name")
+            broken.append("$name: ${it.stackTraceToString()}\n")
+            otherwise
+        }
+        fun put(name: String, read: () -> String) = part(name, "", read).let { if (it.isNotEmpty()) files[name] = it }
         fun putFile(name: String, file: File) {
-            if (file.isFile) runCatching { files[name] = tail(file) }.onFailure { Timber.w(it, "Report skipped $name") }
+            if (file.isFile) put(name) { tail(file) }
         }
 
-        val sessions = runCatching { SessionReport.all(context, gameFolder) }.onFailure { Timber.w(it, "Report without sessions") }.getOrDefault(emptyList())
+        val sessions = part("sessions", emptyList()) { SessionReport.all(context, gameFolder) }
         // The last game is what a report is about. Without one it's this run of the app.
         val main = sessions.firstOrNull { it.session.game } ?: sessions.firstOrNull()
-        val facts = PhoneLog.facts(context)
-        val settings = changedSettings(context)
-        val graphics = lastGraphics(context)?.let { "Last graphics launch: $it" }
+        val facts = part("phone", emptyMap()) { PhoneLog.facts(context) }
+        val settings = part("settings", emptyMap()) { changedSettings(context) }
+        val graphics = part("last graphics", null) { lastGraphics(context) }?.let { "Last graphics launch: $it" }
         val place = GamePlace.of(context, gameFolder?.parentFile ?: File(GamePath.load(context)))
-        val systemExtras = listOf(
+        val systemExtras = part("system", emptyList()) { listOf(
             "Game place: ${place ?: "unknown"}",
             "Memory page size: ${GameConfigSnapshot.memoryPageSize()}",
             "Vulkan hardware: ${GameConfigSnapshot.vulkanHardwareSummary(context)}",
             "Free storage: ${GameConfigSnapshot.storageSummary(context, gameFolder)}",
             "Shader caches: ${GameConfigSnapshot.shaderCacheSummary(context)}",
-        )
-        val configSection = GameConfigSnapshot.configSection(gameFolder)?.let { "\n$it\n" }.orEmpty()
-        val known = summary + systemExtras + listOfNotNull(graphics, DriverEvidence.summary(context))
-        files["summary.txt"] = main?.let { overview(it, settings) }.orEmpty() + summaryText(known) + facts.map { (name, value) -> "Phone, $name: $value" }.joinToString("\n", "\n", "\n") +
-            configSection + "\n" + LaunchHistory.report(context) + "\n" + GraphicsRecovery.exitReport(context)
-        files["summary.json"] = summaryJson(main, sessions, facts, settings, known)
-            .put("game", place?.json() ?: JSONObject.NULL).put("launches", launchesJson(context)).toString(1)
+        ) }
+        val configSection = part("config", null) { GameConfigSnapshot.configSection(gameFolder) }?.let { "\n$it\n" }.orEmpty()
+        val known = summary + systemExtras + listOfNotNull(graphics, part("driver evidence", null) { DriverEvidence.summary(context) })
+        files["summary.txt"] = part("overview", "") { main?.let { overview(it, settings) }.orEmpty() } + summaryText(known) +
+            facts.map { (name, value) -> "Phone, $name: $value" }.joinToString("\n", "\n", "\n") + configSection + "\n" +
+            part("launches", "") { LaunchHistory.report(context) } + "\n" + part("exits", "") { GraphicsRecovery.exitReport(context) }
+        put("summary.json") {
+            summaryJson(main, sessions, facts, settings, known).put("game", place?.json() ?: JSONObject.NULL).put("launches", launchesJson(context)).toString(1)
+        }
         sessions.forEach { session ->
             val at = if (session === main) "" else "sessions/${session.session.dir.name}/"
-            files["${at}timeline.log"] = session.timeline()
+            put("${at}timeline.log") { session.timeline() }
             for (stream in listOf(DebugStream.LOGCAT, DebugStream.WINE)) {
-                SessionFiles.read(session.session.dir, stream).takeIf { it.isNotEmpty() }?.let { files[at + stream.file] = SessionReport(session.session, it, emptyList()).timeline() }
+                put(at + stream.file) { SessionFiles.read(session.session.dir, stream).takeIf { it.isNotEmpty() }?.let { SessionReport(session.session, it, emptyList()).timeline() }.orEmpty() }
             }
-            for (name in listOf(VulkanDump.PHONE, VulkanDump.GAME)) File(session.session.dir, name).takeIf { it.isFile }?.let { files[at + name] = it.readText() }
+            for (name in listOf(VulkanDump.PHONE, VulkanDump.GAME)) File(session.session.dir, name).takeIf { it.isFile }?.let { put(at + name) { it.readText() } }
             session.marks.forEach { putFile("${at}marks/${it.name}/${DebugMark.STATE}", File(it, DebugMark.STATE)) }
         }
-        files["diagnostics.txt"] = rawDiagnostics(context)
-        files["logcat.txt"] = logcat()
+        put("diagnostics.txt") { rawDiagnostics(context) }
+        put("logcat.txt") { logcat() }
         putFile("app.log", File(DebugLog.dir(context), "app.log"))
         putFile("app.log.1", File(DebugLog.dir(context), "app.log.1"))
         putFile("telemetry.log", SessionTelemetry.file(context))
@@ -130,12 +140,13 @@ object DebugReport {
             newest(File(game, "Logs"), GAME_LOGS).forEach { putFile("game/Logs/${it.name}", it) }
             newest(File(game, "Errors"), 5).forEach { putFile("game/Errors/${it.name}", it) }
         }
+        if (broken.isNotEmpty()) files["summary_missing.txt"] = broken.toString()
 
         // Only once everything is read: a name found in one file can be in any other.
         val redactor = Redactor.of(context, gameFolder, files.values, secrets)
         val entries = files.map { (name, text) -> Entry(name, redactor.clean(text).toByteArray(), rank(name)) }.toMutableList()
         entries.firstOrNull { it.name == "timeline.log" }?.let { timeline ->
-            SessionReport.parts(String(timeline.bytes)).forEach { (part, text) -> entries += Entry("parts/$part.log", text.toByteArray(), rank("parts/")) }
+            SessionReport.parts(String(timeline.bytes)).forEach { (name, text) -> entries += Entry("parts/$name.log", text.toByteArray(), rank("parts/")) }
         }
         sessions.forEach { session ->
             val at = if (session === main) "" else "sessions/${session.session.dir.name}/"

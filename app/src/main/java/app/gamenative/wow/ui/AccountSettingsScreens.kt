@@ -1,6 +1,7 @@
 package app.gamenative.wow.ui
 
 import java.io.File
+import timber.log.Timber
 import app.gamenative.wow.LayoutBackup
 import java.util.Locale
 import kotlin.math.roundToInt
@@ -836,7 +837,7 @@ private fun TroubleshootingSection(launcher: LauncherController, onOpenControlle
             failed = false
             scope.launch {
                 val zip = withContext(Dispatchers.IO) {
-                    runCatching { DebugReport.build(context, launcher.debugSummary(), launcher.gameFolder(), launcher.debugSecrets(), leftOut) }.getOrNull()
+                    runCatching { DebugReport.build(context, launcher.debugSummary(), launcher.gameFolder(), launcher.debugSecrets(), leftOut) }.onFailure { Timber.w(it, "Report failed") }.getOrNull()
                 }
                 building = false
                 if (zip != null) DebugReport.share(context, zip) else failed = true

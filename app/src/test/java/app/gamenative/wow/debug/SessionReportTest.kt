@@ -39,7 +39,7 @@ class SessionReportTest {
     private fun exit(reason: Int, status: Int = 0) = ProcessExit(7, "app", reason, status, WALL + 9_000, 100, 0, 0)
 
     @Test fun clocksOfAllSourcesMeetInOneOrder() {
-        val dir = session(lines = arrayOf(line(0, "session", "game start"), line(3_000, "addon", "state: world entered (login), zone A"), line(6_000, "frames", "game 60 FPS")))
+        val dir = session(lines = arrayOf(line(0, "session", "game start"), line(3_000, "addon", "state: world entered (login), zone A"), line(6_000, "frames", "game 60 FPS, 5% of one core, 100%s")))
         File(dir, "logcat.log").writeText(line(2_000, "logcat", "10 10 E AndroidRuntime: boom"))
         File(dir, "wine.log").writeText(line(4_000, "wine", "err:   Presenter: VK_ERROR_DEVICE_LOST") + line(4_100, "wine", "trace: nothing to see"))
         File(dir, "signals.log").writeText("${WALL + 5_000} SIGNAL got SIGTERM(15) si_pid=1 si_uid=1000 sender: app receiver: WoW.exe\n")
@@ -52,6 +52,7 @@ class SessionReportTest {
         assertTrue(report.findings.any { it.id == "signal" })
         val text = report.timeline()
         assertTrue(text, "+4.000 wine I err:" in text)
+        assertTrue(text, "+6.000 frames I game 60 FPS, 5% of one core, 100%s" in text)
         assertFalse("trace" in text)
         assertEquals(setOf("session", "logcat", "addon", "wine", "process", "frames"), SessionReport.parts(text).keys)
     }

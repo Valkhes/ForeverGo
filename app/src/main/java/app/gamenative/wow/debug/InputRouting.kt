@@ -57,8 +57,8 @@ object InputRouting {
             if (device.isVirtual) add("virtual")
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && device.isExternal) add("external")
         }.ifEmpty { listOf("not used by the game") }
-        return "${device.name} (id ${device.id}, %04x:%04x, sources 0x%x): %s".format(
-            device.vendorId, device.productId, device.sources, kinds.joinToString(", "),
+        return "%s (id ${device.id}, %04x:%04x, sources 0x%x): %s".format(
+            device.name, device.vendorId, device.productId, device.sources, kinds.joinToString(", "),
         )
     }
 

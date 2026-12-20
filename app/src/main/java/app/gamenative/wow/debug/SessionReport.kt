@@ -22,7 +22,8 @@ internal class SessionReport(val session: DebugSession, val lines: List<DebugLin
 
     private fun render(line: DebugLine, clock: SimpleDateFormat): String {
         val (time, part, level, text) = line
-        return "${clock.format(Date(time.wall))} +%.3f $part $level $text".format(Locale.US, (time.boot - session.started.boot) / 1000.0)
+        val since = "%.3f".format(Locale.US, (time.boot - session.started.boot) / 1000.0)
+        return "${clock.format(Date(time.wall))} +$since $part $level $text"
     }
 
     companion object {
