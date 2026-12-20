@@ -572,12 +572,18 @@ slots.center = CharacterFrame tap(enchant) openWindow() assert(ns.bagsLeft, "a h
 
 -- Opened any other way, with the bags closed: our button over its Enchant button presses that one and the bags.
 local cover
-for _, f in ipairs(created) do if f.attrs and (f.attrs.macrotext or ""):find("ForeverGoEnchantPress", 1, true) then cover = f end end
+for _, f in ipairs(created) do if f.attrs and f.attrs.type == "macro" then cover = f end end
 local create, transaction = newFrame(80, 22), { type = 3 }
 function create:IsVisible() return self.visible end
 function create:IsEnabled() return not self.off end
-function create:GetLeft() return 600 end
+function create:GetLeft() return self.left or 600 end
 function create:GetBottom() return 40 end
+-- Where the finger is, as the client measures it: the button's own rectangle, whatever lies over it.
+function create:IsMouseOver()
+	local x, y = GetCursorPosition()
+	local left, bottom = self:GetLeft(), self:GetBottom()
+	return x >= left and x <= left + self.w and y >= bottom and y <= bottom + self.h
+end
 function transaction:IsRecipeType(t) return self.type == t end
 function transaction:GetEnchantAllocation() return self.item end
 ProfessionsFrame.CraftingPage = { CreateButton = create, IsVisible = function() return true end, SchematicForm = { GetTransaction = function() return transaction end } }
@@ -586,7 +592,8 @@ openWindow() assert(cover.visible and cover.w == 80 and cover.h == 22 and cover.
 local combatParent = false
 for _, rule in pairs(drivers) do combatParent = combatParent or rule == "visibility [combat] hide; show" end
 assert(combatParent, "combat hides it")
-tapHand(cover, "enchant") assert(created.clicked == create, "presses Blizzard's button") both("enchant from the window") assert(not cover.visible, "gone while it waits")
+local function tapCover(what) cursorX, cursorY, created.clicked = cover.points[1][4] + 40, cover.points[1][5] + 11, nil tapHand(cover, what) end
+tapCover("enchant") assert(created.clicked == create, "presses Blizzard's button") both("enchant from the window") assert(not cover.visible, "gone while it waits")
 settle() none("enchant from the window") assert(not ns.gearOpen and ProfessionsFrame.visible) poll() assert(cover.visible, "ready for the next one")
 for _, case in ipairs({ { transaction, "type", 1 }, { transaction, "item", {} }, { create, "off", true }, { create, "visible", false } }) do
 	local t, key, value = case[1], case[2], case[3]
@@ -594,10 +601,15 @@ for _, case in ipairs({ { transaction, "type", 1 }, { transaction, "item", {} },
 	t[key] = value poll() assert(not cover.visible, "not for " .. key) t[key] = old poll() assert(cover.visible)
 end
 setBags(true) poll() assert(not cover.visible, "bags open: Blizzard's own button") setBags(false)
+-- Changed since the last look: a tap checks again. What lies under the finger is pressed, open bags are never closed by it.
+poll() transaction.type = 1 tapCover() assert(created.clicked == create and not bagsUp(), "another recipe: its own Create, no bags") transaction.type = 3 settle()
+poll() setBags(true) tapCover("enchant") assert(created.clicked == create and bagsUp(), "bags opened meanwhile stay open") settle() assert(bagsUp() and not charUp()) setBags(false)
+poll() create.left = 900 tapCover() assert(not created.clicked and not bagsUp(), "the window moved: nothing") create.left = nil
+poll() lockdown = true tapCover() assert(not created.clicked and not bagsUp(), "a fight began: nothing until it is gone") lockdown = false settle() assert(cover.visible)
 -- The window closes while it waits, or after the hand was cancelled: both go, the window is not called back.
-poll() tapHand(cover, "enchant") closeWindow() assert(not charUp() and not ns.gearOpen) none("window closed while it waits") settle() none("and after")
-openWindow() tapHand(cover, "enchant") hand = nil poll() closeWindow() settle() none("cancelled, then the window closed")
-openWindow() tapHand(cover, "enchant") slots.center = newFrame(300, 400) closeWindow() assert(bagsUp() and not charUp(), "a merchant keeps the bags")
+poll() tapCover("enchant") closeWindow() assert(not charUp() and not ns.gearOpen) none("window closed while it waits") settle() none("and after")
+openWindow() tapCover("enchant") hand = nil poll() closeWindow() settle() none("cancelled, then the window closed")
+openWindow() tapCover("enchant") slots.center = newFrame(300, 400) closeWindow() assert(bagsUp() and not charUp(), "a merchant keeps the bags")
 slots.center = nil settle() setBags(false) openWindow() poll()
 
 -- The list itself: the combined bag first, hidden frames left out, and Blizzard's own cache never written.

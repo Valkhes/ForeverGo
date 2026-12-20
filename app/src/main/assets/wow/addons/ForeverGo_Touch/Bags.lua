@@ -445,26 +445,45 @@ press:Hide()
 local enchantCover = CreateFrame("Button", nil, coverParent, "SecureActionButtonTemplate")
 ns.Slotless.Release(enchantCover)
 enchantCover:SetAttribute("type", "macro")
-enchantCover:SetAttribute("macrotext", "/click ForeverGoEnchantPress\n" .. ns.Buttons.BAGS_MACRO)
 enchantCover:SetFrameStrata("HIGH")
 enchantCover:Hide()
-enchantCover:HookScript("PreClick", function() if not InCombatLockdown() then expectHand(true) end end)
 
--- Blizzard's button, when a press on it will wait for an item: an enchant with no item chosen in the window yet.
-local function enchantButton()
+-- Blizzard's Create button, while it can be pressed.
+local function createButton()
 	local page = windowShown() and _G.ProfessionsFrame.CraftingPage
 	local button = page and page:IsVisible() and page.CreateButton
-	if not (button and button:IsVisible() and button:IsEnabled()) then return end
+	return button and button:IsVisible() and button:IsEnabled() and button, page
+end
+
+-- The same, when a press on it will wait for an item and the bags can open with it: an enchant with no item chosen yet.
+local function enchantButton()
+	local button, page = createButton()
+	if not (button and ns.Session() and #ns.BagsShown() == 0 and not SpellIsTargeting() and free()) then return end
 
 	local transaction = page.SchematicForm:GetTransaction()
 	local isEnchant = transaction and transaction:IsRecipeType(Enum.TradeskillRecipeType.Enchant)
 	return isEnchant and not transaction:GetEnchantAllocation() and button
 end
 
+-- The window may have changed since the last poll, so a press looks again: Blizzard's button only while it is under the finger, the
+-- bags only with an enchant and only while closed. The macro is empty otherwise, also in the moment a fight starts before the
+-- driver hides us, when nothing may be written.
+enchantCover:HookScript("PreClick", function(self)
+	if InCombatLockdown() then return end
+
+	local button = createButton()
+	local hit = button and button:IsMouseOver()
+	local bags = hit and enchantButton()
+	if bags then expectHand(true) end
+	if ns.debugOn then ns.Debug("window", "enchant cover: " .. (bags and "enchant and bags" or hit and "button only" or "moved, nothing")) end
+	self:SetAttribute("macrotext", hit and "/click ForeverGoEnchantPress" .. (bags and "\n" .. ns.Buttons.BAGS_MACRO or "") or nil)
+end)
+enchantCover:HookScript("PostClick", function(self) if not InCombatLockdown() then self:SetAttribute("macrotext", nil) end end)
+
 local function coverEnchant()
 	if InCombatLockdown() then return end
 
-	local button = ns.Session() and #ns.BagsShown() == 0 and not SpellIsTargeting() and free() and enchantButton()
+	local button = enchantButton()
 	local left = button and button:GetLeft()
 	if left then
 		local s = button:GetEffectiveScale() / UIParent:GetEffectiveScale()
