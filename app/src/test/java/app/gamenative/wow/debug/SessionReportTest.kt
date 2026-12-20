@@ -73,6 +73,12 @@ class SessionReportTest {
         assertTrue("a normal end is no finding", report(dir).findings.none { it.id.startsWith("app_") || it.id == "no_ending" || it.id == "game_exit" })
     }
 
+    @Test fun aGameEndedBySignalIsNotSaidToHaveEndedByItself() {
+        fun ended(status: Int) = report(session("20260101-000000-00$status", line(0, "session", "game start"), line(9, "session", "game ended: guest_exit_$status"))).findings.first { it.id == "game_exit" }.text
+        assertEquals("The game was stopped from outside or crashed (signal 15)", ended(143))
+        assertEquals("The game ended by itself: exit code 3", ended(3))
+    }
+
     @Test fun aCrashDumpNamesTheProgramAndThePlace() {
         val dir = session(lines = arrayOf(line(0, "session", "game start")))
         File(dir, "logcat.log").writeText(

@@ -89,7 +89,8 @@ internal object DebugFindings {
             // The app writes a line of its own after the one with the status.
             val exited = lines.lastOrNull { it.part == "session" && GUEST_EXIT.containsMatchIn(it.text) } ?: return null
             val status = GUEST_EXIT.find(exited.text)!!.groupValues[1].toInt()
-            return if (status == 0) null else Finding("game_exit", "The game ended by itself: ${SignalLog.exitText(status)}", exited.time.wall)
+            val how = if (status in 129..192) "The game was stopped from outside or crashed (signal ${status - 128})" else "The game ended by itself: ${SignalLog.exitText(status)}"
+            return if (status == 0) null else Finding("game_exit", how, exited.time.wall)
         }
         if (exit == null) return Finding("no_ending", "ForeverGo ended without a trace while the game was open: killed, or the phone went off", lines.lastOrNull()?.time?.wall)
         val why = when (exit.reason) {
