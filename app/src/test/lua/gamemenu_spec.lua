@@ -222,15 +222,21 @@ press(quick, "LeftButton")
 eq(GameMenuFrame.shown, false) eq(#printed, 1) eq(printed[1], "Game Menu: press Back in combat.")
 endCombat() reset()
 
--- A macro saved by an earlier version still names the micro button: it is mended once, out of combat, the rest of it kept.
+-- A macro saved by an earlier version still names the micro button: it is mended once, out of combat, its icon kept.
 local old = "/click MainMenuMicroButton"
-saved().body, saved().icon, edits = "/stopcasting\n" .. old, 777, 0
+saved().body, saved().icon, edits = old, 777, 0
 combat = true fire("UPDATE_MACROS") eq(edits, 0, "not in combat") endCombat()
-eq(edits, 1, "mended after combat, once") eq(saved().icon, 777, "its icon stays") eq(saved().body:match("^/stopcasting\n"), "/stopcasting\n", "so does the rest")
+eq(edits, 1, "mended after combat, once") eq(saved().icon, 777, "its icon stays") eq(saved().body, "/click ForeverGoGameMenu")
 press(quick, "LeftButton") eq(GameMenuFrame.shown, true, "a quick button saved before the fix works as it is") reset()
-saved().body, edits = old, 0
-fire("PLAYER_ENTERING_WORLD") eq(edits, 1, "at login")
+saved().body, edits = old .. "\n", 0
+fire("PLAYER_ENTERING_WORLD") eq(edits, 1, "at login, a line break after it too")
 fire("PLAYER_ENTERING_WORLD") fire("UPDATE_MACROS") eq(edits, 1, "never again")
+-- One the player edited is theirs: kept as they wrote it, every time.
+for _, body in ipairs({ "/stopcasting\n" .. old, old .. "\n/s MainMenuMicroButton is the cog", "/click MainMenuMicroButton RightButton" }) do
+	saved().body, edits = body, 0
+	fire("UPDATE_MACROS") fire("PLAYER_ENTERING_WORLD") eq(edits, 0, body) eq(saved().body, body)
+end
+saved().body = "/click ForeverGoGameMenu"
 macros[#macros + 1] = { name = "Mine", icon = 1, body = old }
 fire("UPDATE_MACROS") eq(macroAt("Mine").body, old, "the player's own macros are left alone")
 

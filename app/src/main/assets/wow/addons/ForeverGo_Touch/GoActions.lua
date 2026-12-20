@@ -132,12 +132,12 @@ function api.Pickup(entry, icon)
 end
 
 -- A Game menu macro made by 0.5.2 or earlier clicks MainMenuMicroButton, which ignores it (Buttons.lua, ForeverGoGameMenu).
+-- Only that exact body: one the player edited is theirs.
 local function mendGameMenu()
 	local index = GetMacroIndexByName and GetMacroIndexByName(api.MacroName("GameMenu")) or 0
-	if index == 0 then return end
+	if index == 0 or (select(3, GetMacroInfo(index)) or ""):match("^(.-)%s*$") ~= "/click MainMenuMicroButton" then return end
 
-	local body, stale = (select(3, GetMacroInfo(index)) or ""):gsub("MainMenuMicroButton", "ForeverGoGameMenu")
-	if stale > 0 then EditMacro(index, nil, nil, body) end
+	EditMacro(index, nil, nil, "/click ForeverGoGameMenu")
 end
 for _, event in ipairs({ "UPDATE_MACROS", "PLAYER_ENTERING_WORLD" }) do
 	ns.Listen(event, function() ns.AfterCombat("goactions:gamemenu", mendGameMenu) end)
