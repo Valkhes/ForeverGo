@@ -341,11 +341,13 @@ local function sheetInsets()
 	return leftInset(), ns.Dp(10), ns.Dp(10)
 end
 
--- The player's share (Window scale) of fit, the largest scale that fits; never above it, whatever was saved.
+-- The player's share (Window scale) of fit, the largest scale that fits; never above it, whatever was saved. Also the share that came
+-- out, which UNIT_DP can keep above the setting.
 local function shareOf(fit)
 	local share = math.max(ns.WINDOW_SCALE_MIN, tonumber(ns.Get("windowScale")) or 1)
 
-	return math.min(fit, math.max(fit * share, ns.Dp(UNIT_DP)))
+	local s = math.min(fit, math.max(fit * share, ns.Dp(UNIT_DP)))
+	return s, s / fit
 end
 
 -- Right edge talents must stay left of: the minimap and the wheel, whichever is further left, minus 8 dp.
@@ -370,7 +372,8 @@ local function dockMap(name, w, h)
 	local talent = TALENTS[name]
 	local space = (talent and talentLimit(W) or W - ns.Grid().R) - left
 	local union = unionWidth(name, w)
-	local s = shareOf(math.min(H * (1 - 2 * MAP_EDGE) / h, space / union))
+	local s, share = shareOf(math.min(H * (1 - 2 * MAP_EDGE) / h, space / union))
+	entry.share = share
 	local x = talent and left or left + math.max(0, (space - union * s) / 2)
 
 	if math.abs(frame:GetScale() - s) > 0.001 then frame:SetScale(s) end
@@ -412,7 +415,7 @@ local function dockPanel(name)
 	if name == "LootFrame" then
 		s = math.min(s, ns.Dp(LOOT_ROW_DP) / (_G.LootButton1 and num(_G.LootButton1:GetHeight()) or LOOT_ROW_FALLBACK))
 	else
-		s = shareOf(s)
+		s, entry.share = shareOf(s)
 	end
 
 	if math.abs(frame:GetScale() - s) > 0.001 then frame:SetScale(s) end
@@ -425,7 +428,13 @@ local function dockPanel(name)
 end
 
 local function note(name, what)
-	if ns.debugOn then ns.Debug("window", ("%s %s: %s"):format(name, what, ns.DebugBox(info[name].frame))) end
+	if not ns.debugOn then return end
+
+	-- A window is fitted again at many events; only a different result is worth a line.
+	local entry = info[name]
+	local line = ("%s %s: %s"):format(name, what, ns.DebugBox(entry.frame))
+	if line ~= entry.noted then ns.Debug("window", line) end
+	entry.noted = line
 end
 
 -- force: the frame Blizzard is placing right now (UpdateUIPanelPositions runs before its Show).
@@ -451,7 +460,7 @@ local function apply(name, force)
 			return restore(name)
 		end
 		dockPanel(name)
-		note(name, isMap(name) and "docked as a map" or "docked")
+		note(name, (isMap(name) and "docked as a map" or "docked") .. (entry.share and (", size %.0f%%"):format(entry.share * 100) or ""))
 	else
 		entry.applied = true
 		if math.abs(frame:GetScale() - POPUP_SCALE) > 0.001 then frame:SetScale(POPUP_SCALE) end
@@ -639,6 +648,7 @@ poller:SetScript("OnUpdate", function(_, dt)
 		if now ~= (seen[name] or "") then
 			local wasOpen, isOpen = (seen[name] or "") ~= "", now ~= ""
 			if isOpen and not wasOpen then current = name end
+			if not isOpen then info[name].noted = nil end
 			if info[name].kind == "panel" and wasOpen ~= isOpen and (isOpen or SHORTCUTS[name]) then closeHudMenu() end
 			changed = true
 			safe(apply, name)

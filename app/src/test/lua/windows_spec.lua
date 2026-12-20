@@ -797,6 +797,26 @@ blizzShow(book)
 near(book.scale, (852 - ns.Dp(39)) / 1154, "wide window under the floor")
 blizzHide(book)
 
+-- Debug Log: one line with the share and the scale a window ended up with, again only when the result changes.
+local logged = {}
+ns.debugOn, ns.Debug, ns.DebugBox = true, function(part, text) logged[#logged + 1] = part .. " " .. text end, function(f) return ("scale %.3f"):format(f:GetScale()) end
+settings.windowScale = 0.8
+blizzShow(shop)
+for _ = 1, 5 do tick() end
+fire("FWT_SCREEN")
+assert(#logged == 1 and logged[1] == ("window MerchantFrame docked, size 80%%: scale %.3f"):format(shop.scale), "one line: " .. table.concat(logged, "; "))
+settings.windowScale = 0.7
+fire("FWT_SETTING", "windowScale")
+assert(#logged == 2 and logged[2]:find("size 70%%: scale"), "a new size is a new line")
+blizzHide(shop)
+blizzShow(shop)
+assert(#logged == 3, "opened again")
+blizzHide(shop)
+blizzShow(loot)
+assert(logged[4]:find("^window LootFrame docked: scale"), "loot has no share: " .. tostring(logged[4]))
+blizzHide(loot)
+ns.debugOn = nil
+
 -- Docking off: Blizzard's size, whatever the setting says.
 settings.windowScale = 0.7
 blizzShow(shop)

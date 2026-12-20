@@ -98,6 +98,8 @@ class DebugReportTest {
     @Test
     fun reportHoldsTheTouchSettingsAndTheLaunches() {
         TouchSettings.set(context, TouchOption.ADDON_UI, false)
+        // From Beta 4.2 or before, where it ran from 1 to 2.4. It means 100% now, the default.
+        TouchSettings.mirror(context, TouchOption.WINDOW_SCALE, 1.6f, 0)
         val launch = Launch(1_700_000_000_000, "9.9.9 (1)", "Wrapper", "Automatic", "Sample", "2.4.1", "1280x720", "none", false)
         LaunchHistory.start(context, launch.copy(engine = "ZeroFG 1.3.0"))
         FrameGeneration.setEngine(context, FrameGenEngine.ZEROFG)
@@ -110,6 +112,9 @@ class DebugReportTest {
             assertTrue(text("summary.txt").contains("9.9.9 (1), Wrapper, Automatic > Sample"))
             assertTrue(text("summary.txt").contains("Frame generation settings: on false, engine ZeroFG 1.3.0, multiplier null, losslessDll false"))
             val json = JSONObject(text("summary.json"))
+            assertTrue(json.getJSONObject("settings").has(TouchOption.ADDON_UI.key))
+            assertFalse(json.getJSONObject("settings").has(TouchOption.WINDOW_SCALE.key))
+            assertFalse(text("summary.txt").contains("windowScale"))
             assertEquals("ZeroFG 1.3.0", json.getJSONObject("frameGeneration").getString("engine"))
             assertFalse(json.getJSONObject("frameGeneration").getBoolean("losslessDll"))
             assertEquals("ZeroFG 1.3.0", json.getJSONArray("launches").getJSONObject(0).getString("engine"))
