@@ -12,20 +12,20 @@ A real example is [the Pixel 9 Pro XL investigation](https://github.com/racha/Fo
 
 ## Give an agent the guide
 
-Copy this whole message into ChatGPT, Codex, Claude Code or another assistant. The link opens one plain Markdown file with the procedure, commands, decision points and required handoff.
+An AI agent that can run commands on your computer, such as Claude Code, Codex CLI or Gemini CLI, can do the test over ADB: read the phone's facts, try drivers and settings one at a time, measure and write the report. The [AI agent guide](https://racha.github.io/ForeverGo/agent.html) has the full prompt, the model choice and the rules. The short form:
 
 ```text
-Help me test ForeverGo on my Android device. Read the whole guide at
+Help me test and tune ForeverGo on my Android phone. First read this whole
+guide and follow it:
 https://raw.githubusercontent.com/racha/ForeverGo/main/DEVICE-AGENT.md
-Start with what I can do on my phone. First get a repeatable working setup.
-Then compare compatible drivers and settings for sustained FPS.
-Record which driver actually ran, what failed and what helped.
-Leave sign-in and gameplay to me. Ask before using ADB, installing a Dev
-build or changing anything. Finish with a redacted report I can review
-and share. Keep any proposed changes limited to the app and its tests.
+Set up ADB with me, check that the game gets into the world, then try
+drivers and settings one change at a time and measure each against a
+baseline. I sign in and play. Ask before the first ADB command, before
+installing anything and before any risky step. Put my settings back and
+finish with a report I can read before it is shared.
 ```
 
-If your assistant can't open the link, [open the file on GitHub](DEVICE-AGENT.md) and paste or attach the **whole file**. A chat assistant can guide you one step at a time. A local coding agent can run checks on your computer if you allow it. A link alone gives neither one access to your phone. Read commands before approving them. Never upload a login screen, a raw report or a session transcript.
+If your agent can't open the link, [open the file on GitHub](DEVICE-AGENT.md) and paste or attach the **whole file**. A chat assistant without tools can guide you one step at a time on the phone. Read commands before approving them. Never upload a login screen, a raw report or a session transcript.
 
 ## Stage 1 — Get it working
 
@@ -79,7 +79,7 @@ First post the working recipe if you might run out of time. Choose a goal such a
 2. **Repeat a scene.** Pick a quiet route with the same view and zoom. Let downloads finish, walk it once to warm caches, then allow 30 seconds to settle. Move for 90 seconds, writing down FPS every 10 seconds or asking a helper to do it. Mark pauses and late drops. Keep brightness, charging, power mode, cooling and starting temperature comparable. Don't mix a busy city with a quiet field.
 3. **B changes one thing.** Try Fair to Low for speed, or 720p to 900p for sharper text if there's room. Relaunch for launcher settings. Repeat the identical route and sampling, then restore A and repeat. Cool down between runs. If A also changed substantially, repeat in reverse order. Label a single pass preliminary.
 4. Compare the middle reading of each sorted set of nine, the lowest reading, stutters, heat, image quality and input lag. A tie or regression matters. Repeat the better setup for ten minutes if comfortable. Stop for thermal warnings or instability. Check the second launch again. A separate frame-generation trial must label generated output separately. Frame generation has only been tested on Snapdragon and may not work on other chips. Never multiply base FPS to invent a reading.
-5. Restore the player's preferred settings. Keep your exact before and after values and any problems. For automated sampling, controlled cross-checks and developer tests see the [agent and developer procedure](DEVICE-AGENT.md#stage-2--optimize-sustained-performance).
+5. Restore the player's preferred settings. Keep your exact before and after values and any problems. For automated sampling, controlled cross-checks and developer tests see the [agent and developer procedure](DEVICE-AGENT.md#stage-2-measure-one-change-at-a-time).
 
 ### Compare graphics drivers
 
@@ -115,9 +115,9 @@ What another tester should verify, issue/PR if any:
 
 ## Contribute a fix
 
-1. [Follow the Dev build and test steps](DEVICE-AGENT.md#build-forevergo-dev). Use a fork and a small topic branch from current `main`. If you cloned the official repository, add your fork as a separate Git remote for your branch. Record `git rev-parse HEAD` before changing anything. Reproduce on that revision and keep the original evidence.
+1. [Follow the Dev build and test steps](DEVICE-AGENT.md#build-forevergo-dev). Use a fork and a small topic branch from current `beta4`, the branch that takes pull requests from outside. If you cloned the official repository, add your fork as a separate Git remote for your branch. Record `git rev-parse HEAD` before changing anything. Reproduce on that revision and keep the original evidence.
 2. Describe the smallest cause you can test. Add a failing regression test first where practical. Change one thing, keeping a fallback for other GPUs. Repeat the same device checks on the patch and rerun the relevant automated suites.
-3. Inspect `git status --short`, `git diff --check` and `git diff --cached`. Stage only the app changes and their tests. Leave out generated assets, logs, captures, private settings, account data, binaries and signing material. Submit your branch from your fork as a [pull request to main](https://github.com/racha/ForeverGo/compare). Include the issue, exact before/after results, failed attempts, test commands, limitations and how to undo it.
+3. Inspect `git status --short`, `git diff --check` and `git diff --cached`. Stage only the app changes and their tests. Leave out generated assets, logs, captures, private settings, account data, binaries and signing material. Submit your branch from your fork as a [pull request to `beta4`](https://github.com/racha/ForeverGo/compare). Include the issue, exact before/after results, failed attempts, test commands, limitations and how to undo it.
 
 ### From a fork to a pull request
 
@@ -134,7 +134,7 @@ git commit -m "Describe the device problem and the fix"
 git push -u fork HEAD
 ```
 
-Skip the remote setup if your fork is already configured. Check the destination before pushing. On GitHub choose your branch as the head and `racha/ForeverGo` → `main` as the base.
+Skip the remote setup if your fork is already configured. Check the destination before pushing. On GitHub choose your branch as the head and `racha/ForeverGo` → `beta4` as the base.
 
 ### Help another tester
 
