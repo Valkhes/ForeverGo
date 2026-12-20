@@ -89,10 +89,20 @@ class StorageBuilder(val dir: File) {
         if (!journalFile.isFile) return
         val bytes = journalFile.readBytes()
         val whole = bytes.size / RecordList.RECORD_SIZE * RecordList.RECORD_SIZE
-        records.addJournal(bytes, whole)
-        // A record cut short by a crash is dropped along with the bytes it described.
-        if (whole != bytes.size) RandomAccessFile(journalFile, "rw").use { it.setLength(whole.toLong()) }
+        // Only files whose data is all still there: storage can lose a segment, or its end, behind the app's back.
+        val lengths = HashMap<Int, Long>()
+        records.addJournal(bytes, whole) { segment, end -> end <= lengths.getOrPut(segment) { segmentFile(segment).length() } }
+        // A record cut short by a crash goes too, along with the bytes it described.
+        if (records.size * RecordList.RECORD_SIZE == bytes.size) return
+        val next = File(dir, "$JOURNAL.new")
+        FileOutputStream(next).use { out ->
+            out.write(records.toJournal())
+            out.fd.sync()
+        }
+        if (!next.renameTo(journalFile)) throw IOException("Couldn't rewrite the download journal")
     }
+
+    private fun segmentFile(number: Int) = File(dir, "data.%03d".format(number))
 
     /** Cuts each segment back to its last journaled file and remembers the ones with room left. */
     private fun recoverSegments() {
@@ -114,7 +124,7 @@ class StorageBuilder(val dir: File) {
 
     /** One `data.NNN` file, appended to by a single download at a time. */
     inner class Segment internal constructor(val number: Int, private var end: Long) : Closeable {
-        private val file = RandomAccessFile(File(dir, "data.%03d".format(number)), "rw").apply { setLength(end) }
+        private val file = RandomAccessFile(segmentFile(number), "rw").apply { setLength(end) }
         private val buffer = ByteArray(256 * 1024)
 
         fun fits(size: Long) = end + HEADER_SIZE + size <= SEGMENT_SIZE
@@ -244,13 +254,17 @@ internal class RecordList {
         return out.array()
     }
 
-    fun addJournal(bytes: ByteArray, length: Int) {
+    /** Adds the records [keep] accepts, by segment and the end of their data. */
+    fun addJournal(bytes: ByteArray, length: Int, keep: (Int, Long) -> Boolean) {
         val buffer = ByteBuffer.wrap(bytes)
         val key = ByteArray(16)
         for (at in 0 until length step RECORD_SIZE) {
             buffer.position(at)
             buffer.get(key)
-            add(key, buffer.short.toInt() and 0xFFFF, buffer.int.toLong() and 0xFFFFFFFFL, buffer.int)
+            val segment = buffer.short.toInt() and 0xFFFF
+            val offset = buffer.int.toLong() and 0xFFFFFFFFL
+            val size = buffer.int
+            if (keep(segment, offset + size)) add(key, segment, offset, size)
         }
     }
 
