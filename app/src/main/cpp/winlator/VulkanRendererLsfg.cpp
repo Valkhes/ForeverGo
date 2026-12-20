@@ -208,7 +208,7 @@ void VulkanRendererContext::takeFramegenSettings() {
         waitForFrames();
         if (framegen && !framegenNow.enabled) framegenReport.line("off engine=\"%s\"", framegen->name());
         destroyFramegen();
-        framegenBuildStale = framegenBuild.valid();
+        framegenBuild.abandon();
     } else if (framegen) {
         framegen->configure(framegenConfig());
     }
@@ -236,27 +236,22 @@ static FramegenBuilt buildEngine(FramegenBuilt built, const FramegenDevice& devi
 }
 
 // Compiling an engine takes up to seconds on a phone, so it never happens on this thread or under a lock. One build at a
-// time; one the player no longer wants is thrown away when it is done.
+// time; one the player no longer wants frees itself when it is done.
 void VulkanRendererContext::buildFramegen() {
     const VkExtent2D guest = framegenGuestExtent();
-    if (framegenBuild.valid()) {
-        if (framegenBuild.wait_for(std::chrono::seconds(0)) != std::future_status::ready) return;
-        FramegenBuilt built = framegenBuild.get();
-        if (framegenBuildStale) {
-            framegenBuildStale = false;
-            built.engine.reset();
-        } else if (built.failure) {
-            failFramegen(built.failure);
+    if (framegenBuild.busy()) return;
+    if (auto built = framegenBuild.take()) {
+        if (built->failure) {
+            failFramegen(built->failure);
             return;
-        } else {
-            framegen = std::move(built.engine);
-            framegen->configure(framegenConfig());
-            framegenWindow = {};
-            if (built.fresh) framegenReport.line("on engine=\"%s\" multiplier=%u", framegen->name(), framegenNow.multiplier);
-            framegenReport.line("ready engine=\"%s\" size=%ux%u multiplier=%u images=%zu build_ms=%.0f", framegen->name(),
-                                swapchainExt.width, swapchainExt.height, framegenNow.multiplier, swapchainImages.size(),
-                                built.ms);
         }
+        framegen = std::move(built->engine);
+        framegen->configure(framegenConfig());
+        framegenWindow = {};
+        if (built->fresh) framegenReport.line("on engine=\"%s\" multiplier=%u", framegen->name(), framegenNow.multiplier);
+        framegenReport.line("ready engine=\"%s\" size=%ux%u multiplier=%u images=%zu build_ms=%.0f", framegen->name(),
+                            swapchainExt.width, swapchainExt.height, framegenNow.multiplier, swapchainImages.size(),
+                            built->ms);
     }
 
     if (framegen) {
@@ -270,8 +265,10 @@ void VulkanRendererContext::buildFramegen() {
     FramegenBuilt built;
     built.fresh = !framegen;
     built.engine = std::move(framegen);
-    framegenBuild = std::async(std::launch::async, buildEngine, std::move(built), framegenDevice, framegenNow,
-                               framegenConfig(), guest, swapchainExt, swapchainFmt);
+    framegenBuild.start([built = std::move(built), device = framegenDevice, settings = framegenNow, config = framegenConfig(),
+                         guest, size = swapchainExt, format = swapchainFmt]() mutable {
+        return buildEngine(std::move(built), device, settings, config, guest, size, format);
+    });
 }
 
 // The game's window on its own screen, which LSFG scales its motion search to.

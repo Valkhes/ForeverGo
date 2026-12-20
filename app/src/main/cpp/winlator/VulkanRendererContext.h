@@ -114,13 +114,13 @@ struct VkTable {
 #include <unordered_map>
 #include <thread>
 #include <atomic>
-#include <future>
 #include <mutex>
 #include <shared_mutex>
 #include <condition_variable>
 
 static constexpr uint32_t MAX_FRAMES_IN_FLIGHT = 2;
 
+#include "../framegen/framegen_build.h"
 #include "../framegen/framegen_engine.h"
 #include "../framegen/framegen_report.h"
 #include "../framegen/framegen_spacing.h"
@@ -399,8 +399,7 @@ private:
     // From here on only the render thread.
     FramegenSettings      framegenNow;
     std::unique_ptr<FramegenEngine> framegen;
-    std::future<FramegenBuilt> framegenBuild;
-    bool                  framegenBuildStale = false;
+    FramegenBuild<FramegenBuilt> framegenBuild;
     FramegenDevice        framegenDevice;
     std::atomic<bool>     framegenFailed{false};
     FramegenReport        framegenReport;

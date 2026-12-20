@@ -28,7 +28,7 @@ VulkanRendererContext::VulkanRendererContext(ANativeWindow* win, int cW, int cH,
 VulkanRendererContext::~VulkanRendererContext() {
     isRunning = false; dirtyCV.notify_all();
     if (renderThread.joinable()) renderThread.join();
-    if (framegenBuild.valid()) framegenBuild.wait();
+    framegenBuild.finish();
     std::lock_guard<std::mutex> lk(renderMutex);
     vk_.DeviceWaitIdle(device);
     for (auto& [id, wt] : texMap) destroyWinTex(wt);
@@ -42,7 +42,6 @@ VulkanRendererContext::~VulkanRendererContext() {
         if (wt.stg  != VK_NULL_HANDLE) { vk_.DestroyBuffer(device, wt.stg, nullptr); vk_.FreeMemory(device, wt.stgMem, nullptr); }
     }
     deleteQueue.clear();
-    framegenBuild = {};
     destroyFramegen();
     if (framegenQueries != VK_NULL_HANDLE) vk_.DestroyQueryPool(device, framegenQueries, nullptr);
     destroyCompositeTargets();
