@@ -493,7 +493,7 @@ internal suspend fun prepareLaunch(
             engine = engine.fullName.takeIf { frameGeneration },
         ),
     )
-    app.gamenative.wow.debug.DriverEvidence.start(context, plan.driver, gpu.isAdreno)
+    app.gamenative.wow.debug.DriverEvidence.start(context, plan.driver, gpu.isAdreno, plan.kind)
     app.gamenative.wow.debug.GameLog.starting(
         context, File(gameRoot, product.flavorDir),
         mapOf(
