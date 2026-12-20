@@ -1,7 +1,6 @@
 package app.gamenative.wow.touch
 
 import java.util.Locale
-import kotlin.math.roundToInt
 import android.content.Context
 import android.view.InputDevice
 import com.winlator.inputcontrols.ExternalController
@@ -39,16 +38,12 @@ data class AppSettingsFile(
 object TouchSettingsLua {
     private val RECT_ORDER = listOf("stick", "mic", "latch")
 
-    /** 1.15 on the 2.89 in tall phone the layout was tuned on, scaled by physical height, in 0.05 steps. */
-    fun defaultWindowScale(heightIn: Float) = ((1.15f * 2.89f / heightIn).coerceIn(1f, 2f) * 20).roundToInt() / 20f
-
     private fun read(context: Context, option: TouchOption): Any = if (option.default is Boolean) TouchSettings.bool(context, option) else TouchSettings.float(context, option)
 
     fun render(context: Context, touch: Boolean, screen: TouchScreen): String {
         val (addon, mine) = TouchOption.entries.partition { it.owner == TouchOwner.ADDON }
         val values = mine.associateWith { read(context, it) }
         val at = mine.filter { it.owner == TouchOwner.SHARED }.associateWith { TouchSettings.at(context, it) }
-        val defaults = if (TouchSettings.isSet(context, TouchOption.WINDOW_SCALE)) emptyMap() else mapOf(TouchOption.WINDOW_SCALE to defaultWindowScale(screen.heightIn))
         // Until the addon confirms it, the player's old addon prefs ride along once so the hub starts from them.
         val import = if (TouchSettings.imported(context)) null else addon.filter { TouchSettings.isSet(context, it) }.associateWith { read(context, it) }.filter { (option, value) -> value != option.default }
         // A layout problem must never stop the settings from being written.
@@ -62,7 +57,7 @@ object TouchSettingsLua {
         return render(
             AppSettingsFile(
                 TouchSettings.stamp(context), touch, screen, TouchKeySync.applied(context, profile), TouchSettings.uiMode(context),
-                at = at, values = values, defaults = defaults, import = import, keys = keys.associateBy { it.id }, rects = lists,
+                at = at, values = values, import = import, keys = keys.associateBy { it.id }, rects = lists,
                 cvarRestore = if (touch) TouchCVars.originals(TouchCVars.load(context)) else emptyMap(),
                 heartbeat = beat,
                 session = sessionMode(TouchSettings.uiMode(context), TouchSettings.bool(context, TouchOption.PAD_HANDOFF), pads),

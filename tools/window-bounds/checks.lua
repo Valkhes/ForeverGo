@@ -15,11 +15,12 @@ end
 
 print("1. Window scale: the mailbox on the OnePlus 12R at 2376x1080")
 local phone, first = SCREENS[1]
-for _, value in ipairs({ 1, 1.15, 1.6, 2, 2.4 }) do
+for _, value in ipairs({ 1, 0.9, 0.8, 0.7, 1.15, 2.4 }) do
 	local d = Dock(phone, "MailFrame", nil, false, { windowScale = value })
 	first = first or d.scale
-	assert(d.scale == first and Dock(phone, "MailFrame", nil, false, { windowScale = 1.15, change = value }).scale == first, "the setting moved the window")
-	print(("   windowScale %.2f: frame scale %.3f, tabs cut by %.1f units"):format(value, d.scale, tab(d).cut.B))
+	assert(math.abs(d.scale - first * math.min(1, value)) < 1e-9 and tab(d).cut.B <= 0, "not the share of the size that fits")
+	assert(math.abs(Dock(phone, "MailFrame", nil, false, { windowScale = 1, change = value }).scale - d.scale) < 1e-9, "a change on the open window")
+	print(("   windowScale %.2f: frame scale %.3f, tabs end %.1f units above the edge"):format(value, d.scale, -tab(d).cut.B))
 end
 
 print("2. The same case over the short side in dp and the cutout (the 12R's display size setting is unknown)")
@@ -47,7 +48,7 @@ for _, height in ipairs({ 668, 724.5, 1181 }) do
 	print(("   height %.1f: %s"):format(height, #moved == 0 and "none" or "\n      " .. table.concat(moved, "\n      ")))
 end
 
-print("4. The opened letter: right edge of the letter against the right edge of the screen, before (4.1) and after (4.2) the fix")
+print("4. The opened letter: right edge of the letter against the right edge of the screen, in Beta 4.1 and now")
 for _, screen in ipairs(SCREENS) do
 	local line = {}
 	for _, path in ipairs({ old, PATH }) do
@@ -56,25 +57,10 @@ for _, screen in ipairs(SCREENS) do
 		for _, c in ipairs(d.list) do if c.name:find("^letter") and c.worst > 0.5 then out = out + 1 end end
 		line[#line + 1] = ("scale %.3f, %+.0f units (%+.0f px), %d parts out"):format(d.scale, edge.cut.R, edge.cut.R * d.px, out)
 	end
-	print(("   %-36s 4.1: %-48s 4.2: %s"):format(screen.name, line[1], line[2]))
+	print(("   %-36s 4.1: %-48s now: %s"):format(screen.name, line[1], line[2]))
 end
 
--- The suggested fix, only here and only in memory: the height fit uses the window plus what its shown direct children hang below it.
-print("5. Suggested fix, simulated: count the overhang below the frame in dockPanel's height fit")
-for _, screen in ipairs(SCREENS) do
-	local line = {}
-	for _, name in ipairs({ "MailFrame", "MerchantFrame", "FriendsFrame", "GuildBankFrame", "AuctionHouseFrame" }) do
-		local d, low = Dock(screen, name), 0
-		for _, c in ipairs(d.list) do if c.name:find("Tab") and c.b > low then low = c.b end end
-		local s = math.min(d.scale, (d.H - 2 * d.top) / low)
-		local after = d.top + low * s - d.H
-		assert(after <= 0.01 or s < 0.75, "still off")
-		line[#line + 1] = ("%s %.3f -> %.3f (%.0f%%)"):format(name:gsub("Frame", ""), d.scale, s, (s / d.scale - 1) * 100)
-	end
-	print(("   %-36s %s"):format(screen.name, table.concat(line, "; ")))
-end
-
-print("6. Windows left at the stock place: the game menu at its longest (11 buttons, 3 gaps; MainMenuFrameTemplates.xml:11-25)")
+print("5. Windows left at the stock place: the game menu at its longest (11 buttons, 3 gaps; MainMenuFrameTemplates.xml:11-25)")
 local menu = 48 + 34 + 11 * 36 + 3 * 20
 for _, height in ipairs({ 668, 768, 1181 }) do print(("   UIParent height %d: %d units tall, %s"):format(height, menu, menu <= height and "fits" or "too tall")) end
 print("checks ok")

@@ -86,9 +86,23 @@ class TouchSettingsSyncTest {
         assertEquals(stamp, TouchSettings.stamp(context))
         assertFalse(TouchSettings.bool(context, TouchOption.WHEEL))
         assertFalse(TouchSettings.bool(context, TouchOption.DOCK_LEFT))
-        assertEquals(1.4f, TouchSettings.float(context, TouchOption.WINDOW_SCALE), 1e-4f)
+        // 1.4 is a value from before Beta 4.3: the app shows it as 100%.
+        assertEquals(1f, TouchSettings.float(context, TouchOption.WINDOW_SCALE), 1e-4f)
         assertTrue(TouchSettings.bool(context, TouchOption.STICK))
         assertTrue(lua().contains("\t\twheel = { v = false, at = ${TouchSettings.at(context, TouchOption.WHEEL)} },"))
+    }
+
+    // Up to Beta 4.2 the window scale ran from 1 to 2.4 and did nothing; now 1 (100%) is the largest size that fits.
+    @Test fun everyOldWindowScaleReadsAs100Percent() {
+        assertEquals(1f, TouchSettings.float(context, TouchOption.WINDOW_SCALE), 1e-4f)
+        assertFalse("no per-device default any more", lua().contains("windowScale"))
+        for (old in listOf(1f, 1.15f, 1.6f, 2.4f)) {
+            TouchSettings.mirror(context, TouchOption.WINDOW_SCALE, old, 0)
+            assertEquals(1f, TouchSettings.float(context, TouchOption.WINDOW_SCALE), 1e-4f)
+            assertFalse("$old is not sent to the addon", lua().contains("windowScale"))
+        }
+        TouchSettingsSync.syncFromDisk(context, wtf(saved().replace("1.4", "0.85")))
+        assertEquals("a value set in the game", 0.85f, TouchSettings.float(context, TouchOption.WINDOW_SCALE), 1e-4f)
     }
 
     @Test fun appChangeNewerThanTheGamesWins() {

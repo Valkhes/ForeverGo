@@ -1,5 +1,7 @@
 # Game windows with controls off screen at default settings
 
+This is the state in Beta 4.2. The fixes for Beta 4.3 are in [FIXES.md](FIXES.md). `checks.lua` now checks the fixed code, so its numbers differ from this report.
+
 20 December 2026. Tested code: `origin/main` at 4c5c081, which contains the Beta 4.2 tag (`v0.0.1-beta.4.2+402`).
 
 **Every result here is calculated. None of it was seen on a phone, tablet or emulator, or in the running game.**
@@ -78,7 +80,6 @@ Smaller cuts where the button stays usable:
 
 - The round "i" help button at the top of professions, the spellbook, the wardrobe page and click bindings loses 3% to 24% of its height at the top, on every screen.
 - On the Z Fold 7, one spellbook button (the combat rotation button) loses 10 px on the right.
-- On 16:9, the third guild finder card in the small communities window loses 3 px.
 
 ## Controls under the Shift/Ctrl/Alt keys
 

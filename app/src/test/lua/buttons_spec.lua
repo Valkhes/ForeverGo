@@ -175,6 +175,7 @@ local ns = {
 		{ rect = { 0.23, 0.9, 0.26, 0.97 }, key = "MIC", point = "BOTTOMLEFT", x = 192, y = 10, scale = 1, size = 26, minScale = 0.5, maxScale = 2 },
 		{ rect = { 0, 0.58, 0.38, 1 }, key = "STICK", point = "BOTTOMLEFT", x = 0, y = 0, scale = 1, size = 316, height = 161, minScale = 0.5, maxScale = 1.5 },
 		{ rect = { 0.62, 0.85, 0.655, 0.925 }, key = "JUMP" },
+		{ key = "LATCH", point = "BOTTOMLEFT", x = 3, y = 8, scale = 1, size = 30, height = 114, minScale = 0.5, maxScale = 2 },
 	} },
 	opts = { quickButtons = true, petCluster = true },
 	Secure = newFrame("Secure", UIParent, "SecureHandlerStateTemplate"),
@@ -372,8 +373,8 @@ for _ = 24, 1, -1 do assert(ns.RemoveQuick(1)) end
 eq(ns.char.quick.n, 0) eq(ns.RemoveQuick(1), false, "remove from empty") eq(ns.RemoveQuick(0), false, "remove 0")
 eq(quickBtn(1).shown, false)
 for i = 1, 12 do assert(not ids["quick:" .. i] or true) end
-eq(#elements, 7, "standing elements stay after quick buttons are removed")
-assert(ns.AddQuick() == 1) eq(#elements, 8, "re-added element listed again") eq(quickBtn(1).shown, true)
+eq(#elements, 8, "standing elements stay after quick buttons are removed")
+assert(ns.AddQuick() == 1) eq(#elements, 9, "re-added element listed again") eq(quickBtn(1).shown, true)
 
 -- remove shifts places and entries together
 local REND, SUNDER, CHARGE = { kind = "spell", id = 772, name = "Rend" }, { kind = "spell", id = 7386, name = "Sunder Armor" }, { kind = "spell", id = 100, name = "Charge" }
@@ -463,7 +464,7 @@ local function near(a, b, msg) if math.abs(a - b) > 1e-6 then fail((msg or "") .
 local function centreOf(frame) local p = frame.points[#frame.points] return p[4] * (frame.scale or 1), -p[5] * (frame.scale or 1) end
 
 -- Android keys: Use follows the live wheel, never an independently draggable element.
-eq(#api.keyFrames, 3)
+eq(#api.keyFrames, 4)
 local jumpKey, micKey = api.keyFrames[1], api.keyFrames[2]
 eq(jumpKey.key, "JUMP")
 assert(ids["key:JUMP"] and not ids["key:USE"] and not ids["key:NOPE"], "key elements")
@@ -533,6 +534,42 @@ eq(pend.link, "wheel") near(api.keyScreen(jumpKey, pend).x, 100, "a character lo
 ns.app.keysStamp = 6
 eq(api.pendingKeys(), nil, "applied by the app")
 ns.db.keys = nil
+
+-- Where the app has the Shift/Ctrl/Alt keys (Windows.lua starts docked windows right of them): the launch place from Settings.lua,
+-- then a place saved in Edit Mode, once a reload gave it to the app.
+local function latchAt(l, r, label)
+	local a, b = api.latchEdges()
+	if not l then return eq(a, nil, label) end
+	near(a, l, label) near(b, r, label .. " right")
+end
+local atLaunch
+local cutout = ns.Cutout
+ns.Rect = function(name) if name == "latch" and atLaunch then return atLaunch[1], 500, atLaunch[2], 700 end end
+ns.Cutout = function() return ns.Dp(36) end
+latchAt(nil, nil, "off in the app")
+atLaunch = { ns.Dp(36), ns.Dp(66) }
+latchAt(ns.Dp(36), ns.Dp(66), "the launch place, off the cutout")
+local function saveLatch(place)
+	ns.app.keysStamp = 4
+	api.saveKey("LATCH", place)
+end
+saveLatch({ point = "BOTTOMLEFT", x = 100, y = 8 })
+latchAt(ns.Dp(36), ns.Dp(66), "saved, not reloaded: the app still has the old place")
+local function reload() ns.Fire("FWT_READY") end
+reload()
+latchAt(ns.Dp(100), ns.Dp(130), "moved")
+saveLatch({ point = "BOTTOMLEFT", x = 3, y = 8, scale = 2 }) reload()
+latchAt(ns.Dp(36), ns.Dp(96), "only resized: still off the cutout")
+saveLatch({ point = "BOTTOMRIGHT", x = 10, y = 8 }) reload()
+latchAt(1664 - ns.Dp(40), 1664 - ns.Dp(10), "on the right")
+saveLatch({ point = "BOTTOMLEFT", x = 3, y = 8, visible = false }) reload()
+latchAt(nil, nil, "hidden in Edit Mode")
+atLaunch = nil
+saveLatch({ point = "BOTTOMLEFT", x = 3, y = 8 }) reload()
+latchAt(ns.Dp(36), ns.Dp(66), "hidden at launch, shown since")
+ns.app.keysStamp = 99 reload()
+latchAt(nil, nil, "the app applied the save: its own rect counts again")
+ns.db.keys, ns.app.keysStamp, ns.Cutout = nil, 6, cutout
 -- Edit Mode Save hands the linked place to onSave: the app receives a screen place.
 jumpDef.onSave({ link = "wheel", x = -98.5, y = -62, scale = 1, visible = true })
 eq(ns.db.keys.JUMP.point, "BOTTOMRIGHT") near(ns.db.keys.JUMP.x, 168.5) near(ns.db.keys.JUMP.y, 22, "reset Jump syncs the app's default spot")

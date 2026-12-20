@@ -2,6 +2,7 @@
 -- under the app's Shift/Ctrl/Alt keys. Calculated only: no game, no device. Run from the repo root:
 --   python3 -I tools/window-bounds/extract.py <wow-ui-source>/Interface/AddOns /tmp/frames.lua
 --   lua tools/window-bounds/measure.lua /tmp/frames.lua [--all] [--windows <Windows.lua>] [--height <UIParent height>] [--only <window>]
+--       [--scale <0.7-1>] [--keys <a name in KEYS>]
 unpack = unpack or table.unpack
 local FRAMES, PLACED = dofile(arg[1]), dofile("tools/window-bounds/placed.lua")
 local opt = {}
@@ -35,6 +36,10 @@ NAMES = {
 	"SettingsPanel", "AddonList", "HelpFrame", "ChatConfigFrame", "ItemSocketingFrame", "ClickBindingFrame", "GuildControlUI", "GuideFrame", "CurrencyTransferMenu",
 }
 
+-- Where the Shift/Ctrl/Alt keys are, dp: left edge, distance from the bottom, size factor. Left unset starts right of the cutout, as the app
+-- places them (TouchLayoutStore.kt:35-36, :60).
+KEYS = { default = { y = 8, s = 1 }, ["higher on the left"] = { x = 8, y = 150, s = 1 }, ["twice the size"] = { y = 8, s = 2 }, ["moved inward"] = { x = 260, y = 8, s = 1 } }
+
 local function stub(name, w, h)
 	local f = { name = name, w = w, h = h, scale = 1, shown = true, insets = { 0, 0, 0, 0 }, kids = {} }
 	local noop = function() end
@@ -50,6 +55,8 @@ local function stub(name, w, h)
 	function f:GetWidth() return self.w end
 	function f:GetHeight() return self.h end
 	function f:GetLeft() return 0 end
+	function f:GetTop() return 0 end
+	function f:IsVisible() return self.shown end
 	function f:GetPoint() return unpack(self.point or {}) end
 	function f:ClearAllPoints() self.point = nil end
 	function f:SetPoint(...) self.point = { ... } end
@@ -64,7 +71,8 @@ local function stub(name, w, h)
 	return f
 end
 
-local function unused(name)
+local function unused(name, window)
+	if PLACED.unusedIn[window] and name:find(PLACED.unusedIn[window]) then return true end
 	for _, pattern in ipairs(PLACED.unused) do if name:find(pattern) then return true end end
 end
 
@@ -72,7 +80,7 @@ end
 local function controls(name, open)
 	local data, out = FRAMES[name], {}
 	for _, c in ipairs(data.controls) do
-		if (not c.gate or c.gate == open) and not unused(c[1]) then out[#out + 1] = { name = c[1], l = c[2], t = c[3], r = c[4], b = c[5], kind = c.kind, gate = c.gate } end
+		if (not c.gate or c.gate == open) and not unused(c[1], name) then out[#out + 1] = { name = c[1], l = c[2], t = c[3], r = c[4], b = c[5], kind = c.kind, gate = c.gate } end
 	end
 	local tabs = PLACED.sideTabs[name]
 	for i = 1, tabs and tabs.count or 0 do
@@ -95,7 +103,9 @@ function Dock(screen, name, open, letterOpen, settings)
 	for _, kid in ipairs(data.kids) do
 		if not kid.hidden or kid[1] == open then
 			local child = stub(kid[1], 1, 1)
+			child.kind = kid.kind
 			function child:GetRight() return kid[2] end
+			function child:GetBottom() return -kid[3] end
 			frame.kids[#frame.kids + 1] = child
 		end
 	end
@@ -132,11 +142,23 @@ function Dock(screen, name, open, letterOpen, settings)
 		env.OpenMailFrame = letter
 	end
 
+	local popup = PLACED.popups[base]
+	if popup then
+		local f, parent, key = stub(popup[1], popup.w, popup.h), popup[1]:match("^(%a+)%.(%a+)$")
+		f.shown = open == popup[1]
+		f.GetRight = function() return (popup.l or data.w) + popup.w end
+		if parent then env[parent] = { [key] = f } else env[popup[1]] = f end
+	end
+
 	local function dp(v) return v * H / screen.dp end
+	-- settings.keys: a name in KEYS, or "hidden".
+	local at, keys = KEYS[settings.keys or opt.keys or "default"], nil
+	if at then keys = { l = dp(at.x or screen.cut + 3), t = H - dp(at.y + 114 * at.s), b = H - dp(at.y) } keys.r = keys.l + dp(30 * at.s) end
 	local right
 	env.ForeverGoUI = {
 		app = {}, Print = error, Wheel = { GEO = {}, Reach = function() return 262 end },
-		Get = function(key) return key == "windowScale" and (settings.windowScale or 1.15) or nil end,
+		WINDOW_SCALE_MIN = 0.7, Buttons = { latchEdges = function() if keys then return keys.l, keys.r end end },
+		Get = function(key) return key == "windowScale" and (settings.windowScale or tonumber(opt.scale) or 1) or nil end,
 		On = function() return true end,
 		Listen = function(event, fn) handlers[event] = handlers[event] or {}; table.insert(handlers[event], fn) end,
 		AfterCombat = function(_, fn) fn() end, CanTouch = function() return true end, Screen = function() return W, H end,
@@ -158,8 +180,6 @@ function Dock(screen, name, open, letterOpen, settings)
 
 	local s, point = frame.scale, frame.point
 	local left, top = point[4] * s, -point[5] * s
-	-- The keys sit 3 dp from the cutout and 8 dp from the bottom, 30 x 114 dp (TouchLayoutStore.kt:35-36, :60), and stay up over a window.
-	local keys = { l = dp(screen.cut + 3), r = dp(screen.cut + 33), t = H - dp(122), b = H - dp(8) }
 	local function place(c, x0, y0, scale)
 		local il, ir, it, ib = 0, 0, 0, 0
 		if c.stub then il, ir, it, ib = unpack(c.stub.insets) end
@@ -167,9 +187,12 @@ function Dock(screen, name, open, letterOpen, settings)
 		c.touch = { l = c.box.l + il * scale, t = c.box.t + it * scale, r = c.box.r - ir * scale, b = c.box.b - ib * scale }
 		c.cut = { L = -c.box.l, T = -c.box.t, R = c.box.r - W, B = c.box.b - H }
 		c.worst = math.max(c.cut.L, c.cut.T, c.cut.R, c.cut.B)
-		local wide, tall = math.min(c.box.r, keys.r) - math.max(c.box.l, keys.l), math.min(c.box.b, keys.b, H) - math.max(c.box.t, keys.t)
+		local wide, tall = 0, 0
+		if keys then wide, tall = math.min(c.box.r, keys.r) - math.max(c.box.l, keys.l), math.min(c.box.b, keys.b, H) - math.max(c.box.t, keys.t) end
 		c.covered = (wide > 0 and tall > 0) and wide * tall / ((c.box.r - c.box.l) * (c.box.b - c.box.t)) or 0
 	end
+	list[#list + 1] = { name = "frame edge", l = 0, t = 0, r = data.w, b = data.h }
+	if popup and open == popup[1] then list[#list + 1] = { name = "popup edge", l = popup.l or data.w, t = 0, r = (popup.l or data.w) + popup.w, b = popup.h, gate = open } end
 	for _, c in ipairs(list) do place(c, left, top, s) end
 	if letter then
 		local ls = letter.scale
@@ -184,14 +207,14 @@ function Dock(screen, name, open, letterOpen, settings)
 		list[#list + 1] = edge
 	end
 
-	return { scale = s, left = left, top = top, W = W, H = H, px = screen.h / H, w = data.w, h = data.h, list = list, dp = dp, keys = keys, letterScale = letter and letter.scale }
+	return { scale = s, left = left, top = top, W = W, H = H, px = screen.h / H, w = data.w, h = data.h, list = list, dp = dp, keys = keys, right = right, letterScale = letter and letter.scale }
 end
 
 -- Popups and pages that start hidden and stick out of their window.
 function Opens(name)
 	local data, seen, out = FRAMES[name], {}, {}
 	for _, c in ipairs(data.controls) do
-		if c.gate and not seen[c.gate] and not unused(c[1]) and (c[4] > data.w + 1 or c[5] > data.h + 1) then
+		if c.gate and not seen[c.gate] and not unused(c[1], name) and (c[4] > data.w + 1 or c[5] > data.h + 1) then
 			seen[c.gate] = true
 			out[#out + 1] = c.gate
 		end

@@ -29,6 +29,15 @@ return {
 	-- Tabs the XML holds but this game version never shows: both windows use side tabs (Camelot/Blizzard_InspectUI.lua:66,
 	-- Mainline/Blizzard_LFGVanilla_ParentFrame.xml:94).
 	unused = { "^InspectFrameTab%d", "^LFGParentFrameTab%d" },
+	-- The small communities window only shows its chat (Blizzard_Communities/CommunitiesFrame.lua:655); the guild finder needs the large one.
+	unusedIn = { ["CommunitiesFrame:minimized"] = "^ClubFinder" },
+
+	-- Icon pickers (IconSelectorPopupFrameTemplate, 525 x 495, 5 above the window) by window: l = the left edge, the window's right edge
+	-- when absent. PaperDollFrame.xml:948, Blizzard_GuildBankUI.xml, BankFrameTemplates.xml:653.
+	popups = {
+		CharacterFrame = { "GearManagerPopupFrame", w = 525, h = 490 }, GuildBankFrame = { "GuildBankPopupFrame", w = 525, h = 490 },
+		BankFrame = { "BankPanel.TabSettingsMenu", l = 520, w = 525, h = 490 },
+	},
 
 	-- The letter is a frame of its own on UIParent: MailFrame.xml:900, TOPLEFT to the mailbox's TOPRIGHT, x = 46.
 	letter = { gap = 46, src = "Blizzard_MailFrame/MailFrame.xml:900" },

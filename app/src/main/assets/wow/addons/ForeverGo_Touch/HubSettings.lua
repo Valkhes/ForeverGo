@@ -38,6 +38,10 @@ local function add(ui, key)
 	if spec.kind ~= "slider" then return ui.Toggle(key, spec.label, opts) end
 
 	opts.min, opts.max, opts.step = spec.min, spec.max, spec.step
+	if key == "windowScale" then
+		opts.min, opts.max, opts.step, opts.unit = spec.min * 100, spec.max * 100, spec.step * 100, "%"
+		opts.get, opts.set = function() return ns.Get(key) * 100 end, function(v) return ns.Set(key, v / 100) end
+	end
 	return ui.Stepper(key, spec.label, opts)
 end
 

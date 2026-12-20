@@ -215,7 +215,7 @@ def write(f, world, root, name, src):
     f.write("\t}, kids = {")
     for kid in root.kids:
         box = world.solve(kid, root) if kid.kind not in ("Texture", "FontString", "MaskTexture", "Line") else None
-        if box: f.write(" { %s, %g, hidden = %s }," % (lua(label(kid)), box[2], str(kid.hidden).lower()))
+        if box: f.write(" { %s, %g, %g, kind = %s, hidden = %s }," % (lua(label(kid)), box[2], box[3], lua(kid.kind), str(kid.hidden).lower()))
     f.write(" } },\n")
 
 
@@ -258,6 +258,9 @@ SIZES = {
 # Parts Blizzard's Lua sizes: name or label -> (w, h, source). 0 keeps the XML value.
 PARTS = {
     "ReputationFrame.ReputationDetailFrame.Footer": (0, 108, "Blizzard_UIPanels_Game/Camelot/ReputationFrame.lua:745"),
+    "CalendarCreateEventFrame.HourDropdown": (52, 0, "Blizzard_Calendar/Mainline/Blizzard_Calendar.lua:3236"),
+    "CalendarCreateEventFrame.MinuteDropdown": (52, 0, "Blizzard_Calendar/Mainline/Blizzard_Calendar.lua:3259"),
+    "CalendarCreateEventFrame.AMPMDropdown": (57, 0, "Blizzard_Calendar/Mainline/Blizzard_Calendar.lua:3283"),
     "CombatConfigColorsUnitColors": (208, 190, "Blizzard_ChatFrame/Mainline/ChatConfigFrame.lua:1023, 7 colours of 26 + 8"),
 }
 
