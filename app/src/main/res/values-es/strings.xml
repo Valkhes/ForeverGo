@@ -49,7 +49,7 @@
     <string name="performance_hud_fps_limiter">Limitador de FPS</string>
     <string name="performance_hud_fps_limiter_target">FPS objetivo</string>
     <string name="performance_hud_fps_limiter_value">%1$d FPS</string>
-    <string name="performance_hud_fps_limiter_lsfg_base">Limita la tasa base. La tasa en pantalla es el límite multiplicado por el multiplicador de LSFG.</string>
+    <string name="performance_hud_fps_limiter_lsfg_base">Limita la tasa base. La tasa en pantalla es el límite multiplicado por el multiplicador de fotogramas.</string>
     <string name="performance_hud_presets">Preajustes</string>
     <string name="performance_hud_preset_fps_only">1</string>
     <string name="performance_hud_preset_essential">2</string>
@@ -485,11 +485,18 @@
     <string name="fw_found_installs">Se encontraron %1$d instalaciones. Elige una para usarla tal cual, sin descargar de nuevo.</string>
     <string name="fw_frame_generation">Generación de fotogramas</string>
     <string name="fw_frame_generation_after_crash">La generación de fotogramas está desactivada en este inicio porque el juego se cerró la última vez al aplicar una actualización gráfica. Estará disponible la próxima vez.</string>
-    <string name="fw_frame_generation_explanation">La generación de fotogramas de Lossless Scaling (LSFG) puede aumentar la tasa de fotogramas añadiendo fotogramas generados, a costa de un pequeño retraso de entrada. Necesita Lossless.dll de tu propia copia de Lossless Scaling en Steam: en tu PC está en Steam/steamapps/common/Lossless Scaling. Cópiala a este dispositivo y elígela aquí. El menú del juego (Atrás) tendrá entonces una pestaña LSFG para configurarla.</string>
+    <string name="fw_frame_generation_explanation">La generación de fotogramas de Lossless Scaling (LSFG) puede aumentar la tasa de fotogramas añadiendo fotogramas generados, a costa de un pequeño retraso de entrada. Necesita Lossless.dll de tu propia copia de Lossless Scaling en Steam: en tu PC está en Steam/steamapps/common/Lossless Scaling. Cópiala a este dispositivo y elígela aquí. El menú del juego (Atrás) tendrá entonces una pestaña Fotogramas para configurarla.</string>
     <string name="fw_frame_generation_not_snapdragon">Este teléfono no es un Snapdragon. La generación de fotogramas solo se ha probado en Snapdragon, así que puede que aquí no funcione.</string>
     <string name="fw_frame_generation_missing_shaders">Este Lossless.dll no incluye los shaders de generación de fotogramas, así que el juego se inicia sin generación de fotogramas. Elige el de una instalación actual de Lossless Scaling en Steam.</string>
     <string name="fw_frame_generation_session_missing_shaders">La generación de fotogramas está desactivada en esta sesión: tu Lossless.dll no tiene los shaders necesarios. Elige otro en Ajustes.</string>
     <string name="fw_frame_generation_session_unsupported">La generación de fotogramas está desactivada en esta sesión: el controlador gráfico de este teléfono no la admite.</string>
+    <string name="fw_frame_gen_lsfg_line">Necesita tu propio Lossless.dll</string>
+    <string name="fw_frame_gen_free_line">Gratis, hasta 4x</string>
+    <string name="fw_frame_gen_engine">Motor</string>
+    <string name="fw_frame_gen_next_start">Se aplica la próxima vez que inicies el juego.</string>
+    <string name="fw_frame_gen_stopped">Se detuvo por un error. El juego sigue con normalidad.</string>
+    <string name="fw_frame_gen_wfg_floor">Se pausa por debajo de %1$d FPS.</string>
+    <string name="fw_frame_gen_refused">El controlador gráfico de este teléfono no admite %1$s.</string>
     <string name="fw_free_space">%1$.0f GB libres</string>
     <string name="fw_from">Desde</string>
     <string name="fw_full_download_explanation">Normalmente el juego descarga sus datos del mundo mientras juegas. Con una conexión lenta eso significa pantallas de carga largas y textos o personajes que faltan. Descárgalos todos ahora, unos 50 GB de los servidores de Blizzard.</string>
@@ -609,7 +616,7 @@
     <string name="fw_qm_tab_controller">Mando</string>
     <string name="fw_qm_tab_effects">Efectos</string>
     <string name="fw_qm_tab_hud">HUD</string>
-    <string name="fw_qm_tab_lsfg">LSFG</string>
+    <string name="fw_qm_tab_lsfg">Fotogramas</string>
     <string name="fw_qm_tab_tools">Herramientas</string>
     <string name="fw_qm_ui_mode">Modo de interfaz</string>
     <string name="fw_qm_ui_mode_auto">Auto</string>

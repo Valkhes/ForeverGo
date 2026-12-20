@@ -49,7 +49,7 @@
     <string name="performance_hud_fps_limiter">Limitatore FPS</string>
     <string name="performance_hud_fps_limiter_target">FPS obiettivo</string>
     <string name="performance_hud_fps_limiter_value">%1$d FPS</string>
-    <string name="performance_hud_fps_limiter_lsfg_base">Limita la frequenza di base. La frequenza su schermo è il limite moltiplicato per il moltiplicatore LSFG.</string>
+    <string name="performance_hud_fps_limiter_lsfg_base">Limita la frequenza di base. La frequenza su schermo è il limite moltiplicato per il moltiplicatore di frame.</string>
     <string name="performance_hud_presets">Predefiniti</string>
     <string name="performance_hud_preset_fps_only">1</string>
     <string name="performance_hud_preset_essential">2</string>
@@ -484,11 +484,18 @@
     <string name="fw_found_installs">Trovate %1$d installazioni. Scegline una per usarla così com\'è, senza scaricare di nuovo.</string>
     <string name="fw_frame_generation">Generazione di frame</string>
     <string name="fw_frame_generation_after_crash">La generazione di frame è disattivata per questo avvio perché il gioco si è bloccato l\'ultima volta durante un aggiornamento grafico. Sarà disponibile al prossimo avvio.</string>
-    <string name="fw_frame_generation_explanation">La generazione di frame di Lossless Scaling (LSFG) può aumentare il frame rate aggiungendo frame generati, a costo di un piccolo ritardo di input. Richiede Lossless.dll dalla tua copia di Lossless Scaling su Steam: sul PC si trova in Steam/steamapps/common/Lossless Scaling. Copialo su questo dispositivo e sceglilo qui. Il menu in gioco (Indietro) ha poi una scheda LSFG per configurarlo.</string>
+    <string name="fw_frame_generation_explanation">La generazione di frame di Lossless Scaling (LSFG) può aumentare il frame rate aggiungendo frame generati, a costo di un piccolo ritardo di input. Richiede Lossless.dll dalla tua copia di Lossless Scaling su Steam: sul PC si trova in Steam/steamapps/common/Lossless Scaling. Copialo su questo dispositivo e sceglilo qui. Il menu in gioco (Indietro) ha poi una scheda Gen. frame per configurarlo.</string>
     <string name="fw_frame_generation_not_snapdragon">Questo telefono non è uno Snapdragon. La generazione di frame è stata provata solo su Snapdragon, quindi qui potrebbe non funzionare.</string>
     <string name="fw_frame_generation_missing_shaders">Questo Lossless.dll non contiene gli shader per la generazione di frame, quindi il gioco si avvia senza. Scegli quello di un\'installazione Steam aggiornata di Lossless Scaling.</string>
     <string name="fw_frame_generation_session_missing_shaders">La generazione di frame è disattivata per questa sessione: al tuo Lossless.dll mancano gli shader necessari. Scegline un altro nelle Impostazioni.</string>
     <string name="fw_frame_generation_session_unsupported">La generazione di frame è disattivata per questa sessione: il driver grafico di questo telefono non la supporta.</string>
+    <string name="fw_frame_gen_lsfg_line">Richiede la tua Lossless.dll</string>
+    <string name="fw_frame_gen_free_line">Gratis, fino a 4x</string>
+    <string name="fw_frame_gen_engine">Motore</string>
+    <string name="fw_frame_gen_next_start">Si applica al prossimo avvio del gioco.</string>
+    <string name="fw_frame_gen_stopped">Interrotto dopo un errore. Il gioco continua normalmente.</string>
+    <string name="fw_frame_gen_wfg_floor">In pausa sotto %1$d FPS.</string>
+    <string name="fw_frame_gen_refused">Il driver grafico di questo telefono non supporta %1$s.</string>
     <string name="fw_free_space">%1$.0f GB liberi</string>
     <string name="fw_from">Da</string>
     <string name="fw_full_download_explanation">Di norma il gioco scarica i dati del mondo mentre giochi. Con una connessione lenta significa schermate di caricamento lunghe e testi o personaggi mancanti. Scarica invece tutto adesso, circa 50 GB dai server di Blizzard.</string>
@@ -608,7 +615,7 @@
     <string name="fw_qm_tab_controller">Controller</string>
     <string name="fw_qm_tab_effects">Effetti</string>
     <string name="fw_qm_tab_hud">HUD</string>
-    <string name="fw_qm_tab_lsfg">LSFG</string>
+    <string name="fw_qm_tab_lsfg">Gen. frame</string>
     <string name="fw_qm_tab_tools">Strumenti</string>
     <string name="fw_qm_ui_mode">Modalità UI</string>
     <string name="fw_qm_ui_mode_auto">Auto</string>

@@ -83,9 +83,9 @@ android {
         manifestPlaceholders["appLabel"] = if (dev) "ForeverGo Dev" else "@string/app_name"
         if (dev) {
             applicationIdSuffix = ".dev"
-            versionCode = 180
+            versionCode = 190
             versionName = "0.0.1-beta.4.3"
-            versionNameSuffix = "-debug.1-dev"
+            versionNameSuffix = "-test.1-dev"
         }
         val iconValue = if (dev) "@mipmap/ic_launcher_dev" else "@mipmap/ic_launcher"
         val iconRoundValue = if (dev) "@mipmap/ic_launcher_dev" else "@mipmap/ic_launcher_round"
@@ -204,6 +204,12 @@ android {
 
     // Configure Assets to be used in different variants
     sourceSets {
+        if (providers.gradleProperty("dev").isPresent) {
+            getByName("main").java.srcDir("src/dev/java")
+            getByName("test").java.srcDir("src/testDev/java")
+            // A source set takes one manifest, so the Dev one goes to the build types, which have none of their own.
+            listOf("debug", "release").forEach { getByName(it).manifest.srcFile("src/dev/AndroidManifest.xml") }
+        }
         getByName("modern") {
             assets {
                 srcDirs("src/modern/assets")

@@ -309,9 +309,26 @@ Java_com_winlator_renderer_VulkanRenderer_nativeReattachSurface(JNIEnv* env, job
 }
 
 extern "C" JNIEXPORT void JNICALL
-Java_com_winlator_renderer_VulkanRenderer_nativeSetFrameGenerationEnabled(JNIEnv*, jobject, jlong handle, jboolean enabled) {
+Java_com_winlator_renderer_VulkanRenderer_nativeSetFrameGeneration(JNIEnv* env, jobject, jlong handle, jint engine, jstring lsfgCache,
+                                                                   jint multiplier, jint targetRate, jint flowScalePct, jboolean enabled) {
     auto* r = reinterpret_cast<VulkanRendererContext*>(handle);
-    if (r) r->setFrameGenerationEnabled(enabled == JNI_TRUE);
+    if (!r) return;
+    FramegenSettings settings;
+    settings.enabled = enabled == JNI_TRUE;
+    settings.kind = (int)engine;
+    settings.multiplier = multiplier < 2 ? 2u : (uint32_t)multiplier;
+    settings.targetRate = targetRate < 0 ? 0u : (uint32_t)targetRate;
+    if (flowScalePct > 0) settings.flowScale = (float)flowScalePct / 100.0f;
+    if (const char* path = lsfgCache ? env->GetStringUTFChars(lsfgCache, nullptr) : nullptr) {
+        settings.lsfgCache = path;
+        env->ReleaseStringUTFChars(lsfgCache, path);
+    }
+    r->setFrameGeneration(settings);
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_winlator_renderer_VulkanRenderer_nativeSetFrameSpacing(JNIEnv*, jclass, jint mode) {
+    VulkanRendererContext::spacingMode.store((int)mode);
 }
 
 extern "C" JNIEXPORT jboolean JNICALL
@@ -320,19 +337,10 @@ Java_com_winlator_renderer_VulkanRenderer_nativeIsFrameGenerationSupported(JNIEn
     return r ? (jboolean)r->isFrameGenerationSupported() : JNI_FALSE;
 }
 
-extern "C" JNIEXPORT void JNICALL
-Java_com_winlator_renderer_VulkanRenderer_nativeSetFrameGenerationShaders(JNIEnv* env, jobject, jlong handle, jstring cachePath) {
+extern "C" JNIEXPORT jstring JNICALL
+Java_com_winlator_renderer_VulkanRenderer_nativeTakeFrameGenerationReport(JNIEnv* env, jobject, jlong handle) {
     auto* r = reinterpret_cast<VulkanRendererContext*>(handle);
-    if (!r) return;
-    std::string path;
-    if (cachePath) {
-        const char* p = env->GetStringUTFChars(cachePath, nullptr);
-        if (p) {
-            path = p;
-            env->ReleaseStringUTFChars(cachePath, p);
-        }
-    }
-    r->setFrameGenerationShaders(path);
+    return env->NewStringUTF(r ? r->takeFrameGenerationReport().c_str() : "");
 }
 
 extern "C" JNIEXPORT void JNICALL
@@ -345,12 +353,6 @@ extern "C" JNIEXPORT void JNICALL
 Java_com_winlator_renderer_VulkanRenderer_nativeSetFrameGenerationRefreshRate(JNIEnv*, jobject, jlong handle, jfloat hz) {
     auto* r = reinterpret_cast<VulkanRendererContext*>(handle);
     if (r) r->setFrameGenerationRefreshRate((float)hz);
-}
-
-extern "C" JNIEXPORT void JNICALL
-Java_com_winlator_renderer_VulkanRenderer_nativeSetFrameGenerationMode(JNIEnv*, jobject, jlong handle, jint multiplier, jint targetRate, jint flowScalePct) {
-    auto* r = reinterpret_cast<VulkanRendererContext*>(handle);
-    if (r) r->setFrameGenerationMode((int)multiplier, (int)targetRate, (int)flowScalePct);
 }
 
 extern "C" JNIEXPORT jlong JNICALL

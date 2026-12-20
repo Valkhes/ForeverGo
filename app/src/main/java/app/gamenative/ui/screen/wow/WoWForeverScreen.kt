@@ -16,6 +16,8 @@ import app.gamenative.ui.screen.wow.WowClientDownloader.BUILD_INFO
 import app.gamenative.utils.StorageUtils
 import app.gamenative.wow.product.WowProduct
 import app.gamenative.utils.LsfgVkManager
+import app.gamenative.wow.FrameGenEngine
+import app.gamenative.wow.FrameGenReport
 import app.gamenative.wow.FrameGeneration
 import app.gamenative.wow.GameGraphicsPresets
 import app.gamenative.wow.GraphicsDrivers
@@ -80,7 +82,7 @@ object WoWLauncherState {
     }
 }
 
-private const val CONTAINER_ID = "wow_forever"
+internal const val CONTAINER_ID = "wow_forever"
 
 object GamePath {
     private const val PREFS = "wow_forever"
@@ -469,8 +471,9 @@ internal suspend fun prepareLaunch(
     app.gamenative.wow.debug.DebugReport.recordGraphics(context, graphicsSummary)
     val blocker = if (FrameGeneration.isArmed(context)) FrameGeneration.blocker(context, gpu, FrameGeneration.gxLog(File(gameRoot, product.flavorDir))) else null
     val frameGeneration = FrameGeneration.isArmed(context) && blocker == null
+    val engine = FrameGeneration.engine(context)
     blocker?.let {
-        Timber.w("Frame generation skipped: $it")
+        FrameGenReport.note("refused engine=\"${engine.fullName}\" reason=${it.name.lowercase()}")
         app.gamenative.ui.util.SnackbarManager.show(context.getString(it.message))
     }
     val place = app.gamenative.wow.debug.GamePlace.of(context, gameRoot)?.toString()
@@ -487,6 +490,7 @@ internal suspend fun prepareLaunch(
             options = plan.overrides.entries.joinToString("+") { "${it.key.key}:${it.value}" }.ifEmpty { "none" },
             frameGeneration = frameGeneration,
             place = place,
+            engine = engine.fullName.takeIf { frameGeneration },
         ),
     )
     app.gamenative.wow.debug.DriverEvidence.start(context, plan.driver, gpu.isAdreno)
@@ -523,10 +527,12 @@ internal suspend fun prepareLaunch(
         container.saveData()
     }
     check(containerManager.hasContainer(CONTAINER_ID)) { "Container creation failed. Check system storage and logs." }
-    // Frame generation follows Settings; the in-game menu's own LSFG choices stay in the container.
+    // Frame generation follows Settings; the in-game menu's other choices stay in the container.
     containerManager.getContainerById(CONTAINER_ID)?.apply {
-        FrameGeneration.setUsedLastLaunch(context, frameGeneration)
+        // Only LSFG can have its layer inside the game, and only that died in the game's device rebuild.
+        FrameGeneration.setUsedLastLaunch(context, frameGeneration && engine == FrameGenEngine.LSFG)
         putExtra(LsfgVkManager.EXTRA_ARMED, frameGeneration.toString())
+        putExtra(LsfgVkManager.EXTRA_ENGINE, engine.key)
         putExtra(LsfgVkManager.EXTRA_NATIVE_ONLY, (!allowsLegacyFrameGeneration(gpu)).toString())
         saveData()
     }

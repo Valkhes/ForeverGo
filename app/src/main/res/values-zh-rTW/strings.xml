@@ -48,7 +48,7 @@
     <string name="performance_hud_fps_limiter">FPS 限制器</string>
     <string name="performance_hud_fps_limiter_target">目標 FPS</string>
     <string name="performance_hud_fps_limiter_value">%1$d FPS</string>
-    <string name="performance_hud_fps_limiter_lsfg_base">限制基礎幀率。螢幕幀率為上限乘以 LSFG 倍數。</string>
+    <string name="performance_hud_fps_limiter_lsfg_base">限制基礎幀率。螢幕幀率為上限乘以 幀倍數。</string>
     <string name="performance_hud_presets">預設</string>
     <string name="performance_hud_preset_fps_only">1</string>
     <string name="performance_hud_preset_essential">2</string>
@@ -512,7 +512,7 @@
     <string name="fw_login_blocked_step_three">3. 返回應用並重新啟動遊戲。</string>
     <string name="fw_login_blocked_step_four">4. 仍然出現 BLZ51914500？密碼不匹配，請透過“更改登入資訊”重新輸入。</string>
     <string name="fw_game_account_explanation">如果戰網帳號關聯了多個魔獸世界帳號，例如 WoW1 和 WoW2，請選擇要遊玩的帳號。戰網應用的帳號選單會列出這些帳號。更改將在下次啟動遊戲時生效。</string>
-    <string name="fw_frame_generation_explanation">Lossless Scaling 幀生成（LSFG）可透過插入生成幀提高幀率，但會略微增加輸入延遲。您需要 Steam 上購買的 Lossless Scaling 中的 Lossless.dll；在電腦上，它位於 Steam/steamapps/common/Lossless Scaling。將檔案複製到此裝置並在此選擇，隨後可在遊戲內選單（Back）的 LSFG 標籤頁中設定。</string>
+    <string name="fw_frame_generation_explanation">Lossless Scaling 幀生成（LSFG）可透過插入生成幀提高幀率，但會略微增加輸入延遲。您需要 Steam 上購買的 Lossless Scaling 中的 Lossless.dll；在電腦上，它位於 Steam/steamapps/common/Lossless Scaling。將檔案複製到此裝置並在此選擇，隨後可在遊戲內選單（Back）的 「幀生成」標籤頁中設定。</string>
     <string name="fw_frame_generation_not_snapdragon">這支手機不是 Snapdragon 機型。幀生成只在 Snapdragon 上測試過，在這裡可能無法使用。</string>
     <string name="fw_frame_generation_missing_shaders">此 Lossless.dll 不含幀生成著色器，遊戲將以未開啟幀生成的狀態啟動。請選擇 Steam 上當前安裝的 Lossless Scaling 中的檔案。</string>
     <string name="fw_controller_test_explanation">按下要檢查的每個按鍵。下方會顯示每次按鍵、來源裝置以及遊戲的響應。此頁面開啟時按鍵僅用於測試；長按 B 兩秒或點選返回即可離開。</string>
@@ -667,6 +667,13 @@
     <string name="fw_browser_login_page_failed">Battle.net 無法完成網頁登入，請稍後重試。</string>
     <string name="fw_frame_generation_session_missing_shaders">本次執行已關閉影格生成：Lossless.dll 缺少所需的著色器。請在設定中換一個檔案。</string>
     <string name="fw_frame_generation_session_unsupported">本次遊戲已關閉幀生成：這支手機的圖形驅動程式不支援。</string>
+    <string name="fw_frame_gen_lsfg_line">需要您自己的 Lossless.dll</string>
+    <string name="fw_frame_gen_free_line">免費，最高 4x</string>
+    <string name="fw_frame_gen_engine">引擎</string>
+    <string name="fw_frame_gen_next_start">將在下次啟動遊戲時生效。</string>
+    <string name="fw_frame_gen_stopped">發生錯誤後已停止。遊戲會正常繼續。</string>
+    <string name="fw_frame_gen_wfg_floor">低於 %1$d FPS 時暫停。</string>
+    <string name="fw_frame_gen_refused">這支手機的圖形驅動程式不支援 %1$s。</string>
     <string name="fw_frame_generation_after_crash">上次套用圖形更新時遊戲當機，本次啟動已關閉影格生成。下次啟動時會恢復。</string>
 
     <!-- ForeverGo -->
@@ -707,7 +714,7 @@
     <string name="fw_qm_tab_controller">手把</string>
     <string name="fw_qm_tab_effects">特效</string>
     <string name="fw_qm_tab_hud">HUD</string>
-    <string name="fw_qm_tab_lsfg">LSFG</string>
+    <string name="fw_qm_tab_lsfg">幀生成</string>
     <string name="fw_qm_tab_tools">工具</string>
     <string name="fw_qm_ui_mode">介面模式</string>
     <string name="fw_qm_ui_mode_auto">自動</string>

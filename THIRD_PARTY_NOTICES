@@ -390,6 +390,52 @@ The frame-generation compute passes are built from shaders extracted at runtime 
 user's own `Lossless.dll` (Lossless Scaling on Steam). The DLL and its shaders are not
 distributed with GameNative.
 
+## ZeroFG (libvulkan_renderer.so)
+
+```text
+ZeroFG — frame generation for mobile GPUs
+https://github.com/ZeroFGLabs/ZeroFG
+Copyright 2026 hy300leosquizz and the ZeroFG contributors
+Version: 1.3.0 (commit 1e4b887c535d68d94051a9603026d04f60994e0b)
+Used under: GPL-2.0-or-later
+Local changes: one added memory barrier in src/df/df_context.cc, see app/src/main/cpp/zerofg/VENDORED.md
+```
+
+Only the engine's own files are included, in `app/src/main/cpp/zerofg/`, with both licence texts.
+
+## WFG (libvulkan_renderer.so)
+
+**Component:** `app/src/main/cpp/wfg/`, WinNative's frame interpolation, unmodified
+**Source:** https://github.com/WinNative-Emu/WinNative, folder `app/src/main/cpp/wfg`
+**Commit:** 72d145bccff348f71b1c8baf90a180ccaa474464
+**License:** MIT
+
+MIT License
+
+Copyright (c) 2026 qwertypower (DEVAR Entertainment LLC)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+It implements Dense Inverse Search (Till Kroeger et al., OF_DIS; OpenCV DISOpticalFlow) and Farneback's
+optical flow (OpenCV). OpenCV is licensed under the Apache License 2.0:
+https://github.com/opencv/opencv/blob/4.x/LICENSE
+
 ## dxbc (DXVK shader translator)
 
 **Library:** dxbc, DXVK's DXBC-to-SPIR-V compiler extracted as a standalone library

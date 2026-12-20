@@ -71,7 +71,7 @@
     <string name="performance_hud_fps_limiter">FPS limiter</string>
     <string name="performance_hud_fps_limiter_target">Target FPS</string>
     <string name="performance_hud_fps_limiter_value">%1$d FPS</string>
-    <string name="performance_hud_fps_limiter_lsfg_base">Caps the base rate. On-screen rate is the cap times the LSFG multiplier.</string>
+    <string name="performance_hud_fps_limiter_lsfg_base">Caps the base rate. On-screen rate is the cap times the frame multiplier.</string>
     <string name="performance_hud_presets">Presets</string>
     <string name="performance_hud_preset_fps_only">1</string>
     <string name="performance_hud_preset_essential">2</string>
@@ -581,7 +581,7 @@
     <string name="fw_game_account_type_it">If yours has its own name and isn\'t listed, type it below.</string>
     <string name="fw_account_name">Account name</string>
     <string name="fw_use">Use</string>
-    <string name="fw_frame_generation_explanation">Lossless Scaling\'s frame generation (LSFG) can raise the frame rate by adding generated frames, at the cost of a little input delay. It needs Lossless.dll from your own copy of Lossless Scaling on Steam: on your PC it\'s in Steam/steamapps/common/Lossless Scaling. Copy it to this device and choose it here. The in-game menu (Back) then has an LSFG tab to set it up.</string>
+    <string name="fw_frame_generation_explanation">Lossless Scaling\'s frame generation (LSFG) can raise the frame rate by adding generated frames, at the cost of a little input delay. It needs Lossless.dll from your own copy of Lossless Scaling on Steam: on your PC it\'s in Steam/steamapps/common/Lossless Scaling. Copy it to this device and choose it here. The in-game menu (Back) then has a Frame gen tab to set it up.</string>
     <string name="fw_frame_generation_not_snapdragon">This phone isn\'t a Snapdragon. Frame generation has only been tested on Snapdragon, so it might not work here.</string>
     <string name="fw_frame_generation_missing_shaders">This Lossless.dll doesn\'t have the frame generation shaders, so the game starts without frame generation. Choose the one from a current Steam install of Lossless Scaling.</string>
     <string name="fw_controller_test_explanation">Press each button you want to check. Every press shows up below with the device it came from and what the game does with it. While this screen is open the buttons only test, so hold B for two seconds or tap Back to leave.</string>
@@ -744,6 +744,13 @@
     <string name="fw_browser_login_page_failed">Battle.net could not complete this sign-in page. Try again later.</string>
     <string name="fw_frame_generation_session_missing_shaders">Frame generation is off for this session: your Lossless.dll lacks the required shaders. Choose another in Settings.</string>
     <string name="fw_frame_generation_session_unsupported">Frame generation is off for this session: this phone\'s graphics driver doesn\'t support it.</string>
+    <string name="fw_frame_gen_lsfg_line">Needs your own Lossless.dll</string>
+    <string name="fw_frame_gen_free_line">Free, up to 4x</string>
+    <string name="fw_frame_gen_engine">Engine</string>
+    <string name="fw_frame_gen_next_start">Applies the next time you start the game.</string>
+    <string name="fw_frame_gen_stopped">Stopped after an error. The game keeps running normally.</string>
+    <string name="fw_frame_gen_wfg_floor">Pauses below %1$d FPS.</string>
+    <string name="fw_frame_gen_refused">This phone\'s graphics driver doesn\'t support %1$s.</string>
     <string name="fw_frame_generation_after_crash">Frame generation is off for this launch because the game crashed last time while applying a graphics update. It will be available next time.</string>
     <string name="fw_qm_ui_mode">UI mode</string>
     <string name="fw_qm_ui_mode_auto">Auto</string>

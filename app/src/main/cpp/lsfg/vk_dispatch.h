@@ -70,6 +70,7 @@ typedef struct VkDispatch {
     PFN_vkCmdBlitImage CmdBlitImage;
     PFN_vkCmdCopyImage CmdCopyImage;
     PFN_vkCmdDispatch CmdDispatch;
+    PFN_vkCmdPushConstants CmdPushConstants;
 
     // Queue
     PFN_vkQueueSubmit QueueSubmit;

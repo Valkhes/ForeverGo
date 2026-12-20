@@ -90,3 +90,7 @@ pluvia_crash_*.txt
 app/src/main/assets/wow-session-bridge.exe
 .cursor/runs/
 .claude/worktrees/
+
+# Renderer build sources fetched by tools/fetch_renderer_sources.sh
+app/src/main/cpp/extras/adrenotools/
+app/src/main/cpp/lsfg-vk-android/

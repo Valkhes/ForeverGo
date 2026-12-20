@@ -106,6 +106,24 @@ class LaunchHistoryTest {
     }
 
     @Test
+    fun aCrashNamesTheEngineThatRanLast() {
+        launch()
+        LaunchHistory.start(context, LaunchHistory.list(context).last().copy(frameGeneration = true, engine = "LSFG 3.1"))
+        LaunchHistory.engineChanged("ZeroFG 1.3.0")
+        LaunchHistory.live = null
+        LaunchHistory.engineChanged("WFG 72d145b")
+        assertTrue(LaunchHistory.lines(context, running = false).first().endsWith("frame generation on (ZeroFG 1.3.0), no exit recorded"))
+    }
+
+    @Test
+    fun launchesFromBeforeTheEngineChoiceStillRead() {
+        launch()
+        prefs.edit().putString("launches", prefs.getString("launches", "")!!.replace("\"frameGeneration\":false", "\"frameGeneration\":true")).commit()
+        assertFalse("engine" in prefs.getString("launches", "")!!)
+        assertTrue(LaunchHistory.lines(context).single().contains("frame generation on, "))
+    }
+
+    @Test
     fun survivesUnreadableJson() {
         for (broken in listOf("", "{", "[{\"at\":1}]", "null")) {
             prefs.edit().putString("launches", broken).commit()

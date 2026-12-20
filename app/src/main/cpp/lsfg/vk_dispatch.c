@@ -63,6 +63,7 @@ bool vkd_load(VkInstance instance, VkDevice device, PFN_vkGetInstanceProcAddr gi
     LOAD_D(CmdBlitImage);
     LOAD_D(CmdCopyImage);
     LOAD_D(CmdDispatch);
+    LOAD_D(CmdPushConstants);
     LOAD_D(QueueSubmit);
     LOAD_D(QueueWaitIdle);
 #undef LOAD_D
