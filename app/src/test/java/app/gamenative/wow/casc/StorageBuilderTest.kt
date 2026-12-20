@@ -94,6 +94,27 @@ class StorageBuilderTest {
     }
 
     @Test
+    fun journalEntriesWithoutTheirDataAreDropped() {
+        val files = listOf(chunked(3), headerless(4), chunked(5))
+        val first = StorageBuilder(dir)
+        first.openSegment().use { segment -> files.take(2).forEach { (key, blte) -> segment.append(key, blte.size, ByteArrayInputStream(blte)) } }
+        first.openSegment(LocalStorage.SEGMENT_SIZE - 30).use { it.append(files[2].first, files[2].second.size, ByteArrayInputStream(files[2].second)) }
+        first.commit()
+        // Storage that lost data behind the app's back: a shortened segment and a missing one.
+        val kept = (files[0].second.size + 30).toLong()
+        java.io.RandomAccessFile(File(dir, "data.000"), "rw").use { it.setLength(kept + 10) }
+        assertTrue(File(dir, "data.001").delete())
+
+        val second = StorageBuilder(dir)
+        val keys = mutableListOf<ByteArray>()
+        second.forEachKey { bytes, at -> keys += bytes.copyOfRange(at, at + 16) }
+        assertEquals(1, second.count)
+        assertArrayEquals(files[0].first, keys.single())
+        assertEquals(kept, File(dir, "data.000").length())
+        assertEquals("the journal no longer lists them", 1, StorageBuilder(dir).count)
+    }
+
+    @Test
     fun aReadErrorLeavesNothingBehind() {
         val (key, blte) = chunked(3)
         val builder = StorageBuilder(dir)

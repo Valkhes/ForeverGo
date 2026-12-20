@@ -76,8 +76,7 @@ private fun readStorage(context: Context, gamePath: String): StorageOverview {
     fun size(folder: File) = runCatching { GameTransfer.sizeOf(folder) }.getOrNull()
 
     val places = (shared + app).map { File(it, GameVersion.FOREVER.defaultFolder) }
-    // What an interrupted copy or deletion left behind.
-    places.forEach { runCatching { GameTransfer.removeLeftover(GameTransfer.copyingFolder(it)) { GameTransferController.isRunning } } }
+    GameTransfer.removeLeftovers(GameTransfer.ledger(context))
     val current = File(gamePath)
     return StorageOverview(
         label = label(current),

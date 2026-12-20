@@ -8,7 +8,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import kotlinx.coroutines.isActive
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.job
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
 import kotlinx.coroutines.Dispatchers
@@ -45,6 +46,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import app.gamenative.R
 import app.gamenative.Crypto
 import app.gamenative.wow.LoginVault
+import app.gamenative.ui.screen.wow.auth.BattleNetBrowserLogin
 import app.gamenative.wow.ui.theme.Fw
 import app.gamenative.wow.product.WowProduct
 import app.gamenative.wow.ui.components.fwFocus
@@ -54,6 +56,10 @@ import app.gamenative.wow.ui.theme.ForeverGoTheme
 
 object BattleNetSignIn {
     data class Login(val email: String, val password: String)
+
+    /** The one watcher of the last login.txt written, and the game folder it's in. */
+    private var watcher: Job? = null
+    private var watched: File? = null
 
     fun load(context: Context): Login? {
         migrateLegacy(context)
@@ -92,7 +98,19 @@ object BattleNetSignIn {
         prefs.edit().clear().commit()
     }
 
+    /**
+     * Right before the game starts: login.txt with the saved login for password login. Browser sign-in gets none,
+     * since even an empty one selects the password path instead of the launcher session.
+     */
+    fun stageLogin(context: Context, gameRoot: File, product: WowProduct) {
+        if (BattleNetBrowserLogin.enabled(context)) return removeLoginFile(gameRoot)
+        load(context)?.let { writeLoginFile(gameRoot, product, it) }
+    }
+
+    /** Also starts its watcher, which replaces an earlier attempt's, so that one can't wipe this file. */
+    @Synchronized
     fun writeLoginFile(gameRoot: File, product: WowProduct, login: Login) {
+        removeLoginFile(gameRoot)
         try {
             val file = File(File(gameRoot, product.flavorDir), "login.txt")
             file.parentFile?.mkdirs()
@@ -109,13 +127,19 @@ object BattleNetSignIn {
         } catch (e: Exception) {
             Timber.e(e, "Failed to write login.txt")
         }
+        watched = gameRoot
+        watcher = startLoginWatcher(gameRoot, product)
     }
 
-    /** Wipes login.txt from every product folder, since a shared install can hold more than one. */
+    /** Wipes login.txt from every product folder, since a shared install can hold more than one, and stops its watcher. */
+    @Synchronized
     fun removeLoginFile(gameRoot: File) {
-        for (product in WowProduct.entries) {
+        watcher?.cancel()
+        watcher = null
+        val roots = setOfNotNull(gameRoot, watched.also { watched = null })
+        for (root in roots) for (product in WowProduct.entries) {
             try {
-                val file = File(File(gameRoot, product.flavorDir), "login.txt")
+                val file = File(File(root, product.flavorDir), "login.txt")
                 if (file.exists()) {
                     file.writeBytes(ByteArray(file.length().coerceAtMost(4096).toInt()))
                     file.delete()
@@ -128,24 +152,25 @@ object BattleNetSignIn {
 
     /**
      * Wipes login.txt once the login has gone through: a large Hotfix.log means the client is past login.
-     * Leaving the game wipes it too, and [MAX_LIFETIME_MS] is the last resort. It can't go sooner, because the
+     * Leaving the game wipes it too, and [lifetimeMs] is the last resort. It can't go sooner, because the
      * game goes back to the file after the first read, and with an authenticator that can be long after start-up
      * (#57: wiping it 20 s after the first read ended in BLZ51914400 once the code was typed).
      */
-    fun startLoginWatcher(gameRoot: File, product: WowProduct) {
-        CoroutineScope(Dispatchers.IO).launch {
-            val hotfixLog = File(File(gameRoot, product.flavorDir), "Logs/Hotfix.log")
-            hotfixLog.delete()
-            val deadline = System.currentTimeMillis() + MAX_LIFETIME_MS
-            while (isActive && System.currentTimeMillis() < deadline) {
-                delay(1000L)
-                if (hotfixLog.exists() && hotfixLog.length() > 50_000L) {
-                    removeLoginFile(gameRoot)
-                    return@launch
-                }
-            }
-            removeLoginFile(gameRoot)
+    private fun startLoginWatcher(gameRoot: File, product: WowProduct) = CoroutineScope(Dispatchers.IO).launch {
+        val hotfixLog = File(File(gameRoot, product.flavorDir), "Logs/Hotfix.log")
+        hotfixLog.delete()
+        val deadline = System.currentTimeMillis() + lifetimeMs
+        while (System.currentTimeMillis() < deadline) {
+            delay(1000L)
+            if (hotfixLog.exists() && hotfixLog.length() > 50_000L) break
         }
+        expire(coroutineContext.job, gameRoot)
+    }
+
+    /** Only while [job] is still the watcher: a later attempt's file is that attempt's to wipe. */
+    @Synchronized
+    private fun expire(job: Job, gameRoot: File) {
+        if (watcher === job) removeLoginFile(gameRoot)
     }
 
     private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -155,7 +180,7 @@ object BattleNetSignIn {
     private const val KEY_PASSWORD = "password"
     // A fresh install's first start streams game data and plays the intro before the login screen, which
     // can take over three minutes (found on device by upstream).
-    private const val MAX_LIFETIME_MS = 600_000L
+    internal var lifetimeMs = 600_000L
 }
 
 @Composable

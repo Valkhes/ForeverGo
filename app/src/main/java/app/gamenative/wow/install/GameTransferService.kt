@@ -141,7 +141,7 @@ class GameTransferService : Service() {
         if (listOf(source, destination).any { !StorageUtils.hasStoragePermission(this, it.path) }) throw TransferException(R.string.fw_storage_needs_access)
         if (installAt(source) == null) throw TransferException(R.string.fw_storage_error_not_a_game)
 
-        val transfer = GameTransfer(InstallScanner.storageRoots(this) + InstallScanner.appRoots(this))
+        val transfer = GameTransfer(InstallScanner.storageRoots(this) + InstallScanner.appRoots(this), GameTransfer.ledger(this))
         val copied = transfer.run(source, destination, deleteSource, { show(destination, it) }, { cancelled })
         val install = installAt(destination) ?: throw TransferException(R.string.fw_storage_error_incomplete)
         val registry = InstallRegistry(this)
@@ -156,7 +156,7 @@ class GameTransferService : Service() {
             .onFailure { Timber.e(it, "Old copy not deleted") }
             .getOrDefault(false)
         if (!source.exists()) registry.remove(source.path)
-        return TransferState.Done(install, listOf(source, GameTransfer.copyingFolder(source)).firstOrNull { !deleted && it.exists() })
+        return TransferState.Done(install, source.takeIf { !deleted && it.exists() })
     }
 
     private fun describe(e: Exception): String = when (e) {
