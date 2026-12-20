@@ -50,7 +50,7 @@ VulkanRendererContext::~VulkanRendererContext() {
         compositePass = VK_NULL_HANDLE;
     }
     destroyXrTargetResources();
-    cleanupSwapchain(); cleanupCursorTex();
+    destroySwapchain(); cleanupCursorTex();
     
     vk_.DestroySampler(device, sampler, nullptr);
     vk_.DestroyDescriptorPool(device, winTexPool, nullptr);
@@ -58,10 +58,6 @@ VulkanRendererContext::~VulkanRendererContext() {
     vk_.DestroyPipelineLayout(device, pipeLayout, nullptr);
     vk_.DestroyDescriptorSetLayout(device, dsLayout, nullptr);
     for (uint32_t i = 0; i < MAX_FRAMES_IN_FLIGHT; i++) {
-        if (i < renderDoneSems.size() && renderDoneSems[i] != VK_NULL_HANDLE) {
-            vk_.DestroySemaphore(device, renderDoneSems[i], nullptr);
-            renderDoneSems[i] = VK_NULL_HANDLE;
-        }
         if (i < imgAvailSems.size() && imgAvailSems[i] != VK_NULL_HANDLE) {
             vk_.DestroySemaphore(device, imgAvailSems[i], nullptr);
             imgAvailSems[i] = VK_NULL_HANDLE;
@@ -420,12 +416,21 @@ void VulkanRendererContext::createSwapchain() {
     ci.imageSharingMode=VK_SHARING_MODE_EXCLUSIVE; ci.preTransform=pre;
     ci.compositeAlpha=compositeAlpha; ci.presentMode=presentMode; ci.clipped=VK_TRUE;
     ci.oldSwapchain=oldSwapchain;
-    if (vk_.CreateSwapchainKHR(device,&ci,nullptr,&swapchain)!=VK_SUCCESS) throw std::runtime_error("swapchain");
+    VkSwapchainKHR made=VK_NULL_HANDLE;
+    const VkResult created=vk_.CreateSwapchainKHR(device,&ci,nullptr,&made);
+    // The old swapchain is retired even when this fails. Presents queued on it may still wait for its semaphores.
+    if (oldSwapchain!=VK_NULL_HANDLE||!swapchainRenderFinished.empty()) retirement.retire({oldSwapchain,std::move(swapchainRenderFinished)});
+    swapchainRenderFinished.clear();
+    // ponytail: rebuilt again and again before any present is proven done; past 4 a device wait frees them, which the
+    // spec does not promise covers presents. Present fences (VK_EXT_swapchain_maintenance1) would.
+    if (retirement.waiting()>4) { vk_.DeviceWaitIdle(device); destroyRetired(retirement.all()); }
+    swapchain=created==VK_SUCCESS?made:VK_NULL_HANDLE;
+    if (created!=VK_SUCCESS) throw std::runtime_error("swapchain");
     RLOG("swapchain created: %dx%d format=%d presentMode=%d compositeAlpha=%d imgCount=%u",
         swapchainExt.width,swapchainExt.height,(int)swapchainFmt,(int)presentMode,(int)compositeAlpha,imgCount);
-    if (oldSwapchain!=VK_NULL_HANDLE) vk_.DestroySwapchainKHR(device,oldSwapchain,nullptr);
     vk_.GetSwapchainImagesKHR(device,swapchain,&imgCount,nullptr);
     swapchainImages.resize(imgCount); vk_.GetSwapchainImagesKHR(device,swapchain,&imgCount,swapchainImages.data());
+    retirement.swapchain(imgCount);
     swapchainViews.resize(imgCount);
     spacingSwapchain(presentMode);
     for (size_t i=0;i<imgCount;i++) {
@@ -441,16 +446,11 @@ void VulkanRendererContext::createSwapchain() {
         if (vk_.CreateImageView(device,&vi,nullptr,&swapchainViews[i])!=VK_SUCCESS) throw std::runtime_error("imgview");
     }
 
-    if (framegenArmed) {
-        for (auto s : swapchainRenderFinished) {
-            if (s != VK_NULL_HANDLE) vk_.DestroySemaphore(device, s, nullptr);
-        }
-        swapchainRenderFinished.resize(imgCount);
-        VkSemaphoreCreateInfo sci{}; sci.sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO;
-        for (size_t i = 0; i < imgCount; i++) {
-            if (vk_.CreateSemaphore(device, &sci, nullptr, &swapchainRenderFinished[i]) != VK_SUCCESS)
-                throw std::runtime_error("swapchain sem");
-        }
+    swapchainRenderFinished.resize(imgCount);
+    VkSemaphoreCreateInfo sci{}; sci.sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO;
+    for (size_t i = 0; i < imgCount; i++) {
+        if (vk_.CreateSemaphore(device, &sci, nullptr, &swapchainRenderFinished[i]) != VK_SUCCESS)
+            throw std::runtime_error("swapchain sem");
     }
 }
 
@@ -578,12 +578,11 @@ void VulkanRendererContext::createCmdBufs() {
 }
 
 void VulkanRendererContext::createSyncObjects() {
-    imgAvailSems.resize(MAX_FRAMES_IN_FLIGHT); renderDoneSems.resize(MAX_FRAMES_IN_FLIGHT); inFlightFences.resize(MAX_FRAMES_IN_FLIGHT);
+    imgAvailSems.resize(MAX_FRAMES_IN_FLIGHT); inFlightFences.resize(MAX_FRAMES_IN_FLIGHT);
     VkSemaphoreCreateInfo si{}; si.sType=VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO;
     VkFenceCreateInfo fi{}; fi.sType=VK_STRUCTURE_TYPE_FENCE_CREATE_INFO; fi.flags=VK_FENCE_CREATE_SIGNALED_BIT;
     for (uint32_t i=0;i<MAX_FRAMES_IN_FLIGHT;i++) {
         if (vk_.CreateSemaphore(device,&si,nullptr,&imgAvailSems[i])!=VK_SUCCESS||
-            vk_.CreateSemaphore(device,&si,nullptr,&renderDoneSems[i])!=VK_SUCCESS||
             vk_.CreateFence(device,&fi,nullptr,&inFlightFences[i])!=VK_SUCCESS) throw std::runtime_error("sync");
         if (!framegenArmed) continue;
         for (uint32_t g = 0; g < MAX_GENERATED_FRAMES; g++) {
@@ -593,18 +592,28 @@ void VulkanRendererContext::createSyncObjects() {
     }
 }
 
+// Leaves the swapchain and its present semaphores to createSwapchain, which retires them.
 void VulkanRendererContext::cleanupSwapchain() {
-    if (framegenArmed) {
-        destroyCompositeTargets();
-        for (auto s : swapchainRenderFinished) {
-            if (s != VK_NULL_HANDLE) vk_.DestroySemaphore(device, s, nullptr);
-        }
-        swapchainRenderFinished.clear();
-    }
+    if (framegenArmed) destroyCompositeTargets();
     for (auto fb:swapchainFBs) vk_.DestroyFramebuffer(device,fb,nullptr); swapchainFBs.clear();
     for (auto iv:swapchainViews) vk_.DestroyImageView(device,iv,nullptr); swapchainViews.clear();
     if (!cmdBufs.empty()){vk_.FreeCommandBuffers(device,cmdPool,(uint32_t)cmdBufs.size(),cmdBufs.data());cmdBufs.clear();}
-    if (swapchain!=VK_NULL_HANDLE) { vk_.DestroySwapchainKHR(device,swapchain,nullptr); swapchain=VK_NULL_HANDLE; }
+}
+
+// Only after vkDeviceWaitIdle, and before the surface goes.
+void VulkanRendererContext::destroySwapchain() {
+    cleanupSwapchain();
+    retirement.retire({swapchain, std::move(swapchainRenderFinished)});
+    swapchainRenderFinished.clear();
+    swapchain = VK_NULL_HANDLE;
+    destroyRetired(retirement.all());
+}
+
+void VulkanRendererContext::destroyRetired(const std::vector<RetiredSwapchain>& retired) {
+    for (const auto& [old, semaphores] : retired) {
+        for (auto s : semaphores) if (s != VK_NULL_HANDLE) vk_.DestroySemaphore(device, s, nullptr);
+        if (old != VK_NULL_HANDLE) vk_.DestroySwapchainKHR(device, old, nullptr);
+    }
 }
 
 uint32_t VulkanRendererContext::findMemType(uint32_t filter, VkMemoryPropertyFlags props) {
@@ -1206,6 +1215,7 @@ void VulkanRendererContext::renderFrame() {
         vk_.WaitForFences(device,1,&inFlightFences[currentFrame],VK_TRUE,UINT64_MAX);
         currentFenceWaited = true;
     }
+    destroyRetired(retirement.passed(currentFrame));
 
     readFramegenTimes();
 
@@ -1469,7 +1479,7 @@ void VulkanRendererContext::renderFrame() {
     }
 
     if (!framegenArmed) {
-        VkSemaphore wSem[]={imgAvailSems[currentFrame]}, sSem[]={renderDoneSems[currentFrame]};
+        VkSemaphore wSem[]={imgAvailSems[currentFrame]}, sSem[]={toXr?VK_NULL_HANDLE:swapchainRenderFinished[imgIdx]};
         VkPipelineStageFlags wStage[]={VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT};
         VkSubmitInfo si{}; si.sType=VK_STRUCTURE_TYPE_SUBMIT_INFO;
         if (!toXr) {
@@ -1486,10 +1496,12 @@ void VulkanRendererContext::renderFrame() {
             return;
         }
         if (!toXr) {
+            retirement.submitted(currentFrame, imgIdx);
             VkSwapchainKHR scs[]={swapchain};
             VkPresentInfoKHR pi{}; pi.sType=VK_STRUCTURE_TYPE_PRESENT_INFO_KHR;
             pi.waitSemaphoreCount=1; pi.pWaitSemaphores=sSem; pi.swapchainCount=1; pi.pSwapchains=scs; pi.pImageIndices=&imgIdx;
             res=vk_.QueuePresentKHR(graphicsQueue,&pi);
+            retirement.presented(imgIdx);
             if (res==VK_ERROR_OUT_OF_DATE_KHR||res==VK_ERROR_SURFACE_LOST_KHR) fbResized.store(true);
         } else {
             // The XR session samples xrAhb from its own GL context with no fence handoff;
@@ -1514,8 +1526,7 @@ void VulkanRendererContext::renderFrame() {
         : VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
     waitCount++;
 
-    VkSemaphore renderFinished = gen_count > 0 ? swapchainRenderFinished[imgIdx]
-                                              : renderDoneSems[currentFrame];
+    VkSemaphore renderFinished = toXr ? VK_NULL_HANDLE : swapchainRenderFinished[imgIdx];
     signalSems[signalCount++] = renderFinished;
 
     for (uint32_t g = 0; g < gen_count; g++) {
@@ -1547,6 +1558,8 @@ void VulkanRendererContext::renderFrame() {
     }
 
     if (!toXr) {
+        retirement.submitted(currentFrame, imgIdx);
+        for (uint32_t g = 0; g < gen_count; g++) retirement.submitted(currentFrame, gen_image_index[g]);
         bool genPresentOutOfDate = false;
         const bool spaced = spacingTiming && framegen && via_composite;
         const fgs::Plan spacing = spaced ? spacingPlan(source, gen_count) : fgs::Plan{};
@@ -1561,6 +1574,7 @@ void VulkanRendererContext::renderFrame() {
             gpi.pSwapchains = &swapchain;
             gpi.pImageIndices = &gen_image_index[g];
             VkResult gpr = vk_.QueuePresentKHR(graphicsQueue, &gpi);
+            retirement.presented(gen_image_index[g]);
             if (gpr != VK_SUCCESS && gpr != VK_SUBOPTIMAL_KHR) {
                 if (gpr == VK_ERROR_OUT_OF_DATE_KHR) genPresentOutOfDate = true;
                 framegenWindow.presentErrors++;
@@ -1582,6 +1596,7 @@ void VulkanRendererContext::renderFrame() {
         pi.pSwapchains = &swapchain;
         pi.pImageIndices = &imgIdx;
         res = vk_.QueuePresentKHR(graphicsQueue, &pi);
+        retirement.presented(imgIdx);
         if (res == VK_SUCCESS || res == VK_SUBOPTIMAL_KHR) {
             presentedFrames.fetch_add(1, std::memory_order_relaxed);
         }
@@ -1607,7 +1622,7 @@ void VulkanRendererContext::detachSurface() {
     { std::unique_lock<std::shared_mutex> frameLock(frameMutex); }
 
     vk_.DeviceWaitIdle(device);
-    cleanupSwapchain();
+    destroySwapchain();
     if (surface != VK_NULL_HANDLE) {
         vk_.DestroySurfaceKHR(instance, surface, nullptr);
         surface = VK_NULL_HANDLE;
