@@ -536,6 +536,7 @@ tapHand(disenchant, 13262) lockdown, hand = true, nil theBags[1].touched = true 
 -- Closed in a fight and opened again by the player's keys: theirs, nothing closes after it.
 tapHand(disenchant, 13262) lockdown = true setBags(false) closeChar() poll() setBags(true) pressCharacter() poll() lockdown = false settle()
 both("reopened in combat") setBags(false) closeChar() poll()
+lockdown = true pressCharacter() hand = "enchant" poll() lockdown = false poll() settle() assert(charUp(), "opened by the player in combat, a hand waiting") closeChar() poll()
 
 -- Another window: the tap is the plain one. One that opens meanwhile keeps the bags.
 for _, slot in ipairs({ "left", "center", "doublewide" }) do

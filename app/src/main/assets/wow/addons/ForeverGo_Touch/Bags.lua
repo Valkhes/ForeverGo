@@ -361,8 +361,9 @@ end
 
 local function gearWatch()
 	local now, waiting, char = GetTime(), SpellCanTargetItem(), shown(_G.CharacterFrame)
-	-- A window that closes is no longer ours, also in a fight: one the player's keys open again before it ends stays.
-	if gear then gear.bags, gear.char = gear.bags and #ns.BagsShown() > 0, gear.char and char and shown(_G.PaperDollFrame) end
+	local opened = char and not charWas
+	-- What opens or closes is seen in a fight too: a window closed then is no longer ours, one opened by the player's keys is theirs.
+	if gear then gear.bags, gear.char = gear.bags and #ns.BagsShown() > 0, gear.char and char and shown(_G.PaperDollFrame) else charWas = char end
 	if InCombatLockdown() then
 		-- Closed by the player in a fight: the Enchanting window comes back now, not after it.
 		if not char then ns.gearOpen = nil end
@@ -370,8 +371,6 @@ local function gearWatch()
 	end
 
 	if not gear then
-		local opened = char and not charWas
-		charWas = char
 		if not (waiting and ns.Session() and free()) then return end
 
 		gear = { prof = windowShown(), char = opened and shown(_G.PaperDollFrame) }
