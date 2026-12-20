@@ -997,4 +997,9 @@
     <string name="fw_low_ram_warning_title">記憶體不足</string>
     <string name="fw_low_ram_warning_message">此裝置可用記憶體為 %1$s GB，低於 WoW Forever 最低需求的 8 GB，建議 12 GB。載入遊戲世界時系統可能會關閉遊戲。關閉背景應用程式並在 設定 → 畫面 → 進階圖形 中將視訊記憶體上限設為 1 GB 可能會有幫助。</string>
     <string name="fw_dont_show_again">不再顯示</string>
+    <string name="fw_crash_title">ForeverGo 已當機</string>
+    <string name="fw_crash_subtitle">將這份報告傳給我們，以便修復問題。</string>
+    <string name="fw_crash_copy">複製</string>
+    <string name="fw_crash_copied">已複製</string>
+    <string name="fw_crash_share">分享</string>
 </resources>

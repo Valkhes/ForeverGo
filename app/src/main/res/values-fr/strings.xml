@@ -993,4 +993,9 @@
     <string name="fw_low_ram_warning_title">Mémoire insuffisante</string>
     <string name="fw_low_ram_warning_message">Cet appareil dispose de %1$s Go de RAM utilisable, en dessous du minimum de 8 Go pour WoW Forever. 12 Go sont recommandés. Android risque de fermer le jeu au chargement du monde. Fermer les applications en arrière-plan et régler Limite de mémoire vidéo sur 1 Go dans Paramètres → Graphismes → Graphismes avancés peut aider.</string>
     <string name="fw_dont_show_again">Ne plus afficher</string>
+    <string name="fw_crash_title">ForeverGo a cessé de fonctionner</string>
+    <string name="fw_crash_subtitle">Envoyez-nous ce rapport pour que nous puissions corriger le problème.</string>
+    <string name="fw_crash_copy">Copier</string>
+    <string name="fw_crash_copied">Copié</string>
+    <string name="fw_crash_share">Partager</string>
 </resources>

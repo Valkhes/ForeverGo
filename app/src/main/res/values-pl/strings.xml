@@ -993,4 +993,9 @@
     <string name="fw_low_ram_warning_title">Mało pamięci</string>
     <string name="fw_low_ram_warning_message">To urządzenie ma %1$s GB dostępnego RAM-u, poniżej minimum 8 GB dla WoW Forever. Zalecane jest 12 GB. Android może zamknąć grę podczas ładowania świata. Zamknięcie aplikacji w tle i ustawienie opcji Limit pamięci wideo na 1 GB w Ustawienia → Grafika → Zaawansowana grafika może pomóc.</string>
     <string name="fw_dont_show_again">Nie pokazuj ponownie</string>
+    <string name="fw_crash_title">ForeverGo uległo awarii</string>
+    <string name="fw_crash_subtitle">Wyślij nam ten raport, żebyśmy mogli naprawić błąd.</string>
+    <string name="fw_crash_copy">Kopiuj</string>
+    <string name="fw_crash_copied">Skopiowano</string>
+    <string name="fw_crash_share">Udostępnij</string>
 </resources>

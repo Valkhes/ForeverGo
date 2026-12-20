@@ -865,4 +865,9 @@
     <string name="fw_low_ram_warning_title">Недостаточно памяти</string>
     <string name="fw_low_ram_warning_message">На устройстве доступно %1$s ГБ ОЗУ — меньше минимальных 8 ГБ для WoW Forever. Рекомендуется 12 ГБ. Android может закрыть игру при загрузке мира. Может помочь закрытие фоновых приложений и выбор 1 ГБ в Настройки → Графика → Расширенная графика → Лимит видеопамяти.</string>
     <string name="fw_dont_show_again">Больше не показывать</string>
+    <string name="fw_crash_title">Сбой ForeverGo</string>
+    <string name="fw_crash_subtitle">Отправьте нам этот отчёт, чтобы мы исправили ошибку.</string>
+    <string name="fw_crash_copy">Копировать</string>
+    <string name="fw_crash_copied">Скопировано</string>
+    <string name="fw_crash_share">Поделиться</string>
 </resources>

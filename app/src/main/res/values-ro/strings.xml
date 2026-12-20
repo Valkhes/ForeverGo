@@ -992,4 +992,9 @@
     <string name="fw_low_ram_warning_title">Memorie insuficientă</string>
     <string name="fw_low_ram_warning_message">Acest dispozitiv are %1$s GB de RAM utilizabil, sub minimul de 8 GB pentru WoW Forever. Se recomandă 12 GB. Android poate închide jocul la încărcarea lumii. Închiderea aplicațiilor din fundal și setarea opțiunii Limită memorie video la 1 GB în Setări → Grafică → Grafică avansată pot ajuta.</string>
     <string name="fw_dont_show_again">Nu mai afișa</string>
+    <string name="fw_crash_title">ForeverGo s-a oprit neașteptat</string>
+    <string name="fw_crash_subtitle">Trimite-ne raportul ca să putem rezolva problema.</string>
+    <string name="fw_crash_copy">Copiază</string>
+    <string name="fw_crash_copied">Copiat</string>
+    <string name="fw_crash_share">Distribuie</string>
 </resources>

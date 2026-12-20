@@ -942,4 +942,9 @@
     <string name="fw_low_ram_warning_title">Lav hukommelse</string>
     <string name="fw_low_ram_warning_message">Denne enhed har %1$s GB brugbar RAM, under minimumskravet på 8 GB til WoW Forever. 12 GB anbefales. Android kan lukke spillet ved indlæsning af verdenen. Det kan hjælpe at lukke baggrundsapps og sætte Grænse for videohukommelse til 1 GB under Indstillinger → Grafik → Avanceret grafik.</string>
     <string name="fw_dont_show_again">Vis ikke igen</string>
+    <string name="fw_crash_title">ForeverGo gik ned</string>
+    <string name="fw_crash_subtitle">Send os rapporten, så vi kan rette fejlen.</string>
+    <string name="fw_crash_copy">Kopiér</string>
+    <string name="fw_crash_copied">Kopieret</string>
+    <string name="fw_crash_share">Del</string>
 </resources>

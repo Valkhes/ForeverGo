@@ -1,6 +1,12 @@
 package app.gamenative
 
 import android.content.Context
+import android.os.Build
+import android.system.Os
+import android.system.OsConstants
+import app.gamenative.wow.debug.DebugReport
+import app.gamenative.wow.debug.Redactor
+import app.gamenative.wow.product.GameAccounts
 import java.io.BufferedReader
 import java.io.File
 import java.io.InputStreamReader
@@ -9,6 +15,9 @@ import java.io.StringWriter
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.concurrent.FutureTask
+import java.util.concurrent.TimeUnit
+import kotlin.concurrent.thread
 
 /**
  * A local running crash handler.
@@ -22,7 +31,16 @@ class CrashHandler(
 
     companion object {
         private const val LOG_CAT_COUNT = 256
-        private const val CRASH_FILE_HISTORY_COUNT = 1
+        private const val CRASH_FILE_HISTORY_COUNT = 5
+        private const val CRASH_FILE = "pluvia_crash_"
+        private const val MAX_CAUSES = 10
+
+        // Together with the debug log's own wait these stay under the 5 seconds after which Android calls the app frozen.
+        private const val CLEAN_MS = 1_500L
+        private const val FILES_MS = 500L
+
+        /** A crash this soon after the last one wasn't the player opening the app again, and gets no screen: it could go on forever. */
+        private const val SCREEN_EVERY_MS = 5_000L
 
         val timestamp: String
             get() = SimpleDateFormat("yyyy-MM-dd_HH-mm-ss", Locale.getDefault()).format(Date())
@@ -67,7 +85,7 @@ class CrashHandler(
     }
 
     private val crashFileDir by lazy {
-        File(context.getExternalFilesDir(null), "crash_logs").apply {
+        File(context.getExternalFilesDir(null) ?: context.filesDir, "crash_logs").apply {
             if (!exists()) mkdirs()
         }
     }
@@ -90,46 +108,91 @@ class CrashHandler(
     }
 
     override fun uncaughtException(thread: Thread, throwable: Throwable) {
-        app.gamenative.wow.debug.DebugParts.session.error { "app crash: $throwable\nin thread ${thread.name}\n${android.util.Log.getStackTraceString(throwable)}" }
-        app.gamenative.wow.debug.DebugTimeline.flushNow()
-        saveCrashToFile(throwable)
-        defaultHandler?.uncaughtException(thread, throwable)
+        try {
+            runCatching {
+                app.gamenative.wow.debug.DebugParts.session.error { "app crash: $throwable\nin thread ${thread.name}\n${android.util.Log.getStackTraceString(throwable)}" }
+                app.gamenative.wow.debug.DebugTimeline.flushNow()
+            }
+            val showScreen = PluviaApp.isActivityInForeground && within(FILES_MS) { !crashedJustNow() } == true
+            val saved = saveCrashToFile(thread, throwable)
+            if (saved != null && showScreen) context.startActivity(CrashReportActivity.buildIntent(context, saved.first, saved.second))
+        } catch (_: Throwable) {
+            // Out of memory, for one. Android still has to hear about the crash itself.
+        } finally {
+            defaultHandler?.uncaughtException(thread, throwable)
+        }
     }
 
-    private fun saveCrashToFile(throwable: Throwable) {
-        try {
-            val stackTrace = StringWriter().apply {
-                val pw = PrintWriter(this)
-                throwable.printStackTrace(pw)
-            }.toString()
+    internal fun crashedJustNow(now: Long = System.currentTimeMillis()) =
+        crashFileDir.listFiles { file -> file.name.startsWith(CRASH_FILE) }.orEmpty().any { now - it.lastModified() in 0..SCREEN_EVERY_MS }
 
-            val timestamp = SimpleDateFormat("yyyy-MM-dd_HH-mm-ss", Locale.getDefault()).format(Date())
-            val packageInfo = context.packageManager.getPackageInfo(context.packageName, 0)
+    /**
+     * [work]'s result, or null when it fails or takes longer than [ms]. On a thread of its own, because storage and logcat can
+     * stop answering and the crashed thread may hold a lock that [work] needs.
+     */
+    private fun <T> within(ms: Long, work: () -> T): T? = runCatching {
+        val task = FutureTask(work)
+        thread(isDaemon = true, name = "crash-report") { task.run() }
+        task.get(ms, TimeUnit.MILLISECONDS)
+    }.getOrNull()
 
-            val crashReport = buildString {
-                appendLine("Timestamp: $timestamp")
-                appendLine("App Version: ${packageInfo.versionName} (${packageInfo.longVersionCode})")
-                appendLine()
-                appendLine("---------- Device Information ----------")
-                appendLine("${android.os.Build.MANUFACTURER} - ${android.os.Build.BRAND} - ${android.os.Build.MODEL}")
-                appendLine("Android Version: ${android.os.Build.VERSION.RELEASE}")
-                appendLine()
-                appendLine("---------- Cause ----------")
-                appendLine("Exception: ${throwable.javaClass.name}")
-                appendLine("Message: ${throwable.message}")
-                appendLine()
-                appendLine("---------- Stack Trace ----------")
-                appendLine(stackTrace)
+    private fun header(stamp: String) = buildString {
+        val soc = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) Build.SOC_MODEL else Build.HARDWARE
+        val pageSize = runCatching { Os.sysconf(OsConstants._SC_PAGESIZE) }.getOrDefault(0L)
+        appendLine("Timestamp: $stamp")
+        appendLine("App Version: ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
+        appendLine()
+        appendLine("---------- Device Information ----------")
+        appendLine("${Build.MANUFACTURER} - ${Build.BRAND} - ${Build.MODEL}")
+        appendLine("Android Version: ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})")
+        appendLine("Chip: $soc | ABI: ${Build.SUPPORTED_ABIS.firstOrNull().orEmpty()} | Page size: ${if (pageSize > 0) "${pageSize / 1024} KB" else "unknown"}")
+    }
+
+    /** Everything, without the player's names. Throws when it can't know them. */
+    private fun fullReport(stamp: String, thread: Thread, throwable: Throwable, includeLogcat: Boolean): String {
+        val stackTrace = StringWriter().also { throwable.printStackTrace(PrintWriter(it)) }.toString()
+        val raw = buildString {
+            append(header(stamp))
+            appendLine("Thread: ${thread.name}")
+            appendLine()
+            appendLine("---------- Cause ----------")
+            appendLine("Exception: ${throwable.javaClass.name}")
+            appendLine("Message: ${throwable.message}")
+            appendLine()
+            appendLine("---------- Stack Trace ----------")
+            appendLine(stackTrace)
+            if (includeLogcat) {
                 appendLine()
                 appendLine("---------- Logcat ----------")
                 appendLine(recentLogcat)
             }
+        }
+        // The app can crash before it has read which game account was picked.
+        if (GameAccounts.chosen == null) GameAccounts.load(context)
+        val game = DebugReport.gameFolder(context)
+        check(game == null || game.list() != null) { "The names are in the game's folder, which can't be read" }
+        return Redactor.of(context, game, listOf(raw)).clean(raw)
+    }
 
-            File(crashFileDir, "pluvia_crash_$timestamp.txt").writeText(crashReport)
+    /** Only what can't hold a name: no messages, thread name or logcat. */
+    private fun plainReport(stamp: String, throwable: Throwable) = buildString {
+        append(header(stamp))
+        appendLine()
+        appendLine("---------- Stack Trace, without messages and logcat ----------")
+        generateSequence(throwable) { it.cause }.take(MAX_CAUSES).forEachIndexed { index, cause ->
+            appendLine((if (index > 0) "Caused by: " else "") + cause.javaClass.name)
+            cause.stackTrace.forEach { appendLine("\tat $it") }
+        }
+    }
 
-            cleanupOldCrashFiles()
-        } catch (e: Exception) {
-            defaultHandler?.uncaughtException(Thread.currentThread(), throwable)
+    internal fun saveCrashToFile(thread: Thread, throwable: Throwable, includeLogcat: Boolean = true): Pair<File?, String>? {
+        val stamp = SimpleDateFormat("yyyy-MM-dd_HH-mm-ss", Locale.US).format(Date())
+        val crashReport = within(CLEAN_MS) { fullReport(stamp, thread, throwable, includeLogcat) } ?: plainReport(stamp, throwable)
+        return within(FILES_MS) {
+            val outFile = File(crashFileDir, "$CRASH_FILE$stamp.txt")
+            outFile.writeText(crashReport)
+            runCatching { cleanupOldCrashFiles() }
+            outFile to crashReport
         }
     }
 }
