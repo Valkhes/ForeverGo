@@ -97,14 +97,19 @@ internal object DebugFindings {
     }
 
     /**
-     * The player had left the world, or asked to quit before entering one, and the game ended normally soon after [silent].
-     * A hang in the world comes before any "world left".
+     * The player asked to quit, or left the world and the game quit right after, and the game ended normally soon after [silent].
+     * A hang in the world comes before any "world left"; one on the character screen comes well after the picture came back.
      */
     private fun quitting(lines: List<DebugLine>, silent: DebugLine): Boolean {
         val at = silent.time.boot
+        val lastFrame = lastFrame(silent) ?: return false
         val world = world(lines, at)
-        if (world == null && !askedToQuit(lines, silent) || world != null && ENTERED in world.text) return false
+        if (world != null && ENTERED in world.text) return false
         if (lines.any { it.part == "frames" && it.time.boot >= at && it.text.startsWith("frames again") || it.part == "process" && SIGNAL.containsMatchIn(it.text) }) return false
+        // The app's exit asked after the last frame asked a game that already hung.
+        val closed = closeAsked(lines, lastFrame)
+        if (closed != null && closed > lastFrame + ASKED_AFTER_MS) return false
+        if (!askedToQuit(lines, lastFrame, closed) && (world == null || !rightAfter(lines, world, lastFrame, at))) return false
 
         return lines.any { it.part == "session" && it.text == "game ended: guest_exit_0" && it.time.boot in at..at + QUIT_MS }
     }
@@ -113,7 +118,16 @@ internal object DebugFindings {
     private fun world(lines: List<DebugLine>, at: Long) =
         lines.lastOrNull { it.part == "addon" && it.time.boot <= at && (ENTERED in it.text || it.text == LEFT) }
 
-    /** [silent] is the way from the world to the character screen: it began as the world was left, frames came back, and the next silence is a normal quit. */
+    /** The game's Exit Game logs out and quits: the picture stops as the world is left, or as it comes back on the character screen. */
+    private fun rightAfter(lines: List<DebugLine>, left: DebugLine, lastFrame: Long, at: Long): Boolean {
+        val back = lines.firstOrNull { it.part == "frames" && it.time.boot in left.time.boot..at && it.text.startsWith("frames again") }
+        return lastFrame - (back ?: left).time.boot in -ASKED_BEFORE_MS..ASKED_BEFORE_MS
+    }
+
+    /**
+     * [silent] is the way from the world to the character screen: it began as the world was left, frames came back, and the next
+     * silence came there. That one is a quit or a hang of its own.
+     */
     private fun loggingOut(lines: List<DebugLine>, silent: DebugLine): Boolean {
         val lastFrame = lastFrame(silent) ?: return false
         val left = world(lines, silent.time.boot)?.takeIf { it.text == LEFT }?.time?.boot ?: return false
@@ -121,7 +135,8 @@ internal object DebugFindings {
 
         val later = lines.filter { it.part == "frames" && it.time.boot >= silent.time.boot }
         val back = later.firstOrNull { it.text.startsWith("frames again") }?.time?.boot ?: return false
-        return back <= lastFrame + QUIT_MS && later.firstOrNull { it.time.boot > back && SILENT.containsMatchIn(it.text) }?.let { quitting(lines, it) } == true
+        val next = later.firstOrNull { it.time.boot > back && SILENT.containsMatchIn(it.text) } ?: return false
+        return back <= lastFrame + QUIT_MS && world(lines, next.time.boot)?.text == LEFT
     }
 
     private fun lastFrame(silent: DebugLine) = SILENT.find(silent.text)?.let { silent.time.boot - it.groupValues[1].toLong() }
@@ -132,13 +147,15 @@ internal object DebugFindings {
         return pictures.any { it.text.startsWith("first frame") && it.time.boot in at - 1_000..at } && pictures.any { it.text == "the picture is back" && it.time.boot in at..at + OPENING_BLACK_MS }
     }
 
+    /** When the app's exit was asked, from the first of its lines after [lastFrame]: each says how long it has been at it. */
+    private fun closeAsked(lines: List<DebugLine>, lastFrame: Long) =
+        lines.firstNotNullOfOrNull { line -> CLOSING.find(line.text)?.takeIf { line.part == "app" && line.time.boot >= lastFrame }?.let { line.time.boot - it.groupValues[1].toLong() } }
+
     /**
-     * At the login screen the game logs no quit of its own, so the player must have asked for it as the last frame came: with the
-     * app's exit, whose time counts when there was one, or else with a tap or a key. Asking a game that already hangs comes later.
+     * The game logs no quit of its own, so the player must have asked for it as the last frame came: with the app's exit, whose
+     * time counts when there was one, or else with a tap or a key. Asking a game that already hangs comes later.
      */
-    private fun askedToQuit(lines: List<DebugLine>, silent: DebugLine): Boolean {
-        val lastFrame = lastFrame(silent) ?: return false
-        val closed = lines.firstNotNullOfOrNull { line -> CLOSING.find(line.text)?.takeIf { line.part == "app" }?.let { line.time.boot - it.groupValues[1].toLong() } }
+    private fun askedToQuit(lines: List<DebugLine>, lastFrame: Long, closed: Long?): Boolean {
         val asked = closed?.let(::listOf) ?: lines.filter { it.part == "input" && " down" in it.text }.map { it.time.boot }
         return asked.any { it in lastFrame - ASKED_BEFORE_MS..lastFrame + ASKED_AFTER_MS }
     }

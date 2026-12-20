@@ -182,6 +182,23 @@ class SessionReportTest {
         assertEquals("away for too long", listOf("no_frames"), found(start + logout + again(706_000) + frames(709_000, "no frame from the game for 2926 ms") + ended(720_000, 0)))
     }
 
+    /** Left the world at 20 s, the character screen drew from 24 s and stopped at 90 s, the app was asked to close at 105 s. */
+    @Test fun aHangOnTheCharacterScreenIsListedThoughThePlayerThenQuit() {
+        fun frames(at: Long, text: String) = line(at, "frames", text)
+        val logout = listOf(line(0, "session", "game start"), line(5_000, "addon", "state: world entered (login), zone nil, map 1, instance none , difficulty 0"),
+            line(20_000, "addon", "state: world left"), frames(23_000, "no frame from the game for 3000 ms"), frames(24_000, "frames again after 4000 ms"))
+        var n = 0
+        fun found(lines: List<String>) = report(session("20260101-000003-%03d".format(n++), *lines.toTypedArray())).findings
+        fun closed(at: Long, ms: Int) = line(at, "app", "Closing the game: FINISHED after $ms ms")
+
+        val hang = found(logout + frames(93_000, "no frame from the game for 3000 ms") + closed(115_000, 10_000) + ended(115_010, 0))
+        assertEquals("the hang, not the logout", listOf(Finding("no_frames", "The game stopped drawing: no frame from the game for 3000 ms", WALL + 93_000)), hang)
+        assertEquals("asked to close as the picture stopped", emptyList<Finding>(), found(logout + frames(93_000, "no frame from the game for 3000 ms") + closed(105_000, 15_500) + ended(105_010, 0)))
+        assertEquals("the game's Exit button as the picture stopped", emptyList<Finding>(), found(logout + line(89_900, "input", "A down, goes to game") + frames(93_000, "no frame from the game for 3000 ms") + ended(105_000, 0)))
+        assertEquals("pressed on a picture that had stopped", listOf("no_frames"), found(logout + line(92_000, "input", "A down, goes to game") + frames(93_000, "no frame from the game for 3000 ms") + ended(105_000, 0)).map { it.id })
+        assertEquals("the app's exit in the world: logout, then quit", emptyList<Finding>(), found(logout + frames(27_000, "no frame from the game for 3000 ms") + closed(40_000, 30_000) + ended(40_010, 0)))
+    }
+
     @Test fun aHangIsStillListed() {
         assertTrue("in the world, then closed", silence("20260101-000000-001", entered + silent + ended(121_026, 0)))
         assertTrue("the world is left after the silence began", silence("20260101-000000-002", entered + silent + line(112_000, "addon", "state: world left") + ended(121_026, 0)))
