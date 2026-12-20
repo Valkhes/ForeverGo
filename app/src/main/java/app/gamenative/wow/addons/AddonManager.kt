@@ -417,7 +417,7 @@ class AddonManager(
     private suspend fun download(url: String, onStep: (Step) -> Unit): File = withContext(Dispatchers.IO) {
         val parent = addonsDir.absoluteFile.parentFile ?: addonsDir
         parent.mkdirs()
-        val tmp = File(parent, ".forevergo-download-${System.nanoTime()}.zip")
+        val tmp = File.createTempFile(".forevergo-download-", ".zip", parent)
         try {
             http.newCall(Request.Builder().url(url).headers(downloadHeaders(url)).build()).execute().use { response ->
                 if (!response.isSuccessful) throw IOException("download failed: HTTP ${response.code}")
