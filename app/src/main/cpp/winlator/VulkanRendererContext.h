@@ -96,6 +96,8 @@ struct VkTable {
     PFN_vkGetQueryPoolResults GetQueryPoolResults;
 
     PFN_vkGetAndroidHardwareBufferPropertiesANDROID GetAndroidHardwareBufferPropertiesANDROID;
+    PFN_vkGetRefreshCycleDurationGOOGLE GetRefreshCycleDurationGOOGLE;
+    PFN_vkGetPastPresentationTimingGOOGLE GetPastPresentationTimingGOOGLE;
 };
 
 #include <android/log.h>
@@ -121,6 +123,7 @@ static constexpr uint32_t MAX_FRAMES_IN_FLIGHT = 2;
 
 #include "../framegen/framegen_engine.h"
 #include "../framegen/framegen_report.h"
+#include "../framegen/framegen_spacing.h"
 
 static constexpr uint32_t MAX_GENERATED_FRAMES = 3;
 
@@ -156,6 +159,11 @@ public:
     int64_t xrTargetExtentPacked();
     VulkanRendererContext(ANativeWindow* window, int cWidth, int cHeight, void* adrenotoolsHandle = nullptr, bool framegenArmed = false);
     ~VulkanRendererContext();
+
+    // Dev builds only. A context uses display timing if this isn't SPACING_NONE when it is made; the other two can change
+    // while it runs.
+    enum { SPACING_NONE, SPACING_OFF, SPACING_EVEN };
+    static std::atomic<int> spacingMode;
 
     // Everything about frame generation in one change. Only writes it down: the render thread takes it over between two
     // frames and has the engine built on a thread of its own, with plain frames until that is done.
@@ -411,6 +419,27 @@ private:
     uint64_t              framegenMadeFrames = 0;
     uint64_t              framegenAcquireMisses = 0;
     uint64_t              framegenPresentFailures = 0;
+
+    // Display timing (VulkanRendererSpacing.cpp).
+    static constexpr uint32_t SPACING_IMAGES = 64;
+    struct SpacingImage { uint32_t id = 0; bool first = false, original = false; int64_t arrivalNs = 0, shownNs = 0; };
+    struct SpacingTimes { VkPresentTimeGOOGLE time; VkPresentTimesInfoGOOGLE info; };
+    bool              spacingTiming = false;  // the device has VK_GOOGLE_display_timing and this is a Dev build
+    bool              spacingFifo = false;
+    fgs::SourcePeriod spacingSource;          // under renderMutex
+    fgs::DisplayPhase spacingPhase;
+    SpacingImage      spacingSent[SPACING_IMAGES];
+    SpacingImage      spacingShown;
+    uint32_t          spacingLastId = 0;
+    uint64_t          spacingSeen = 0;
+    int64_t           spacingRefreshCheckNs = 0;
+    static int64_t spacingClock();
+    void spacingSwapchain(VkPresentModeKHR mode);
+    void spacingCheckRefresh(int64_t now);
+    void spacingFeedback();
+    fgs::Plan spacingPlan(const fgs::SourcePeriod& source, uint32_t generated);
+    void spacingStamp(VkPresentInfoKHR& info, SpacingTimes& times, uint32_t index, uint32_t generated, const fgs::Plan& plan);
+    std::string spacingStats() const;
 
     VkSemaphore              imgAvailGenSems[MAX_FRAMES_IN_FLIGHT][MAX_GENERATED_FRAMES]{};
     std::vector<VkSemaphore> swapchainRenderFinished;

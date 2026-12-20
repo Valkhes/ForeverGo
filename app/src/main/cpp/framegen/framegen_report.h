@@ -33,4 +33,10 @@ struct FramegenWindow {
     double makeMs = 0.0;
     uint32_t samples = 0;
     uint32_t sampledFrames = 0;
+    // Only when the driver reports when images were shown: refreshes between two of them, and from a real frame's arrival
+    // until it was on screen.
+    static constexpr int kGaps = 12;
+    uint32_t gaps[kGaps]{};
+    double realDelayMs = 0.0;
+    uint32_t realDelays = 0;
 };

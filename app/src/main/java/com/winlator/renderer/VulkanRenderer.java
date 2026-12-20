@@ -148,6 +148,7 @@ public class VulkanRenderer implements WindowManager.OnWindowModificationListene
 
     private native void nativeSetFrameGeneration(long handle, int engine, String lsfgCache, int multiplier, int targetRate, int flowScalePct, boolean enabled);
     private native boolean nativeIsFrameGenerationSupported(long handle);
+    private static native void nativeSetFrameSpacing(int mode);
     private native String nativeTakeFrameGenerationReport(long handle);
     private native void nativeSetSourceFrameCount(long handle, long count);
     private native void nativeSetFrameGenerationRefreshRate(long handle, float hz);
@@ -199,6 +200,7 @@ public class VulkanRenderer implements WindowManager.OnWindowModificationListene
                         return;
                     }
                 }
+                if (app.gamenative.BuildConfig.DEV) setEvenFrameSpacing(evenFrameSpacing);
                 nativeHandle = nativeInit(surface, xServer.screenInfo.width, xServer.screenInfo.height, driverPath, driverLibraryName, nativeLibDir, frameGenArmed);
                 if (nativeHandle != 0) {
                     nativeSetPresentMode(nativeHandle, pendingPresentMode);
@@ -846,6 +848,21 @@ public class VulkanRenderer implements WindowManager.OnWindowModificationListene
             }
             return false;
         }
+    }
+
+    private static volatile boolean evenFrameSpacing = false;
+
+    public static boolean isEvenFrameSpacing() {
+        return evenFrameSpacing;
+    }
+
+    /**
+     * Dev builds: asks the display to spread generated and real frames evenly, also while the game runs. Off after every app
+     * start. Never called in a normal build, which then doesn't use display timing at all.
+     */
+    public static void setEvenFrameSpacing(boolean even) {
+        evenFrameSpacing = even;
+        nativeSetFrameSpacing(even ? 2 : 1);
     }
 
     /** The frame generator's log lines since the last call, oldest first and one per line. */

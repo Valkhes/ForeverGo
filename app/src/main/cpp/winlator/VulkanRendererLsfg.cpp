@@ -352,11 +352,11 @@ void VulkanRendererContext::logFramegenStats(uint32_t planned) {
     const char* hold = framegen->holdReason();
     framegenReport.line("stats engine=\"%s\" size=%ux%u multiplier=%u planned=%u real_fps=%.1f made_fps=%.1f "
                         "screen_fps=%.1f gpu_ms_per_made=%.2f gpu_prepare_ms=%.2f gpu_make_ms=%.2f gpu_samples=%u "
-                        "dropped=%llu present_errors=%llu hold=\"%s\"",
+                        "dropped=%llu present_errors=%llu hold=\"%s\"%s",
                         framegen->name(), swapchainExt.width, swapchainExt.height, framegenNow.multiplier, planned,
                         (double)w.real / seconds, (double)w.made / seconds, (double)(shown - w.onScreenStart) / seconds,
                         perMade, w.prepareMs / samples, w.makeMs / samples, w.samples, (unsigned long long)w.dropped,
-                        (unsigned long long)w.presentErrors, hold ? hold : "");
+                        (unsigned long long)w.presentErrors, hold ? hold : "", spacingStats().c_str());
     w = {};
     w.startNs = now;
     w.onScreenStart = shown;

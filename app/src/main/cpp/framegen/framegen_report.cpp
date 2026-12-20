@@ -8,7 +8,7 @@
 static constexpr size_t kMaxLines = 64;
 
 void FramegenReport::line(const char* format, ...) {
-    char text[512];
+    char text[768];
     va_list args;
     va_start(args, format);
     vsnprintf(text, sizeof(text), format, args);

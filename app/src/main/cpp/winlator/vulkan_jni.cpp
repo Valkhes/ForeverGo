@@ -326,6 +326,11 @@ Java_com_winlator_renderer_VulkanRenderer_nativeSetFrameGeneration(JNIEnv* env, 
     r->setFrameGeneration(settings);
 }
 
+extern "C" JNIEXPORT void JNICALL
+Java_com_winlator_renderer_VulkanRenderer_nativeSetFrameSpacing(JNIEnv*, jclass, jint mode) {
+    VulkanRendererContext::spacingMode.store((int)mode);
+}
+
 extern "C" JNIEXPORT jboolean JNICALL
 Java_com_winlator_renderer_VulkanRenderer_nativeIsFrameGenerationSupported(JNIEnv*, jobject, jlong handle) {
     auto* r = reinterpret_cast<VulkanRendererContext*>(handle);

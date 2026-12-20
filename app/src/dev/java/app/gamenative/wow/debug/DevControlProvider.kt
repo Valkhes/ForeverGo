@@ -17,6 +17,7 @@ import app.gamenative.utils.LsfgVkManager
 import app.gamenative.wow.FrameGenEngine
 import app.gamenative.wow.FrameGeneration
 import com.winlator.container.ContainerManager
+import com.winlator.renderer.VulkanRenderer
 import com.winlator.renderer.lsfg.LosslessScaling
 import java.util.concurrent.FutureTask
 import java.util.concurrent.TimeUnit
@@ -25,7 +26,7 @@ import timber.log.Timber
 
 /**
  * Dev builds only: `adb shell content call --uri content://<package>.control --method get|set [--arg name=value,...]` with
- * fg_engine=lsfg|zerofg|wfg, fg_multiplier=off|2|3|4 and frame_generation=on|off. The answer is one JSON object under the
+ * fg_engine=lsfg|zerofg|wfg, fg_multiplier=off|2|3|4, fg_spacing=even|off and frame_generation=on|off. The answer is one JSON object under the
  * key `json`, always with `ok` and, when that is false, `error`. The values are applied by the functions the screens use.
  *
  * `--method status --arg 'red|Comparing ZeroFG|3/8'` shows the owner what is going on ([DevStatusBox]): red, yellow or green,
@@ -73,6 +74,7 @@ class DevControlProvider : ContentProvider() {
             .put(FRAME_GENERATION, if (FrameGeneration.isEnabled(context)) "on" else "off")
             .put(FG_ENGINE, FrameGeneration.engine(context).key)
             .put("fg_engine_running", container?.takeIf { DevScreens.quickMenu?.lsfg?.isAvailable == true }?.let { LsfgVkManager.engine(it).key } ?: "none")
+            .put(FG_SPACING, if (VulkanRenderer.isEvenFrameSpacing()) "even" else "off")
             .put("status", DevStatus.load(context)?.json(System.currentTimeMillis()) ?: "off")
             .put(FG_MULTIPLIER, container?.let(LsfgVkManager::multiplier)?.let { if (it < 2) "off" else "$it" } ?: "none")
     }
@@ -106,12 +108,13 @@ class DevControlProvider : ContentProvider() {
         val multiplier = wanted[FG_MULTIPLIER]?.let { it.toIntOrNull() ?: 0 }
         val container = container
         if (running && FRAME_GENERATION in wanted) refuse("$FRAME_GENERATION is only read when the game starts, use $FG_MULTIPLIER=off")
-        if (running && menu?.lsfg?.isAvailable != true) refuse("the game runs without frame generation")
+        if (running && menu?.lsfg?.isAvailable != true && wanted.keys != setOf(FG_SPACING)) refuse("the game runs without frame generation")
         if (multiplier != null && container == null) refuse("$FG_MULTIPLIER needs the game's container, start the game once")
         if (engine == FrameGenEngine.LSFG && !FrameGeneration.hasDll(context)) refuse("LSFG needs Lossless.dll, add it in Settings")
         if (engine != null && engine != FrameGenEngine.LSFG && !LosslessScaling.supportsFrameGeneration(context, engine.id)) refuse("this phone's driver doesn't support ${engine.label}")
 
         onMain {
+            wanted[FG_SPACING]?.let { VulkanRenderer.setEvenFrameSpacing(it == "even") }
             wanted[FRAME_GENERATION]?.let { FrameGeneration.setEnabled(context, it == "on") }
             if (running && menu != null) {
                 engine?.let {
@@ -154,10 +157,12 @@ class DevControlProvider : ContentProvider() {
         const val FRAME_GENERATION = "frame_generation"
         const val FG_ENGINE = "fg_engine"
         const val FG_MULTIPLIER = "fg_multiplier"
+        const val FG_SPACING = "fg_spacing"
         val ALLOWED = mapOf(
             FRAME_GENERATION to listOf("on", "off"),
             FG_ENGINE to FrameGenEngine.entries.map { it.key },
             FG_MULTIPLIER to listOf("off", "2", "3", "4"),
+            FG_SPACING to listOf("even", "off"),
         )
     }
 }
