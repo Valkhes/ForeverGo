@@ -123,6 +123,7 @@ static constexpr uint32_t MAX_FRAMES_IN_FLIGHT = 2;
 #include "../framegen/framegen_build.h"
 #include "../framegen/framegen_engine.h"
 #include "../framegen/framegen_report.h"
+#include "../framegen/framegen_retire.h"
 #include "../framegen/framegen_spacing.h"
 
 static constexpr uint32_t MAX_GENERATED_FRAMES = 3;
@@ -379,7 +380,6 @@ private:
     std::vector<VkCommandBuffer> cmdBufs;
 
     std::vector<VkSemaphore> imgAvailSems;
-    std::vector<VkSemaphore> renderDoneSems;
     std::vector<VkFence>     inFlightFences;
     std::vector<VkFence>     imgInFlight;
     uint32_t                 currentFrame = 0;
@@ -441,7 +441,11 @@ private:
     std::string spacingStats() const;
 
     VkSemaphore              imgAvailGenSems[MAX_FRAMES_IN_FLIGHT][MAX_GENERATED_FRAMES]{};
+    // One per swapchain image: reused only once that image is acquired again.
     std::vector<VkSemaphore> swapchainRenderFinished;
+    struct RetiredSwapchain { VkSwapchainKHR swapchain; std::vector<VkSemaphore> semaphores; };
+    PresentRetirement<RetiredSwapchain, MAX_FRAMES_IN_FLIGHT> retirement;
+    void destroyRetired(const std::vector<RetiredSwapchain>& retired);
 
     VkSampler        sampler    = VK_NULL_HANDLE;
     VkDescriptorPool winTexPool = VK_NULL_HANDLE;
@@ -472,6 +476,7 @@ private:
     void createCmdBufs();
     void createSyncObjects();
     void cleanupSwapchain();
+    void destroySwapchain();
 
     bool  createWinTexResources(WinTex& wt, int w, int h);
     bool  importAHBToWinTex(WinTex& wt, AHardwareBuffer* ahb);
