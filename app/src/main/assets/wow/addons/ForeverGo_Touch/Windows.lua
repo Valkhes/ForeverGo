@@ -509,6 +509,21 @@ local function syncSheet(open)
 	if ns.Fire then ns.Fire("FWT_SHEET", open) end
 end
 
+-- The highest strata an open window is in, our spellbook included, or nil when none is open. Read by the hub, to cover them.
+function ns.WindowStrata()
+	local best = 0
+	local function add(frame)
+		if not (frame and frame:IsShown()) then return end
+
+		local strata = frame:GetFrameStrata()
+		for i = best + 1, #STRATA do if STRATA[i] == strata then best = i end end
+	end
+	add(_G.ForeverGoBook)
+	for _, window in pairs(info) do if window.kind == "panel" then add(window.frame) end end
+
+	return STRATA[best]
+end
+
 -- Our frame only. Mouse stays off so a tap passes through the dim to the world.
 local function updateDim(panelRight)
 	local open = panelRight or (ns.On("bags") and bagsShown())

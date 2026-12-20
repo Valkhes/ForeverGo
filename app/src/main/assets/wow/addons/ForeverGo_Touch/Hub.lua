@@ -348,6 +348,33 @@ local function newUi(page)
 	}
 end
 
+-- Layering ---------------------------------------------------------------------------------------------------------------
+-- A window like the game's own: MEDIUM and toplevel, so the one opened or touched last is in front. Blizzard keeps a few (Options,
+-- Collections) in a higher strata, where the hub has to follow to cover them. Own frame only, and never in combat: the hub is
+-- closed then, and a secure button on its Layout page makes it protected.
+
+local function front()
+	hub:SetFrameStrata(ns.WindowStrata() or "MEDIUM")
+	hub:Raise()
+end
+
+-- The higher window is gone: back to MEDIUM, behind the window that took its place.
+local function settle()
+	local strata = ns.WindowStrata()
+	if hub:GetFrameStrata() == "MEDIUM" or (strata and strata ~= "MEDIUM") then return end
+
+	hub:SetFrameStrata("MEDIUM")
+	if strata then hub:Lower() else hub:Raise() end
+end
+
+-- Whether the pointer is on the hub, not on a window in front of it.
+local function touched()
+	local frame = (GetMouseFoci() or {})[1]
+	while frame and frame ~= hub and not (frame.IsForbidden and frame:IsForbidden()) do frame = frame:GetParent() end
+
+	return frame == hub
+end
+
 -- Body scroll ------------------------------------------------------------------------------------------------------------
 
 local function maxScroll() return math.max(0, (current and current.content:GetHeight() or 0) - (scroll:GetHeight() or 0)) end
@@ -413,7 +440,8 @@ local function build()
 	if hub then return end
 
 	hub = CreateFrame("Frame", "ForeverGoHub", UIParent, "SettingsFrameTemplate")
-	hub:SetFrameStrata("DIALOG")
+	hub:SetFrameStrata("MEDIUM")
+	hub:SetToplevel(true)
 	hub:SetFrameLevel(150)
 	hub:EnableMouse(true)
 	hub:Hide()
@@ -457,8 +485,9 @@ local function build()
 	scroll:EnableMouseWheel(true)
 	scroll:SetScript("OnMouseWheel", function(_, delta) scrollTo((scroll:GetVerticalScroll() or 0) - delta * ROW) end)
 	scroll:SetScript("OnUpdate", function()
+		settle()
 		local _, y = GetCursorPosition()
-		Hub.Track(IsMouseButtonDown and IsMouseButtonDown("LeftButton") and true or false, scroll:IsMouseOver(), y / UIParent:GetEffectiveScale())
+		Hub.Track(IsMouseButtonDown and IsMouseButtonDown("LeftButton") and true or false, scroll:IsMouseOver() and touched(), y / UIParent:GetEffectiveScale())
 	end)
 	-- A thin gold thumb in the padding right of the rows, visual only (as the rail's).
 	local strip = CreateFrame("Frame", nil, inset)
@@ -584,6 +613,7 @@ function Hub.Open(id)
 	local last = pages[ns.db.hub.page or ""]
 	local page = pages[id or ""] or (last and not last.spec.hidden and last) or sorted()[1]
 	hub:Show()
+	front()
 	place()
 	showPage(page)
 
@@ -704,6 +734,7 @@ ns.Listen("PLAYER_REGEN_ENABLED", function()
 	showOffer()
 end)
 
+ns.Listen("GLOBAL_MOUSE_DOWN", function() if Hub.IsOpen() and not InCombatLockdown() and touched() then front() end end)
 ns.Listen("FWT_ENABLED", function(on) if not on then Hub.Close() end end)
 ns.Listen("FWT_SCREEN", function() if Hub.IsOpen() then place() end end)
 

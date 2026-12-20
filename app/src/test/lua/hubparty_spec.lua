@@ -71,7 +71,7 @@ function ClearOverrideBindings() end
 function SetOverrideBindingClick() end
 function GetCVar() end
 
-local ns = {}
+local ns = { WindowStrata = function() end }
 -- Core files from ForeverGo/, touch files from ForeverGo_Touch/.
 local function load(name) assert(loadfile((name == "Settings.lua" and "app/src/test/lua/" or io.open(TOUCH .. name) and TOUCH or DIR) .. name))("ForeverGo", ns) end
 local scale, sets, debug = 100, {}, 0

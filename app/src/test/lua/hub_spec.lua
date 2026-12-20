@@ -6,6 +6,8 @@ local TOUCH = "app/src/main/assets/wow/addons/ForeverGo_Touch/"
 
 local noop = function() end
 local made = {}
+-- Raise and Lower order the frames of one strata; the last raised is in front.
+local raised = 0
 local frame
 local methods = {
 	EnableKeyboard = function(self, on) self.keyboard = on end,
@@ -34,6 +36,11 @@ local methods = {
 	GetTexCoord = function() return 0, 0, 0, 1, 1, 0, 1, 1 end,
 	GetFrameLevel = function() return 1 end,
 	IsMouseOver = function() return false end,
+	SetFrameStrata = function(self, s) self.strata = s end,
+	GetFrameStrata = function(self) return self.strata end,
+	SetToplevel = function(self, v) self.toplevel = v end,
+	Raise = function(self) raised = raised + 1 self.order = raised end,
+	Lower = function(self) self.order = -raised end,
 	Click = function(self) self.scripts.OnClick(self) end,
 }
 local function create() return frame() end
@@ -88,6 +95,9 @@ for _, name in ipairs({ "Settings.lua", "Core.lua", "TouchCore.lua", "Control.lu
 ForeverGoDB, ForeverGoCharDB = nil, nil
 ns.Fire("ADDON_LOADED", "ForeverGo")
 local Hub = ns.Hub
+-- Windows.lua's, not loaded here: no other window is open until the layering checks at the end.
+ns.WindowStrata = noop
+function GetMouseFoci() return {} end
 
 local function hubFrame() for _, f in ipairs(made) do if f.name == "ForeverGoHub" then return f end end end
 local function title() return hubFrame().NineSlice.Text.text end
@@ -337,4 +347,72 @@ assert(tab("whatsnew").badge.shown and not tab("layout").badge.shown, "badge on 
 fresh = false
 Hub.Refresh()
 assert(not tab("whatsnew").badge.shown, "refresh clears the badge")
+
+-- Layering, with the client's rules: a higher strata covers a lower one, in one strata the window raised last is in front,
+-- and a toplevel window is raised by showing it and by a press on it.
+do
+	local RANK = { LOW = 1, MEDIUM = 2, HIGH = 3, DIALOG = 4, FULLSCREEN_DIALOG = 5 }
+	local raise = methods.Raise
+	local function window(name, strata)
+		local f = { strata = strata, shown = false }
+		function f:IsShown() return self.shown end
+		function f:GetFrameStrata() return self.strata end
+		function f:Open() self.shown = true raise(self) end
+		_G[name] = f
+		return f
+	end
+	local function above(a, b)
+		local x, y = RANK[a.strata], RANK[b.strata]
+		if x ~= y then return x > y end
+		return a.order > b.order
+	end
+	local shown = {}
+	ns.WindowStrata = function()
+		local best
+		for _, f in ipairs(shown) do if f.shown and RANK[f.strata] > (RANK[best] or 0) then best = f.strata end end
+		return best
+	end
+	local focus
+	GetMouseFoci = function() return { focus } end
+	local function tap(f)
+		focus = f
+		if f == hub and hub.toplevel then raise(hub) end
+		ns.Fire("GLOBAL_MOUSE_DOWN", "LeftButton")
+	end
+	local function poll() for _, f in ipairs(made) do if f.kind == "ScrollFrame" and f.scripts.OnUpdate then f.scripts.OnUpdate(f, 0) end end end
+	local character, options = window("CharacterFrame", "MEDIUM"), window("SettingsPanel", "HIGH")
+	shown = { character, options }
+
+	character:Open()
+	Hub.Open("layout")
+	poll()
+	assert(above(hub, character), "the hub opens in front of an open window")
+	character:Open()
+	poll()
+	assert(above(character, hub), "a window opened after the hub is in front of it")
+	tap(character)
+	assert(above(character, hub), "a tap on the window leaves it in front")
+	tap(hub)
+	assert(above(hub, character), "a tap on the hub brings it back")
+
+	-- Blizzard's Options and Collections are one strata up; the Options page has a button that opens the hub.
+	options:Open()
+	poll()
+	assert(above(options, hub), "Options opened after the hub is in front of it")
+	tap(hub)
+	assert(above(hub, options), "a tap brings it back over Options")
+	Hub.Close()
+	Hub.Open()
+	assert(above(hub, options), "the hub opens in front of Options")
+	options.shown = false
+	character:Open()
+	poll()
+	assert(above(character, hub), "with Options gone a new window is in front again")
+	character.shown = false
+
+	ns.Confirm("Sure?", noop)
+	assert(RANK[box.strata] > RANK.HIGH and box.toplevel, "the hub's own dialog stays above all of them")
+	box:Hide()
+	Hub.Close()
+end
 io.write("hub_spec ok\n")
