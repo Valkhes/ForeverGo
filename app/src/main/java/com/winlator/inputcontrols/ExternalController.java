@@ -248,6 +248,25 @@ public class ExternalController {
         }
     }
 
+    /** Centres everything a motion event drives, and reports whether any of it was held. A trigger held by its button stays. */
+    public boolean releaseAxes() {
+        boolean triggerL = !analogL.isEmpty() && state.triggerL != 0;
+        boolean triggerR = !analogR.isEmpty() && state.triggerR != 0;
+        boolean held = triggerL || triggerR || state.getPovHat() != -1
+                || state.thumbLX != 0 || state.thumbLY != 0 || state.thumbRX != 0 || state.thumbRY != 0;
+        state.thumbLX = state.thumbLY = state.thumbRX = state.thumbRY = 0;
+        java.util.Arrays.fill(state.dpad, false);
+        if (triggerL) {
+            state.triggerL = 0;
+            state.setPressed(IDX_BUTTON_L2, false);
+        }
+        if (triggerR) {
+            state.triggerR = 0;
+            state.setPressed(IDX_BUTTON_R2, false);
+        }
+        return held;
+    }
+
     public boolean isXboxController() {
         InputDevice device = InputDevice.getDevice(getDeviceId());
         if (device == null) return false;
