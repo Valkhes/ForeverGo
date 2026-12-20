@@ -435,7 +435,7 @@
     <string name="fw_debugging_on">Depanare activă</string>
     <string name="fw_debugging_hint">Activeaz-o, joacă până apare problema, apoi trimite raportul.</string>
     <string name="fw_debug_report_contents">Raportul conține jurnale și detalii despre telefon și joc. Datele de conectare, chatul și numele sunt eliminate.</string>
-    <string name="fw_debug_pictures">Imaginile pot arăta chatul și nume. Debifează-le pe cele pe care nu vrei să le incluzi.</string>
+    <string name="fw_debug_pictures">Imaginile rămân pe telefon. Nu sunt în raport.</string>
     <string name="fw_debug_picture">Problema %1$d</string>
     <string name="fw_debug_delete_title">Ștergi jurnalele de depanare?</string>
     <string name="fw_debug_delete_text">Trimite mai întâi raportul, dacă mai ai nevoie de el.</string>

@@ -79,10 +79,10 @@ object DebugReport {
     private class Entry(val name: String, val bytes: ByteArray, val rank: Int)
 
     /**
-     * Builds the zip in the cache folder. [summary] is "label: value" lines from the caller's state; the pictures of the marks in
-     * [withoutPictures] stay out. It's kept under [MAX_ZIP_BYTES], which is what Discord takes.
+     * Builds the zip in the cache folder. [summary] is "label: value" lines from the caller's state. The pictures of the marks stay
+     * on the phone: chat, names and a login screen can be in them. It's kept under [MAX_ZIP_BYTES], which is what Discord takes.
      */
-    fun build(context: Context, summary: List<String>, gameFolder: File?, secrets: Collection<String>, withoutPictures: Set<File> = emptySet()): File {
+    fun build(context: Context, summary: List<String>, gameFolder: File?, secrets: Collection<String>): File {
         WineFlightRecorder.flushNow()
         SessionTelemetry.sampleNow("report")
         DebugMark.awaitSaved()
@@ -161,11 +161,6 @@ object DebugReport {
         val entries = files.map { (name, text) -> Entry(name, redactor.clean(text).toByteArray(), rank(name)) }.toMutableList()
         entries.firstOrNull { it.name == "timeline.log" }?.let { timeline ->
             SessionReport.parts(String(timeline.bytes)).forEach { (name, text) -> entries += Entry("parts/$name.log", text.toByteArray(), rank("parts/")) }
-        }
-        sessions.forEach { session ->
-            val at = if (session === main) "" else "sessions/${session.session.dir.name}/"
-            session.marks.filter { it !in withoutPictures }.map { it.name to File(it, DebugMark.PICTURE) }.filter { it.second.isFile }
-                .forEach { (number, file) -> entries += Entry("${at}marks/$number/${DebugMark.PICTURE}", file.readBytes(), rank(at + "marks/")) }
         }
         fit(zip, entries)
         return zip

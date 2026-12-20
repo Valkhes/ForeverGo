@@ -278,7 +278,7 @@ class SessionReportTest {
             assertFalse("$secret in the name $name", name.contains(secret, ignoreCase = true))
         }
         for (name in listOf("summary.txt", "summary.json", "timeline.log", "wine.log", "logcat.log", "vulkan_phone.json", "marks/1/state.txt", "parts/addon.log", "game/Logs/Client.log", "game/Errors/1.txt")) assertTrue("$name in ${files.keys}", name in files)
-        assertEquals("only the logs we know", emptyList<String>(), files.keys.filter { it.startsWith("game/Logs/") && it != "game/Logs/Client.log" })
+        assertEquals("no pictures, only the logs we know", emptyList<String>(), files.keys.filter { it.endsWith(".jpg") || it.startsWith("game/Logs/") && it != "game/Logs/Client.log" })
         assertTrue(String(files.getValue("timeline.log")).contains("[battletag]"))
         val json = JSONObject(String(files.getValue("summary.json")))
         assertEquals(1, json.getInt("version"))

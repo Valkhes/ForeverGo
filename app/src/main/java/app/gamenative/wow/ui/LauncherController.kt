@@ -731,8 +731,7 @@ class LauncherController(
     fun debugSecrets(): List<String> = BattleNetSignIn.load(context)?.let { listOf(it.email, it.password) }.orEmpty()
 
     /** The zip of Share debug report. Not for the main thread. */
-    internal fun debugReport(withoutPictures: Set<File> = emptySet()) =
-        app.gamenative.wow.debug.DebugReport.build(context, debugSummary(), gameFolder(), debugSecrets(), withoutPictures)
+    internal fun debugReport() = app.gamenative.wow.debug.DebugReport.build(context, debugSummary(), gameFolder(), debugSecrets())
 
     private companion object {
         const val READY = "Ready to launch"

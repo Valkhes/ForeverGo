@@ -345,7 +345,7 @@
     <string name="fw_debugging_on">除錯已開啟</string>
     <string name="fw_debugging_hint">開啟後玩到問題出現，然後分享報告。</string>
     <string name="fw_debug_report_contents">報告包含日誌以及手機和遊戲的資訊。登入資訊、聊天和名字會被移除。</string>
-    <string name="fw_debug_pictures">圖片可能顯示聊天和名字。取消勾選不想包含的圖片。</string>
+    <string name="fw_debug_pictures">圖片只留在手機上，不在報告裡。</string>
     <string name="fw_debug_picture">問題 %1$d</string>
     <string name="fw_debug_delete_title">刪除除錯日誌？</string>
     <string name="fw_debug_delete_text">如果還需要報告，請先分享。</string>

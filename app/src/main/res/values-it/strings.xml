@@ -436,7 +436,7 @@
     <string name="fw_debugging_on">Debug attivo</string>
     <string name="fw_debugging_hint">Attivalo, gioca finché compare il problema, poi condividi il report.</string>
     <string name="fw_debug_report_contents">Il report contiene log e dettagli di telefono e gioco. Accessi, chat e nomi vengono rimossi.</string>
-    <string name="fw_debug_pictures">Le immagini possono mostrare chat e nomi. Deseleziona quelle da escludere.</string>
+    <string name="fw_debug_pictures">Le immagini restano sul telefono. Non sono nel report.</string>
     <string name="fw_debug_picture">Problema %1$d</string>
     <string name="fw_debug_delete_title">Eliminare i log di debug?</string>
     <string name="fw_debug_delete_text">Se ti serve ancora, condividi prima il report.</string>

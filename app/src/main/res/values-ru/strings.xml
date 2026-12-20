@@ -307,7 +307,7 @@
     <string name="fw_debugging_on">Отладка включена</string>
     <string name="fw_debugging_hint">Включите, играйте до появления проблемы, затем отправьте отчёт.</string>
     <string name="fw_debug_report_contents">В отчёте журналы и данные о телефоне и игре. Данные для входа, чат и имена удаляются.</string>
-    <string name="fw_debug_pictures">На снимках могут быть видны чат и имена. Снимите отметку с тех, что не нужны.</string>
+    <string name="fw_debug_pictures">Снимки остаются на телефоне. В отчёт они не входят.</string>
     <string name="fw_debug_picture">Проблема %1$d</string>
     <string name="fw_debug_delete_title">Удалить журналы отладки?</string>
     <string name="fw_debug_delete_text">Если отчёт ещё нужен, сначала отправьте его.</string>
