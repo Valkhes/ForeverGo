@@ -19,6 +19,7 @@ import app.gamenative.wow.FrameGeneration
 import com.winlator.container.ContainerManager
 import com.winlator.renderer.VulkanRenderer
 import com.winlator.renderer.lsfg.LosslessScaling
+import java.io.File
 import java.util.concurrent.FutureTask
 import java.util.concurrent.TimeUnit
 import org.json.JSONObject
@@ -26,8 +27,12 @@ import timber.log.Timber
 
 /**
  * Dev builds only: `adb shell content call --uri content://<package>.control --method get|set [--arg name=value,...]` with
- * fg_engine=lsfg|zerofg|wfg, fg_multiplier=off|2|3|4, fg_spacing=even|off and frame_generation=on|off. The answer is one JSON object under the
- * key `json`, always with `ok` and, when that is false, `error`. The values are applied by the functions the screens use.
+ * fg_engine=lsfg|zerofg|wfg, fg_multiplier=off|2|3|4, fg_spacing=even|off, frame_generation=on|off and debug_log=on|off. The answer is
+ * one JSON object under the key `json`, always with `ok` and, when that is false, `error`. The values are applied by the functions the
+ * screens use.
+ *
+ * `--method mark` is the Quick Menu's Mark problem and answers with `mark`, its number. `--method report` makes the zip of Share debug
+ * report, with every picture, and answers with `report`, its path for `adb pull`. Only the newest one is kept.
  *
  * `--method status --arg 'red|Comparing ZeroFG|3/8'` shows the owner what is going on ([DevStatusBox]): red, yellow or green,
  * a text without `|`, and how far it is if that is known. `--arg off` hides it.
@@ -40,12 +45,15 @@ class DevControlProvider : ContentProvider() {
 
     override fun call(method: String, arg: String?, extras: Bundle?): Bundle {
         requireAdb()
+        val answer = JSONObject()
         val error = try {
             when (method) {
                 "get" -> {}
                 "set" -> set(parse(arg))
                 "status" -> showStatus(arg.orEmpty())
-                else -> refuse("unknown method '$method', use get, set or status")
+                "mark" -> answer.put("mark", mark())
+                "report" -> answer.put("report", report().path)
+                else -> refuse("unknown method '$method', use get, set, status, mark or report")
             }
             null
         } catch (e: Refused) {
@@ -55,7 +63,7 @@ class DevControlProvider : ContentProvider() {
             "failed, the settings may have changed: $e"
         }
         DevLog.session("adb control $method ${arg.orEmpty()}: ${error ?: "ok"}")
-        return Bundle().apply { putString("json", state().put("ok", error == null).putOpt("error", error).toString()) }
+        return Bundle().apply { putString("json", state(answer).put("ok", error == null).putOpt("error", error).toString()) }
     }
 
     // The manifest permission can also be granted to an app with `pm grant`, so the UID has to be ADB's as well.
@@ -66,17 +74,34 @@ class DevControlProvider : ContentProvider() {
 
     private val container get() = DevScreens.quickMenu?.container ?: ContainerManager(context).getContainerById(CONTAINER_ID)
 
-    private fun state(): JSONObject {
+    private fun state(answer: JSONObject): JSONObject {
         val context = context!!
         val container = container
-        return JSONObject()
+        return answer
             .put("game", if (PluviaApp.xEnvironment != null) "running" else "stopped")
             .put(FRAME_GENERATION, if (FrameGeneration.isEnabled(context)) "on" else "off")
             .put(FG_ENGINE, FrameGeneration.engine(context).key)
             .put("fg_engine_running", container?.takeIf { DevScreens.quickMenu?.lsfg?.isAvailable == true }?.let { LsfgVkManager.engine(it).key } ?: "none")
             .put(FG_SPACING, if (VulkanRenderer.isEvenFrameSpacing()) "even" else "off")
+            .put(DEBUG_LOG, if (DebugLog.isEnabled(context)) "on" else "off")
             .put("status", DevStatus.load(context)?.json(System.currentTimeMillis()) ?: "off")
             .put(FG_MULTIPLIER, container?.let(LsfgVkManager::multiplier)?.let { if (it < 2) "off" else "$it" } ?: "none")
+    }
+
+    private fun mark(): Int {
+        val context = context!!
+        if (!DebugTimeline.on) refuse("a mark needs $DEBUG_LOG=on")
+        return DebugMark.mark(context) ?: refuse("this session already has ${DebugMark.MAX} marks")
+    }
+
+    /** On the caller's binder thread, never the main one. */
+    @Synchronized
+    private fun report(): File {
+        val launcher = DevScreens.launcher ?: refuse("the app hasn't been opened yet")
+        val zip = launcher.debugReport()
+        val folder = checkNotNull(context!!.getExternalFilesDir(REPORTS)) { "no external storage" }
+        folder.listFiles().orEmpty().forEach { it.delete() }
+        return zip.copyTo(File(folder, zip.name), overwrite = true)
     }
 
     private fun showStatus(arg: String) {
@@ -108,13 +133,14 @@ class DevControlProvider : ContentProvider() {
         val multiplier = wanted[FG_MULTIPLIER]?.let { it.toIntOrNull() ?: 0 }
         val container = container
         if (running && FRAME_GENERATION in wanted) refuse("$FRAME_GENERATION is only read when the game starts, use $FG_MULTIPLIER=off")
-        if (running && menu?.lsfg?.isAvailable != true && wanted.keys != setOf(FG_SPACING)) refuse("the game runs without frame generation")
+        if (running && menu?.lsfg?.isAvailable != true && (engine != null || multiplier != null)) refuse("the game runs without frame generation")
         if (multiplier != null && container == null) refuse("$FG_MULTIPLIER needs the game's container, start the game once")
         if (engine == FrameGenEngine.LSFG && !FrameGeneration.hasDll(context)) refuse("LSFG needs Lossless.dll, add it in Settings")
         if (engine != null && engine != FrameGenEngine.LSFG && !LosslessScaling.supportsFrameGeneration(context, engine.id)) refuse("this phone's driver doesn't support ${engine.label}")
 
         onMain {
             wanted[FG_SPACING]?.let { VulkanRenderer.setEvenFrameSpacing(it == "even") }
+            wanted[DEBUG_LOG]?.let { DebugLog.setEnabled(context, it == "on") }
             wanted[FRAME_GENERATION]?.let { FrameGeneration.setEnabled(context, it == "on") }
             if (running && menu != null) {
                 engine?.let {
@@ -158,11 +184,14 @@ class DevControlProvider : ContentProvider() {
         const val FG_ENGINE = "fg_engine"
         const val FG_MULTIPLIER = "fg_multiplier"
         const val FG_SPACING = "fg_spacing"
+        const val DEBUG_LOG = "debug_log"
+        const val REPORTS = "dev-report"
         val ALLOWED = mapOf(
             FRAME_GENERATION to listOf("on", "off"),
             FG_ENGINE to FrameGenEngine.entries.map { it.key },
             FG_MULTIPLIER to listOf("off", "2", "3", "4"),
             FG_SPACING to listOf("even", "off"),
+            DEBUG_LOG to listOf("on", "off"),
         )
     }
 }

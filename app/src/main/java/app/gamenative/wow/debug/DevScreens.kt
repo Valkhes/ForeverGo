@@ -3,10 +3,11 @@ package app.gamenative.wow.debug
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import app.gamenative.ui.component.LsfgQuickMenuState
+import app.gamenative.wow.ui.LauncherController
 import com.winlator.container.Container
 
 /**
- * Dev builds: the running game's Quick Menu controls, so the ADB control in src/dev runs the same functions a tap does.
+ * Dev builds: the running game's Quick Menu controls and the launcher, so the ADB control in src/dev runs the same functions a tap does.
  * Callers check BuildConfig.DEV. Written on the main thread.
  */
 internal object DevScreens {
@@ -14,6 +15,10 @@ internal object DevScreens {
 
     @Volatile
     var quickMenu: QuickMenu? = null
+
+    /** The last launcher, kept while the game has the screen: a report needs what it knows. */
+    @Volatile
+    var launcher: LauncherController? = null
 }
 
 @Composable

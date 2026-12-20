@@ -25,7 +25,11 @@ internal class SessionReport(val session: DebugSession, val lines: List<DebugLin
         val start = lines.lastOrNull { it.part == "session" && it.text == "game start" } ?: return null
         val ended = lines.firstOrNull { it.part == "session" && it.text.startsWith("game ended") && it.time.boot >= start.time.boot }
         val why = findings.firstOrNull { it.id in DebugFindings.ENDINGS || it.id.startsWith("app_exit") }
-        return Triple(start.time.wall, ended?.time?.wall ?: why?.at ?: lines.last().time.wall, why?.text ?: if (ended == null) "still running" else "closed normally")
+        return Triple(start.time.wall, ended?.time?.wall ?: why?.at ?: lines.last().time.wall, why?.text ?: when {
+            ended == null -> "still running"
+            DebugLog.SWITCHED_OFF in ended.text -> DebugLog.SWITCHED_OFF
+            else -> "closed normally"
+        })
     }
 
     private fun render(line: DebugLine, clock: SimpleDateFormat): String {

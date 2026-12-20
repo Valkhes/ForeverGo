@@ -26,6 +26,8 @@ object DebugMark {
     private const val QUALITY = 80
     private const val WAIT_MS = 1_500L
 
+    @Volatile private var saving: Thread? = null
+
     /** Set while a mark waits for the game's next frame. */
     @Volatile private var wanted: ((Bitmap) -> Unit)? = null
 
@@ -45,7 +47,7 @@ object DebugMark {
         DebugParts.mark.error { "Problem marked: $number" }
         TouchSession.markProblem()
         val app = context.applicationContext
-        thread(isDaemon = true, name = "debug-mark") {
+        saving = thread(isDaemon = true, name = "debug-mark") {
             runCatching { File(dir, STATE).writeText(DebugReport.diagnostics(app) + "\n" + LaunchProbe.processes()) }
                 .onFailure { DebugParts.mark.warn { "no state for mark $number: $it" } }
             val picture = onScreen() ?: nextFrame()
@@ -54,6 +56,9 @@ object DebugMark {
         }
         return number
     }
+
+    /** For a report right after a mark. */
+    internal fun awaitSaved() { saving?.join(2 * WAIT_MS + 1_000) }
 
     private fun save(picture: Bitmap, file: File) {
         val small = if (picture.width <= WIDTH) picture else Bitmap.createScaledBitmap(picture, WIDTH, picture.height * WIDTH / picture.width, true)

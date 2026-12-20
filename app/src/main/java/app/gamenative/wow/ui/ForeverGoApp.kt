@@ -1,6 +1,8 @@
 package app.gamenative.wow.ui
 
 import androidx.compose.ui.res.stringResource
+import app.gamenative.wow.debug.DevScreens
+import app.gamenative.BuildConfig
 import app.gamenative.R
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -89,7 +91,7 @@ fun ForeverGoApp(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val launcher = remember { LauncherController(context, scope, onPreparation, onLaunch) }
+    val launcher = remember { LauncherController(context, scope, onPreparation, onLaunch).also { if (BuildConfig.DEV) DevScreens.launcher = it } }
     val nav = rememberNavController()
     var showLoginDialog by remember { mutableStateOf(false) }
     val addonsNow = remember(launcher.gamePath, launcher.files.product) { addonsControllerFor(launcher.gamePath, launcher.files.product, scope, context) }

@@ -79,6 +79,7 @@ object DebugReport {
     fun build(context: Context, summary: List<String>, gameFolder: File?, secrets: Collection<String>, withoutPictures: Set<File> = emptySet()): File {
         WineFlightRecorder.flushNow()
         SessionTelemetry.sampleNow("report")
+        DebugMark.awaitSaved()
         DebugTimeline.flushNow()
         val stamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())
         val dir = File(context.cacheDir, "debug_report").apply { deleteRecursively(); mkdirs() }

@@ -2,6 +2,7 @@ package app.gamenative.wow.debug
 
 import android.content.Context
 import android.util.Log
+import app.gamenative.PluviaApp
 import app.gamenative.wow.touch.TouchSession
 import java.io.File
 import timber.log.Timber
@@ -32,11 +33,17 @@ object DebugLog {
         val app = context.applicationContext
         val enabled = isEnabled(app)
         if (enabled && tree == null) {
-            DebugSessions.begin(app, "app start")
+            val playing = PluviaApp.xEnvironment != null
+            DebugSessions.begin(app, if (playing) "switched on during a game" else "app start")
             tree = TimelineTree().also { Timber.plant(it) }
             LogcatCapture.start(app)
             PhoneLog.start(app)
+            if (playing) {
+                DebugSessions.gameStarts(app)
+                PlaySampler.start(app)
+            }
         } else if (!enabled) {
+            if (PluviaApp.xEnvironment != null) GameLog.ended(SWITCHED_OFF)
             tree?.let { Timber.uproot(it) }
             tree = null
             PhoneLog.stop(app)
@@ -44,6 +51,9 @@ object DebugLog {
             DebugTimeline.stop()
         }
     }
+
+    /** The end of a recorded game that goes on without the recording. */
+    internal const val SWITCHED_OFF = "Debug Log was switched off"
 
     private class TimelineTree : Timber.Tree() {
         override fun log(priority: Int, tag: String?, message: String, t: Throwable?) {
