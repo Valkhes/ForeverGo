@@ -532,7 +532,10 @@ onRelease(bags)
 -- Blizzard's own code then runs ToggleAllBags, in combat too. That button acts on the down click only, which "/click" alone can send.
 -- Without it, the backpack button, which opens only the combined bag or the backpack.
 local ALL_BAGS = "GamepadMainActionBarFramePageUnitShortcutsActionBarActionButton7"
-bindSecure(bags, _G[ALL_BAGS] and {} or { "MainMenuBarBackpackButton" }, "/click " .. ALL_BAGS .. " LeftButton 1")
+local ALL_BAGS_MACRO = "/click " .. ALL_BAGS .. " LeftButton 1"
+bindSecure(bags, _G[ALL_BAGS] and {} or { "MainMenuBarBackpackButton" }, ALL_BAGS_MACRO)
+-- The same press as macro text, for Bags.lua.
+api.BAGS_MACRO = _G[ALL_BAGS] and ALL_BAGS_MACRO or "/click MainMenuBarBackpackButton"
 linkedElement("bags", "Bags", bags, SIZE, LINKED.bags)
 
 -- Menu rail ----------------------------------------------------------------------------------------------------------------

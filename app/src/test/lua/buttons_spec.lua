@@ -913,6 +913,7 @@ end
 local bags = _G.ForeverywhereTouchBags
 local BAGS_MACRO = "/click GamepadMainActionBarFramePageUnitShortcutsActionBarActionButton7 LeftButton 1"
 eq(bags.attrs.type, "macro") eq(bags.attrs.macrotext, BAGS_MACRO) eq(bags.attrs.clickbutton, nil)
+eq(api.BAGS_MACRO, BAGS_MACRO, "the same press for the Enchanting slot (Bags.lua)")
 assert(bags.protected and not (rawget(bags, "scripts") or {}).OnClick, "a secure button with no addon click handler")
 for _, keyDown in ipairs({ true, false }) do
 	cvarKeyDown = keyDown

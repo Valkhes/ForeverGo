@@ -33,6 +33,8 @@ local MAPS = { WorldMapFrame = true, QuestLogFrame = true, PlayerTalentFrame = t
 local TALENT_HOSTS = { PlayerSpellsFrame = true }
 local TALENTS = { PlayerSpellsFrame = true, PlayerTalentFrame = true, TalentFrame = true, ClassTalentFrame = true }
 local AREAS = { left = true, doublewide = true, center = true, centerOrLeft = true }
+-- The window that moves to the right edge while ns.bagsLeft is set (Bags.lua).
+local BESIDE_BAGS = "ProfessionsFrame"
 local CHILDREN = { MailFrame = "OpenMailFrame" }
 -- Icon pickers that open beside their window and inherit its scale: the equipment set's and the bank tabs'.
 local POPUPS = {
@@ -336,6 +338,8 @@ local function leftInset()
 	return math.max(left, to + ns.Dp(KEYS_GAP_DP))
 end
 
+ns.LeftInset = leftInset
+
 -- Phone grid, UIParent units. T and B are the 10 dp sheet insets.
 local function sheetInsets()
 	return leftInset(), ns.Dp(10), ns.Dp(10)
@@ -421,10 +425,16 @@ local function dockPanel(name)
 	if math.abs(frame:GetScale() - s) > 0.001 then frame:SetScale(s) end
 	setChildScale(name, s)
 	frame:ClearAllPoints()
-	frame:SetPoint("TOPLEFT", UIParent, "TOPLEFT", left / s, -top / s)
-	entry.applied, rights[name] = true, left + union * s
+	local beside = name == BESIDE_BAGS and ns.bagsLeft
+	local x = beside and math.max(left, W - ns.Grid().R - union * s) or left
+	frame:SetPoint("TOPLEFT", UIParent, "TOPLEFT", x / s, -top / s)
+	entry.applied, rights[name] = true, x + union * s
 	closeTargets(name, ns.On("bigClose"))
 	syncHits(name)
+	if not beside or ns.panelLeft == x then return end
+
+	ns.panelLeft = x
+	ns.Fire("FWT_DOCK_CHANGED")
 end
 
 local function note(name, what)
@@ -604,11 +614,12 @@ local function signature(name)
 	local frame = info[name].frame
 	if not frame:IsShown() then return "" end
 
+	local beside = name == BESIDE_BAGS and ns.bagsLeft
 	local w, h = num(frame:GetWidth()), num(frame:GetHeight())
 	local _, _, _, x, y = frame:GetPoint(1)
 	x, y = num(x), num(y)
 	-- The anchor too: Blizzard re-places a panel when another one opens, and that must re-dock it.
-	return ("%s:%s:%s:%s:%s:%s:%s:%s:%s:%s"):format(tostring(isMap(name)), tostring(w), tostring(h), tostring(w and unionWidth(name, w)), tostring(h and unionHeight(name, h)), tostring(letterWidth(name)), tostring(popupWidth(name)), tostring(x and math.floor(x + 0.5)), tostring(y and math.floor(y + 0.5)), tostring(frame:GetScale()))
+	return ("%s:%s:%s:%s:%s:%s:%s:%s:%s:%s:%s"):format(tostring(beside), tostring(isMap(name)), tostring(w), tostring(h), tostring(w and unionWidth(name, w)), tostring(h and unionHeight(name, h)), tostring(letterWidth(name)), tostring(popupWidth(name)), tostring(x and math.floor(x + 0.5)), tostring(y and math.floor(y + 0.5)), tostring(frame:GetScale()))
 end
 
 local function scan()
