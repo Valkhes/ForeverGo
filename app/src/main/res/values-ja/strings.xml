@@ -991,8 +991,8 @@
     <string name="fw_low_ram_warning_message">この端末の利用可能 RAM は %1$s GB で、WoW Forever に最低限必要な 8 GB を下回っています。推奨は 12 GB です。ワールド読み込み時に Android によりゲームが終了される可能性があります。バックグラウンドアプリを閉じ、設定 → グラフィックス → グラフィックスの詳細設定 でビデオメモリ上限を 1 GB に設定すると改善する場合があります。</string>
     <string name="fw_dont_show_again">次回から表示しない</string>
     <string name="fw_crash_title">ForeverGo がクラッシュしました</string>
-    <string name="fw_crash_subtitle">問題修正のため、個人情報を除去したこのクラッシュレポートをコピーまたは共有してください。</string>
-    <string name="fw_crash_copy">レポートをコピー</string>
-    <string name="fw_crash_copied">クラッシュレポートをコピーしました</string>
+    <string name="fw_crash_subtitle">修正のため、このレポートをお送りください。</string>
+    <string name="fw_crash_copy">コピー</string>
+    <string name="fw_crash_copied">コピーしました</string>
     <string name="fw_crash_share">共有</string>
 </resources>
