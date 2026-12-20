@@ -966,6 +966,8 @@
     <string name="fw_panvk_experimental">%1$s · Експериментальний</string>
     <string name="fw_experimental_driver_title">Увімкнути експериментальний %1$s?</string>
     <string name="fw_experimental_driver_warning">Цей драйвер може призвести до збою гри, зависання або перезавантаження пристрою. Якщо це станеться, знову відкрийте «Налаштування → Графіка» та скиньте обгортку й драйвер до «Автоматично».</string>
+    <string name="fw_added_driver_title">Використати %1$s?</string>
+    <string name="fw_added_driver_warning">Цей драйвер виконується як код на телефоні з правами ForeverGo. Використовуйте його, лише якщо він із джерела, якому ви довіряєте.</string>
     <string name="fw_enable_driver">Увімкнути драйвер</string>
     <string name="fw_panvk_check">Перевірка PanVK…</string>
     <string name="fw_panvk_fallback">Не вдалося запустити PanVK. Для цього запуску використовується системний драйвер.</string>

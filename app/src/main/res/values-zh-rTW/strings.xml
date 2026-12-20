@@ -970,6 +970,8 @@
     <string name="fw_panvk_experimental">%1$s · 實驗性</string>
     <string name="fw_experimental_driver_title">啟用實驗性 %1$s？</string>
     <string name="fw_experimental_driver_warning">此驅動程式可能會導致遊戲當機、裝置凍結或重新啟動。如果發生這種情況，請重新開啟「設定 → 畫面」，並將封裝層與驅動程式重設為自動。</string>
+    <string name="fw_added_driver_title">使用 %1$s？</string>
+    <string name="fw_added_driver_warning">此驅動程式會以程式碼形式在你的手機上執行，擁有與 ForeverGo 相同的權限。請只使用來自可信來源的驅動程式。</string>
     <string name="fw_enable_driver">啟用驅動程式</string>
     <string name="fw_panvk_check">正在檢查 PanVK…</string>
     <string name="fw_panvk_fallback">PanVK 無法啟動。本次啟動將嘗試使用系統驅動程式。</string>

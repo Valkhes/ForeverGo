@@ -1747,8 +1747,13 @@ private fun WrapperAndDriverSection(launcher: LauncherController) {
 
     LaunchedEffect(cacheKey) { refreshDrivers() }
 
+    // An added driver runs as native code with the app's access, so picking one always asks first.
+    // By name, so the warning also shows when the dialog comes back before the list is read again.
+    fun isAdded(name: String?) = name != null && name !in GraphicsDrivers.BUILT_IN
+
     fun requestDriver(name: String?, confirmed: Boolean = false) {
         message = null
+        if (!confirmed && isAdded(name)) return run { pendingDriver = name }
         if (WrapperSettings.chooseDriver(context, gpu, name, confirmed)) {
             savedDriver = name
         } else {
@@ -1826,9 +1831,14 @@ private fun WrapperAndDriverSection(launcher: LauncherController) {
     }
 
     pendingDriver?.let { name ->
+        val experimental = WrapperSettings.needsWarning(gpu, name)
+        val warnings = listOfNotNull(
+            stringResource(R.string.fw_added_driver_warning).takeIf { isAdded(name) },
+            stringResource(R.string.fw_experimental_driver_warning).takeIf { experimental },
+        )
         FwDialog(
-            title = stringResource(R.string.fw_experimental_driver_title, name),
-            message = stringResource(R.string.fw_experimental_driver_warning),
+            title = stringResource(if (experimental) R.string.fw_experimental_driver_title else R.string.fw_added_driver_title, name),
+            message = warnings.joinToString("\n\n"),
             confirm = stringResource(R.string.fw_enable_driver),
             onConfirm = {
                 pendingDriver = null

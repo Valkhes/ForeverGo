@@ -915,6 +915,8 @@
     <string name="fw_panvk_experimental">%1$s · Eksperimentel</string>
     <string name="fw_experimental_driver_title">Aktivér eksperimentel %1$s?</string>
     <string name="fw_experimental_driver_warning">Denne driver kan få spillet til at crashe, fryse din enhed eller få den til at genstarte. Hvis det sker, så åbn Indstillinger → Grafik igen, og nulstil wrapper og driver til Automatisk.</string>
+    <string name="fw_added_driver_title">Brug %1$s?</string>
+    <string name="fw_added_driver_warning">Denne driver kører som kode på din telefon med ForeverGos adgang. Brug den kun, hvis den kommer fra en kilde, du stoler på.</string>
     <string name="fw_enable_driver">Aktivér driver</string>
     <string name="fw_panvk_check">Tjekker PanVK…</string>
     <string name="fw_panvk_fallback">PanVK kunne ikke starte. Prøver systemdriveren til denne start.</string>

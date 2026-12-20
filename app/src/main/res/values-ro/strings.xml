@@ -965,6 +965,8 @@
     <string name="fw_panvk_experimental">%1$s · Experimental</string>
     <string name="fw_experimental_driver_title">Activezi %1$s experimental?</string>
     <string name="fw_experimental_driver_warning">Acest driver poate bloca jocul, îngheța dispozitivul sau îl poate face să repornească. Dacă se întâmplă asta, redeschide Setări → Grafică și resetează wrapperul și driverul la Automat.</string>
+    <string name="fw_added_driver_title">Folosești %1$s?</string>
+    <string name="fw_added_driver_warning">Acest driver rulează ca cod pe telefon, cu accesul ForeverGo. Folosește-l doar dacă provine dintr-o sursă de încredere.</string>
     <string name="fw_enable_driver">Activează driverul</string>
     <string name="fw_panvk_check">Se verifică PanVK…</string>
     <string name="fw_panvk_fallback">PanVK nu a putut porni. Se încearcă driverul de sistem pentru această pornire.</string>

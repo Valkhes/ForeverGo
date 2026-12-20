@@ -966,6 +966,8 @@
     <string name="fw_panvk_experimental">%1$s · Eksperymentalny</string>
     <string name="fw_experimental_driver_title">Włączyć eksperymentalny %1$s?</string>
     <string name="fw_experimental_driver_warning">Ten sterownik może powodować awarie gry, zawieszanie się urządzenia lub jego restart. Jeśli tak się stanie, otwórz ponownie Ustawienia → Grafika i zresetuj wrapper oraz sterownik do Automatycznie.</string>
+    <string name="fw_added_driver_title">Użyć %1$s?</string>
+    <string name="fw_added_driver_warning">Ten sterownik działa jako kod na telefonie, z uprawnieniami ForeverGo. Używaj go tylko, jeśli pochodzi z zaufanego źródła.</string>
     <string name="fw_enable_driver">Włącz sterownik</string>
     <string name="fw_panvk_check">Sprawdzanie PanVK…</string>
     <string name="fw_panvk_fallback">Nie udało się uruchomić PanVK. Próba użycia sterownika systemowego w tym uruchomieniu.</string>
