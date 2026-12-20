@@ -22,12 +22,6 @@ public:
         return plan.warm ? (uint32_t)plan.generations : 0;
     }
 
-    // Real frames a second, 0 until enough of them were seen.
-    float sourceFps() const {
-        const auto stats = pacer_.Stats();
-        return stats.rates_settled ? stats.source_rate : 0.0f;
-    }
-
     void reset() { pacer_.Reset(); }
 
 private:

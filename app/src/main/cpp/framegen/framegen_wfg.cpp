@@ -1,16 +1,19 @@
 #include "framegen_engine.h"
+#include "framegen_floor.h"
 #include "framegen_pace.h"
 
 #include "../lsfg/vk_dispatch.h"
 #include "../wfg/include/vkr_dis.h"
 
+#include <chrono>
+
 namespace {
 
-// WFG's own choice (DIS_DEFAULT_FLOW_MIN_SIDE) and its own floor (DIS_MIN_SOURCE_FPS_OFF / _ON): vkr_dis_plan applies
-// the floor, and that function isn't used because it is a pacer of its own.
+// WFG's own choice (DIS_DEFAULT_FLOW_MIN_SIDE) and its own floor (DIS_MIN_SOURCE_FPS_OFF): vkr_dis_plan applies the
+// floor, and that function isn't used because it is a pacer of its own. It comes back only at 24 real frames a second,
+// which a game capped at 25 rarely holds; FramegenFloor replaces that part.
 constexpr uint32_t kFlowMinSide = 180;
 constexpr float kMinFpsOff = 20.0f;
-constexpr float kMinFpsOn = 24.0f;
 
 class WfgEngine final : public FramegenEngine {
 public:
@@ -19,7 +22,7 @@ public:
 
     const char* name() const override { return "WFG 72d145b"; }
     FramegenLimits limits() const override { return {3, kMinFpsOff}; }
-    const char* holdReason() const override { return tooSlow_ ? "below 20 fps" : nullptr; }
+    const char* holdReason() const override { return floor_.paused() ? "below 20 fps" : nullptr; }
 
     void configure(const FramegenConfig& c) override {
         pace_.configure(c);
@@ -37,9 +40,9 @@ public:
 
     uint32_t plan(uint32_t capacity, uint64_t sourceFrames) override {
         const uint32_t generations = pace_.plan(limits(), capacity, sourceFrames);
-        const float fps = pace_.sourceFps();
-        if (fps > 0.0f) tooSlow_ = fps < (tooSlow_ ? kMinFpsOn : kMinFpsOff);
-        return fps > 0.0f && !tooSlow_ && frames_ >= 2 ? generations : 0;
+        const auto now = std::chrono::steady_clock::now().time_since_epoch();
+        const bool fastEnough = floor_.allows((uint64_t)std::chrono::nanoseconds(now).count());
+        return fastEnough && frames_ >= 2 ? generations : 0;
     }
 
     void process(VkCommandBuffer cmd, const FramegenImage& real, uint32_t w, uint32_t h, uint32_t generations) override {
@@ -67,13 +70,13 @@ private:
         vkr_dis_reset(dis_);
         pace_.reset();
         frames_ = 0;
-        tooSlow_ = false;
+        floor_.reset();
     }
 
     VkrDis* dis_;
     FramegenPace pace_;
     uint64_t frames_ = 0;
-    bool tooSlow_ = false;
+    FramegenFloor floor_{kMinFpsOff};
 };
 
 }
