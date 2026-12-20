@@ -21,6 +21,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.gamenative.R
 import app.gamenative.ui.screen.wow.GpuProfile
+import app.gamenative.wow.DriverKind
 import app.gamenative.wow.GAMENATIVE_WRAPPER
 import app.gamenative.wow.GraphicsDrivers
 import app.gamenative.wow.GraphicsOption
@@ -59,7 +60,7 @@ internal fun AdvancedGraphicsSection(gpu: GpuProfile, driver: String?, wrapper: 
             Text(stringResource(R.string.fw_tuning_driver, driverName, wrapperName), style = Fw.Data)
             Text(stringResource(R.string.fw_tuning_dxvk, plan.dxvk), style = Fw.Data)
             if (flags.isNotEmpty()) Text(stringResource(R.string.fw_tuning_flags, flags), style = Fw.Data)
-            if (plan.driver == GraphicsDrivers.PANVK) Text(stringResource(R.string.fw_tuning_panvk), style = Fw.Secondary)
+            if (plan.kind == DriverKind.PANVK) Text(stringResource(R.string.fw_tuning_panvk), style = Fw.Secondary)
             Text(stringResource(R.string.fw_tuning_explanation), style = Fw.Secondary)
             GraphicsOption.entries.forEach { option ->
                 val values = plan.choices[option].orEmpty()

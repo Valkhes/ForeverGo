@@ -5,6 +5,7 @@ import androidx.test.core.app.ApplicationProvider
 import app.gamenative.ui.screen.wow.GpuProfile
 import com.winlator.core.KeyValueSet
 import com.winlator.core.envvars.EnvVars
+import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertSame
@@ -80,5 +81,19 @@ class GraphicsTuningTest {
         }
         val system = resolveGraphics(context, mali, null, GraphicsWrapper.AUTO)
         assertSame(system, system.afterPanVkProbe(context, mali, GraphicsWrapper.AUTO, null))
+    }
+
+    @Test fun anAddedPanVkGetsTheSameProbeAndFallback() {
+        val name = "PanVK r11"
+        val folder = File(GraphicsDrivers.driversDir(context), name).apply { mkdirs() }
+        File(folder, "meta.json").writeText("""{"name":"$name","libraryName":"${PanVk.LIBRARY}"}""")
+        File(folder, PanVk.LIBRARY).writeBytes(fakeLibrary())
+        val requested = resolveGraphics(context, mali, name, GraphicsWrapper.AUTO)
+        assertEquals(name, requested.driver)
+        assertSame(requested, requested.afterPanVkProbe(context, mali, GraphicsWrapper.AUTO, "PanVK-G720 MC12"))
+        for (renderer in listOf(null, "Unknown", "Immortalis-G720")) {
+            assertEquals(GraphicsDrivers.SYSTEM, requested.afterPanVkProbe(context, mali, GraphicsWrapper.AUTO, renderer).driver)
+        }
+        folder.deleteRecursively()
     }
 }

@@ -92,9 +92,9 @@ class PanVkTest {
 
     @Test fun vendorFallbackDoesNotCountAsPanVk() {
         listOf(null, "", "Unknown", "Mali-G715", "Immortalis-G925", "Adreno 740").forEach {
-            assertEquals(GraphicsDrivers.SYSTEM, PanVk.verifiedDriver(it))
+            assertFalse("$it", PanVk.verified(it))
         }
-        assertEquals(GraphicsDrivers.PANVK, PanVk.verifiedDriver("PanVK-G720 MC12"))
+        assertTrue(PanVk.verified("PanVK-G720 MC12"))
     }
 
     @Test fun brokenArchiveCannotReplaceAnExistingFolder() {

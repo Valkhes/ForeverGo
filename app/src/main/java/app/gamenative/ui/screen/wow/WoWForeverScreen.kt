@@ -401,12 +401,12 @@ internal suspend fun prepareLaunch(
     WrapperSettings.clearUnconfirmedDriver(context, gpu)
     val selectedDriver = GraphicsDrivers.chosen(context)
     val requested = resolveGraphics(context, gpu, selectedDriver, wrapper)
-    val plan = if (requested.driver == GraphicsDrivers.PANVK) {
+    val plan = if (requested.kind == DriverKind.PANVK) {
         onStatus(context.getString(R.string.fw_panvk_check))
-        val installed = PanVk.install(dir) { context.assets.open("bundled_components/${PanVk.ASSET}") }
-        val renderer = if (installed) probePanVk(context) else null
+        val installed = requested.driver != GraphicsDrivers.PANVK || PanVk.install(dir) { context.assets.open("bundled_components/${PanVk.ASSET}") }
+        val renderer = if (installed) probePanVk(context, requested.driver) else null
         val verified = requested.afterPanVkProbe(context, gpu, wrapper, renderer)
-        val probeLog = "PanVK probe: installed=$installed renderer=$renderer game=${verified.driver} host=System"
+        val probeLog = "PanVK probe: driver=${requested.driver} installed=$installed renderer=$renderer game=${verified.driver} host=System"
         Timber.i(probeLog)
         if (BuildConfig.DEV) app.gamenative.wow.debug.DevLog.launch(probeLog)
         if (verified.driver == GraphicsDrivers.SYSTEM) {
