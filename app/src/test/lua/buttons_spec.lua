@@ -810,7 +810,7 @@ eq(api.railEntries.achievements.attrs.clickbutton, _G.AchievementMicroButton)
 eq(api.railEntries.guide.attrs.clickbutton, _G.EJMicroButton)
 eq(api.railEntries.guide.name, "Adventure Guide")
 do
-	local want = { "ForeverGo", "Character", "Spellbook", "Professions", "Talents", "World Map", "Quest Log", "Achievements", "Social", "Group Finder", "Adventure Guide", "Collections", "Shop", "Game Menu" }
+	local want = { "Game Menu", "ForeverGo", "Character", "Spellbook", "Professions", "Talents", "World Map", "Quest Log", "Achievements", "Social", "Group Finder", "Adventure Guide", "Collections", "Shop" }
 	local rows = {}
 	for _, button in pairs(api.railEntries) do
 		if button.shown then rows[#rows + 1] = button end
@@ -840,7 +840,7 @@ local function railAt(w, h)
 	ns.Fire("FWT_SCREEN")
 	local g, dp = ns.Grid(), ns.Dp
 	local list = {}
-	for _, id in ipairs({ "forevergo", "character", "spellbook", "professions", "talents", "map", "quest", "achievements", "social", "lfg", "guide", "collections", "shop", "gamemenu" }) do
+	for _, id in ipairs({ "gamemenu", "forevergo", "character", "spellbook", "professions", "talents", "map", "quest", "achievements", "social", "lfg", "guide", "collections", "shop" }) do
 		if api.railEntries[id] then list[#list + 1] = api.railEntries[id] end
 	end
 	local scroll, child = api.railScroll, api.railChild

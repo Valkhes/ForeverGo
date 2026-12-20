@@ -41,6 +41,7 @@ function M.RegisterForDrag(f, ...) f.drags = { ... } end
 function M.CreateTexture(f) return frame(nil, f) end
 M.CreateFontString, M.CreateMaskTexture = M.CreateTexture, M.CreateTexture
 function M.SetPoint(f, ...) f.point = { ... } end
+function M.SetAllPoints(f, on) f.covers = on end
 function M.GetHeight() return 10 end
 M.GetWidth, M.GetVerticalScroll, M.GetEffectiveScale = M.GetHeight, function() return 0 end, function() return 1 end
 function M.GetAtlas(f) return f.atlas end
@@ -50,8 +51,10 @@ function M.SetTexture(f, v) f.texture = v end
 function M.GetTexCoord() return 0, 1, 0, 1 end
 function M.SetText(f, v) f.text = v end
 function M.IsMouseOver(f) return over == f end
+local frames = {}
 CreateFrame = function(_, name, parent, template)
 	local f = frame(name, parent, template)
+	frames[#frames + 1] = f
 	if name then _G[name] = f end
 	return f
 end
@@ -230,5 +233,65 @@ fire("PLAYER_ENTERING_WORLD") eq(edits, 1, "at login")
 fire("PLAYER_ENTERING_WORLD") fire("UPDATE_MACROS") eq(edits, 1, "never again")
 macros[#macros + 1] = { name = "Mine", icon = 1, body = old }
 fire("UPDATE_MACROS") eq(macroAt("Mine").body, old, "the player's own macros are left alone")
+
+-- 2. The cog: a tap opens the list, a hold the game menu ------------------------------------------------------------------------------
+-- What a finger there touches: the open list's own layer over the cog (a button laid on it, else the tap-outside catcher).
+local function atCog()
+	for _, f in ipairs(frames) do if f.covers == menu and visible(f) then return f end end
+	return visible(outside) and outside or menu
+end
+local function lift() moveTo(nil) end
+-- What the app sends (GestureReducer.kt). A tap: the left click at release. A still finger: the right click at 450 ms, nothing at
+-- release. A finger that moves on after that hold drags with the left button: let go on the cog it is a left click there.
+local function tap() moveTo(atCog()) press(atCog(), "LeftButton") lift() end
+local function hold(drift)
+	moveTo(atCog())
+	press(atCog(), "RightButton")
+	moveTo(atCog())
+	if drift then press(atCog(), "LeftButton") end
+	lift()
+end
+-- Past the slop before 450 ms it is a left drag from the first: released elsewhere, it clicks nothing.
+local function slideOff() moveTo(atCog()) lift() end
+-- A two-finger turn holds the right button down from the first finger's place. The client sends no click after a drag.
+local function turn()
+	local f = atCog()
+	moveTo(f)
+	local drags = false
+	for _, b in ipairs(f.drags) do drags = drags or b == "RightButton" end
+	if not drags then press(f, "RightButton") end
+	lift()
+end
+local function state(game, list, msg) eq(GameMenuFrame.shown, game, msg .. ": game menu") eq(rail.shown, list, msg .. ": list") eq(ns.railOpen or false, list, msg .. ": HUD told") end
+
+tap() state(false, true, "a tap opens the list") tap() state(false, false, "another closes it")
+local shows = 0
+GameMenuFrame.scripts.OnShow = function() shows = shows + 1 end
+hold() state(true, false, "a hold opens the game menu") eq(shows, 1, "once") eq(#printed, 0)
+hold() state(true, false, "a second hold leaves it open, as the list entry does") eq(shows, 1)
+reset() hold(true) state(true, false, "a finger that drifts on the cog after the hold does not open the list too")
+reset() tap() state(false, true, "the next tap works") reset()
+slideOff() state(false, false, "sliding off cancels") tap() state(false, true, "and leaves the next tap alone") reset()
+turn() state(false, false, "a two-finger turn is not a hold")
+-- With the list open: it goes, and the game menu comes.
+tap() state(false, true, "the list") hold() state(true, false, "a hold over the open list") eq(outside.shown, false, "its catcher too")
+reset() tap() slideOff() state(false, true, "sliding off the cog leaves the list") turn() state(false, true, "so does a turn") reset()
+
+-- In combat the list is gone (its parent's driver) and the game refuses the menu: no blocked call, the same words as the action.
+tap()
+combat = true setShown(ns.Buttons.railParent, false) fire("PLAYER_REGEN_DISABLED")
+hold() eq(GameMenuFrame.shown, false) eq(#printed, 1) eq(printed[1], "Game Menu: press Back in combat.") eq(ns.railOpen, false)
+tap() eq(ns.railOpen, false, "a tap opens nothing in combat, as before") eq(#printed, 1)
+setShown(ns.Buttons.railParent, true) endCombat() reset()
+hold() state(true, false, "after combat") reset()
+
+-- 3. Game Menu is the list's first entry, the others keep their order ---------------------------------------------------------------------
+do
+	local rows, names = {}, {}
+	for _, b in pairs(ns.Buttons.railEntries) do rows[#rows + 1] = b end
+	table.sort(rows, function(a, b) return a.point[5] > b.point[5] end)
+	for i, b in ipairs(rows) do names[i] = b.name end
+	eq(table.concat(names, ", "), "Game Menu, ForeverGo, Character, Spellbook, Professions, Talents, World Map, Quest Log, Social, Group Finder, Collections")
+end
 
 print("gamemenu_spec ok")

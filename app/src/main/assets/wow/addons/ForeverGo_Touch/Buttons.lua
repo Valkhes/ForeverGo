@@ -538,7 +538,7 @@ linkedElement("bags", "Bags", bags, SIZE, LINKED.bags)
 -- Menu rail ----------------------------------------------------------------------------------------------------------------
 -- Design B: no window. The Menu cog opens ONE scrollable column of round controller slots (ns.Slot: gold circle border, drop
 -- shadow, CircleMask, the entry's icon inside) down the right edge, 40 dp each with 6 dp gaps, from just under the top safe edge
--- to just above the cog, top to bottom: ForeverGo, Character ... Game Menu. Each slot has its name to its left, always visible, gold with a
+-- to just above the cog, top to bottom: Game Menu, ForeverGo, Character ... Shop. Each slot has its name to its left, always visible, gold with a
 -- shadow. Behind the column a scrim fades from transparent to 82% black at the right edge (a texture: touches pass through to
 -- the tap-outside catcher). The UI underneath stays visible and untouched: the rail (DIALOG strata, above the cluster) and the
 -- full-screen tap catcher swallow the touches. Plain show and hide, no animation.
@@ -577,19 +577,20 @@ local RAIL = {
 	size = 40, gap = 6, top = 6, bottom = 6, labelGap = 8, label = 150, slop = 8, bar = 4, minThumb = 24,
 	scrim = 0.45, fade = 0.73, strata = "DIALOG", level = 20,
 }
-local RAIL_IDS = { "forevergo", "character", "spellbook", "professions", "talents", "map", "quest", "achievements", "social", "lfg", "guide", "collections", "shop", "gamemenu" }
+local RAIL_IDS = { "gamemenu", "forevergo", "character", "spellbook", "professions", "talents", "map", "quest", "achievements", "social", "lfg", "guide", "collections", "shop" }
 local HIDE_SNIPPET = "control:Hide()"
 
--- The one way into the game menu: the rail's entry and the "Game menu" action (GoActions.lua) click this. MainMenuMicroButton's
--- OnClick returns unless self:IsMouseOver(), never true for a click passed on from a button or a macro, so a snippet shows
--- GameMenuFrame through a frame ref instead (secure, out of combat only: a restricted handle may not show an unprotected frame in
--- combat). In combat Back (Esc) works.
+-- The one way into the game menu: the rail's entry and the "Game menu" action (GoActions.lua) click this, a hold on the cog runs
+-- its snippet. MainMenuMicroButton's OnClick returns unless self:IsMouseOver(), never true for a click passed on from a button or a
+-- macro, so a snippet shows GameMenuFrame through a frame ref instead (secure, out of combat only: a restricted handle may not show
+-- an unprotected frame in combat). In combat Back (Esc) works.
 local gameMenu = CreateFrame("Button", "ForeverGoGameMenu", UIParent, "SecureHandlerClickTemplate")
 gameMenu:SetAttribute("_onclick", [[
 	local menu = self:GetFrameRef("gamemenu")
 	if menu and not PlayerInCombat() then menu:Show(true) end
 ]])
-gameMenu:HookScript("PostClick", function() if InCombatLockdown() then ns.Print("Game Menu: press Back in combat.") end end)
+local function tellCombat() if InCombatLockdown() then ns.Print("Game Menu: press Back in combat.") end end
+gameMenu:HookScript("PostClick", tellCombat)
 
 local railParent = CreateFrame("Frame", "ForeverywhereTouchMenuRailParent", ns.Secure, "SecureHandlerStateTemplate")
 railParent:SetAllPoints(UIParent)
@@ -868,19 +869,39 @@ local function openRail()
 end
 
 -- The cog: the secure snippet closes an open rail (works in combat); an insecure post-click opens a closed one, out of combat.
-local wasOpen
-menu:RegisterForClicks("LeftButtonUp")
+-- A hold, the app's right click as on the pet portrait, closes the rail and opens the game menu. The right button is also down
+-- during a two-finger turn that starts here: registered for drag, that one sends no click.
+local wasOpen, held
+menu:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+menu:RegisterForDrag("RightButton")
 menu:SetFrameRef("rail", rail)
+menu:SetFrameRef("game", gameMenu)
 menu:SetAttribute("_onclick", [[
 	local rail = self:GetFrameRef("rail")
 	if rail:IsShown() then rail:Hide() end
+	if button == "RightButton" then self:GetFrameRef("game"):RunAttribute("_onclick") end
 ]])
 menu:SetScript("PreClick", function() wasOpen = rail:IsShown() end)
-menu:HookScript("PostClick", function()
+menu:HookScript("PostClick", function(_, mouse)
+	local stray = held
+	held = mouse == "RightButton"
+	if held then return tellCombat() end
+	if stray then return end
 	if wasOpen then return mirror(false) end
 
 	openRail()
 end)
+-- A held finger that moves on becomes a left drag (GestureReducer.heldDrag): let go still on the cog, it clicks it. Not a tap.
+menu:HookScript("OnLeave", function() held = false end)
+
+-- The tap-outside catcher lies over the cog while the rail is open: this passes the cog its taps and holds.
+local cover = CreateFrame("Button", nil, rail, "SecureActionButtonTemplate")
+cover:SetAllPoints(menu)
+cover:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+cover:RegisterForDrag("RightButton")
+cover:SetAttribute("useOnKeyDown", false)
+cover:SetAttribute("type", "click")
+cover:SetAttribute("clickbutton", menu)
 
 ns.Listen("FWT_MENU", function(open)
 	if open ~= true and open ~= false then return end
