@@ -206,6 +206,7 @@ android {
     sourceSets {
         if (providers.gradleProperty("dev").isPresent) {
             getByName("main").java.srcDir("src/dev/java")
+            getByName("test").java.srcDir("src/testDev/java")
             // A source set takes one manifest, so the Dev one goes to the build types, which have none of their own.
             listOf("debug", "release").forEach { getByName(it).manifest.srcFile("src/dev/AndroidManifest.xml") }
         }

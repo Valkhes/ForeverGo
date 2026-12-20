@@ -1,6 +1,7 @@
 package app.gamenative.wow.debug
 
 import android.Manifest
+import android.app.Application
 import android.content.ContentProvider
 import android.content.ContentValues
 import android.net.Uri
@@ -26,9 +27,15 @@ import timber.log.Timber
  * Dev builds only: `adb shell content call --uri content://<package>.control --method get|set [--arg name=value,...]` with
  * fg_engine=lsfg|zerofg|wfg, fg_multiplier=off|2|3|4 and frame_generation=on|off. The answer is one JSON object under the
  * key `json`, always with `ok` and, when that is false, `error`. The values are applied by the functions the screens use.
+ *
+ * `--method status --arg 'red|Comparing ZeroFG|3/8'` shows the owner what is going on ([DevStatusBox]): red, yellow or green,
+ * a text without `|`, and how far it is if that is known. `--arg off` hides it.
  */
 class DevControlProvider : ContentProvider() {
-    override fun onCreate() = true
+    override fun onCreate(): Boolean {
+        DevStatusBox.install(context!!.applicationContext as Application)
+        return true
+    }
 
     override fun call(method: String, arg: String?, extras: Bundle?): Bundle {
         requireAdb()
@@ -36,7 +43,8 @@ class DevControlProvider : ContentProvider() {
             when (method) {
                 "get" -> {}
                 "set" -> set(parse(arg))
-                else -> refuse("unknown method '$method', use get or set")
+                "status" -> showStatus(arg.orEmpty())
+                else -> refuse("unknown method '$method', use get, set or status")
             }
             null
         } catch (e: Refused) {
@@ -65,7 +73,19 @@ class DevControlProvider : ContentProvider() {
             .put(FRAME_GENERATION, if (FrameGeneration.isEnabled(context)) "on" else "off")
             .put(FG_ENGINE, FrameGeneration.engine(context).key)
             .put("fg_engine_running", container?.takeIf { DevScreens.quickMenu?.lsfg?.isAvailable == true }?.let { LsfgVkManager.engine(it).key } ?: "none")
+            .put("status", DevStatus.load(context)?.json(System.currentTimeMillis()) ?: "off")
             .put(FG_MULTIPLIER, container?.let(LsfgVkManager::multiplier)?.let { if (it < 2) "off" else "$it" } ?: "none")
+    }
+
+    private fun showStatus(arg: String) {
+        val context = context!!
+        val status = try {
+            DevStatus.parse(arg, System.currentTimeMillis(), DevStatus.load(context))
+        } catch (e: IllegalArgumentException) {
+            refuse(e.message.orEmpty())
+        }
+        DevStatus.save(context, status)
+        onMain(DevStatusBox::refreshAll)
     }
 
     private fun parse(arg: String?): Map<String, String> {
