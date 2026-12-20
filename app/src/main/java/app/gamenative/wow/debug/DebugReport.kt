@@ -195,6 +195,10 @@ object DebugReport {
     private fun overview(report: SessionReport, settings: Map<String, String>) = buildString {
         val time = SimpleDateFormat("HH:mm:ss", Locale.US)
         fun at(wall: Long?) = wall?.let { " (${time.format(Date(it))})" }.orEmpty()
+        report.game()?.let { (start, end, how) ->
+            appendLine("Last game: ${SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(start))}${at(start)} to${at(end)}, ${(end - start) / 1000} s, $how")
+            appendLine()
+        }
         appendLine("What went wrong")
         report.findings.forEach { appendLine("- ${it.text}${at(it.at)}") }
         if (report.findings.isEmpty()) appendLine("- nothing the app noticed")
@@ -246,6 +250,7 @@ object DebugReport {
         .put("app", report.session.app)
         .put("game", report.session.game)
         .put("lines", report.lines.size)
+        .put("lastGame", report.game()?.let { (start, end, how) -> JSONObject().put("startedAt", start).put("endedAt", end).put("ending", how) } ?: JSONObject.NULL)
         .put("findings", JSONArray(report.findings.map { JSONObject().put("id", it.id).put("text", it.text).put("at", it.at ?: JSONObject.NULL) }))
         .put("marks", JSONArray(report.marks.map { JSONObject().put("number", it.name.toIntOrNull() ?: 0).put("picture", File(it, DebugMark.PICTURE).isFile) }))
 

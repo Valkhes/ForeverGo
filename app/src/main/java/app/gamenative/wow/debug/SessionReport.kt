@@ -20,6 +20,14 @@ internal class SessionReport(val session: DebugSession, val lines: List<DebugLin
         lines.forEach { appendLine(render(it, clock)) }
     }
 
+    /** The last game of the session as start and end in wall-clock time and how it ended, or null without one. */
+    fun game(): Triple<Long, Long, String>? {
+        val start = lines.lastOrNull { it.part == "session" && it.text == "game start" } ?: return null
+        val ended = lines.firstOrNull { it.part == "session" && it.text.startsWith("game ended") && it.time.boot >= start.time.boot }
+        val why = findings.firstOrNull { it.id in DebugFindings.ENDINGS || it.id.startsWith("app_exit") }?.text
+        return Triple(start.time.wall, (ended ?: lines.last()).time.wall, why ?: if (ended == null) "still running" else "closed normally")
+    }
+
     private fun render(line: DebugLine, clock: SimpleDateFormat): String {
         val (time, part, level, text) = line
         val since = "%.3f".format(Locale.US, (time.boot - session.started.boot) / 1000.0)

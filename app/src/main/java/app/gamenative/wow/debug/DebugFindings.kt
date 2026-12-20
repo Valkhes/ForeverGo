@@ -10,6 +10,7 @@ internal data class Finding(val id: String, val text: String, val at: Long? = nu
 
 /** Pure: reads a session's lines and Android's record of how its process ended. */
 internal object DebugFindings {
+    val ENDINGS = setOf("app_crash", "game_exit", "no_ending")
     private const val ENTERED = "state: world entered"
     private val DEVICE_LOST = Regex("""(?i)VK_ERROR_DEVICE_LOST|device (?:was |is )?lost|gpu hang""")
     private val NO_MEMORY = Regex("""VK_ERROR_OUT_OF_(?:DEVICE|HOST)_MEMORY|DXGI_ERROR_OUT_OF_MEMORY|failed to allocate (?:device )?memory""", RegexOption.IGNORE_CASE)

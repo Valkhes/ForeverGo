@@ -63,10 +63,12 @@ class SessionReportTest {
         assertEquals("Android closed ForeverGo: out of memory", first(exit(ApplicationExitInfo.REASON_LOW_MEMORY)))
         assertEquals("ForeverGo crashed in native code (signal 11)", first(exit(ApplicationExitInfo.REASON_CRASH_NATIVE, 11)))
         assertTrue(first(null).startsWith("ForeverGo ended without a trace"))
+        assertEquals(Triple(WALL, WALL + 2, "Android closed ForeverGo: out of memory"), report(dir, exit(ApplicationExitInfo.REASON_LOW_MEMORY)).game())
         val findings = report(dir).findings
         assertEquals("The game blocked ForeverGo: UseAction() (blocked), last button Bank, 0.1 s before", findings.first { it.id == "blocked" }.text)
         assertTrue(findings.first { it.id == "lua_error" }.text.startsWith("Lua error in Other: Other/x.lua:3: boom"))
         File(dir, "timeline.log").appendText(line(9, "session", "game ended: guest_exit_0", DebugLevel.ERROR))
+        assertEquals(Triple(WALL, WALL + 9, "closed normally"), report(dir).game())
         assertTrue("a normal end is no finding", report(dir).findings.none { it.id.startsWith("app_") || it.id == "no_ending" || it.id == "game_exit" })
     }
 
