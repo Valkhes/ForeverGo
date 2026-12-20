@@ -487,7 +487,7 @@
     <string name="fw_qm_tab_effects">Эффекты</string>
     <string name="fw_qm_tab_hud">HUD</string>
     <string name="fw_qm_tab_lsfg">Кадры</string>
-    <string name="fw_qm_tab_tools">Инструменты</string>
+    <string name="fw_qm_tab_tools">Сервис</string>
     <string name="fw_qm_ui_mode">Режим интерфейса</string>
     <string name="fw_qm_ui_mode_auto">Авто</string>
     <string name="fw_qm_ui_mode_desktop">ПК</string>

@@ -54,6 +54,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
@@ -616,7 +617,7 @@ private fun SettingsCategoryButton(label: String, selected: Boolean, dot: Boolea
     Box(
         Modifier
             .fillMaxWidth()
-            .height(44.dp)
+            .heightIn(min = 44.dp)
             .fwFocus(interaction, Fw.Shape, lift = false)
             .clickable(interactionSource = interaction, indication = null, onClick = onClick),
         contentAlignment = Alignment.Center,
@@ -624,17 +625,17 @@ private fun SettingsCategoryButton(label: String, selected: Boolean, dot: Boolea
         Row(
             Modifier
                 .fillMaxWidth()
-                .height(34.dp)
+                .heightIn(min = 34.dp)
                 .background(if (selected) Color(0xFF213441) else Color.Transparent, Fw.Shape)
-                .padding(start = 10.dp, end = 8.dp),
+                .padding(start = 10.dp, end = 8.dp, top = 3.dp, bottom = 3.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Text(
                 label,
-                style = Fw.Heading.copy(fontSize = 13.sp, color = if (selected) Fw.Bone else Fw.Ash),
+                style = Fw.Heading.copy(fontSize = 13.sp, lineHeight = 16.sp, color = if (selected) Fw.Bone else Fw.Ash),
                 modifier = Modifier.weight(1f),
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
             if (dot) Box(Modifier.size(7.dp).background(Fw.Accent, CircleShape))
