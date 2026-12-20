@@ -460,6 +460,8 @@
     <string name="fw_game_session_channel">Spillet kører</string>
     <string name="fw_game_session_channel_description">Vises, mens World of Warcraft kører, så det bliver ved med at køre, når du skifter app.</string>
     <string name="fw_game_session_text">Spillet kører stadig</string>
+    <string name="fw_closing_forced">Lukket før gemningen var færdig. Nylige ændringer kan gå tabt.</string>
+    <string name="fw_closing_unprotected">Android kan lukke spillet, før det har gemt.</string>
     <string name="fw_game_session_exit">Afslut spil</string>
     <string name="fw_game_up_to_date">Spillet er opdateret</string>
     <string name="fw_game_update_1_s_available">Spilopdatering %1$s tilgængelig</string>

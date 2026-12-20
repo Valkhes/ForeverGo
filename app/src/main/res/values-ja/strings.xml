@@ -508,6 +508,8 @@
     <string name="fw_game_session_channel">ゲーム実行中</string>
     <string name="fw_game_session_channel_description">World of Warcraft の実行中に表示され、アプリを切り替えても実行が維持されます。</string>
     <string name="fw_game_session_text">ゲームは実行中です</string>
+    <string name="fw_closing_forced">保存が終わる前に終了しました。最近の変更は失われた可能性があります。</string>
+    <string name="fw_closing_unprotected">保存前にAndroidがゲームを終了する場合があります。</string>
     <string name="fw_game_session_exit">ゲームを終了</string>
     <string name="fw_game_up_to_date">ゲームは最新です</string>
     <string name="fw_game_update_1_s_available">ゲームの更新 %1$s が利用可能</string>

@@ -511,6 +511,8 @@
     <string name="fw_game_session_channel">Gra działa</string>
     <string name="fw_game_session_channel_description">Wyświetlane, gdy World of Warcraft jest uruchomiony, aby gra działała nadal po przełączeniu aplikacji.</string>
     <string name="fw_game_session_text">Gra nadal działa</string>
+    <string name="fw_closing_forced">Zamknięto przed końcem zapisu. Ostatnie zmiany mogą zostać utracone.</string>
+    <string name="fw_closing_unprotected">Android może zamknąć grę, zanim ją zapisze.</string>
     <string name="fw_game_session_exit">Zakończ grę</string>
     <string name="fw_game_up_to_date">Gra jest aktualna</string>
     <string name="fw_game_update_1_s_available">Dostępna aktualizacja gry %1$s</string>

@@ -510,6 +510,8 @@
     <string name="fw_game_session_channel">Joc în rulare</string>
     <string name="fw_game_session_channel_description">Afișat cât timp rulează World of Warcraft, ca să rămână pornit când schimbi aplicația.</string>
     <string name="fw_game_session_text">Jocul încă rulează</string>
+    <string name="fw_closing_forced">Închis înainte de finalizarea salvării. Modificările recente se pot pierde.</string>
+    <string name="fw_closing_unprotected">Android poate închide jocul înainte să salveze.</string>
     <string name="fw_game_session_exit">Ieși din joc</string>
     <string name="fw_game_up_to_date">Jocul este actualizat</string>
     <string name="fw_game_update_1_s_available">Actualizare de joc %1$s disponibilă</string>

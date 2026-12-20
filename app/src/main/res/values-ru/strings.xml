@@ -382,6 +382,8 @@
     <string name="fw_game_session_channel">Игра запущена</string>
     <string name="fw_game_session_channel_description">Показывается, пока запущена World of Warcraft, чтобы игра продолжала работать при переключении между приложениями.</string>
     <string name="fw_game_session_text">Игра всё ещё запущена</string>
+    <string name="fw_closing_forced">Закрыто до завершения сохранения. Последние изменения могут быть потеряны.</string>
+    <string name="fw_closing_unprotected">Android может закрыть игру до сохранения.</string>
     <string name="fw_game_session_exit">Выйти из игры</string>
     <string name="fw_game_up_to_date">Игра обновлена</string>
     <string name="fw_game_update_1_s_available">Доступно обновление игры %1$s</string>

@@ -689,6 +689,8 @@
     <string name="fw_closing_now">Close now</string>
     <string name="fw_closing_notification_title">Safely exiting…</string>
     <string name="fw_closing_notification_text">Saving your game, about 15 seconds</string>
+    <string name="fw_closing_forced">Closed before saving finished. Recent changes may be lost.</string>
+    <string name="fw_closing_unprotected">Android may end the game before it saves.</string>
     <string name="fw_sign_in_method">Sign-in method</string>
     <string name="fw_sign_in_with">Sign in with</string>
     <string name="fw_sign_in_battlenet">Battle.net</string>

@@ -634,6 +634,8 @@
     <string name="fw_game_session_channel">游戏运行中</string>
     <string name="fw_game_session_channel_description">魔兽世界运行时显示此通知，以便切换应用后游戏继续运行。</string>
     <string name="fw_game_session_text">游戏仍在运行</string>
+    <string name="fw_closing_forced">在保存完成前已关闭。最近的更改可能会丢失。</string>
+    <string name="fw_closing_unprotected">Android 可能会在游戏保存前将其关闭。</string>
     <string name="fw_game_session_exit">退出游戏</string>
     <string name="fw_graphics_driver">图形驱动</string>
     <string name="fw_graphics_driver_add">添加驱动（ZIP）</string>
