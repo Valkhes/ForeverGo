@@ -54,7 +54,7 @@
 				<p class="lede">Help get ForeverGo running on more Android phones and tablets. Tell us where the game stops or which driver keeps it running smoothly. No computer needed.</p>
 				<div class="actions">
 					<a class="btn" href="#start">Start the test</a>
-					<a class="btn alt" href="#agent">Use an AI assistant</a>
+					<a class="btn alt" href="agent.html">Use an AI agent</a>
 				</div>
 				<p><a href="#drivers">Compare drivers</a> · <a href="#report">Share your results</a></p>
 			</div>
@@ -139,20 +139,16 @@ Redacted error or question —</textarea>
 			</section>
 
 			<section id="agent" class="panel">
-				<h2>Test with an AI assistant</h2>
-				<p>Paste this into ChatGPT, Codex, Claude Code or another assistant. A chat assistant can walk you through each step. A local agent can use Android Debug Bridge (ADB) with your permission.</p>
-				<textarea id="prompt" aria-label="Prompt for an AI assistant" rows="8" readonly>Help me test ForeverGo on my Android device. Read the whole guide at https://raw.githubusercontent.com/racha/ForeverGo/main/DEVICE-AGENT.md Start with what I can do on my phone. First get a repeatable working setup. Then compare compatible drivers and settings for sustained FPS. Record which driver actually ran, what failed and what helped. Leave sign-in and gameplay to me. Ask before using ADB, installing a Dev build or changing anything. Finish with a redacted report I can review and share. Keep any proposed changes limited to the app and its tests.</textarea>
-				<div class="copy-row">
-					<button type="button" class="btn" data-copy="prompt" hidden>Copy prompt</button>
-					<span role="status"></span>
-				</div>
-				<p>If links don’t work in your assistant, open the <a href="https://raw.githubusercontent.com/racha/ForeverGo/main/DEVICE-AGENT.md">full agent guide</a> and paste its contents. Handle sign-in yourself and keep raw diagnostics private.</p>
+				<h2>Test with an AI agent</h2>
+				<p>An agent such as Claude Code, Codex CLI or Antigravity CLI can do this test with you over Android Debug Bridge (ADB): read your phone’s facts, try drivers and settings one at a time, measure and draft the report. You sign in and play.</p>
+				<p><a class="btn" href="agent.html">Open the AI agent guide</a></p>
+				<p>It has the prompt to copy, which model to pick and the rules the agent keeps. Handle sign-in yourself and keep raw diagnostics private.</p>
 			</section>
 
 			<section id="build">
 				<h3>Contribute an app fix</h3>
 				<p>Developers can <a href="https://github.com/racha/ForeverGo/blob/main/DEVICE-AGENT.md#build-forevergo-dev">build and verify ForeverGo Dev</a> to test a fix. It uses a separate package, but the two apps can share game files. Back up settings and addons before testing.</p>
-				<p>See the <a href="https://github.com/racha/ForeverGo/blob/main/CONTRIBUTING.md">full contributor guide</a> for troubleshooting, automated tests and how to submit an app fix. The ForeverGo team uses your reports to update the website and knowledge base.</p>
+				<p>See the <a href="https://github.com/racha/ForeverGo/blob/main/CONTRIBUTING.md">full contributor guide</a> for troubleshooting, automated tests and how to submit an app fix. Pull requests go to the <code>beta4</code> branch. The ForeverGo team uses your reports to update the website and knowledge base.</p>
 			</section>
 		</div>
 	</main>
