@@ -241,6 +241,17 @@ class GameTransferTest {
     }
 
     @Test
+    fun aLeftLoginFileIsNeverCopied() {
+        write("_forever_/login.txt", "player@example.com\nsecret\n")
+
+        val copied = transfer.run(source, destination, true)
+
+        assertFalse(File(destination, "_forever_/login.txt").exists())
+        assertEquals(before, contents(destination))
+        assertTrue(transfer.deleteSource(source, destination, copied))
+    }
+
+    @Test
     fun partialCopiesAreNotFoundAsGames() {
         source.renameTo(File(base, "shared/WoW Forever.0badf00d.copying"))
         assertTrue(InstallScanner.scan(listOf(base)).isEmpty())

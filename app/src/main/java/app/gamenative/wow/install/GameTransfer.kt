@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.annotation.StringRes
 import app.gamenative.R
 import app.gamenative.wow.product.BuildInfo
+import app.gamenative.wow.product.WowProduct
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
@@ -172,6 +173,9 @@ class GameTransfer(
 
         private const val LEDGER = "transfer-staging.txt"
 
+        /** A login.txt a failed start left behind holds the password in plain text, so it never goes along. */
+        private val loginFiles = WowProduct.entries.map { File(it.flavorDir, "login.txt").path }.toSet()
+
         /** Staging folders of this process that a cleanup must leave alone. */
         private val inUse = mutableSetOf<String>()
 
@@ -249,6 +253,7 @@ class GameTransfer(
                     }
 
                     override fun visitFile(file: Path, attrs: BasicFileAttributes): FileVisitResult {
+                        if (top.relativize(file).toString() in loginFiles) return FileVisitResult.CONTINUE
                         if (attrs.isRegularFile) {
                             files[top.relativize(file).toString()] = Stamp(attrs.size(), attrs.lastModifiedTime().toMillis())
                         } else {
