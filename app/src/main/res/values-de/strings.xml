@@ -910,7 +910,7 @@
     <string name="fw_gpu_warning_title">Ungeprüfte GPU</string>
     <string name="fw_gpu_unverified">%1$s · Das Spiel kann auf dieser GPU abstürzen oder Grafikfehler anzeigen.</string>
     <string name="fw_mali_unsupported">%1$s · Automatisch verwendet den Systemtreiber. PanVK benötigt Android 12 oder neuer sowie ein kompatibles Mali-Modell.</string>
-    <string name="fw_mali_driver">PanVK ist experimentell und kann dein Gerät neu starten. Frame-Generierung ist auf Mali aus.</string>
+    <string name="fw_mali_driver">PanVK ist experimentell und kann dein Gerät neu starten.</string>
     <string name="fw_panvk_experimental">%1$s · Experimentell</string>
     <string name="fw_experimental_driver_title">Experimentelles %1$s aktivieren?</string>
     <string name="fw_experimental_driver_warning">Dieser Treiber kann das Spiel zum Absturz bringen, dein Gerät einfrieren oder neu starten. Öffne in diesem Fall wieder Einstellungen → Grafik und setze Wrapper und Treiber auf Automatisch zurück.</string>

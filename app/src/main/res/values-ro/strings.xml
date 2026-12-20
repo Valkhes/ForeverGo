@@ -961,7 +961,7 @@
     <string name="fw_gpu_warning_title">GPU neverificat</string>
     <string name="fw_gpu_unverified">%1$s · Jocul se poate bloca sau poate afișa grafica incorect pe acest GPU.</string>
     <string name="fw_mali_unsupported">%1$s · Modul Automat folosește driverul de sistem. PanVK necesită Android 12 sau o versiune ulterioară și un model Mali compatibil.</string>
-    <string name="fw_mali_driver">PanVK este experimental și îți poate reporni dispozitivul. Generarea de cadre este dezactivată pe Mali.</string>
+    <string name="fw_mali_driver">PanVK este experimental și îți poate reporni dispozitivul.</string>
     <string name="fw_panvk_experimental">%1$s · Experimental</string>
     <string name="fw_experimental_driver_title">Activezi %1$s experimental?</string>
     <string name="fw_experimental_driver_warning">Acest driver poate bloca jocul, îngheța dispozitivul sau îl poate face să repornească. Dacă se întâmplă asta, redeschide Setări → Grafică și resetează wrapperul și driverul la Automat.</string>

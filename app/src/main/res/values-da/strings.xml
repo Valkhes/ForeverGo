@@ -911,7 +911,7 @@
     <string name="fw_gpu_warning_title">Uverificeret GPU</string>
     <string name="fw_gpu_unverified">%1$s · Spillet kan crashe eller vise grafik forkert på denne GPU.</string>
     <string name="fw_mali_unsupported">%1$s · Automatisk bruger Systemdriveren. PanVK kræver Android 12 eller nyere og en kompatibel Mali-model.</string>
-    <string name="fw_mali_driver">PanVK er eksperimentel og kan genstarte din enhed. Billedgenerering er slået fra på Mali.</string>
+    <string name="fw_mali_driver">PanVK er eksperimentel og kan genstarte din enhed.</string>
     <string name="fw_panvk_experimental">%1$s · Eksperimentel</string>
     <string name="fw_experimental_driver_title">Aktivér eksperimentel %1$s?</string>
     <string name="fw_experimental_driver_warning">Denne driver kan få spillet til at crashe, fryse din enhed eller få den til at genstarte. Hvis det sker, så åbn Indstillinger → Grafik igen, og nulstil wrapper og driver til Automatisk.</string>

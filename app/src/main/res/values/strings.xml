@@ -414,7 +414,7 @@
     <string name="fw_gpu_warning_title">Unverified GPU</string>
     <string name="fw_gpu_unverified">%1$s · The game may crash or display graphics incorrectly on this GPU.</string>
     <string name="fw_mali_unsupported">%1$s · Automatic uses the System driver. PanVK requires Android 12 or later and a compatible Mali model.</string>
-    <string name="fw_mali_driver">PanVK is experimental and may restart your device. Frame generation is off on Mali.</string>
+    <string name="fw_mali_driver">PanVK is experimental and may restart your device.</string>
     <string name="fw_panvk_experimental">%1$s · Experimental</string>
     <string name="fw_experimental_driver_title">Enable experimental %1$s?</string>
     <string name="fw_experimental_driver_warning">This driver may crash the game, freeze your device or cause it to restart. If that happens, reopen Settings → Graphics and reset the wrapper and driver to Automatic.</string>

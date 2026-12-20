@@ -986,7 +986,7 @@
     <string name="fw_gpu_warning_title">未验证的 GPU</string>
     <string name="fw_gpu_unverified">%1$s · 游戏在此 GPU 上可能会崩溃或出现画面显示异常。</string>
     <string name="fw_mali_unsupported">%1$s · 自动模式使用系统驱动。PanVK 需要 Android 12 或更高版本以及兼容的 Mali 型号。</string>
-    <string name="fw_mali_driver">PanVK 处于实验阶段，可能会导致设备重启。Mali 上已关闭帧生成。</string>
+    <string name="fw_mali_driver">PanVK 处于实验阶段，可能会导致设备重启。</string>
     <string name="fw_panvk_experimental">%1$s · 实验性</string>
     <string name="fw_experimental_driver_title">启用实验性 %1$s？</string>
     <string name="fw_experimental_driver_warning">此驱动可能会导致游戏崩溃、设备卡死或重启。如果发生这种情况，请重新打开“设置 → 画面”，并将封装层和驱动重置为自动。</string>

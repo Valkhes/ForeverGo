@@ -963,7 +963,7 @@
     <string name="fw_gpu_warning_title">GPU no verificada</string>
     <string name="fw_gpu_unverified">%1$s · El juego puede fallar o mostrar gráficos incorrectos en esta GPU.</string>
     <string name="fw_mali_unsupported">%1$s · Automático usa el controlador del sistema. PanVK requiere Android 12 o posterior y un modelo Mali compatible.</string>
-    <string name="fw_mali_driver">PanVK es experimental y puede reiniciar tu dispositivo. La generación de fotogramas está desactivada en Mali.</string>
+    <string name="fw_mali_driver">PanVK es experimental y puede reiniciar tu dispositivo.</string>
     <string name="fw_panvk_experimental">%1$s · Experimental</string>
     <string name="fw_experimental_driver_title">¿Activar %1$s experimental?</string>
     <string name="fw_experimental_driver_warning">Este controlador puede cerrar el juego, congelar tu dispositivo o hacer que se reinicie. Si ocurre, vuelve a abrir Ajustes → Gráficos y restablece el wrapper y el controlador a Automático.</string>

@@ -959,7 +959,7 @@
     <string name="fw_gpu_warning_title">未検証の GPU</string>
     <string name="fw_gpu_unverified">%1$s · この GPU ではゲームがクラッシュしたり、グラフィックスが正しく表示されない場合があります。</string>
     <string name="fw_mali_unsupported">%1$s · 「自動」ではシステムドライバを使用します。PanVK には Android 12 以降と対応する Mali モデルが必要です。</string>
-    <string name="fw_mali_driver">PanVK は実験的機能であり、端末が再起動する場合があります。Mali ではフレーム生成はオフになります。</string>
+    <string name="fw_mali_driver">PanVK は実験的機能であり、端末が再起動する場合があります。</string>
     <string name="fw_panvk_experimental">%1$s · 実験的</string>
     <string name="fw_experimental_driver_title">実験的な %1$s を有効にしますか？</string>
     <string name="fw_experimental_driver_warning">このドライバを使用すると、ゲームがクラッシュしたり、端末がフリーズまたは再起動したりする場合があります。問題が起きた場合は、「設定 → グラフィックス」を再度開き、ラッパーとドライバを「自動」にリセットしてください。</string>

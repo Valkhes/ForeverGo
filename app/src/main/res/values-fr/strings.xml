@@ -962,7 +962,7 @@
     <string name="fw_gpu_warning_title">GPU non vérifié</string>
     <string name="fw_gpu_unverified">%1$s · Le jeu peut planter ou afficher des graphismes incorrects sur ce GPU.</string>
     <string name="fw_mali_unsupported">%1$s · Automatique utilise le pilote système. PanVK nécessite Android 12 ou ultérieur et un modèle Mali compatible.</string>
-    <string name="fw_mali_driver">PanVK est expérimental et peut faire redémarrer votre appareil. La génération d\'images est désactivée sur Mali.</string>
+    <string name="fw_mali_driver">PanVK est expérimental et peut faire redémarrer votre appareil.</string>
     <string name="fw_panvk_experimental">%1$s · Expérimental</string>
     <string name="fw_experimental_driver_title">Activer %1$s expérimental ?</string>
     <string name="fw_experimental_driver_warning">Ce pilote peut faire planter le jeu, figer votre appareil ou le faire redémarrer. Si cela arrive, rouvrez Paramètres → Graphismes et réinitialisez le wrapper et le pilote sur Automatique.</string>

@@ -962,7 +962,7 @@
     <string name="fw_gpu_warning_title">Неперевірений GPU</string>
     <string name="fw_gpu_unverified">%1$s · На цьому GPU гра може вилітати або відображати графіку неправильно.</string>
     <string name="fw_mali_unsupported">%1$s · «Автоматично» використовує системний драйвер. Для PanVK потрібен Android 12 або новіший і сумісна модель Mali.</string>
-    <string name="fw_mali_driver">PanVK є експериментальним і може перезавантажити пристрій. Генерація кадрів на Mali вимкнена.</string>
+    <string name="fw_mali_driver">PanVK є експериментальним і може перезавантажити пристрій.</string>
     <string name="fw_panvk_experimental">%1$s · Експериментальний</string>
     <string name="fw_experimental_driver_title">Увімкнути експериментальний %1$s?</string>
     <string name="fw_experimental_driver_warning">Цей драйвер може призвести до збою гри, зависання або перезавантаження пристрою. Якщо це станеться, знову відкрийте «Налаштування → Графіка» та скиньте обгортку й драйвер до «Автоматично».</string>
