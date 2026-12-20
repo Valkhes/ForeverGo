@@ -26,6 +26,8 @@ internal object DebugFindings {
     private val FRAMEGEN = Regex("""^(failed|refused) engine="(.*?)" reason="?(.*?)"?$""")
     private val PICTURE_OVER = Regex("^(?:the picture is back|frames again)")
     private const val AFTER_LOADING_MS = 10_000L
+    // A normal quit is silent for 13 to 16 s while the game saves and ends; the app's own close gives it as long.
+    private const val QUIT_MS = 30_000L
     private const val DUMP_LINES = 200
     private val HOT = setOf("SEVERE", "CRITICAL", "EMERGENCY", "SHUTDOWN")
 
@@ -64,7 +66,7 @@ internal object DebugFindings {
         }
         add("black", picture { "picture is black" in it }) { "The picture went black" }
         add("frozen", picture { "hasn't changed" in it }) { "The picture froze while the game kept running" }
-        add("no_frames", picture { it.startsWith("no frame") }) { "The game stopped drawing: ${it.text}" }
+        add("no_frames", picture { it.startsWith("no frame") }?.takeUnless { quitting(lines, it) }) { "The game stopped drawing: ${it.text}" }
         add("heat", first { line -> line.part == "phone" && HOT.any { "thermal $it" in line.text } }) { "The phone got too hot and slowed down" }
         add("low_memory", first { it.part == "phone" && ("(LOW)" in it.text || "out of memory" in it.text) }) { "The phone ran low on memory" }
         add("network", first { it.part == "phone" && it.text.startsWith("network lost") }) { "The network connection was lost" }
@@ -85,6 +87,16 @@ internal object DebugFindings {
             }
         val long = pictures.filter { line -> line.text.startsWith("long frame") && loading.none { line.time.boot in it } }
         if (long.size >= 5) add(Finding("stutter", "The picture stuttered ${long.size} times", long.first().time.wall))
+    }
+
+    /** The player had left the world and the game ended normally soon after [silent]. A hang in the world comes before any "world left". */
+    private fun quitting(lines: List<DebugLine>, silent: DebugLine): Boolean {
+        val at = silent.time.boot
+        val world = lines.lastOrNull { it.part == "addon" && it.time.boot <= at && (ENTERED in it.text || it.text == "state: world left") }
+        if (world == null || ENTERED in world.text) return false
+        if (lines.any { it.part == "frames" && it.time.boot >= at && it.text.startsWith("frames again") || it.part == "process" && SIGNAL.containsMatchIn(it.text) }) return false
+
+        return lines.any { it.part == "session" && it.text == "game ended: guest_exit_0" && it.time.boot in at..at + QUIT_MS }
     }
 
     /**

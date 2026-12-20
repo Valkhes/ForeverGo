@@ -127,6 +127,28 @@ class SessionReportTest {
         assertEquals("frozen before the portal", listOf("The picture froze while the game kept running"), found(login + frozen(149_000) + travel + end))
     }
 
+    /** The end of a real session (Dev 191 on an S26 Ultra), times in ms since the game started. */
+    private val entered = listOf(line(0, "session", "game start"), line(79_387, "addon", "state: world entered (login), zone nil, map 1414, instance none , difficulty 0"))
+    private val left = line(104_663, "addon", "state: world left")
+    private val silent = line(108_455, "frames", "no frame from the game for 3886 ms", DebugLevel.WARN)
+    private fun ended(at: Long, status: Int) = line(at, "session", "game ended: guest_exit_$status", DebugLevel.ERROR)
+    private fun silence(name: String, lines: List<String>) = report(session(name, *lines.toTypedArray())).findings.any { it.text == "The game stopped drawing: no frame from the game for 3886 ms" }
+
+    @Test fun aNormalQuitIsNoSilence() {
+        val quit = entered + left + silent + ended(121_026, 0) + line(121_030, "session", "game ended: guest_terminated", DebugLevel.ERROR)
+        assertEquals(emptyList<Finding>(), report(session(lines = quit.toTypedArray())).findings)
+    }
+
+    @Test fun aHangIsStillListed() {
+        assertTrue("in the world, then closed", silence("20260101-000000-001", entered + silent + ended(121_026, 0)))
+        assertTrue("the world is left after the silence began", silence("20260101-000000-002", entered + silent + line(112_000, "addon", "state: world left") + ended(121_026, 0)))
+        assertTrue("while quitting, never ended", silence("20260101-000000-003", entered + left + silent))
+        assertTrue("while quitting, ended late", silence("20260101-000000-004", entered + left + silent + ended(160_000, 0)))
+        assertTrue("crashed or killed", silence("20260101-000000-005", entered + left + silent + ended(121_026, 137)))
+        assertTrue("told to stop", silence("20260101-000000-006", entered + left + silent + line(110_000, "process", "SIGNAL got SIGINT(2) si_code=0 (SI_USER, kill) si_pid=1 si_uid=0 sender: pid=1 receiver: pid=9") + ended(121_026, 0)))
+        assertTrue("draws again", silence("20260101-000000-007", entered + left + silent + line(111_000, "frames", "frames again after 6431 ms") + ended(121_026, 0)))
+    }
+
     @Test fun aCrashDumpNamesTheProgramAndThePlace() {
         val dir = session(lines = arrayOf(line(0, "session", "game start")))
         File(dir, "logcat.log").writeText(
