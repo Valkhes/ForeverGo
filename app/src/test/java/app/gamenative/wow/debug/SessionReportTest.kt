@@ -139,6 +139,28 @@ class SessionReportTest {
         assertEquals(emptyList<Finding>(), report(session(lines = quit.toTypedArray())).findings)
     }
 
+    /** No world was entered, so there is no "world left". [silent]'s last frame came at 104,569 ms. */
+    @Test fun aQuitFromTheLoginScreenIsNoSilence() {
+        val start = line(0, "session", "game start")
+        val ended = ended(121_026, 0)
+        fun tap(at: Long) = line(at, "input", "finger 0 down at 2505,1328, 0 ms after the first")
+        fun closed(at: Long, ms: Int, step: String = "FINISHED") = line(at, "app", "Closing the game: $step after $ms ms")
+        var n = 0
+        fun listed(vararg lines: String) = silence("20260101-000001-%03d".format(n++), listOf(start, silent) + lines)
+
+        assertFalse("the game's own Quit button", listed(tap(104_000), ended))
+        assertFalse("the app's exit", listed(ended, closed(121_071, 16_584)))
+
+        assertTrue("closed by itself, nobody asked", listed(ended))
+        assertTrue("the last tap was long before", listed(tap(90_000), ended))
+        assertTrue("tapped on a frozen picture", listed(tap(107_000), ended))
+        assertTrue("frozen, then closed with the app's exit", listed(tap(104_000), ended, closed(121_071, 8_000)))
+        assertTrue("never ended", listed(tap(104_000)))
+        assertTrue("killed by the app", listed(tap(104_000), line(134_000, "app", "Closing the game: KILL after 30000 ms"), line(134_010, "session", "game ended: quick_menu")))
+        assertTrue("crashed or killed", listed(tap(104_000), ended(121_026, 137)))
+        assertTrue("draws again", listed(tap(104_000), line(111_000, "frames", "frames again after 6431 ms"), ended))
+    }
+
     @Test fun aHangIsStillListed() {
         assertTrue("in the world, then closed", silence("20260101-000000-001", entered + silent + ended(121_026, 0)))
         assertTrue("the world is left after the silence began", silence("20260101-000000-002", entered + silent + line(112_000, "addon", "state: world left") + ended(121_026, 0)))

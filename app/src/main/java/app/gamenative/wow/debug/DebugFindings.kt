@@ -28,6 +28,10 @@ internal object DebugFindings {
     private const val AFTER_LOADING_MS = 10_000L
     // A normal quit is silent for 13 to 16 s while the game saves and ends; the app's own close gives it as long.
     private const val QUIT_MS = 30_000L
+    private val SILENT = Regex("""^no frame from the game for (\d+) ms""")
+    private val CLOSING = Regex("""Closing the game: \w+ after (\d+) ms""")
+    private const val ASKED_BEFORE_MS = 5_000L
+    private const val ASKED_AFTER_MS = 1_000L
     private const val DUMP_LINES = 200
     private val HOT = setOf("SEVERE", "CRITICAL", "EMERGENCY", "SHUTDOWN")
 
@@ -89,14 +93,28 @@ internal object DebugFindings {
         if (long.size >= 5) add(Finding("stutter", "The picture stuttered ${long.size} times", long.first().time.wall))
     }
 
-    /** The player had left the world and the game ended normally soon after [silent]. A hang in the world comes before any "world left". */
+    /**
+     * The player had left the world, or asked to quit before entering one, and the game ended normally soon after [silent].
+     * A hang in the world comes before any "world left".
+     */
     private fun quitting(lines: List<DebugLine>, silent: DebugLine): Boolean {
         val at = silent.time.boot
         val world = lines.lastOrNull { it.part == "addon" && it.time.boot <= at && (ENTERED in it.text || it.text == "state: world left") }
-        if (world == null || ENTERED in world.text) return false
+        if (world == null && !askedToQuit(lines, silent) || world != null && ENTERED in world.text) return false
         if (lines.any { it.part == "frames" && it.time.boot >= at && it.text.startsWith("frames again") || it.part == "process" && SIGNAL.containsMatchIn(it.text) }) return false
 
         return lines.any { it.part == "session" && it.text == "game ended: guest_exit_0" && it.time.boot in at..at + QUIT_MS }
+    }
+
+    /**
+     * At the login screen the game logs no quit of its own, so the player must have asked for it as the last frame came: with the
+     * app's exit, whose time counts when there was one, or else with a tap or a key. Asking a game that already hangs comes later.
+     */
+    private fun askedToQuit(lines: List<DebugLine>, silent: DebugLine): Boolean {
+        val lastFrame = silent.time.boot - (SILENT.find(silent.text)?.groupValues?.get(1)?.toLong() ?: return false)
+        val closed = lines.firstNotNullOfOrNull { line -> CLOSING.find(line.text)?.takeIf { line.part == "app" }?.let { line.time.boot - it.groupValues[1].toLong() } }
+        val asked = closed?.let(::listOf) ?: lines.filter { it.part == "input" && " down" in it.text }.map { it.time.boot }
+        return asked.any { it in lastFrame - ASKED_BEFORE_MS..lastFrame + ASKED_AFTER_MS }
     }
 
     /**
