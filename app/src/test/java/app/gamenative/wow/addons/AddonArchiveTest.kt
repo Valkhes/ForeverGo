@@ -2,6 +2,8 @@ package app.gamenative.wow.addons
 
 import java.io.File
 import java.io.IOException
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
 import java.nio.file.Files
 import kotlin.random.Random
 import org.junit.After
@@ -185,5 +187,50 @@ class AddonArchiveTest {
         assertEquals(listOf("Foo"), AddonArchive.install(file, addons))
         assertEquals(setOf("Foo.toc"), File(addons, "Foo").list()!!.toSet())
         assertFalse(File(addons, "__MACOSX").exists())
+    }
+
+    /** [whole] with each central directory record changed by [change], which gets the record's offset. */
+    private fun patchCentral(whole: ByteArray, change: ByteBuffer.(Int) -> Unit): ByteArray {
+        val buffer = ByteBuffer.wrap(whole.copyOf()).order(ByteOrder.LITTLE_ENDIAN)
+        (0 until whole.size - 4).filter { buffer.getInt(it) == 0x02014b50 }.forEach { buffer.change(it) }
+        return buffer.array()
+    }
+
+    private fun installedFoo(): File = File(addons, "Foo").apply {
+        mkdirs()
+        File(this, "Foo.toc").writeText("## Version: old")
+        File(this, "old.lua").writeText("works")
+    }
+
+    @Test
+    fun anIncompleteOrDamagedArchiveNeverReplacesAWorkingAddon() {
+        val old = installedFoo()
+        val whole = TestZips.text("Foo/Foo.toc" to "## Version: new", "Foo/core.lua" to "-- new")
+        val secondHeader = (1 until whole.size - 4).first { ByteBuffer.wrap(whole, it, 4).order(ByteOrder.LITTLE_ENDIAN).int == 0x04034b50 }
+        listOf(
+            "cut before its second entry" to whole.copyOf(secondHeader),
+            "wrong CRC" to patchCentral(whole) { putInt(it + 16, getInt(it + 16) xor 1) },
+            "shorter than it says" to patchCentral(whole) { putInt(it + 24, getInt(it + 24) + 1) },
+            "longer than it says" to patchCentral(whole) { putInt(it + 24, getInt(it + 24) - 1) },
+            "too large" to patchCentral(whole) { putInt(it + 24, Int.MAX_VALUE) },
+            "too many entries" to TestZips.bytes((0..20_000).associate { "Foo/$it.lua" to ByteArray(0) } + ("Foo/Foo.toc" to ByteArray(0))),
+        ).forEach { (case, bytes) ->
+            assertThrows(case, IOException::class.java) { AddonArchive.install(zip(bytes), addons) }
+            assertEquals(case, setOf("Foo.toc", "old.lua"), old.list()!!.toSet())
+            assertNoLeftovers()
+        }
+    }
+
+    @Test
+    fun onlyFoldersWithATocAreInstalled() {
+        val old = installedFoo()
+        assertThrows(IOException::class.java) { AddonArchive.install(zip(TestZips.text("Foo/readme.txt" to "no addon")), addons) }
+        assertEquals(setOf("Foo.toc", "old.lua"), old.list()!!.toSet())
+        // A folder without a TOC next to an addon is extra content, never a replacement for an installed folder.
+        val file = zip(TestZips.text("Bar/Bar.toc" to "## Title: Bar", "Foo/notes.txt" to "extra", "docs/readme.md" to "extra"))
+        assertEquals(listOf("Bar"), AddonArchive.install(file, addons))
+        assertEquals(setOf("Foo.toc", "old.lua"), old.list()!!.toSet())
+        assertFalse(File(addons, "docs").exists())
+        assertNoLeftovers()
     }
 }

@@ -10,6 +10,10 @@ import app.gamenative.wow.addons.provider.RemoteFile
 import java.io.File
 import java.io.IOException
 import java.nio.file.Files
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
@@ -509,6 +513,33 @@ class AddonManagerTest {
         assertTrue(File(addonsDir, "Fresh/Fresh.toc").isFile)
         assertTrue(other.exists())
         assertEquals(0, folder.listFiles { _, name -> name.startsWith(".forevergo-download-") }!!.size)
+    }
+
+    @Test
+    fun cleanUpDeletesOnlyOurDownloadZips() = runBlocking {
+        val folder = addonsDir.parentFile!!
+        val ours = listOf(".forevergo-download-123.zip", ".forevergo-download--42.zip").map { File(folder, it).apply { writeText("half") } }
+        val theirs = listOf(".forevergo-download-notes.txt", ".forevergo-download-a.zip", ".forevergo-download-1.zip.bak")
+            .map { File(folder, it).apply { writeText("the player's") } }
+        val looksLikeOurs = File(folder, ".forevergo-download-9.zip").apply { mkdirs() }
+        manager().installed()
+        assertTrue(ours.none { it.exists() })
+        assertTrue(theirs.all { it.exists() })
+        assertTrue(looksLikeOurs.isDirectory)
+    }
+
+    @Test
+    fun aDownloadCanceledAsItEndsLeavesNoZip() = runBlocking {
+        val addon = remote("github", "a/b", "Fresh", latest = mapOf(AddonFlavor.MAIN to file("1", serveAddon("Fresh"))))
+        lateinit var job: Job
+        job = launch(Dispatchers.Default, CoroutineStart.LAZY) {
+            manager().install(addon) { step -> if (step is AddonManager.Step.Downloading && step.bytes == step.total) job.cancel() }
+        }
+        job.start()
+        job.join()
+        assertTrue(job.isCancelled)
+        assertFalse(File(addonsDir, "Fresh").exists())
+        assertEquals(0, addonsDir.parentFile!!.listFiles { _, name -> name.startsWith(".forevergo-download-") }!!.size)
     }
 
     @Test

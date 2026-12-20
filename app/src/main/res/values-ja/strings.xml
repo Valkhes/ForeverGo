@@ -963,6 +963,8 @@
     <string name="fw_panvk_experimental">%1$s · 実験的</string>
     <string name="fw_experimental_driver_title">実験的な %1$s を有効にしますか？</string>
     <string name="fw_experimental_driver_warning">このドライバを使用すると、ゲームがクラッシュしたり、端末がフリーズまたは再起動したりする場合があります。問題が起きた場合は、「設定 → グラフィックス」を再度開き、ラッパーとドライバを「自動」にリセットしてください。</string>
+    <string name="fw_added_driver_title">%1$s を使用しますか？</string>
+    <string name="fw_added_driver_warning">このドライバは ForeverGo と同じ権限で、スマートフォン上のコードとして実行されます。信頼できる入手元のものだけを使用してください。</string>
     <string name="fw_enable_driver">ドライバを有効にする</string>
     <string name="fw_panvk_check">PanVK を確認中…</string>
     <string name="fw_panvk_fallback">PanVK を起動できませんでした。今回の起動ではシステムドライバを試します。</string>

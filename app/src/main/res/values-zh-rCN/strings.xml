@@ -990,6 +990,8 @@
     <string name="fw_panvk_experimental">%1$s · 实验性</string>
     <string name="fw_experimental_driver_title">启用实验性 %1$s？</string>
     <string name="fw_experimental_driver_warning">此驱动可能会导致游戏崩溃、设备卡死或重启。如果发生这种情况，请重新打开“设置 → 画面”，并将封装层和驱动重置为自动。</string>
+    <string name="fw_added_driver_title">使用 %1$s？</string>
+    <string name="fw_added_driver_warning">此驱动会以代码形式在你的手机上运行，拥有与 ForeverGo 相同的权限。请只使用来自可信来源的驱动。</string>
     <string name="fw_enable_driver">启用驱动</string>
     <string name="fw_panvk_check">正在检查 PanVK…</string>
     <string name="fw_panvk_fallback">PanVK 无法启动。本次启动将尝试使用系统驱动。</string>

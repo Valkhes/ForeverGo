@@ -967,6 +967,8 @@
     <string name="fw_panvk_experimental">%1$s · Experimental</string>
     <string name="fw_experimental_driver_title">¿Activar %1$s experimental?</string>
     <string name="fw_experimental_driver_warning">Este controlador puede cerrar el juego, congelar tu dispositivo o hacer que se reinicie. Si ocurre, vuelve a abrir Ajustes → Gráficos y restablece el wrapper y el controlador a Automático.</string>
+    <string name="fw_added_driver_title">¿Usar %1$s?</string>
+    <string name="fw_added_driver_warning">Este controlador se ejecuta como código en tu teléfono con el acceso de ForeverGo. Úsalo solo si viene de una fuente de confianza.</string>
     <string name="fw_enable_driver">Activar controlador</string>
     <string name="fw_panvk_check">Comprobando PanVK…</string>
     <string name="fw_panvk_fallback">PanVK no pudo iniciarse. Probando con el controlador del sistema en este inicio.</string>

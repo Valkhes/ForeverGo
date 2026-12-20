@@ -966,6 +966,8 @@
     <string name="fw_panvk_experimental">%1$s · 실험적</string>
     <string name="fw_experimental_driver_title">실험적인 %1$s을(를) 사용하시겠습니까?</string>
     <string name="fw_experimental_driver_warning">이 드라이버는 게임을 비정상 종료시키거나 기기를 멈추게 하거나 재시작시킬 수 있습니다. 그런 일이 발생하면 설정 → 그래픽을 다시 열어 래퍼와 드라이버를 자동으로 초기화하세요.</string>
+    <string name="fw_added_driver_title">%1$s을(를) 사용하시겠습니까?</string>
+    <string name="fw_added_driver_warning">이 드라이버는 ForeverGo의 권한으로 휴대폰에서 코드로 실행됩니다. 신뢰할 수 있는 출처의 드라이버만 사용하세요.</string>
     <string name="fw_enable_driver">드라이버 사용</string>
     <string name="fw_panvk_check">PanVK 확인 중…</string>
     <string name="fw_panvk_fallback">PanVK를 시작할 수 없습니다. 이번 실행에서는 시스템 드라이버를 시도합니다.</string>
