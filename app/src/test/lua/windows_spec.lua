@@ -844,4 +844,41 @@ _G.ForeverGoBook:Hide()
 blizzHide(char)
 popup:Hide()
 assert(ns.WindowStrata() == nil, "none open")
+
+blizzHide(shop)
+
+-- Bags.lua put the bags on the left (ns.bagsLeft): the Enchanting window keeps its size and goes to the right edge, at every shape and
+-- Window scale. It says where it starts, once per change. Only that window, and it goes back when the flag does.
+local prof = newFrame("ProfessionsFrame", 673, 594)
+prof.attrs["UIPanelLayout-width"] = 750
+_G.ProfessionsFrame, UIPanelWindows.ProfessionsFrame, settings.winSpells = prof, { area = "left" }, true
+fire("ADDON_LOADED")
+local docked, plainFire = 0, ns.Fire
+ns.Fire = function(event, ...) if event == "FWT_DOCK_CHANGED" then docked = docked + 1 end plainFire(event, ...) end
+local oldW, oldH = UIParent.w, UIParent.h
+for _, wh in ipairs({ { 1706, 768 }, { 1365, 768 }, { 1024, 768 }, { 852, 768 } }) do
+	for _, share in ipairs({ 1, 0.85, 0.7 }) do
+		UIParent.w, UIParent.h, settings.windowScale = wh[1], wh[2], share
+		local label = wh[1] .. " wide at " .. share
+		blizzShow(prof)
+		local size = prof.scale
+		near(prof.point[4] * size, ns.LeftInset(), label .. ": left without the bags")
+		ns.bagsLeft, docked = true, 0
+		tick()
+		near(prof.scale, size, label .. ": same size")
+		near(prof.point[4] * size + 750 * size, wh[1] - ns.Dp(16), label .. ": ends at the right margin")
+		near(ns.panelLeft, prof.point[4] * size, label .. ": its left edge")
+		assert(ns.panelLeft > ns.LeftInset() + ns.Dp(16), label .. ": room for the bags")
+		tick() tick()
+		assert(docked == 1, label .. ": told once")
+		ns.bagsLeft, ns.panelLeft = nil, nil
+		tick()
+		near(prof.point[4] * size, ns.LeftInset(), label .. ": left again")
+		blizzHide(prof)
+	end
+end
+UIParent.w, UIParent.h, ns.Fire, settings.windowScale = oldW, oldH, plainFire, 1
+ns.bagsLeft = true
+blizzShow(shop)
+near(shop.point[4] * shop.scale, ns.LeftInset(), "no other window moves")
 print("windows_spec ok")
