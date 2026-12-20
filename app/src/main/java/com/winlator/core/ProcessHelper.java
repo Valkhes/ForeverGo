@@ -9,7 +9,6 @@ import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileNotFoundException;
-import java.io.FilenameFilter;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
@@ -31,6 +30,8 @@ public abstract class ProcessHelper {
     private static final byte SIGSTOP = 19;
     private static final byte SIGTERM = 15;
     private static final byte SIGKILL = 9;
+    private static final long LEFTOVER_WAIT_MS = 1000;
+    private static final int COMM_MAX = 15;
 
     /** Set true when a pause sweep is in progress; cleared by resumeAllWineProcesses() so the
      *  background verification thread does not re-stop processes that were already resumed. */
@@ -63,7 +64,13 @@ public abstract class ProcessHelper {
     }
 
     public static void killAllWineProcesses() {
-        List<String> processes = listRunningWineProcesses();
+        killAllWineProcesses(new File("/proc"), Process.myUid(), Process.myPid());
+    }
+
+    private static void killAllWineProcesses(File proc, int myUid, int myPid) {
+        List<String> processes = listRunningWineProcesses(proc);
+        // One whose main thread ends between the two scans is in both.
+        for (String pid : listLeftoverWineProcesses(proc, myUid, myPid)) if (!processes.contains(pid)) processes.add(pid);
         app.gamenative.wow.debug.SignalLog.logCaller("sends SIGKILL to " + processes);
         for (String process : processes) {
             killProcess(Integer.parseInt(process));
@@ -71,24 +78,31 @@ public abstract class ProcessHelper {
     }
 
     public static void hardKillStaleWineProcesses() throws InterruptedException {
-        long deadlineMs = System.currentTimeMillis() + 5000;
-        List<String> stalePids = listRunningWineProcesses();
+        hardKillStaleWineProcesses(new File("/proc"), Process.myUid(), Process.myPid());
+    }
 
-        if (stalePids.isEmpty()) {
-            return;
-        }
+    static void hardKillStaleWineProcesses(File proc, int myUid, int myPid) throws InterruptedException {
+        long startMs = System.currentTimeMillis();
+        List<String> remaining = listRunningWineProcesses(proc);
+        List<String> leftovers = listLeftoverWineProcesses(proc, myUid, myPid);
+
+        if (remaining.isEmpty() && leftovers.isEmpty()) return;
 
         Log.w("ProcessHelper", String.format(
-            "Found %d stale Wine process(es) before launch; hard-killing: %s",
-            stalePids.size(), String.join(", ", stalePids)));
+            "Found stale Wine processes before launch; hard-killing: %s, without a main thread: %s", remaining, leftovers));
 
-        killAllWineProcesses();
+        killAllWineProcesses(proc, myUid, myPid);
 
-        List<String> remaining;
+        long waitedMs;
         do {
             Thread.sleep(100);
-            remaining = listRunningWineProcesses();
-        } while (!remaining.isEmpty() && System.currentTimeMillis() < deadlineMs);
+            remaining = listRunningWineProcesses(proc);
+            leftovers = listLeftoverWineProcesses(proc, myUid, myPid);
+            waitedMs = System.currentTimeMillis() - startMs;
+        } while ((!remaining.isEmpty() && waitedMs < 5000) || (!leftovers.isEmpty() && waitedMs < LEFTOVER_WAIT_MS));
+
+        // Nothing more can be done about these, so they must not keep the player from the game.
+        if (!leftovers.isEmpty()) Log.w("ProcessHelper", "Launching beside Wine processes that survived SIGKILL: " + leftovers);
 
         if (!remaining.isEmpty()) {
             Log.w("ProcessHelper", String.format(
@@ -596,33 +610,69 @@ public abstract class ProcessHelper {
     }
 
     public static ArrayList<String> listRunningWineProcesses(){
-        File proc = new File("/proc");
-        String[] filters = {"wine", "exe"};
-        String[] allPids;
-        ArrayList<String> filteredPids = new ArrayList<String>();
-        List<String> filterList = Arrays.asList(filters);
-        allPids = proc.list(new FilenameFilter(){
-            public boolean accept(File proc, String filename){
-                return new File(proc, filename).isDirectory() && filename.matches("[0-9]+");
-            }
-        });
+        return listRunningWineProcesses(new File("/proc"));
+    }
 
-        String procFile = "/cmdline";
-        for (int index = 0; index < allPids.length; index++){
+    static ArrayList<String> listRunningWineProcesses(File proc) {
+        ArrayList<String> filteredPids = new ArrayList<>();
+        for (String pid : listPids(proc)) {
             String data = "";
-            try (
-                FileInputStream fr = new FileInputStream(proc + "/" + allPids[index] + procFile);
-                BufferedReader br = new BufferedReader(new InputStreamReader(fr));
-            ) {
+            try (BufferedReader br = new BufferedReader(new InputStreamReader(new FileInputStream(new File(proc, pid + "/cmdline"))))) {
                 String line = br.readLine();
                 if (line != null) data = line;
             }
             catch (IOException e) {}
-            for (String filter : filterList) {
-                if (data.contains(filter))
-                    filteredPids.add(allPids[index]);
-            }
+            if (data.contains("wine") || data.contains("exe")) filteredPids.add(pid);
         }
         return filteredPids;
+    }
+
+    /**
+     * Wine processes of this app that {@link #listRunningWineProcesses()} can't see: once the main thread has exited, the
+     * kernel gives an empty cmdline, while the other threads can go on using a whole core. Kept apart because SIGKILL may
+     * not end them, and neither a launch nor a layout restore may depend on that.
+     */
+    static List<String> listLeftoverWineProcesses(File proc, int myUid, int myPid) {
+        List<String> pids = new ArrayList<>();
+        for (String pid : listPids(proc)) {
+            if (Integer.parseInt(pid) == myPid) continue;
+
+            try (
+                FileInputStream cmdline = new FileInputStream(new File(proc, pid + "/cmdline"));
+                BufferedReader status = new BufferedReader(new InputStreamReader(new FileInputStream(new File(proc, pid + "/status"))));
+            ) {
+                if (cmdline.read() != -1) continue;
+
+                String name = "", state = "", uid = "", threads = "", line;
+                while ((line = status.readLine()) != null) {
+                    String value = line.substring(line.indexOf(':') + 1).trim();
+                    if (line.startsWith("Name:")) name = value;
+                    else if (line.startsWith("State:")) state = value;
+                    else if (line.startsWith("Uid:")) uid = value.split("\\s+")[0];
+                    else if (line.startsWith("Threads:")) threads = value;
+                }
+                // The count includes the exited main thread. Alone it is a true zombie, which uses nothing and can't be killed.
+                boolean zombie = (state.startsWith("Z") || state.startsWith("X")) && (threads.equals("1") || threads.equals("0"));
+                if (!zombie && uid.equals(String.valueOf(myUid)) && isWineProcessName(name)) pids.add(pid);
+            }
+            catch (IOException ignored) {
+                // The process exited while we were looking at it.
+            }
+        }
+        return pids;
+    }
+
+    /**
+     * Whether a kernel process name, cut to 15 characters, is a Windows program. Not "linker64": PulseAudio and our helper
+     * programs have that name too, and a Wine process only has it until its program is loaded.
+     */
+    static boolean isWineProcessName(String name) {
+        if (name.contains("wine") || name.endsWith(".exe") || name.equals("wow-session-bri")) return true;
+        return name.length() == COMM_MAX && (name.endsWith(".ex") || name.endsWith(".e") || name.endsWith("."));
+    }
+
+    private static String[] listPids(File proc) {
+        String[] pids = proc.list((dir, name) -> name.matches("[0-9]+") && new File(dir, name).isDirectory());
+        return pids != null ? pids : new String[0];
     }
 }
