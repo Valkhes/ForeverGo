@@ -30,10 +30,9 @@ internal object PanVk {
         return GpuProfile(driver, "", "1280x720", name, name, isMali = true, supported = driver == GraphicsDrivers.PANVK)
     }
 
-    // r10 reports "PanVK-..." instead of "Mali-...". A successful system-driver fallback
+    // PanVK reports "PanVK-..." instead of "Mali-...". A successful system-driver fallback
     // inside AdrenoTools must not count as successful PanVK initialization.
-    fun verifiedDriver(renderer: String?): String =
-        if (renderer?.startsWith("PanVK-") == true) GraphicsDrivers.PANVK else GraphicsDrivers.SYSTEM
+    fun verified(renderer: String?) = renderer?.startsWith("PanVK-") == true
 
     fun install(dir: File, openAsset: () -> InputStream): Boolean {
         val target = File(dir, GraphicsDrivers.PANVK)

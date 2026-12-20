@@ -35,7 +35,7 @@ internal fun resolveDxvk(gpu: GpuProfile, choice: String?, kind: DriverKind): St
     return if (kind == DriverKind.OTHER) DXVK_CACHED else DXVK_STANDARD
 }
 
-/** PanVK r10 only for the Mali models [PanVk.profile] marked supported on Android 12+. */
+/** PanVK only for the Mali models [PanVk.profile] marked supported on Android 12+. */
 internal fun canUsePanVk(gpu: GpuProfile): Boolean = gpu.isMali && gpu.supported
 
 /** Turnip, its TU_DEBUG and Samsung's freedreno hint only exist for Adreno. */
@@ -132,6 +132,7 @@ internal data class GraphicsPlan(
     val choices: Map<GraphicsOption, List<String>> = emptyMap(),
     /** The saved overrides that take effect. */
     val overrides: Map<GraphicsOption, String> = emptyMap(),
+    val kind: DriverKind = DriverKind.OTHER,
 )
 
 /**
@@ -168,5 +169,6 @@ internal fun planGraphics(
         summary = "driver=${selected.driver} kind=$kind wrapper=$wrapperId dxvk=$dxvk overrides=${label(used)} unused=${label(unused)}",
         choices = choices,
         overrides = overrides,
+        kind = kind,
     )
 }

@@ -1940,12 +1940,13 @@ private fun WrapperAndDriverSection(launcher: LauncherController) {
                 )
             }
         }
+        // Above the button: below it, the last line of the section can be off the screen.
+        message?.let { Text(it, style = Fw.Secondary) }
         FwButton(
             stringResource(R.string.fw_graphics_driver_add),
             { picker.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream")) },
             kind = FwButtonKind.Ghost, enabled = installing == null,
         )
-        message?.let { Text(it, style = Fw.Secondary) }
     }
 
     AdvancedGraphicsSection(gpu, current, wrapper)

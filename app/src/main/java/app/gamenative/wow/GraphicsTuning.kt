@@ -61,7 +61,6 @@ internal fun resolveGraphics(context: Context, gpu: GpuProfile, driver: String?,
  * device's own driver, so neither the manual pick nor a PanVK-only override survives it.
  */
 internal fun GraphicsPlan.afterPanVkProbe(context: Context, gpu: GpuProfile, wrapper: GraphicsWrapper, renderer: String?): GraphicsPlan {
-    if (driver != GraphicsDrivers.PANVK) return this
-    val verified = PanVk.verifiedDriver(renderer)
-    return if (verified == driver) this else resolveGraphics(context, gpu, verified, wrapper)
+    if (kind != DriverKind.PANVK || PanVk.verified(renderer)) return this
+    return resolveGraphics(context, gpu, GraphicsDrivers.SYSTEM, wrapper)
 }

@@ -39,7 +39,7 @@ object GraphicsDrivers {
     /** Real driver zips are 10 to 60 MB unpacked; anything far bigger isn't one. */
     internal const val MAX_UNPACKED_BYTES = 512L * 1024 * 1024
     private const val MAX_ENTRIES = 256
-    private val SAFE_NAME = Regex("""[A-Za-z0-9][A-Za-z0-9._+\- ]{0,79}""")
+    private val SAFE_NAME = Regex("""[A-Za-z0-9][A-Za-z0-9._+()\- ]{0,79}""")
 
     fun driversDir(context: Context) = File(context.filesDir, "contents/adrenotools")
 
@@ -63,8 +63,9 @@ object GraphicsDrivers {
             name == DEFAULT_DRIVER -> gpu.driver == DEFAULT_DRIVER
             name == ADRENO_8XX_DRIVER || name == V32_FGFIX -> gpu.driver == ADRENO_8XX_DRIVER
             !TurnipCatalog.matchesProfile(declared, gpu) -> false
-            library == PanVk.LIBRARY -> gpu.isMali
-            library.contains("freedreno", true) || name.contains("turnip", true) -> canUseTurnip(gpu)
+            library == PanVk.LIBRARY -> canUsePanVk(gpu)
+            // PanVK's Wayland build, made for another launcher, names its library like Turnip's.
+            library.contains("freedreno", true) || name.contains("turnip", true) -> canUseTurnip(gpu) && !declared.contains("panvk", true)
             else -> true
         }
     }

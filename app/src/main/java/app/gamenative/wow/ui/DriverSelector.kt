@@ -18,6 +18,7 @@ import app.gamenative.R
 import app.gamenative.ui.screen.wow.ADRENO_8XX_DRIVER
 import app.gamenative.ui.screen.wow.DEFAULT_DRIVER
 import app.gamenative.ui.screen.wow.GpuProfile
+import app.gamenative.wow.DriverKind
 import app.gamenative.wow.DriverOrigin
 import app.gamenative.wow.GAMENATIVE_WRAPPER
 import app.gamenative.wow.GraphicsDrivers
@@ -107,7 +108,7 @@ internal fun NextLaunchSection(gpu: GpuProfile, next: GraphicsPlan, automatic: G
                 manual = driver != null, gpu = gpu,
             )
         }
-        if (next.driver == GraphicsDrivers.PANVK) {
+        if (next.kind == DriverKind.PANVK) {
             Text(stringResource(R.string.fw_selector_panvk_fallback), style = Fw.Secondary.copy(color = Fw.Warn))
         }
     }
