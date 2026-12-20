@@ -1,9 +1,11 @@
 package app.gamenative.wow.install
 
+import android.content.Context
 import androidx.annotation.StringRes
 import app.gamenative.R
 import app.gamenative.wow.product.BuildInfo
 import java.io.File
+import java.io.FileOutputStream
 import java.io.IOException
 import java.nio.channels.Channels
 import java.nio.channels.FileChannel
@@ -16,6 +18,7 @@ import java.nio.file.SimpleFileVisitor
 import java.nio.file.StandardCopyOption
 import java.nio.file.StandardOpenOption
 import java.nio.file.attribute.BasicFileAttributes
+import java.util.UUID
 import kotlinx.coroutines.CancellationException
 
 /** A copy that was refused or given up, with the reason to show. */
@@ -23,10 +26,12 @@ class TransferException(@StringRes val text: Int) : IOException("Game copy refus
 
 /**
  * Copies the game folder to another place on the device. The files go into a `.copying` folder that becomes the game
- * folder only once every file is there, and the source is never changed by [run].
+ * folder only once every file is there, and the source is never changed by [run]. Every `.copying` folder this app makes
+ * is written to [ledger] first, and only those are ever cleaned up.
  */
 class GameTransfer(
     private val storageRoots: List<File>,
+    private val ledger: File,
     private val usableSpace: (File) -> Long = { generateSequence(it) { f -> f.parentFile }.first { f -> f.exists() }.usableSpace },
 ) {
     private val buffer by lazy { ByteArray(BUFFER_BYTES) }
@@ -46,12 +51,10 @@ class GameTransfer(
         onProgress: (InstallProgress) -> Unit = {},
         isCancelled: () -> Boolean = { false },
     ): Listing {
-        val copying = copyingFolder(destination)
         if (!isGameFolder(source)) throw TransferException(R.string.fw_storage_error_not_a_game)
         if (isStorageRoot(source)) throw TransferException(R.string.fw_storage_error_root)
-        if (overlaps(source, destination) || overlaps(source, copying)) throw TransferException(R.string.fw_storage_error_nested)
+        if (overlaps(source, destination)) throw TransferException(R.string.fw_storage_error_nested)
         if (isTaken(destination)) throw TransferException(R.string.fw_storage_error_taken)
-        removeLeftover(copying)
 
         var listing = list(source)
         val needed = (listing.bytes * SPACE_MARGIN).toLong()
@@ -59,8 +62,11 @@ class GameTransfer(
         val available = usableSpace(destination)
         if (available in 1 until needed) throw InsufficientSpaceException(needed, available)
 
-        Files.createDirectory(copying.toPath())
+        val copying = stage(destination, ledger)
+        var made = false
         try {
+            Files.createDirectory(copying.toPath())
+            made = true
             val copied = mutableMapOf<String, Stamp>()
             var folders = emptySet<String>()
             var done = 0L
@@ -103,9 +109,8 @@ class GameTransfer(
             // Only an empty folder can be there, and deleting one that isn't fails.
             Files.deleteIfExists(destination.toPath())
             Files.move(copying.toPath(), destination.toPath(), StandardCopyOption.ATOMIC_MOVE)
-        } catch (e: Throwable) {
-            runCatching { removeLeftover(copying) }
-            throw e
+        } finally {
+            runCatching { drop(copying, ledger, made) }
         }
         if (deleteSource) runCatching { FileChannel.open(destination.parentFile!!.toPath(), StandardOpenOption.READ).use { it.force(true) } }
         return listing
@@ -113,11 +118,11 @@ class GameTransfer(
 
     /** Deletes the old copy after a [run] that returned [copied]. False keeps it, whenever the new one might not have everything. */
     fun deleteSource(source: File, destination: File, copied: Listing): Boolean {
-        if (isStorageRoot(source) || overlaps(source, destination) || overlaps(copyingFolder(source), destination)) return false
+        if (isStorageRoot(source) || overlaps(source, destination)) return false
         val complete = list(destination).files.let { new -> copied.files.all { (path, stamp) -> new[path]?.size == stamp.size } }
         if (!complete || copied.other || !isGameFolder(source) || list(source) != copied) return false
 
-        discard(source)
+        discard(source, ledger)
         return true
     }
 
@@ -165,7 +170,12 @@ class GameTransfer(
         private const val SPACE_MARGIN = 1.02
         private const val BUFFER_BYTES = 1024 * 1024
 
-        fun copyingFolder(folder: File) = File(folder.parentFile, folder.name + SUFFIX)
+        private const val LEDGER = "transfer-staging.txt"
+
+        /** Staging folders of this process that a cleanup must leave alone. */
+        private val inUse = mutableSetOf<String>()
+
+        fun ledger(context: Context) = File(context.filesDir, LEDGER)
 
         fun isGameFolder(folder: File) =
             Files.isDirectory(folder.toPath(), LinkOption.NOFOLLOW_LINKS) && File(folder, BuildInfo.FILE_NAME).isFile
@@ -177,17 +187,52 @@ class GameTransfer(
         fun sizeOf(folder: File) = list(folder).bytes
 
         /** Renamed first, so a deletion that's cut short leaves a leftover and never half a game. */
-        fun discard(folder: File) {
-            val leftover = copyingFolder(folder)
-            removeLeftover(leftover)
-            Files.move(folder.toPath(), leftover.toPath(), StandardCopyOption.ATOMIC_MOVE)
-            removeLeftover(leftover)
+        fun discard(folder: File, ledger: File) {
+            val leftover = stage(folder, ledger)
+            var moved = false
+            try {
+                Files.move(folder.toPath(), leftover.toPath(), StandardCopyOption.ATOMIC_MOVE)
+                moved = true
+            } finally {
+                drop(leftover, ledger, moved)
+            }
         }
 
-        /** One at a time, so a cleanup that's still running can't reach into the next copy. */
+        /** Deletes what an interrupted copy or deletion of an earlier run left behind. Only folders in [ledger]. */
+        fun removeLeftovers(ledger: File) {
+            val stale = synchronized(this) { (read(ledger) - inUse).also { inUse += it } }
+            stale.forEach { runCatching { drop(File(it), ledger, owned = true) } }
+        }
+
+        /** A new staging folder name next to [folder], on the ledger before anything is made there. */
         @Synchronized
-        fun removeLeftover(copying: File, unless: () -> Boolean = { false }) {
-            if (!unless() && Files.exists(copying.toPath(), LinkOption.NOFOLLOW_LINKS)) GameData.deleteNoFollow(copying.toPath())
+        private fun stage(folder: File, ledger: File): File {
+            val staging = File(folder.parentFile, "${folder.name}.${UUID.randomUUID().toString().take(8)}$SUFFIX")
+            write(ledger, read(ledger) + staging.path)
+            inUse += staging.path
+            return staging
+        }
+
+        /** Deletes [staging] if [owned], and takes it off the ledger once it's gone. One that won't go stays on it for later. */
+        private fun drop(staging: File, ledger: File, owned: Boolean) {
+            val deleted = runCatching { if (owned && Files.exists(staging.toPath(), LinkOption.NOFOLLOW_LINKS)) GameData.deleteNoFollow(staging.toPath()) }
+            synchronized(this) {
+                inUse -= staging.path
+                if (deleted.isSuccess) write(ledger, read(ledger) - staging.path)
+            }
+            deleted.getOrThrow()
+        }
+
+        private fun read(ledger: File) = if (ledger.isFile) ledger.readLines().filter { it.isNotBlank() }.toSet() else emptySet()
+
+        private fun write(ledger: File, paths: Set<String>) {
+            ledger.parentFile?.mkdirs()
+            val next = File(ledger.path + ".new")
+            FileOutputStream(next).use { out ->
+                out.write(paths.joinToString("") { "$it\n" }.toByteArray())
+                out.fd.sync()
+            }
+            Files.move(next.toPath(), ledger.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
         }
 
         private fun list(root: File): Listing {

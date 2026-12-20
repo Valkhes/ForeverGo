@@ -30,9 +30,9 @@ class GameTransferTest {
     private lateinit var base: File
     private lateinit var source: File
     private lateinit var destination: File
-    private lateinit var copying: File
     private lateinit var before: Map<String, String>
-    private val transfer by lazy { GameTransfer(listOf(base)) }
+    private val ledger by lazy { File(base, "ledger.txt") }
+    private val transfer by lazy { GameTransfer(listOf(base), ledger) }
 
     @Before
     fun setUp() {
@@ -40,7 +40,6 @@ class GameTransferTest {
         base = Files.createTempDirectory(context.dataDir.apply { mkdirs() }.toPath(), "transfer").toFile()
         source = File(base, "shared/WoW Forever")
         destination = File(base, "app/WoW Forever")
-        copying = File(base, "app/WoW Forever.copying")
         destination.parentFile!!.mkdirs()
         write(".build.info", "Active!DEC:1|Version!STRING:0|Product!STRING:0\n1|1.60.1.1|wowf\n")
         write("Data/data/data.000", "x".repeat(3_000_000))
@@ -70,15 +69,19 @@ class GameTransferTest {
 
     private fun assertNothingHappened() {
         assertEquals(before, contents(source))
-        assertFalse(copying.exists())
+        assertNoLeftovers()
         assertFalse(destination.exists())
+    }
+
+    private fun assertNoLeftovers() {
+        val staging = listOf("app", "shared").flatMap { File(base, it).list().orEmpty().filter { name -> name.endsWith(GameTransfer.SUFFIX) } }
+        assertEquals(emptyList<String>(), staging)
+        assertEquals("", ledger.takeIf { it.exists() }?.readText().orEmpty())
     }
 
     @Test
     fun copiesEverythingAndLeavesTheSource() {
         File(source, "Data/data/data.000").setLastModified(1_700_000_000_000)
-        copying.mkdirs()
-        File(copying, "stale").writeText("from an interrupted copy")
         destination.mkdirs()
         val seen = mutableListOf<InstallProgress>()
 
@@ -88,7 +91,7 @@ class GameTransferTest {
         assertEquals(before, contents(destination))
         assertTrue(File(destination, "_forever_/Screenshots").isDirectory)
         assertEquals(1_700_000_000_000, File(destination, "Data/data/data.000").lastModified())
-        assertFalse(copying.exists())
+        assertNoLeftovers()
         assertEquals(seen.last().totalBytes, seen.last().doneBytes)
     }
 
@@ -122,7 +125,7 @@ class GameTransferTest {
                 transfer.run(source, destination, false, { text += "!"; write("_forever_/WTF/Config.wtf", text) })
             }.text,
         )
-        assertFalse(copying.exists())
+        assertNoLeftovers()
         assertFalse(destination.exists())
     }
 
@@ -147,7 +150,7 @@ class GameTransferTest {
         assertThrows(Exception::class.java) {
             transfer.run(source, destination, true, { if (it.currentFile == ".build.info" && source.exists()) GameData.deleteNoFollow(source.toPath()) })
         }
-        assertFalse(copying.exists())
+        assertNoLeftovers()
         assertFalse(destination.exists())
     }
 
@@ -156,7 +159,7 @@ class GameTransferTest {
         assertRefused(R.string.fw_storage_error_nested, File(source, "Data/WoW Forever"))
         assertRefused(R.string.fw_storage_error_nested, source.parentFile!!)
         assertRefused(R.string.fw_storage_error_nested, source)
-        assertRefused(R.string.fw_storage_error_root, transfer = GameTransfer(listOf(source)))
+        assertRefused(R.string.fw_storage_error_root, transfer = GameTransfer(listOf(source), ledger))
         assertRefused(R.string.fw_storage_error_not_a_game, from = File(source, "Data"))
         File(destination, "photo.jpg").run { parentFile!!.mkdirs(); writeText("mine") }
         assertRefused(R.string.fw_storage_error_taken)
@@ -167,10 +170,10 @@ class GameTransferTest {
     @Test
     fun refusesWhenSpaceIsShort() {
         val size = GameTransfer.sizeOf(source)
-        assertThrows(InsufficientSpaceException::class.java) { GameTransfer(listOf(base)) { size }.run(source, destination, false) }
+        assertThrows(InsufficientSpaceException::class.java) { GameTransfer(listOf(base), ledger) { size }.run(source, destination, false) }
         assertNothingHappened()
         // Some storage can't tell and answers 0.
-        GameTransfer(listOf(base)) { 0 }.run(source, destination, false)
+        GameTransfer(listOf(base), ledger) { 0 }.run(source, destination, false)
         assertEquals(before, contents(destination))
     }
 
@@ -185,7 +188,7 @@ class GameTransferTest {
         assertEquals(before, contents(destination))
         assertFalse(transfer.deleteSource(source, destination, copied))
         assertTrue(source.exists())
-        GameTransfer.discard(source)
+        GameTransfer.discard(source, ledger)
         assertEquals("mine", File(outside, "photo.jpg").readText())
     }
 
@@ -197,15 +200,49 @@ class GameTransferTest {
         assertFalse(transfer.deleteSource(source, destination, copied))
         toc.writeText("v1")
         assertFalse(transfer.deleteSource(source, source, copied))
-        assertFalse(GameTransfer(listOf(source)).deleteSource(source, destination, copied))
+        assertFalse(GameTransfer(listOf(source), ledger).deleteSource(source, destination, copied))
         write("_forever_/WTF/Config.wtf", "changed after the copy")
         assertFalse(transfer.deleteSource(source, destination, copied))
         assertTrue(File(source, ".build.info").isFile)
     }
 
     @Test
+    fun foldersNamedLikeALeftoverAreNotTouched() {
+        val backup = File(base, "app/WoW Forever.copying/photo.jpg").apply { parentFile!!.mkdirs(); writeText("mine") }
+        val sourceBackup = File(base, "shared/WoW Forever.copying/photo.jpg").apply { parentFile!!.mkdirs(); writeText("mine") }
+
+        // Viewing Storage, a copy and discarding the source.
+        GameTransfer.removeLeftovers(ledger)
+        val copied = transfer.run(source, destination, true)
+        assertTrue(transfer.deleteSource(source, destination, copied))
+        GameTransfer.removeLeftovers(ledger)
+
+        assertEquals("mine", backup.readText())
+        assertEquals("mine", sourceBackup.readText())
+        assertFalse(source.exists())
+        assertEquals("", ledger.readText())
+    }
+
+    @Test
+    fun onlyRecordedLeftoversOfAnEarlierRunAreRemoved() {
+        val stale = File(base, "app/WoW Forever.0badf00d.copying").apply { mkdirs(); File(this, "data.000").writeText("x") }
+        ledger.writeText("${stale.path}\n")
+        var swept = false
+
+        // A copy in progress is never swept away by a Storage view meanwhile.
+        transfer.run(source, destination, false, {
+            if (!swept) GameTransfer.removeLeftovers(ledger)
+            swept = true
+        })
+
+        assertFalse(stale.exists())
+        assertEquals(before, contents(destination))
+        assertNoLeftovers()
+    }
+
+    @Test
     fun partialCopiesAreNotFoundAsGames() {
-        source.renameTo(copying)
+        source.renameTo(File(base, "shared/WoW Forever.0badf00d.copying"))
         assertTrue(InstallScanner.scan(listOf(base)).isEmpty())
     }
 

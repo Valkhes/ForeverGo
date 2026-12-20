@@ -211,7 +211,7 @@ class LauncherController(
         errorMessage = null
         scope.launch {
             try {
-                withContext(Dispatchers.IO) { GameTransfer.discard(folder) }
+                withContext(Dispatchers.IO) { GameTransfer.discard(folder, GameTransfer.ledger(context)) }
                 registry.remove(root)
             } catch (e: Exception) {
                 Timber.e(e, "Error deleting a game copy")
