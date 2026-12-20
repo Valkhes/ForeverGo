@@ -58,6 +58,7 @@ object DebugParts {
     @JvmField val session = DebugPart("session")
     @JvmField val app = DebugPart("app", DebugLevel.DEBUG, linesPerSecond = 200)
     @JvmField val phone = DebugPart("phone")
+    @JvmField val storage = DebugPart("storage")
     @JvmField val frames = DebugPart("frames")
     @JvmField val graphics = DebugPart("graphics")
     @JvmField val framegen = DebugPart("framegen")

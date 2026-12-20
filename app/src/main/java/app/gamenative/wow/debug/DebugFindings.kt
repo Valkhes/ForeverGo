@@ -18,7 +18,9 @@ internal object DebugFindings {
     private val BLOCKED = Regex("""blocked: (\S+) (.*?)(?: < .*)?$""")
     private val LUA = Regex("""lua: error: (?:\[(\S+)] )?(.*)""")
     private val SIGNAL = Regex("""SIGNAL (?:app )?got (\w+)\(\d+\).*sender: (.*?)(?: receiver: .*)?$""")
+    private val SYSTEM_SIGNAL = Regex("""SIGNAL (?:app )?got (\w+)\(\d+\).*? si_uid=(0|1000) """)
     private val GUEST_EXIT = Regex("""game ended: guest_exit_(-?\d+)""")
+    private val STORAGE_LOST = Regex("""^unmounted|MEDIA_(?:EJECT|UNMOUNTED|REMOVED|BAD_REMOVAL)|changed: .* (?:ejecting|unmounted|removed|bad_removal)$""")
     private val HOT = setOf("SEVERE", "CRITICAL", "EMERGENCY", "SHUTDOWN")
 
     fun of(lines: List<DebugLine>, exit: ProcessExit?, running: Boolean): List<Finding> = buildList {
@@ -33,10 +35,16 @@ internal object DebugFindings {
         }
         add("gpu_memory", first { NO_MEMORY.containsMatchIn(it.text) }) { "The GPU ran out of memory: ${short(it.text)}" }
         add("game_crash", first { (it.part == "wine" || it.part == "game") && GAME_CRASH.containsMatchIn(it.text) }) { "The game crashed: ${short(it.text)}" }
-        add("signal", first { it.part == "process" && SIGNAL.containsMatchIn(it.text) }) { line ->
+        val system = lines.mapNotNull { line -> SYSTEM_SIGNAL.find(line.text)?.takeIf { line.part == "process" }?.let { line to it.groupValues } }
+        system.firstOrNull()?.let { (line, groups) ->
+            val signals = system.map { it.second[1] }.distinct().joinToString(" then ")
+            add(Finding("system_stop", "Android's system stopped the game's processes (uid ${groups[2]}, $signals), not the app", line.time.wall))
+        } ?: add("signal", first { it.part == "process" && SIGNAL.containsMatchIn(it.text) }) { line ->
             val (signal, sender) = SIGNAL.find(line.text)!!.destructured
             "A process of the game was told to stop ($signal) by ${short(sender)}"
         }
+        val start = lines.lastOrNull { it.part == "session" && it.text == "game start" }?.time?.boot
+        add("storage_lost", first { it.part == "storage" && start != null && it.time.boot >= start && STORAGE_LOST.containsMatchIn(it.text) }) { "Storage was taken away while the game was open: ${short(it.text)}" }
         add("stall", first { "Main thread stall" in it.text }) { "The app itself stopped responding" }
         add("black", first { it.part == "frames" && "picture is black" in it.text }) { "The picture went black" }
         add("frozen", first { it.part == "frames" && "hasn't changed" in it.text }) { "The picture froze while the game kept running" }

@@ -58,6 +58,7 @@ internal object PhoneLog {
         val sensors = app.getSystemService(SensorManager::class.java)
         if (Build.VERSION.SDK_INT >= 30) sensors.getDefaultSensor(Sensor.TYPE_HINGE_ANGLE)?.let { sensors.registerListener(Hinge, it, SensorManager.SENSOR_DELAY_NORMAL, handler) }
         network = Net().also { runCatching { app.getSystemService(ConnectivityManager::class.java).registerDefaultNetworkCallback(it, handler) } }
+        StorageLog.start(app, handler)
         handler.post { runCatching { describe(app) }.onFailure { DebugParts.phone.warn { "not all of the phone could be read: $it" } } }
     }
 
@@ -69,6 +70,7 @@ internal object PhoneLog {
         app.unregisterComponentCallbacks(Components)
         app.getSystemService(SensorManager::class.java).unregisterListener(Hinge)
         runCatching { app.unregisterReceiver(Power) }
+        StorageLog.stop(app)
         displays?.let { app.getSystemService(DisplayManager::class.java).unregisterDisplayListener(it) }
         network?.let { runCatching { app.getSystemService(ConnectivityManager::class.java).unregisterNetworkCallback(it) } }
         thread.quitSafely()

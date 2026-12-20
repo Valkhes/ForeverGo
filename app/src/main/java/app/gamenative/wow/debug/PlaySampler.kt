@@ -32,6 +32,7 @@ internal object PlaySampler {
         val mine = ++run
         val app = context.applicationContext
         FrameLog.start()
+        StorageLog.watchMounts(app)
         thread(isDaemon = true, name = "debug-sampler", priority = Thread.MIN_PRIORITY) {
             val sampler = Sampler(app)
             var tick = 0
@@ -46,6 +47,7 @@ internal object PlaySampler {
     fun stop() {
         run++
         FrameLog.stop()
+        StorageLog.stopMounts()
     }
 
     /** One process of the app's user, from /proc. [cpu] is in clock ticks since it started, [faults] are pages read from storage. */

@@ -196,7 +196,7 @@ object DebugReport {
         val time = SimpleDateFormat("HH:mm:ss", Locale.US)
         fun at(wall: Long?) = wall?.let { " (${time.format(Date(it))})" }.orEmpty()
         report.game()?.let { (start, end, how) ->
-            appendLine("Last game: ${SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(start))}${at(start)} to${at(end)}, ${(end - start) / 1000} s, $how")
+            appendLine("Last game: ${SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(start))}, ${time.format(Date(start))} to ${time.format(Date(end))}, ${(end - start) / 1000} s, $how")
             appendLine()
         }
         appendLine("What went wrong")
