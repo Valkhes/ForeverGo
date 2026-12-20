@@ -12,7 +12,7 @@ A real example is [the Pixel 9 Pro XL investigation](https://github.com/racha/Fo
 
 ## Give an agent the guide
 
-An AI agent that can run commands on your computer, such as Claude Code, Codex CLI or Gemini CLI, can do the test over ADB: read the phone's facts, try drivers and settings one at a time, measure and write the report. The [AI agent guide](https://racha.github.io/ForeverGo/agent.html) has the full prompt, the model choice and the rules. The short form:
+An AI agent that can run commands on your computer, such as Claude Code, Codex CLI or Antigravity CLI, can do the test with you over ADB: read the phone's facts, try drivers and settings one at a time, measure and draft the report. The [AI agent guide](https://racha.github.io/ForeverGo/agent.html) has the full prompt, the model choice and the rules. The short form:
 
 ```text
 Help me test and tune ForeverGo on my Android phone. First read this whole
@@ -20,9 +20,10 @@ guide and follow it:
 https://raw.githubusercontent.com/racha/ForeverGo/main/DEVICE-AGENT.md
 Set up ADB with me, check that the game gets into the world, then try
 drivers and settings one change at a time and measure each against a
-baseline. I sign in and play. Ask before the first ADB command, before
-installing anything and before any risky step. Put my settings back and
-finish with a report I can read before it is shared.
+baseline. I sign in and do every input from Play until the game has
+closed. Ask before the first ADB command, before changing a setting and
+before installing anything. Put my settings back and finish with a draft
+report. Publish nothing without my yes.
 ```
 
 If your agent can't open the link, [open the file on GitHub](DEVICE-AGENT.md) and paste or attach the **whole file**. A chat assistant without tools can guide you one step at a time on the phone. Read commands before approving them. Never upload a login screen, a raw report or a session transcript.
@@ -117,7 +118,7 @@ What another tester should verify, issue/PR if any:
 
 1. [Follow the Dev build and test steps](DEVICE-AGENT.md#build-forevergo-dev). Use a fork and a small topic branch from current `beta4`, the branch that takes pull requests from outside. If you cloned the official repository, add your fork as a separate Git remote for your branch. Record `git rev-parse HEAD` before changing anything. Reproduce on that revision and keep the original evidence.
 2. Describe the smallest cause you can test. Add a failing regression test first where practical. Change one thing, keeping a fallback for other GPUs. Repeat the same device checks on the patch and rerun the relevant automated suites.
-3. Inspect `git status --short`, `git diff --check` and `git diff --cached`. Stage only the app changes and their tests. Leave out generated assets, logs, captures, private settings, account data, binaries and signing material. Submit your branch from your fork as a [pull request to `beta4`](https://github.com/racha/ForeverGo/compare). Include the issue, exact before/after results, failed attempts, test commands, limitations and how to undo it.
+3. Inspect `git status --short`, `git diff --check` and `git diff --cached`. Stage only the app changes and their tests. Leave out generated assets, logs, captures, private settings, account data, binaries and signing material. Submit your branch from your fork as a pull request to `beta4`. The [compare page](https://github.com/racha/ForeverGo/compare) starts on `main`, so pick `beta4` as the base by hand. Include the issue, exact before/after results, failed attempts, test commands, limitations and how to undo it.
 
 ### From a fork to a pull request
 

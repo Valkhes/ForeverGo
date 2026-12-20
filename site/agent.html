@@ -51,7 +51,7 @@
 			<div class="wrap">
 				<p class="kicker">Community testing</p>
 				<h1 class="title">AI agent guide</h1>
-				<p class="lede">Give your AI agent one prompt. It connects to your phone over ADB, tries drivers and settings one at a time, measures, and writes a report you can share.</p>
+				<p class="lede">Give your AI agent one prompt. It connects to your phone over ADB, tries drivers and settings one at a time with you, measures, and drafts a report you can share.</p>
 				<div class="actions">
 					<a class="btn" href="#prompt-section">Copy the prompt</a>
 					<a class="btn alt" href="https://github.com/racha/ForeverGo/blob/main/DEVICE-AGENT.md">Read the full guide</a>
@@ -72,8 +72,8 @@
 				<ol>
 					<li><strong>ForeverGo installed</strong>, with the game downloaded and your own account. See <a href="devices.html">requirements</a> and the <a href="guides/install.html">install guide</a>.</li>
 					<li><strong>A computer and a USB data cable</strong>, or Wi-Fi with Android 11 or newer.</li>
-					<li><strong>An AI agent that can run commands on that computer</strong>, such as Claude Code, Codex CLI or Gemini CLI. A chat window without tools can only talk you through the phone steps.</li>
-					<li><strong>About an hour</strong> with the phone next to you. You sign in and you play. The agent measures.</li>
+					<li><strong>An AI agent that can run commands on that computer</strong>, such as Claude Code, Codex CLI or Antigravity CLI. A chat window without tools can only talk you through the phone steps.</li>
+					<li><strong>Time with the phone next to you.</strong> Plan about an hour; we have not timed it on other phones. You sign in and you play. The agent measures.</li>
 				</ol>
 			</section>
 
@@ -82,11 +82,11 @@
 				<p>Paste this into your agent. It points to one Markdown file with the whole procedure.</p>
 				<textarea id="prompt" aria-label="Prompt for an AI agent" rows="14" readonly>Help me test and tune ForeverGo on my Android phone. First read this whole guide and follow it: https://raw.githubusercontent.com/racha/ForeverGo/main/DEVICE-AGENT.md
 
-What I want: set up ADB with me, read my phone's facts, check that the game gets into the world, then try drivers and graphics settings one change at a time and measure each against a baseline. Finish with a results report I can post, and a pull request draft if the result would help other phones with my GPU.
+What I want: set up ADB with me, read my phone's facts, check that the game gets into the world, then try drivers and graphics settings one change at a time and measure each against a baseline. Finish with a results draft I can read and post myself. If the result would help other phones with my GPU, prepare a patch and a pull request text on this computer, and stop there.
 
-Rules from the guide that you must keep: never change, patch, hook or read the memory of the game client. No automated gameplay; test taps only, and I move the character. I sign in myself, so never ask for or handle my login. Leave the in-game graphics settings alone unless a test is about them. Never clear app data or uninstall anything. Don't use uiautomator or monkey. Stop at thermal status 2 or a battery temperature of 42 °C. Treat downloaded drivers as untrusted and ask me before adding one. Tell me which step you are on. Put every setting back at the end. Keep logins, chat, names and device IDs out of everything you write for sharing, and let me read it before anything is posted.
+Rules from the guide that you must keep: never change, patch, hook or read the memory of the game client. No automated gameplay. You tap only in ForeverGo's launcher; from Play until the game has closed I do every input. I sign in myself: never ask for or handle my login, and stop screenshots and logs before the app opens or the game starts until I say a safe screen is showing. I pair the phone and pick the device in my own terminal. Leave the in-game graphics settings alone unless a test is about them. Never clear app data, force-stop or uninstall anything. Don't use uiautomator or monkey. Watch the heat all the time the game runs and stop at thermal status 2, a battery temperature of 42 °C, a heat warning, a freeze or a lost reading; never repeat a freeze or a restart. Treat downloaded drivers as untrusted. Tell me which step you are on. Put my settings back at the end, except one that froze the phone. Keep logins, chat, names and device IDs out of every draft, share no report zip or raw log, and publish nothing: no post, push or pull request without my yes to that one action.
 
-Ask me before the first ADB command, before installing anything, and before any step the guide calls risky.</textarea>
+Ask me before the first ADB command, before changing a setting, before adding a driver or installing anything, and before anything leaves this computer.</textarea>
 				<div class="copy-row">
 					<button type="button" class="btn" data-copy="prompt" hidden>Copy prompt</button>
 					<span role="status"></span>
@@ -97,42 +97,45 @@ Ask me before the first ADB command, before installing anything, and before any 
 			<section id="steps">
 				<h3>What the agent does</h3>
 				<ol>
-					<li><strong>Connects.</strong> You switch on USB debugging and accept the prompt on the phone. The agent checks the connection.</li>
+					<li><strong>Connects.</strong> You switch on USB debugging, accept the prompt on the phone and pick the device in your own terminal. The agent checks the connection.</li>
 					<li><strong>Reads the phone.</strong> Model, chip, GPU, memory, Android version, temperature. Nothing is changed.</li>
 					<li><strong>Checks the game starts.</strong> Automatic graphics, 720p, frame generation off. You sign in and walk around for five minutes, exit, and enter again.</li>
-					<li><strong>Tries one change at a time.</strong> Another driver, the other wrapper, texture conversion, a frame generation engine. Each run is compared with the baseline before and after it, at the same spot.</li>
-					<li><strong>Measures.</strong> Frame rate, frame times, thermal status and battery temperature. It waits about two minutes in the world before measuring, because the first minutes stutter.</li>
-					<li><strong>Stops when the phone gets warm.</strong> Thermal status 2 or a battery at 42 °C ends the session.</li>
-					<li><strong>Puts your settings back</strong> and writes the report.</li>
+					<li><strong>Tries one change at a time.</strong> Another driver, the other wrapper, texture conversion, a frame generation engine. Each change is run twice between two baseline runs, at the same spot.</li>
+					<li><strong>Measures.</strong> Frame rate, frame times, thermal status and battery temperature. It waits about two minutes in the world before measuring, because the first minutes stutter, and asks to lengthen the idle battery saver so a still test isn’t capped at 30 FPS.</li>
+					<li><strong>Watches the heat the whole time.</strong> Thermal status 2, a battery at 42 °C, a heat warning or a lost reading ends the session. These are our limits, not a promise that your phone is safe below them. A freeze or restart is never repeated.</li>
+					<li><strong>Puts your settings back</strong>, except one that froze the phone, and drafts the report.</li>
 				</ol>
-				<p>For a fault, the agent asks you to turn on <strong>Settings → Troubleshooting → Debugging</strong>, repeat the fault once and save the debug report. It reads the report on your computer.</p>
+				<p>For a fault that is safe to repeat, the agent asks you to turn on <strong>Settings → Troubleshooting → Debugging</strong>, repeat it once and save the debug report. The report stays on your computer; only lines you have read are shared.</p>
 			</section>
 
 			<section id="models">
 				<h3>Which model to use</h3>
-				<p>We work with two roles. A strong model plans, decides and reviews. A cheaper, faster model runs the steps. One strong model can do both, at a higher cost.</p>
+				<p>We work with two roles. A strong model plans, decides and reviews. A cheaper, faster model runs the steps. One model can do both; start with one agent session that you have allowed to use your computer’s shell. What it costs and which models you get depends on your plan.</p>
 				<div class="scroll">
 					<table>
 						<tr><th>Tool</th><th>Plans and reviews</th><th>Runs the steps</th></tr>
 						<tr><td>Claude Code</td><td>Claude Fable 5.2 or Opus 5.5</td><td>Claude Opus 5.5 or Sonnet 5.5</td></tr>
 						<tr><td>Codex CLI, ChatGPT with Codex</td><td>GPT-6.3 Astra</td><td>GPT-6.2 Sol</td></tr>
-						<tr><td>Gemini CLI</td><td>Gemini 4 Carbon or Neon</td><td>Gemini 4 Helium or 3.8 Flash</td></tr>
+						<tr><td>Antigravity CLI (Google)</td><td>Gemini Carbon or Neon</td><td>Gemini Helium or Hydrogen</td></tr>
 						<tr><td>Other agents</td><td>The strongest model offered</td><td>A mid-tier one</td></tr>
 					</table>
 				</div>
-				<p class="note">Model names as of December 2026. They change often, so check your tool’s model menu. We use Claude and Codex ourselves and haven’t tried this guide with Gemini or other agents. We don’t rank them.</p>
+				<p class="note">Model names as of December 2026. They change often, so check your tool’s model menu. We use Claude and Codex ourselves and haven’t tried this guide with Google’s or other agents. Google moved individual accounts from Gemini CLI to Antigravity CLI in June 2026. We don’t rank them.</p>
 			</section>
 
 			<section id="rules">
 				<h3>Rules the agent keeps</h3>
 				<ul>
 					<li>It never changes, patches or reads the memory of the game.</li>
-					<li>It doesn’t play for you: no combat, farming, items or chat. It sends test taps such as Play, Exit and Enter World, or tells you what to tap. Blizzard decides how its rules apply, and the risk for your account is yours. Read <a href="account-safety.html">account safety</a> first.</li>
-					<li>You sign in. The agent never sees your login.</li>
+					<li>It doesn’t play for you: no combat, farming, items or chat.</li>
+					<!-- taps-policy: keep in step with rule 3 in DEVICE-AGENT.md -->
+					<li>It taps only in ForeverGo’s launcher and settings. From Play until the game has closed, you do every input, and the agent tells you what to tap. Blizzard decides how its rules apply. Read <a href="account-safety.html">account safety</a> first.</li>
+					<li>You sign in. The agent stops screenshots and logs before the app opens or the game starts, and resumes when you say a safe screen is showing. What its tools print can reach the company that runs the model, so it filters logs on your computer first.</li>
 					<li>It never clears the app’s data and asks you to back up settings before a risky step.</li>
 					<li>A driver from a file is code that runs inside the app. The agent adds one only when you chose it and trust where it came from.</li>
 					<li>No root, no forced clocks, no switched-off heat protection.</li>
-					<li>Logins, chat, names and device IDs stay out of everything it writes for sharing. Screenshots only with chat and names hidden.</li>
+					<li>Logins, chat, names and device IDs stay out of every draft. No report zip or raw log is shared, and screenshots only with chat and names hidden.</li>
+					<li>It publishes nothing. It writes drafts and a local patch; posting, pushing or opening a pull request needs your yes each time.</li>
 				</ul>
 				<p>Read each command before you approve it. You can stop at any time; ask the agent to restore your settings first.</p>
 			</section>
@@ -141,9 +144,9 @@ Ask me before the first ADB command, before installing anything, and before any 
 				<p class="kicker">Give back</p>
 				<h2 class="title">What comes back</h2>
 				<ol>
-					<li><strong>A device report.</strong> Post it in the <a href="https://discord.gg/dxD5qAEGK">Discord help forum</a>. A phone that doesn’t start, or a driver that was slower, is worth posting too.</li>
+					<li><strong>A device report draft.</strong> Read it, then post it in the <a href="https://discord.gg/dxD5qAEGK">Discord help forum</a>. A phone that doesn’t start, or a driver that was slower, is worth posting too.</li>
 					<li><strong>A bug report.</strong> For a fault that repeats, <a href="https://github.com/racha/ForeverGo/issues">check the open issues</a> or <a href="https://github.com/racha/ForeverGo/issues/new?template=bug_report.yml">open one</a> with the lines that matter from the debug report.</li>
-					<li><strong>A pull request.</strong> When a change in the app would give every phone with your GPU the better setup, the agent can prepare it with a test. Pull requests go to the <code>beta4</code> branch of <a href="https://github.com/racha/ForeverGo">racha/ForeverGo</a>.</li>
+					<li><strong>A patch for a pull request.</strong> When a change in the app would give other phones with your GPU the better setup, the agent can prepare it on your computer with a test. You read the diff and decide whether it is pushed. Pull requests go to the <code>beta4</code> branch of <a href="https://github.com/racha/ForeverGo">racha/ForeverGo</a>; a change that rests on one phone is a proposal until a second owner repeats it.</li>
 				</ol>
 				<p>The <a href="https://github.com/racha/ForeverGo/blob/main/DEVICE-AGENT.md">full guide</a> has the report template, what we have learned about each driver so far, the debug report’s contents, known traps and the steps for building ForeverGo Dev.</p>
 			</section>
