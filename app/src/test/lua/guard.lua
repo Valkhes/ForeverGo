@@ -8,6 +8,18 @@ local SELF = debug.getinfo(1, "S").source
 
 local guard = { violations = {} }
 
+-- The game's string.format refuses whole numbers outside 32 bits. Plain Lua takes them.
+local format = string.format
+function string.format(text, ...)
+	local n = 0
+	for kind in text:gsub("%%%%", ""):gmatch("%%[-+ #0-9.]*(%a)") do
+		n = n + 1
+		local v = (kind == "d" or kind == "i") and tonumber((select(n, ...)))
+		if v and (v < -2 ^ 31 or v >= 2 ^ 31) then error("integer overflow attempting to store " .. format("%.0f", v), 2) end
+	end
+	return format(text, ...)
+end
+
 local ANY = {}
 local CVAR = { files = { ["Control.lua"] = true } }
 local OVERRIDE = { files = { ["Control.lua"] = true, ["ForeverGo.lua"] = true } }

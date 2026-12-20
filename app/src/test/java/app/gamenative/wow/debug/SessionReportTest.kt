@@ -58,6 +58,11 @@ class SessionReportTest {
         assertEquals(setOf("session", "logcat", "addon", "wine", "process", "frames"), SessionReport.parts(text).keys)
     }
 
+    @Test fun theSavedCopyOfAPhoneOnForWeeks() {
+        val saved = SessionReport.saved(listOf("ForeverGoDebug = {", "\"~${WALL / 1000} 2195256758\",", "\"2195256258 state I before\",", "}"))
+        assertEquals(listOf(WALL / 1000 * 1000 - 500), saved.map { it.first })
+    }
+
     @Test fun endingsInPlainWords() {
         val dir = session(lines = arrayOf(line(0, "session", "game start"), line(1, "addon", "blocked: ForeverGo UseAction() (blocked), last button Bank, 0.1 s before < x", DebugLevel.ERROR), line(2, "addon", "lua: error: [Other] Other/x.lua:3: boom < Other", DebugLevel.ERROR)))
         fun first(exit: ProcessExit?) = report(dir, exit).findings.first().text

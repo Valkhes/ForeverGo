@@ -34,13 +34,25 @@ local function plain(v)
 	return tostring(v)
 end
 
-local function ms() return math.floor(GetTime() * 1000) end
+-- As text: GetTime() is the phone's uptime, and the game's %d refuses numbers from 2^31, which is 24.9 days.
+local function ms() return ("%.0f"):format(math.floor(GetTime() * 1000)) end
 
-function ns.Debug(part, text, level, private)
-	if not ns.debugOn then return end
+-- The log must never show the player an error: what fails in here is written down once and goes no further.
+local failed
+local function quiet(fn)
+	return function(...)
+		local ok, err = pcall(fn, ...)
+		if ok or failed then return end
 
+		failed, last = true, last + 1
+		-- No time, as the clock may be what failed: the app takes its own.
+		queue[last] = "? log E the log itself failed: " .. plain(err):gsub("%c", " "):sub(1, LINE_MAX)
+	end
+end
+
+local write = quiet(function(part, text, level, private)
 	text = plain(text):gsub("%s*\n%s*", " < "):gsub("%c", " "):sub(1, LINE_MAX)
-	local line = ("%d %s %s %s"):format(ms(), part, level or "I", text)
+	local line = ("%s %s %s %s"):format(ms(), part, level or "I", text)
 	ringAt = ringAt % RING_MAX + 1
 	ring[ringAt] = line
 	if private then return end
@@ -49,7 +61,9 @@ function ns.Debug(part, text, level, private)
 
 	last = last + 1
 	queue[last] = line
-end
+end)
+
+function ns.Debug(...) if ns.debugOn then write(...) end end
 local log = ns.Debug
 
 -- ---- live: the strip ----
@@ -109,8 +123,8 @@ local function paint()
 		log("log", count .. " lines left out: too many at once", "E")
 	end
 
-	seq = seq % 65535 + 1
 	local text, start = nextText()
+	seq = seq % 65535 + 1
 	local values = frameCells(seq, start, text)
 	for i = 1, CELLS do
 		local v = values[i]
@@ -144,7 +158,7 @@ local function build()
 		painted[i] = 0
 	end
 	place()
-	strip:SetScript("OnUpdate", paint)
+	strip:SetScript("OnUpdate", quiet(paint))
 end
 
 -- ---- what the game says ----
@@ -223,9 +237,9 @@ local function onError(message, level)
 	reported = reported + 1
 	if reported > 200 then return end
 
-	log("lua", ("error: [%s] %s < %s"):format(addonOf(text) or "Blizzard", text:gsub("Interface[\\/]AddOns[\\/]", ""), stack(level or 3)), "E")
+	log("lua", ("error: [%s] %s < %s"):format(addonOf(text) or "Blizzard", text:gsub("Interface[\\/]AddOns[\\/]", ""), stack(level)), "E")
 end
-ns.DebugError = onError
+ns.DebugError = quiet(function(message) onError(message, 6) end)
 
 local function onBlocked(kind, addon, func)
 	local before = lastPress and ("last button %s, %.1f s before"):format(lastPress, GetTime() - lastPressAt) or "no button before"
@@ -401,18 +415,18 @@ local function dumpState()
 	log("layout", ("%d places saved, %d frames moved"):format(count(ns.char and ns.char.layout), count(ns.db and ns.db.hud)))
 end
 
-function ns.DebugDump(why)
+ns.DebugDump = quiet(function(why)
 	if not ns.debugOn then return end
 
 	local w, h = GetPhysicalScreenSize()
 	log("log", "full state: " .. why)
-	if ns.HookButtons then pcall(ns.HookButtons, onClick) end
+	if ns.HookButtons then pcall(ns.HookButtons, quiet(onClick)) end
 	log("screen", ("%sx%s, interface %.0fx%.0f, scale %s, cutout %.0f"):format(plain(w), plain(h), UIParent:GetWidth(), UIParent:GetHeight(), plain(UIParent:GetEffectiveScale()), ns.Cutout()))
 	for _, part in ipairs({ dumpState, dumpSettings, dumpCVars, dumpFrames }) do
 		local ok, err = pcall(part)
 		if not ok then log("log", "part of the state failed: " .. plain(err), "W") end
 	end
-end
+end)
 
 -- ---- sampled ----
 
@@ -464,7 +478,7 @@ local function start()
 	for event in pairs(EVENTS) do
 		if not (C_EventUtils and C_EventUtils.IsEventValid) or C_EventUtils.IsEventValid(event) then pcall(event:find("^UNIT_") and listener.RegisterUnitEvent or listener.RegisterEvent, listener, event, "player") end
 	end
-	listener:SetScript("OnUpdate", sample)
+	listener:SetScript("OnUpdate", quiet(sample))
 	-- Ours stays in the chain once set, because another addon may have put its own on top; off, it only passes the error on.
 	if not chained and geterrorhandler and seterrorhandler then
 		chained = geterrorhandler()
@@ -486,10 +500,10 @@ local function stop()
 	if strip then strip:Hide() end
 end
 
-function ns.SetDebug(on)
+ns.SetDebug = quiet(function(on)
 	if not not on == not not ns.debugOn then return end
 	if on then start() ns.DebugDump("switched on") else stop() end
-end
+end)
 
 listener:SetScript("OnEvent", function(_, event, ...)
 	local ok, part, text, level, private = pcall(EVENTS[event], ...)
@@ -502,7 +516,7 @@ local function save()
 	if not ns.debugOn then return end
 
 	local out = type(ForeverGoDebug) == "table" and ForeverGoDebug or {}
-	out[#out + 1] = ("~%d %d"):format(time(), ms())
+	out[#out + 1] = ("~%d %s"):format(time(), ms())
 	for n = 1, RING_MAX do
 		local line = ring[(ringAt + n - 1) % RING_MAX + 1]
 		if line then out[#out + 1] = line end
@@ -518,25 +532,27 @@ local function save()
 	ForeverGoDebug = out
 end
 
+local function listen(event, fn) ns.Listen(event, quiet(fn)) end
+
 local clock = GetTimePreciseSec or GetTime
 local started = clock()
-ns.Listen("ADDON_LOADED", function(name)
+listen("ADDON_LOADED", function(name)
 	if name == addonName and not ns.debugOn then ForeverGoDebug = nil end
 	if ns.debugOn then log("addons", ("loaded %s, %.0f ms after ForeverGo"):format(plain(name), (clock() - started) * 1000)) end
 end)
-ns.Listen("PLAYER_LOGIN", function()
+listen("PLAYER_LOGIN", function()
 	if not ns.debugOn then return end
 
 	place()
 	dumpAddons()
 	ns.DebugDump("login")
 end)
-ns.Listen("PLAYER_LOGOUT", save)
-ns.Listen("FWT_SCREEN", function() if strip then place() end end)
-ns.Listen("FWT_SETTING", function(key) if ns.debugOn then log("settings", ("%s = %s"):format(plain(key), plain(ns.Get(key)))) end end)
-ns.Listen("FWT_DOCK_CHANGED", function() if ns.debugOn then log("window", "docked up to " .. plain(ns.PanelRight())) end end)
-ns.Listen("FWT_ENABLED", function(on) if ns.debugOn then log("state", "touch session " .. (on and "on" or "off")) end end)
-ns.Listen("FWT_EDIT", function(on) if ns.debugOn then log("layout", "Edit Mode " .. (on and "on" or "off")) end end)
+listen("PLAYER_LOGOUT", save)
+listen("FWT_SCREEN", function() if strip then place() end end)
+listen("FWT_SETTING", function(key) if ns.debugOn then log("settings", ("%s = %s"):format(plain(key), plain(ns.Get(key)))) end end)
+listen("FWT_DOCK_CHANGED", function() if ns.debugOn then log("window", "docked up to " .. plain(ns.PanelRight())) end end)
+listen("FWT_ENABLED", function(on) if ns.debugOn then log("state", "touch session " .. (on and "on" or "off")) end end)
+listen("FWT_EDIT", function(on) if ns.debugOn then log("layout", "Edit Mode " .. (on and "on" or "off")) end end)
 
 ns.DebugStrip = { Cells = frameCells, Text = TEXT }
-if ns.app.debug then start() end
+if ns.app.debug then quiet(start)() end

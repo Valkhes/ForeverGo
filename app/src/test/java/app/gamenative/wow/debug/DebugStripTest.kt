@@ -60,6 +60,15 @@ class DebugStripTest {
         assertTrue(lines[2].text.startsWith("input: LeftButton"))
     }
 
+    @Test fun aPhoneOnForWeeksKeepsItsClock() {
+        val lines = ArrayList<DebugStrip.Line>()
+        val frame = IntArray(DebugStrip.BYTES).also { it[3] = 1 }
+        "~2195256758\n2195256768 state I late\n? log E no clock\n".forEachIndexed { i, c -> frame[DebugStrip.HEADER + i] = c.code }
+        DebugStrip.Stream(lines::add).add(frame, 2_195_256_800)
+        assertEquals(listOf(2_195_256_810L, null), lines.map { it.boot })
+        assertEquals(listOf("state: late", "log: no clock"), lines.map { it.text })
+    }
+
     @Test fun aMissedFrameIsWrittenDownAndReadingGoesOn() {
         val lines = ArrayList<DebugStrip.Line>()
         val stream = DebugStrip.Stream(lines::add)

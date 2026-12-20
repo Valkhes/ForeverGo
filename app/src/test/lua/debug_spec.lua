@@ -5,10 +5,12 @@ local DIR = "app/src/main/assets/wow/addons/ForeverGo/"
 local TEXT = 113
 local SECRET = {}
 
-local clock, combat, cvars, created, said = 1.5, false, { uiScale = "1" }, {}, {}
+-- A phone on for 25.4 days: past 2^31 milliseconds.
+local clock, combat, cvars, created, said = 2195256.758, false, { uiScale = "1" }, {}, {}
 local handler = function(message) said[#said + 1] = "stock " .. tostring(message) end
 
 function GetTime() return clock end
+function GetTimePreciseSec() return clock end
 function time() return 5000 end
 function InCombatLockdown() return combat end
 function GetCVar(name) return cvars[name] end
@@ -95,7 +97,7 @@ local function live()
 			local before = table.concat(out)
 			if before ~= "" and before:sub(-1) ~= "\n" then
 				local at = text:find("\n", 1, true)
-				assert(start == 255 and not at or start == (at or #text), "first whole line of frame " .. n)
+				assert(start == 255 and (not at or at == TEXT) or start == (at or #text), "first whole line of frame " .. n)
 			elseif before ~= "" then
 				assert(start == 0, "a frame that begins with a line")
 			end
@@ -149,13 +151,13 @@ ns.Listen("FWT_TEST", function() error("listener broke") end)
 ns.Fire("FWT_TEST")
 
 local out = live()
-assert(out:sub(1, 6) == "~1500\n", "the clock comes first")
+assert(out:sub(1, 12) == "~2195256758\n", "the clock comes first")
 local function has(text) return out:find(text, 1, true) ~= nil end
-assert(has("1500 state I world entered (login)"), "world entered")
-assert(has("1500 blocked E BadAddOn UseAction() (blocked), last button ForeverGoMenu, 0.0 s before"), "blocked, and what was pressed")
-assert(has("1500 input I LeftButton down on ForeverGoMenu"), "the press and its target")
+assert(has("2195256758 state I world entered (login)"), "world entered")
+assert(has("2195256758 blocked E BadAddOn UseAction() (blocked), last button ForeverGoMenu, 0.0 s before"), "blocked, and what was pressed")
+assert(has("2195256758 input I LeftButton down on ForeverGoMenu"), "the press and its target")
 assert(has("uiScale = 0.8, by ForeverGo") and has("uiScale = 0.9, by the game"), "who changed a CVar")
-assert(has("1500 lua E error: [Other] Other/x.lua:3: boom"), "an addon's error")
+assert(has("2195256758 lua E error: [Other] Other/x.lua:3: boom"), "an addon's error")
 assert(select(2, out:gsub("x.lua:3: boom", "")) == 1, "the same error once")
 assert(has("lua E error: secret") and has("listener broke"), "a secret error and one of ours")
 assert(#said >= 3 and said[#said]:find("listener broke"), "the stock handler still runs")
@@ -169,11 +171,11 @@ out = live()
 assert(has("an error") and has("lines left out"), "errors stay, the rest is counted")
 
 -- ---- saved ----
-clock = 20
+clock = 2195276.5
 ns.Debug("test", "last one")
 ns.Fire("PLAYER_LOGOUT")
 local saved = table.concat(ForeverGoDebug, "\n")
-assert(ForeverGoDebug[1] == "~5000 20000" and saved:find("20000 test I last one", 1, true), "the saved copy has its own clock")
+assert(ForeverGoDebug[1] == "~5000 2195276500" and saved:find("2195276500 test I last one", 1, true), "the saved copy has its own clock")
 for _ = 1, 4 do ns.Fire("PLAYER_LOGOUT") end
 assert(#ForeverGoDebug <= 1501 and ForeverGoDebug[1]:sub(1, 1) == "~", "the saved copy is limited and starts with a clock")
 
@@ -188,6 +190,30 @@ assert(ns.debugOn and strip().shown and live():find("full state: switched on", 1
 fire("UNIT_SPELLCAST_FAILED", "player", "guid", 133)
 ns.Fire("PLAYER_LOGOUT")
 assert(table.concat(ForeverGoDebug, "\n"):find("cast W failed 133", 1, true), "a failed cast is in the saved copy")
+
+-- ---- the log itself fails ----
+local now, before = GetTime, #said
+function GetTime() error("no clock") end
+for _ = 1, 3 do
+	ns.Debug("test", "lost")
+	ns.DebugDump("lost")
+	ns.DebugError("lost")
+	fire("GLOBAL_MOUSE_DOWN", "LeftButton")
+	fire("PLAYER_ENTERING_WORLD", true, false)
+	strip().scripts.OnUpdate()
+	strip().scripts.OnUpdate()
+	listener.scripts.OnUpdate(listener, 11)
+	ns.Fire("PLAYER_LOGIN")
+	ns.Fire("ADDON_LOADED", "Other")
+	ns.Fire("PLAYER_LOGOUT")
+end
+ns.SetDebug(false)
+ns.SetDebug(true)
+load(true)
+assert(#said == before, "the player sees nothing: " .. tostring(said[#said]))
+GetTime = now
+out = live()
+assert(select(2, out:gsub("the log itself failed", "")) == 1 and has("? log E the log itself failed: "), "written down once")
 
 assert(TEXT == ns.DebugStrip.Text)
 io.write("debug_spec: ok\n")

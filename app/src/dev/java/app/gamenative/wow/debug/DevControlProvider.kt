@@ -81,7 +81,7 @@ class DevControlProvider : ContentProvider() {
             .put("game", if (PluviaApp.xEnvironment != null) "running" else "stopped")
             .put(FRAME_GENERATION, if (FrameGeneration.isEnabled(context)) "on" else "off")
             .put(FG_ENGINE, FrameGeneration.engine(context).key)
-            .put("fg_engine_running", container?.takeIf { DevScreens.quickMenu?.lsfg?.isAvailable == true }?.let { LsfgVkManager.engine(it).key } ?: "none")
+            .put("fg_engine_running", container?.takeIf { DevScreens.quickMenu?.lsfg?.isAvailable == true && LsfgVkManager.multiplier(it) > 1 }?.let { LsfgVkManager.engine(it).key } ?: "none")
             .put(FG_SPACING, if (VulkanRenderer.isEvenFrameSpacing()) "even" else "off")
             .put(DEBUG_LOG, if (DebugLog.isEnabled(context)) "on" else "off")
             .put("status", DevStatus.load(context)?.json(System.currentTimeMillis()) ?: "off")
