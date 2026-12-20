@@ -505,10 +505,12 @@ internal suspend fun prepareLaunch(
             "game place" to place.orEmpty(),
         ),
     )
-    when {
-        blocker != null -> app.gamenative.wow.debug.DebugParts.framegen.warn { "off: $blocker" }
-        !FrameGeneration.isArmed(context) -> app.gamenative.wow.debug.DebugParts.framegen.log { "not chosen: ${if (FrameGeneration.hasDll(context)) "switched off" else "no Lossless.dll"}" }
-        else -> app.gamenative.wow.debug.DebugParts.framegen.log { "chosen, shaders from the player's Lossless.dll" }
+    if (blocker == null) app.gamenative.wow.debug.DebugParts.framegen.log {
+        when {
+            frameGeneration -> "chosen: ${engine.fullName}"
+            FrameGeneration.isEnabled(context) -> "not chosen: ${engine.fullName} without Lossless.dll"
+            else -> "not chosen: switched off"
+        }
     }
     if (BuildConfig.DEV) app.gamenative.wow.debug.DevLog.launch(graphicsSummary)
     val container = containerManager.getContainerById(CONTAINER_ID)

@@ -23,6 +23,7 @@ internal object DebugFindings {
     private val STORAGE_LOST = Regex("""^unmounted|MEDIA_(?:EJECT|UNMOUNTED|REMOVED|BAD_REMOVAL)|changed: .* (?:ejecting|unmounted|removed|bad_removal)$""")
     private val DUMPED = Regex("""DEBUG\s*: .*name: .*>>> (.*) <<<""")
     private val FRAME = Regex("""DEBUG\s*: +#00 pc [0-9a-f]+ +(\S+)(?: \((?!BuildId)(.*?)\+\d+\))?""")
+    private val FRAMEGEN = Regex("""^(failed|refused) engine="(.*?)" reason="?(.*?)"?$""")
     private const val DUMP_LINES = 200
     private val HOT = setOf("SEVERE", "CRITICAL", "EMERGENCY", "SHUTDOWN")
 
@@ -56,7 +57,11 @@ internal object DebugFindings {
         add("heat", first { line -> line.part == "phone" && HOT.any { "thermal $it" in line.text } }) { "The phone got too hot and slowed down" }
         add("low_memory", first { it.part == "phone" && ("(LOW)" in it.text || "out of memory" in it.text) }) { "The phone ran low on memory" }
         add("network", first { it.part == "phone" && it.text.startsWith("network lost") }) { "The network connection was lost" }
-        add("framegen_off", first { it.part == "framegen" && it.text.startsWith("off:") }) { "Frame generation did not run: ${it.text.removePrefix("off:").trim()}" }
+        lines.filter { it.part == "framegen" }.mapNotNull { line ->
+            val (how, engine, reason) = FRAMEGEN.find(line.text)?.destructured ?: return@mapNotNull null
+            if (how == "failed") Finding("framegen_failed", "Frame generation failed: $engine, $reason", line.time.wall)
+            else Finding("framegen_off", "Frame generation did not run: $engine, ${reason.replace('_', ' ')}", line.time.wall)
+        }.distinctBy { it.text }.forEach(::add)
         lines.mapNotNull { line -> BLOCKED.find(line.text)?.takeIf { line.part == "addon" }?.let { line to it.groupValues } }
             .groupBy { (_, groups) -> groups[1] + groups[2] }.values.take(5).forEach { same ->
                 val (line, groups) = same.first()

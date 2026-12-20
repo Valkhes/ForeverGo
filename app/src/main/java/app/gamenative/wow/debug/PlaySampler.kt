@@ -12,6 +12,7 @@ import android.os.Process
 import android.os.SystemClock
 import android.system.Os
 import android.system.OsConstants
+import app.gamenative.wow.FrameGenReport
 import com.winlator.xenvironment.ImageFs
 import java.io.File
 import java.util.Locale
@@ -39,6 +40,7 @@ internal object PlaySampler {
             while (mine == run && DebugTimeline.on) {
                 runCatching { sampler.sample(slow = tick++ % SLOW_TICKS == 0) }.onFailure { DebugParts.phone.warn { "sample failed: $it" } }
                 FrameLog.report()
+                FrameGenReport.collect()
                 Thread.sleep(TICK_MS)
             }
         }
@@ -46,6 +48,7 @@ internal object PlaySampler {
 
     fun stop() {
         run++
+        if (DebugTimeline.on) FrameGenReport.collect()
         FrameLog.stop()
         StorageLog.stopMounts()
     }

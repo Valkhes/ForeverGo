@@ -79,6 +79,16 @@ class SessionReportTest {
         assertEquals("The game ended by itself: exit code 3", ended(3))
     }
 
+    @Test fun aFrameGenerationEngineThatFailedOrWasRefusedIsNamedOnce() {
+        val failed = "failed engine=\"WFG 72d145b\" reason=\"engine could not be created\""
+        val dir = session(lines = arrayOf(
+            line(0, "session", "game start"), line(1, "framegen", "refused engine=\"LSFG 3.1\" reason=missing_shaders"), line(2, "framegen", "on engine=\"ZeroFG 1.3.0\" multiplier=2"),
+            line(3, "framegen", "off engine=\"ZeroFG 1.3.0\""), line(4, "framegen", failed), line(5, "framegen", failed), line(6, "app", failed),
+        ))
+        val found = report(dir).findings.filter { it.id.startsWith("framegen") }.map { it.id to it.text }
+        assertEquals(listOf("framegen_off" to "Frame generation did not run: LSFG 3.1, missing shaders", "framegen_failed" to "Frame generation failed: WFG 72d145b, engine could not be created"), found)
+    }
+
     @Test fun aCrashDumpNamesTheProgramAndThePlace() {
         val dir = session(lines = arrayOf(line(0, "session", "game start")))
         File(dir, "logcat.log").writeText(

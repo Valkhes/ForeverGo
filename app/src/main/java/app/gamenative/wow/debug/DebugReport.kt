@@ -7,7 +7,10 @@ import android.os.Process
 import androidx.core.content.FileProvider
 import android.os.SystemClock
 import app.gamenative.BuildConfig
+import app.gamenative.ui.screen.wow.CONTAINER_ID
 import app.gamenative.ui.screen.wow.GamePath
+import app.gamenative.utils.LsfgVkManager
+import app.gamenative.wow.FrameGenEngine
 import app.gamenative.wow.FrameGeneration
 import app.gamenative.wow.GraphicsDrivers
 import app.gamenative.wow.GraphicsRecovery
@@ -20,6 +23,7 @@ import app.gamenative.wow.touch.TouchOption
 import app.gamenative.wow.touch.TouchSession
 import app.gamenative.wow.touch.TouchSettings
 import app.gamenative.wow.ui.components.Links
+import com.winlator.container.ContainerManager
 import java.io.File
 import java.io.RandomAccessFile
 import java.text.SimpleDateFormat
@@ -100,8 +104,10 @@ object DebugReport {
         val settings = part("settings", emptyMap()) { changedSettings(context) }
         val graphics = part("last graphics", null) { lastGraphics(context) }?.let { "Last graphics launch: $it" }
         val place = GamePlace.of(context, gameFolder?.parentFile ?: File(GamePath.load(context)))
+        val frameGeneration = part("frame generation", JSONObject()) { frameGeneration(context) }
         val systemExtras = part("system", emptyList()) { listOf(
             "Game place: ${place ?: "unknown"}",
+            "Frame generation settings: ${frameGeneration.keys().asSequence().joinToString { "$it ${frameGeneration[it]}" }}",
             "Memory page size: ${GameConfigSnapshot.memoryPageSize()}",
             "Vulkan hardware: ${GameConfigSnapshot.vulkanHardwareSummary(context)}",
             "Free storage: ${GameConfigSnapshot.storageSummary(context, gameFolder)}",
@@ -113,7 +119,7 @@ object DebugReport {
             facts.map { (name, value) -> "Phone, $name: $value" }.joinToString("\n", "\n", "\n") + configSection + "\n" +
             part("launches", "") { LaunchHistory.report(context) } + "\n" + part("exits", "") { GraphicsRecovery.exitReport(context) }
         put("summary.json") {
-            summaryJson(main, sessions, facts, settings, known).put("game", place?.json() ?: JSONObject.NULL).put("launches", launchesJson(context)).toString(1)
+            summaryJson(main, sessions, facts, settings, known).put("game", place?.json() ?: JSONObject.NULL).put("frameGeneration", frameGeneration).put("launches", launchesJson(context)).toString(1)
         }
         sessions.forEach { session ->
             val at = if (session === main) "" else "sessions/${session.session.dir.name}/"
@@ -222,6 +228,7 @@ object DebugReport {
         GraphicsDrivers.chosen(context)?.let { put("driver", it) }
         GraphicsTuning.snapshot(context).takeIf { it.isNotEmpty() }?.let { put("graphicsTuning", it) }
         if (FrameGeneration.isArmed(context)) put("frameGeneration", "on")
+        FrameGeneration.engine(context).takeIf { it != FrameGenEngine.LSFG }?.let { put("frameGenerationEngine", it.key) }
         put("resolution", RenderSizes.selected.label)
     }
 
@@ -235,11 +242,18 @@ object DebugReport {
         .put("session", main?.let(::sessionJson) ?: JSONObject.NULL)
         .put("olderSessions", JSONArray(sessions.filter { it !== main }.map(::sessionJson)))
 
+    /** What the player has set, whether or not it runs. The multiplier belongs to the game's container, and is 0 when the Quick Menu has it off. */
+    private fun frameGeneration(context: Context): JSONObject {
+        val multiplier = ContainerManager(context).getContainerById(CONTAINER_ID)?.let(LsfgVkManager::multiplier)
+        return JSONObject().put("on", FrameGeneration.isEnabled(context)).put("engine", FrameGeneration.engine(context).fullName)
+            .put("multiplier", multiplier ?: JSONObject.NULL).put("losslessDll", FrameGeneration.hasDll(context))
+    }
+
     /** Newest first. A change of place between two launches shows here. */
     private fun launchesJson(context: Context) = JSONArray(
         LaunchHistory.list(context).asReversed().map { launch ->
             JSONObject().put("at", launch.at).put("app", launch.app).put("place", launch.place ?: JSONObject.NULL).put("wrapper", launch.wrapper).put("driver", launch.planned)
-                .put("dxvk", launch.dxvk).put("resolution", launch.resolution).put("frameGeneration", launch.frameGeneration)
+                .put("dxvk", launch.dxvk).put("resolution", launch.resolution).put("frameGeneration", launch.frameGeneration).put("engine", launch.engine ?: JSONObject.NULL)
                 .put("seconds", launch.seconds ?: JSONObject.NULL).put("ended", launch.ended ?: JSONObject.NULL)
         },
     )
