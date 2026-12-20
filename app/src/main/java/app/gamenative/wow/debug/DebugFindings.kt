@@ -12,6 +12,7 @@ internal data class Finding(val id: String, val text: String, val at: Long? = nu
 internal object DebugFindings {
     val ENDINGS = setOf("app_crash", "game_exit", "no_ending")
     private const val ENTERED = "state: world entered"
+    private const val LEFT = "state: world left"
     private val DEVICE_LOST = Regex("""(?i)VK_ERROR_DEVICE_LOST|device (?:was |is )?lost|gpu hang""")
     private val NO_MEMORY = Regex("""VK_ERROR_OUT_OF_(?:DEVICE|HOST)_MEMORY|DXGI_ERROR_OUT_OF_MEMORY|failed to allocate (?:device )?memory""", RegexOption.IGNORE_CASE)
     private val GAME_CRASH = Regex("""(?i)unhandled (?:page fault|exception)|ERROR #\d+""")
@@ -32,6 +33,8 @@ internal object DebugFindings {
     private val CLOSING = Regex("""Closing the game: \w+ after (\d+) ms""")
     private const val ASKED_BEFORE_MS = 5_000L
     private const val ASKED_AFTER_MS = 1_000L
+    // The game's first picture can be black for a moment.
+    private const val OPENING_BLACK_MS = 5_000L
     private const val DUMP_LINES = 200
     private val HOT = setOf("SEVERE", "CRITICAL", "EMERGENCY", "SHUTDOWN")
 
@@ -64,13 +67,13 @@ internal object DebugFindings {
         val loading = loading(lines)
         val pictures = lines.filter { it.part == "frames" }
         // A still picture is normal while loading, but not when it outlasts the loading screen.
-        fun picture(match: (String) -> Boolean) = pictures.firstOrNull { line ->
+        fun picture(match: (DebugLine) -> Boolean) = pictures.firstOrNull { line ->
             val over = loading.firstOrNull { line.time.boot in it }?.let { it.last + AFTER_LOADING_MS }
-            match(line.text) && (over == null || lines.last().time.boot > over && pictures.none { PICTURE_OVER.containsMatchIn(it.text) && it.time.boot in line.time.boot..over })
+            match(line) && (over == null || lines.last().time.boot > over && pictures.none { PICTURE_OVER.containsMatchIn(it.text) && it.time.boot in line.time.boot..over })
         }
-        add("black", picture { "picture is black" in it }) { "The picture went black" }
-        add("frozen", picture { "hasn't changed" in it }) { "The picture froze while the game kept running" }
-        add("no_frames", picture { it.startsWith("no frame") }?.takeUnless { quitting(lines, it) }) { "The game stopped drawing: ${it.text}" }
+        add("black", picture { "picture is black" in it.text && !opening(pictures, it) }) { "The picture went black" }
+        add("frozen", picture { "hasn't changed" in it.text }) { "The picture froze while the game kept running" }
+        add("no_frames", picture { it.text.startsWith("no frame") && !quitting(lines, it) && !loggingOut(lines, it) }) { "The game stopped drawing: ${it.text}" }
         add("heat", first { line -> line.part == "phone" && HOT.any { "thermal $it" in line.text } }) { "The phone got too hot and slowed down" }
         add("low_memory", first { it.part == "phone" && ("(LOW)" in it.text || "out of memory" in it.text) }) { "The phone ran low on memory" }
         add("network", first { it.part == "phone" && it.text.startsWith("network lost") }) { "The network connection was lost" }
@@ -99,11 +102,34 @@ internal object DebugFindings {
      */
     private fun quitting(lines: List<DebugLine>, silent: DebugLine): Boolean {
         val at = silent.time.boot
-        val world = lines.lastOrNull { it.part == "addon" && it.time.boot <= at && (ENTERED in it.text || it.text == "state: world left") }
+        val world = world(lines, at)
         if (world == null && !askedToQuit(lines, silent) || world != null && ENTERED in world.text) return false
         if (lines.any { it.part == "frames" && it.time.boot >= at && it.text.startsWith("frames again") || it.part == "process" && SIGNAL.containsMatchIn(it.text) }) return false
 
         return lines.any { it.part == "session" && it.text == "game ended: guest_exit_0" && it.time.boot in at..at + QUIT_MS }
+    }
+
+    /** The last time before [at] that the player entered or left the world. */
+    private fun world(lines: List<DebugLine>, at: Long) =
+        lines.lastOrNull { it.part == "addon" && it.time.boot <= at && (ENTERED in it.text || it.text == LEFT) }
+
+    /** [silent] is the way from the world to the character screen: it began as the world was left, frames came back, and the next silence is a normal quit. */
+    private fun loggingOut(lines: List<DebugLine>, silent: DebugLine): Boolean {
+        val lastFrame = lastFrame(silent) ?: return false
+        val left = world(lines, silent.time.boot)?.takeIf { it.text == LEFT }?.time?.boot ?: return false
+        if (left !in lastFrame - ASKED_BEFORE_MS..lastFrame + ASKED_BEFORE_MS) return false
+
+        val later = lines.filter { it.part == "frames" && it.time.boot >= silent.time.boot }
+        val back = later.firstOrNull { it.text.startsWith("frames again") }?.time?.boot ?: return false
+        return back <= lastFrame + QUIT_MS && later.firstOrNull { it.time.boot > back && SILENT.containsMatchIn(it.text) }?.let { quitting(lines, it) } == true
+    }
+
+    private fun lastFrame(silent: DebugLine) = SILENT.find(silent.text)?.let { silent.time.boot - it.groupValues[1].toLong() }
+
+    /** [black] is the game's very first picture, and the next one came soon. */
+    private fun opening(pictures: List<DebugLine>, black: DebugLine): Boolean {
+        val at = black.time.boot
+        return pictures.any { it.text.startsWith("first frame") && it.time.boot in at - 1_000..at } && pictures.any { it.text == "the picture is back" && it.time.boot in at..at + OPENING_BLACK_MS }
     }
 
     /**
@@ -111,7 +137,7 @@ internal object DebugFindings {
      * app's exit, whose time counts when there was one, or else with a tap or a key. Asking a game that already hangs comes later.
      */
     private fun askedToQuit(lines: List<DebugLine>, silent: DebugLine): Boolean {
-        val lastFrame = silent.time.boot - (SILENT.find(silent.text)?.groupValues?.get(1)?.toLong() ?: return false)
+        val lastFrame = lastFrame(silent) ?: return false
         val closed = lines.firstNotNullOfOrNull { line -> CLOSING.find(line.text)?.takeIf { line.part == "app" }?.let { line.time.boot - it.groupValues[1].toLong() } }
         val asked = closed?.let(::listOf) ?: lines.filter { it.part == "input" && " down" in it.text }.map { it.time.boot }
         return asked.any { it in lastFrame - ASKED_BEFORE_MS..lastFrame + ASKED_AFTER_MS }
@@ -128,7 +154,7 @@ internal object DebugFindings {
             part == "frames" && text == "the picture is back" -> from = time.boot
             part != "addon" -> Unit
             text == "state: loading screen on" -> open = time.boot
-            text == "state: world left" || text == "state: logout or reload" -> from = time.boot
+            text == LEFT || text == "state: logout or reload" -> from = time.boot
             text.startsWith("log: on, ") -> open = open ?: from
             text == "state: loading screen off" -> {
                 open?.let { add(it..time.boot) }
