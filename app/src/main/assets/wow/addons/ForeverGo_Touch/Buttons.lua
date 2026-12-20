@@ -521,7 +521,7 @@ local PANELS = {
 	{ id = "quest", frame = "Quest", name = "Quest Log", icon = [[Interface\Icons\INV_Letter_15]], names = { "QuestLogMicroButton" } },
 	{ id = "social", frame = "Social", name = "Social", icon = [[Interface\Icons\INV_Misc_GroupLooking]], names = { "SocialsMicroButton", "QuickJoinToastButton", "GuildMicroButton" } },
 	{ id = "lfg", frame = "LFG", name = "LFG", icon = [[Interface\Icons\INV_Misc_GroupNeedMore]], names = { "LFDMicroButton", "LFGMicroButton" } },
-	{ id = "gamemenu", frame = "GameMenu", name = "Game Menu", icon = [[Interface\Icons\INV_Misc_Note_01]], names = { "MainMenuMicroButton" } },
+	{ id = "gamemenu", frame = "GameMenu", name = "Game Menu", icon = [[Interface\Icons\INV_Misc_Note_01]], names = { "ForeverGoGameMenu" } },
 }
 
 local bags = roundButton("ForeverywhereTouchBags", function() end, "SecureActionButtonTemplate")
@@ -554,9 +554,7 @@ linkedElement("bags", "Bags", bags, SIZE, LINKED.bags)
 --   Achievements, Adventure Guide (EJMicroButton): click. The last four show only while their micro button exists.
 --   Professions: ProfessionMicroButton, else a macro running ToggleProfessionsBook.
 --   World Map: the client has no map micro button, so a macro running ToggleWorldMap (the TOGGLEWORLDMAP binding's body).
---   Game Menu: MainMenuMicroButton's OnClick returns unless self:IsMouseOver(), never true for a click passed on from our button,
---   so the post-click snippet shows GameMenuFrame through a frame ref instead (secure, out of combat only: a restricted handle may
---   not show an unprotected frame in combat). In combat it only closes the rail; Back (Esc) works.
+--   Game Menu: ForeverGoGameMenu (below).
 --   Spellbook: no secure action; PostClick opens our touch spellbook (ns.Book, Spellbook.lua). Blizzard's stays on its key.
 --   ForeverGo (the crest): no secure action; PostClick opens the settings hub (ns.Hub.Open, its last page).
 local EXTRAS = {
@@ -570,7 +568,7 @@ local CREST = [[Interface\AddOns\ForeverGo\Crest]]
 local FOREVERGO = { id = "forevergo", frame = "ForeverGo", name = "ForeverGo", icon = CREST, names = {} }
 local specs = { forevergo = FOREVERGO }
 for id, spec in pairs(EXTRAS) do specs[id] = spec end
-local NO_BINDING = { forevergo = true, gamemenu = true, spellbook = true }
+local NO_BINDING = { forevergo = true, spellbook = true }
 for i = 1, #PANELS do specs[PANELS[i].id] = PANELS[i] end
 local LABELS = { map = "World Map", lfg = "Group Finder" }
 -- dp. top = distance under the top safe edge, bottom = distance over the cog, label = room for the names left of the slot,
@@ -581,11 +579,17 @@ local RAIL = {
 }
 local RAIL_IDS = { "forevergo", "character", "spellbook", "professions", "talents", "map", "quest", "achievements", "social", "lfg", "guide", "collections", "shop", "gamemenu" }
 local HIDE_SNIPPET = "control:Hide()"
-local GAME_MENU_SNIPPET = [[
-	control:Hide()
-	local menu = control:GetFrameRef("gamemenu")
+
+-- The one way into the game menu: the rail's entry and the "Game menu" action (GoActions.lua) click this. MainMenuMicroButton's
+-- OnClick returns unless self:IsMouseOver(), never true for a click passed on from a button or a macro, so a snippet shows
+-- GameMenuFrame through a frame ref instead (secure, out of combat only: a restricted handle may not show an unprotected frame in
+-- combat). In combat Back (Esc) works.
+local gameMenu = CreateFrame("Button", "ForeverGoGameMenu", UIParent, "SecureHandlerClickTemplate")
+gameMenu:SetAttribute("_onclick", [[
+	local menu = self:GetFrameRef("gamemenu")
 	if menu and not PlayerInCombat() then menu:Show(true) end
-]]
+]])
+gameMenu:HookScript("PostClick", function() if InCombatLockdown() then ns.Print("Game Menu: press Back in combat.") end end)
 
 local railParent = CreateFrame("Frame", "ForeverywhereTouchMenuRailParent", ns.Secure, "SecureHandlerStateTemplate")
 railParent:SetAllPoints(UIParent)
@@ -753,7 +757,6 @@ end
 -- A round button: the entry's icon on the slot look, its name to the left. It acts on release (see onRelease); the post-click wrap
 -- hides the rail once.
 local function makeEntry(spec)
-	local game = spec.id == "gamemenu"
 	local button = CreateFrame("Button", "ForeverywhereTouchRail" .. spec.frame, child, "SecureActionButtonTemplate")
 	button:SetFrameStrata(RAIL.strata)
 	button:SetFrameLevel(RAIL.level + 5)
@@ -769,10 +772,9 @@ local function makeEntry(spec)
 	local gold = _G.NORMAL_FONT_COLOR
 	if gold and gold.GetRGB then button.text:SetTextColor(gold:GetRGB()) end
 	onRelease(button)
-	SecureHandlerWrapScript(button, "OnClick", rail, "return nil, true", game and GAME_MENU_SNIPPET or HIDE_SNIPPET)
+	SecureHandlerWrapScript(button, "OnClick", rail, "return nil, true", HIDE_SNIPPET)
 	button:HookScript("PostClick", function()
 		mirror(false)
-		if game and InCombatLockdown() then ns.Print("Game Menu: press Back in combat.") end
 		if spec.id == "forevergo" and ns.Hub then ns.Hub.Open() end
 		if spec.id == "spellbook" and ns.Book then ns.Book.Open() end
 	end)
@@ -800,7 +802,7 @@ local function layoutRail()
 			if railEntries[id] then railEntries[id]:Hide() end
 		end
 	end
-	if _G.GameMenuFrame then pcall(rail.SetFrameRef, rail, "gamemenu", GameMenuFrame) end
+	if _G.GameMenuFrame then pcall(gameMenu.SetFrameRef, gameMenu, "gamemenu", GameMenuFrame) end
 
 	local g, dp = ns.Grid(), ns.Dp
 	local place = ns.Place("menu")

@@ -699,18 +699,18 @@ for _, keyDown in ipairs({ true, false }) do
 		assert(slotOf(button) and slotOf(button).empty == false and button.icon and button.icon.parent == button, id .. " round slot with its micro icon")
 		assert(wraps[button] and wraps[button].header == rail and wraps[button].pre == "return nil, true" and wraps[button].post:find("control:Hide()", 1, true), id .. " hides the rail securely")
 		eq(button.clicks[1], "LeftButtonUp", id) eq(button.attrs.useOnKeyDown, false, id .. " acts on release")
-		if id ~= "forevergo" and id ~= "gamemenu" and id ~= "spellbook" then eq(button.attrs.type == "click" or button.attrs.type == "macro", true, id) end
+		if id ~= "forevergo" and id ~= "spellbook" then eq(button.attrs.type == "click" or button.attrs.type == "macro", true, id) end
 		assert(button.name and button.text.text == button.name, id .. " has its name label")
 		tapMenu()
 		eq(rail.shown, true, id)
-		eq(tap(button), (id == "forevergo" or id == "gamemenu" or id == "spellbook") and 0 or 1, id .. " fires once (key down " .. tostring(keyDown) .. ")")
+		eq(tap(button), (id == "forevergo" or id == "spellbook") and 0 or 1, id .. " fires once (key down " .. tostring(keyDown) .. ")")
 		eq(ns.railOpen, false, id .. " closed the rail")
 		rail.shown = false
 	end
 end
 cvarKeyDown = true
 eq(api.railEntries.forevergo.attrs.type, nil, "ForeverGo runs no secure action")
-eq(api.railEntries.gamemenu.attrs.type, nil, "Game Menu runs its snippet, not MainMenuMicroButton (IsMouseOver gate)")
+eq(api.railEntries.gamemenu.attrs.clickbutton, _G.ForeverGoGameMenu, "Game Menu: the shared button, not MainMenuMicroButton (IsMouseOver gate)")
 local opened, openedPage = nil, "unset"
 ns.Hub = { Open = function(page) opened, openedPage = ns.railOpen, page end }
 api.railEntries.forevergo.scripts.PostClick()
@@ -739,21 +739,19 @@ do
 	eq(profs, 1, "professions helper calls ToggleProfessionsBook")
 	ToggleWorldMap, ToggleProfessionsBook = nil, nil
 end
-eq(rail.refs.gamemenu, GameMenuFrame, "the rail holds a ref to GameMenuFrame")
--- The Game Menu snippet in a restricted-like environment: the rail hides, the menu shows out of combat only.
-local function runGameMenu(post, inCombat)
-	local shown, hidden = false, false
-	local menuHandle = { Show = function(_, skip) shown = skip end }
-	local control = { Hide = function() hidden = true end, GetFrameRef = function(_, label) return label == "gamemenu" and menuHandle or nil end }
-	local env = { control = control, PlayerInCombat = function() return inCombat end }
-	assert(load("local self, message, button, down = ...\n" .. post, "post", "t", env))(nil, true, "LeftButton", false)
-	return hidden, shown
-end
+-- The Game Menu snippet in a restricted-like environment: the menu shows out of combat only (gamemenu_spec runs it end to end).
 do
-	local hidden, shown = runGameMenu(wraps[api.railEntries.gamemenu].post, false)
-	assert(hidden and shown == true, "Game Menu opens without writing statehidden")
-	hidden, shown = runGameMenu(wraps[api.railEntries.gamemenu].post, true)
-	assert(hidden and shown == false, "no Show of an unprotected frame in combat")
+	local button, shown = _G.ForeverGoGameMenu, nil
+	assert(button.protected and button.refs.gamemenu == GameMenuFrame, "a secure button with a ref to GameMenuFrame")
+	local menuHandle = { Show = function(_, skip) shown = skip end }
+	local function run(inCombat)
+		shown = false
+		local env = { PlayerInCombat = function() return inCombat end }
+		assert(load("local self, button, down = ...\n" .. button.attrs._onclick, "game", "t", env))({ GetFrameRef = function(_, label) return label == "gamemenu" and menuHandle or nil end }, "LeftButton", false)
+		return shown
+	end
+	eq(run(false), true, "Game Menu opens without writing statehidden")
+	eq(run(true), false, "no Show of an unprotected frame in combat")
 end
 
 -- Labels are always there (no hold-to-show): the name to the button's left, right-justified, and the icon sits in the round slot.
