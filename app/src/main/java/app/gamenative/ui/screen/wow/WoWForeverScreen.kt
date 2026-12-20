@@ -473,6 +473,7 @@ internal suspend fun prepareLaunch(
         Timber.w("Frame generation skipped: $it")
         app.gamenative.ui.util.SnackbarManager.show(context.getString(it.message))
     }
+    val place = app.gamenative.wow.debug.GamePlace.of(context, gameRoot)?.toString()
     app.gamenative.wow.debug.LaunchHistory.start(
         context,
         app.gamenative.wow.debug.LaunchHistory.Launch(
@@ -485,6 +486,7 @@ internal suspend fun prepareLaunch(
             resolution = screenSize,
             options = plan.overrides.entries.joinToString("+") { "${it.key.key}:${it.value}" }.ifEmpty { "none" },
             frameGeneration = frameGeneration,
+            place = place,
         ),
     )
     app.gamenative.wow.debug.DriverEvidence.start(context, plan.driver, gpu.isAdreno)
@@ -496,6 +498,7 @@ internal suspend fun prepareLaunch(
             "driver version" to app.gamenative.wow.debug.DevLog.driverVersion(context, plan.driver),
             "resolution" to "${RenderSizes.selected.label}, $screenSize",
             "Proton" to PROTON_VERSION,
+            "game place" to place.orEmpty(),
         ),
     )
     when {

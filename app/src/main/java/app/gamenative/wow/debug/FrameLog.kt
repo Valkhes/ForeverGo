@@ -122,7 +122,8 @@ internal object FrameLog {
     }
 
     private fun shown(): String {
-        val frames = runCatching { presented?.invoke() }.getOrNull() ?: return ""
+        // 0: the renderer counts only while it generates frames.
+        val frames = runCatching { presented?.invoke() }.getOrNull()?.takeIf { it > 0 } ?: return ""
         val now = SystemClock.elapsedRealtime()
         val (before, at) = presentedAt
         presentedAt = frames to now

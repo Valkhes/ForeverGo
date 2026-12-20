@@ -240,11 +240,9 @@ private fun HomeHeader(launcher: LauncherController, modifier: Modifier = Modifi
                 launcher.errorMessage?.let { Text(it, style = Fw.Secondary.copy(color = Fw.Warn), modifier = Modifier.padding(top = 8.dp)) }
             }
         }
-        Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            FwStatusPill(text, tone, Modifier.widthIn(max = 260.dp))
+        if (DebugTimeline.on) FwStatusPill(stringResource(R.string.fw_debugging_on), FwTone.Warn)
 
-            if (DebugTimeline.on) FwStatusPill(stringResource(R.string.fw_debugging_on), FwTone.Warn)
-        }
+        FwStatusPill(text, tone, Modifier.widthIn(max = 260.dp))
     }
 }
 

@@ -17,6 +17,7 @@ internal object DebugFindings {
     private val BLOCKED = Regex("""blocked: (\S+) (.*?)(?: < .*)?$""")
     private val LUA = Regex("""lua: error: (?:\[(\S+)] )?(.*)""")
     private val SIGNAL = Regex("""SIGNAL (?:app )?got (\w+)\(\d+\).*sender: (.*?)(?: receiver: .*)?$""")
+    private val GUEST_EXIT = Regex("""game ended: guest_exit_(-?\d+)""")
     private val HOT = setOf("SEVERE", "CRITICAL", "EMERGENCY", "SHUTDOWN")
 
     fun of(lines: List<DebugLine>, exit: ProcessExit?, running: Boolean): List<Finding> = buildList {
@@ -65,8 +66,10 @@ internal object DebugFindings {
         if (javaCrash != null) return Finding("app_crash", "ForeverGo crashed: ${short(javaCrash.text.removePrefix("app crash: "))}", javaCrash.time.wall)
         val started = lines.any { it.part == "session" && it.text == "game start" }
         if (ended != null || !started) {
-            val status = ended?.let { Regex("""guest_exit_(-?\d+)""").find(it.text)?.groupValues?.get(1)?.toInt() } ?: return null
-            return if (status == 0) null else Finding("game_exit", "The game ended by itself: ${SignalLog.exitText(status)}", ended.time.wall)
+            // The app writes a line of its own after the one with the status.
+            val exited = lines.lastOrNull { it.part == "session" && GUEST_EXIT.containsMatchIn(it.text) } ?: return null
+            val status = GUEST_EXIT.find(exited.text)!!.groupValues[1].toInt()
+            return if (status == 0) null else Finding("game_exit", "The game ended by itself: ${SignalLog.exitText(status)}", exited.time.wall)
         }
         if (exit == null) return Finding("no_ending", "ForeverGo ended without a trace while the game was open: killed, or the phone went off", lines.lastOrNull()?.time?.wall)
         val why = when (exit.reason) {

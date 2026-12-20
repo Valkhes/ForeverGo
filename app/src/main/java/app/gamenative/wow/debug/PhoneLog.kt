@@ -116,11 +116,7 @@ internal object PhoneLog {
     private fun storage(context: Context): String {
         val data = StatFs(context.filesDir.path)
         val game = DebugReport.gameFolder(context)
-        val place = when {
-            game == null -> "no game folder"
-            !game.path.startsWith("/storage/") || game.path.startsWith("/storage/emulated/") -> "game on the phone"
-            else -> "game on a card or drive"
-        }
+        val place = game?.parentFile?.let { GamePlace.of(context, it) }?.let { "game in $it" } ?: "no game folder"
         val free = game?.let { runCatching { StatFs(it.path).availableBytes / MB }.getOrNull() }
         val type = mounts().firstOrNull { it.getOrNull(1) == "/data" }?.let { "/data is ${it[2]}" }.orEmpty()
         val all = if (Environment.isExternalStorageManager()) "all files allowed" else "all files not allowed"

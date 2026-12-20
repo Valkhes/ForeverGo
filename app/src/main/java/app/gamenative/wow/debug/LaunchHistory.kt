@@ -35,6 +35,8 @@ internal object LaunchHistory {
         val avgFps: Int? = null,
         val seconds: Int? = null,
         val ended: String? = null,
+        /** [GamePlace] as text, and missing in launches from before Beta 4.3. */
+        val place: String? = null,
     )
 
     const val KEEP = 5
@@ -105,6 +107,7 @@ internal object LaunchHistory {
         "${launch.wrapper}, ${launch.chosen} > ${launch.planned} > ${launch.observed ?: "unverified"}",
         "DXVK ${launch.dxvk}",
         launch.resolution,
+        launch.place,
         "options ${launch.options}",
         "frame generation ${if (launch.frameGeneration) "on" else "off"}",
         launch.avgFps?.let { "$it FPS average" },

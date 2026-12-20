@@ -145,6 +145,8 @@ object DebugTimeline {
         val last: Boolean = false,
     )
 
+    private class Repeat(val part: DebugPart, val text: String, var count: Int = 0)
+
     private class Run(val files: SessionFiles, private val cleaner: () -> (String) -> String) {
         val queue = ArrayBlockingQueue<Entry>(QUEUE)
 
@@ -163,6 +165,13 @@ object DebugTimeline {
                 for (entry in batch) {
                     entry.part?.let { part ->
                         parts += part
+                        val same = repeats[entry.stream]
+                        if (same?.text == entry.text && same.part == part) {
+                            same.count++
+                            return@let
+                        }
+                        same?.let { told(entry.stream, it) }
+                        repeats[entry.stream] = Repeat(part, entry.text)
                         files.add(entry.stream, DebugLine.of(entry.time, part.name, entry.level, clean(entry.text)))
                     }
                     if (entry.last) open = false
@@ -173,12 +182,24 @@ object DebugTimeline {
                 }
                 val now = SystemClock.elapsedRealtime()
                 val sync = !open || now - synced > SYNC_MS || batch.any { it.level == DebugLevel.ERROR || it.flushed != null }
-                if (sync) synced = now
+                if (sync) {
+                    synced = now
+                    repeats.forEach { (stream, same) -> told(stream, same) }
+                }
                 runCatching { files.flush(sync) }
                 batch.forEach { it.flushed?.countDown() }
                 batch.clear()
             }
             files.close()
+        }
+
+        private val repeats = HashMap<DebugStream, Repeat>()
+
+        /** One fault can print the same line for every frame. */
+        private fun told(stream: DebugStream, same: Repeat) {
+            if (same.count == 0) return
+            files.add(stream, DebugLine.of(DebugTime.now(), same.part.name, DebugLevel.INFO, "the same line ${same.count} more times"))
+            same.count = 0
         }
 
         fun end() {

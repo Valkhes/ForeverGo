@@ -7,6 +7,7 @@ import android.os.Process
 import androidx.core.content.FileProvider
 import android.os.SystemClock
 import app.gamenative.BuildConfig
+import app.gamenative.ui.screen.wow.GamePath
 import app.gamenative.wow.FrameGeneration
 import app.gamenative.wow.GraphicsDrivers
 import app.gamenative.wow.GraphicsRecovery
@@ -90,7 +91,9 @@ object DebugReport {
         val facts = PhoneLog.facts(context)
         val settings = changedSettings(context)
         val graphics = lastGraphics(context)?.let { "Last graphics launch: $it" }
+        val place = GamePlace.of(context, gameFolder?.parentFile ?: File(GamePath.load(context)))
         val systemExtras = listOf(
+            "Game place: ${place ?: "unknown"}",
             "Memory page size: ${GameConfigSnapshot.memoryPageSize()}",
             "Vulkan hardware: ${GameConfigSnapshot.vulkanHardwareSummary(context)}",
             "Free storage: ${GameConfigSnapshot.storageSummary(context, gameFolder)}",
@@ -100,7 +103,8 @@ object DebugReport {
         val known = summary + systemExtras + listOfNotNull(graphics, DriverEvidence.summary(context))
         files["summary.txt"] = main?.let { overview(it, settings) }.orEmpty() + summaryText(known) + facts.map { (name, value) -> "Phone, $name: $value" }.joinToString("\n", "\n", "\n") +
             configSection + "\n" + LaunchHistory.report(context) + "\n" + GraphicsRecovery.exitReport(context)
-        files["summary.json"] = summaryJson(main, sessions, facts, settings, known).toString(1)
+        files["summary.json"] = summaryJson(main, sessions, facts, settings, known)
+            .put("game", place?.json() ?: JSONObject.NULL).put("launches", launchesJson(context)).toString(1)
         sessions.forEach { session ->
             val at = if (session === main) "" else "sessions/${session.session.dir.name}/"
             files["${at}timeline.log"] = session.timeline()
@@ -215,6 +219,15 @@ object DebugReport {
         .put("details", JSONObject(known.filter { ": " in it }.associate { it.substringBefore(": ") to it.substringAfter(": ") }))
         .put("session", main?.let(::sessionJson) ?: JSONObject.NULL)
         .put("olderSessions", JSONArray(sessions.filter { it !== main }.map(::sessionJson)))
+
+    /** Newest first. A change of place between two launches shows here. */
+    private fun launchesJson(context: Context) = JSONArray(
+        LaunchHistory.list(context).asReversed().map { launch ->
+            JSONObject().put("at", launch.at).put("app", launch.app).put("place", launch.place ?: JSONObject.NULL).put("wrapper", launch.wrapper).put("driver", launch.planned)
+                .put("dxvk", launch.dxvk).put("resolution", launch.resolution).put("frameGeneration", launch.frameGeneration)
+                .put("seconds", launch.seconds ?: JSONObject.NULL).put("ended", launch.ended ?: JSONObject.NULL)
+        },
+    )
 
     private fun sessionJson(report: SessionReport) = JSONObject()
         .put("id", report.session.dir.name)

@@ -78,6 +78,15 @@ class DebugTimelineTest {
         assertEquals(50 - written, texts.filter { "lines left out" in it }.sumOf { it.substringBefore(' ').toInt() })
     }
 
+    @Test fun theSameLineOverAndOverIsWrittenOnceAndCounted() {
+        DebugTimeline.start(root) { { it } }
+        val part = newPart()
+        repeat(10) { part.log { "import failed" } }
+        part.log { "another" }
+        DebugTimeline.flushNow()
+        assertEquals(listOf("import failed", "the same line 9 more times", "another"), timeline(root).map { it.text })
+    }
+
     @Test fun everyLineIsCleanedBeforeItIsWritten() {
         DebugTimeline.start(root) { Redactor(listOf("s3cretPass"), listOf("Elmer"))::clean }
         newPart().log { "Elmer signed in as a@example.com with s3cretPass" }
