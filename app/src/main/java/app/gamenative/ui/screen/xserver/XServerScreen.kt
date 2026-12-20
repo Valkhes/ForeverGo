@@ -219,6 +219,29 @@ private const val ALWAYS_REEXTRACT = false
 // Guard to prevent duplicate game_exited events when multiple exit triggers fire simultaneously
 private val isExiting = AtomicBoolean(false)
 
+// One thread for every game's setup: one that a swipe left running finishes or gives up before the next one starts.
+private val wineSetup = java.util.concurrent.Executors.newSingleThreadExecutor { r -> Thread(r, "WineSetup-Thread") }
+
+/** One per game start. Work of a start that has ended or was replaced must not publish, clean up or stop a newer one's environment. */
+internal object GameLaunch {
+    private var id = 0L
+    private var live = false
+
+    @Synchronized fun begin() = (++id).also { live = true }
+
+    @Synchronized fun end() { live = false }
+
+    @Synchronized fun current() = id
+
+    @Synchronized fun isCurrent(launch: Long) = live && launch == id
+
+    /** A newer start has begun since [launch]. */
+    @Synchronized fun superseded(launch: Long) = launch != id
+
+    /** Runs [publish] only while [launch] is current, under the lock [end] takes: a teardown either finds what was published or wins. */
+    @Synchronized fun publish(launch: Long, publish: () -> Unit) = isCurrent(launch).also { if (it) publish() }
+}
+
 private const val EXIT_PROCESS_TIMEOUT_MS = 30_000L
 private const val EXIT_PROCESS_POLL_INTERVAL_MS = 1_000L
 private const val EXIT_PROCESS_RESPONSE_TIMEOUT_MS = 2_000L
@@ -1922,16 +1945,11 @@ fun XServerScreen(
                 mainRoot.tag = XServerViewReleaseBinding(this, wmListener)
 
                 if (PluviaApp.xEnvironment == null) {
-                    // A swipe during the last start leaves it set, and the effect that resets it can run after the setup below looked.
-                    isExiting.set(false)
+                    val launch = GameLaunch.begin()
                     // Launch all blocking wine setup operations on a background thread to avoid blocking main thread
-                    val setupExecutor = java.util.concurrent.Executors.newSingleThreadExecutor { r ->
-                        Thread(r, "WineSetup-Thread").apply { isDaemon = false }
-                    }
-
-                    setupExecutor.submit {
+                    wineSetup.submit {
                         try {
-                            if (isExiting.get()) return@submit
+                            if (!GameLaunch.isCurrent(launch)) return@submit
                             val containerManager = ContainerManager(context)
                             // Configure WinHandler with container's input API settings
                             val handler = getxServer().winHandler
@@ -2040,10 +2058,11 @@ fun XServerScreen(
 
                             changeWineAudioDriver(xServerState.value.audioDriver, container, ImageFs.find(context))
                             setImagefsContainerVariant(context, container)
-                            if (isExiting.get()) return@submit
-                            PluviaApp.xEnvironment = setupXEnvironment(
+                            if (!GameLaunch.isCurrent(launch)) return@submit
+                            val environment = setupXEnvironment(
                                 context,
                                 appId,
+                                launch,
                                 xServerState,
                                 envVars,
                                 container,
@@ -2052,8 +2071,8 @@ fun XServerScreen(
                                 onGameLaunchError,
                                 isOffline,
                             )
-                            // Swiped away during the setup: nothing else would ever close this game.
-                            if (isExiting.get()) return@submit endSession("activity_destroyed")
+                            // Swiped away during the setup: the teardown has run, and a newer start may be waiting for this thread.
+                            if (!GameLaunch.publish(launch) { PluviaApp.xEnvironment = environment }) return@submit discard(environment, xServerView!!.getxServer())
                             GameSessionService.ensureStarted(context.applicationContext)
 
                             if (!PluviaApp.isActivityInForeground && !neverSuspend) {
@@ -2069,6 +2088,8 @@ fun XServerScreen(
                             }
                         } catch (e: Exception) {
                             Timber.e(e, "Error during wine setup operations")
+                            // Ended or replaced: what is published and reported now belongs to the teardown or the newer start.
+                            if (!GameLaunch.isCurrent(launch)) return@submit
                             GraphicsRecovery.ended()
                             app.gamenative.wow.debug.LaunchHistory.complete("setup_failed", null, null)
                             try {
@@ -2079,8 +2100,6 @@ fun XServerScreen(
                             PluviaApp.xEnvironment = null
                             onGameLaunchError?.invoke("Failed to setup wine: ${e.message}")
                             SnackbarManager.show(context.getString(R.string.fw_game_setup_failed))
-                        } finally {
-                            setupExecutor.shutdown()
                         }
                     }
                 }
@@ -2530,6 +2549,7 @@ private fun assignTaskAffinity(
 private fun setupXEnvironment(
     context: Context,
     appId: String,
+    launch: Long,
     xServerState: MutableState<XServerState>,
     envVars: EnvVars,
     container: Container?,
@@ -2686,7 +2706,7 @@ private fun setupXEnvironment(
                 container.setNeedsUnpacking(false)
                 container.saveData()
             }
-            if (!isExiting.get()) {
+            if (GameLaunch.isCurrent(launch)) {
                 PluviaApp.events.emit(AndroidEvent.SetBootingSplashText(context.getString(R.string.fw_launching_game)))
             }
         }
@@ -2772,6 +2792,8 @@ private fun setupXEnvironment(
     guestProgramLauncherComponent.envVars = EnvVars().apply { putAll(envVars) }
 
     val gameTerminationCallback = Callback<Int> { status ->
+        // An older start's game ending says nothing about the newer one.
+        if (GameLaunch.superseded(launch)) return@Callback
         // First: everything after this treats the launch as over.
         GraphicsRecovery.guestExited(context, status)
         app.gamenative.wow.debug.SessionTelemetry.stop("guest_exit_$status")
@@ -2957,6 +2979,8 @@ private fun endSession(
     winHandler: WinHandler? = PluviaApp.xEnvironment?.getComponent(XServerComponent::class.java)?.xServer?.winHandler,
     frameRating: FrameRating? = null,
 ) {
+    GameLaunch.end()
+    val ended = GameLaunch.current()
     if (BuildConfig.DEV) app.gamenative.wow.debug.DevLog.stopStats()
     app.gamenative.wow.debug.SessionTelemetry.stop(reason)
     app.gamenative.wow.debug.GameLog.ended(reason)
@@ -2982,18 +3006,30 @@ private fun endSession(
 
     app.gamenative.wow.touch.TouchHeartbeat.stop()
     // After the kill, so the game cannot save over them: the player's own CVars go back into Config.wtf and the caches.
+    // A newer game's CVars and session service are its own.
     CoroutineScope(Dispatchers.IO).launch {
-        runCatching { app.gamenative.wow.touch.TouchCVars.restoreLast() }.onFailure { Timber.e(it, "CVar restore failed") }
+        if (!GameLaunch.superseded(ended)) runCatching { app.gamenative.wow.touch.TouchCVars.restoreLast() }.onFailure { Timber.e(it, "CVar restore failed") }
         app.gamenative.wow.debug.SessionTelemetry.flushNow()
         app.gamenative.wow.debug.WineFlightRecorder.flushNow()
-        PluviaApp.stopSessionService()
+        if (!GameLaunch.superseded(ended)) PluviaApp.stopSessionService()
     }
+}
+
+/** A setup whose launch ended before it was published: the teardown has run, so it stops only what it started itself. */
+private fun discard(environment: XEnvironment, xServer: XServer) {
+    Timber.i("Discarding the environment of a launch that has ended")
+    GraphicsRecovery.ended()
+    app.gamenative.wow.debug.WineFlightRecorder.finish("activity_destroyed")
+    BattleNetBrowserLogin.cancel(preserveFailure = true)
+    runCatching { xServer.winHandler.stop() }.onFailure { Timber.e(it, "winHandler.stop() failed while discarding") }
+    runCatching { environment.stopEnvironmentComponents() }.onFailure { Timber.e(it, "stopEnvironmentComponents failed while discarding") }
+    runCatching { ProcessHelper.killAllWineProcesses() }.onFailure { Timber.e(it, "killAllWineProcesses failed while discarding") }
 }
 
 /** Ends a game whose screen went away with its activity, so it must not use anything of either. */
 internal fun exitWithoutScreen() {
     Timber.i("Exit called: activity_destroyed")
-    // Stays set until the next game screen opens: a game that is still being set up must not start any more.
+    // The old screen's last callbacks must not run a second exit.
     isExiting.set(true)
     PluviaApp.isBootingSplashShowing = false
     endSession("activity_destroyed")
