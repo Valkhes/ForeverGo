@@ -329,6 +329,15 @@ class PhysicalControllerHandlerTest {
     }
 
     @Test
+    fun `a trigger let go in a menu is released, one not held is left alone`() = withTriggers { handler, profile, _ ->
+        handler.onKeyEvent(key(R2, true))
+        handler.releaseHeldButton(key(R2, false, deviceId = XBOX))
+        assertEquals(1f, profile.trigger(R2), 0f)
+        handler.releaseHeldButton(key(R2, false))
+        assertEquals(0f, profile.trigger(R2), 0f)
+    }
+
+    @Test
     fun `a held button-only trigger is released when its controller, profile or handler goes`() {
         val endings = listOf<(PhysicalControllerHandler) -> Unit>({ it.onInputDeviceRemoved(PRO) }, { it.setProfile(null) }, { it.cleanup() })
         endings.forEach { end ->

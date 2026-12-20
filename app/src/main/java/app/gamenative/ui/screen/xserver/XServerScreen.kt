@@ -1281,6 +1281,8 @@ fun XServerScreen(
             manualResumeMode &&
                 PluviaApp.isOverlayPaused &&
                 !showQuickMenu
+        // The menu keeps the key-up, and no later event would let go of a button held when it opened.
+        if (isGamepad && (showQuickMenu || waitingForManualResume)) physicalControllerHandler?.releaseHeldButton(it.event)
         // logD("onKeyEvent(${it.event.device.sources})\n\tisGamepad: $isGamepad\n\tisKeyboard: $isKeyboard\n\t${it.event}")
 
         // Android turns a mouse's side buttons into Back and Forward keys, and Back opened the quick menu (#99).

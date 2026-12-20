@@ -203,6 +203,12 @@ class PhysicalControllerHandler(
         return false
     }
 
+    /** Lets go of a held button while a menu takes the controller's events; a button not held here is ignored. */
+    fun releaseHeldButton(event: KeyEvent) {
+        val source = PhysicalInputSource(event.deviceId, JoyConSupport.remapKeyCode(event.device, event))
+        if (event.action == KeyEvent.ACTION_UP && source in activeButtonBindings) onKeyEvent(event)
+    }
+
     /**
      * Handle physical controller analog stick and trigger events.
      * Extracted from InputControlsView.onGenericMotionEvent()
