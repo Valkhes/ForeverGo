@@ -6,6 +6,7 @@ import java.io.FileOutputStream
 import java.util.concurrent.ArrayBlockingQueue
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
 import kotlin.concurrent.thread
 
@@ -109,8 +110,16 @@ object DebugTimeline {
     /** A line with a time of its own: the addon's, which says when it happened in the game, not when the app read it. */
     internal fun write(stream: DebugStream, part: DebugPart, level: DebugLevel, text: String, time: DebugTime) {
         val run = run ?: return
+        // Before the limit: one fault can print the same line for every frame and would use it up.
+        val before = run.repeats[stream.ordinal]
+        if (before?.text == text && before.part === part) {
+            before.count.incrementAndGet()
+            return
+        }
         // An error is never the line the limit leaves out.
         if (level < DebugLevel.ERROR && !part.admits(SystemClock.elapsedRealtime())) return
+        run.repeats[stream.ordinal] = Repeat(part, text)
+        before?.told()?.let { run.queue.offer(Entry(stream, part, text = it, time = DebugTime.now())) }
         if (!run.queue.offer(Entry(stream, part, level, text.take(MAX_LINE), time))) part.drop()
     }
 
@@ -145,10 +154,17 @@ object DebugTimeline {
         val last: Boolean = false,
     )
 
-    private class Repeat(val part: DebugPart, val text: String, var count: Int = 0)
+    private class Repeat(val part: DebugPart, val text: String) {
+        val count = AtomicInteger()
+
+        fun told() = count.getAndSet(0).takeIf { it > 0 }?.let { if (it == 1) text else "the same line $it more times" }
+    }
 
     private class Run(val files: SessionFiles, private val cleaner: () -> (String) -> String) {
         val queue = ArrayBlockingQueue<Entry>(QUEUE)
+
+        /** The line written last to each stream. Two threads at once may miscount a repeat, which is cheaper than a lock. */
+        val repeats = arrayOfNulls<Repeat>(DebugStream.entries.size)
 
         fun start() = thread(isDaemon = true, name = "debug-timeline", priority = Thread.MIN_PRIORITY) {
             val clean = runCatching(cleaner).getOrDefault { it }
@@ -165,41 +181,27 @@ object DebugTimeline {
                 for (entry in batch) {
                     entry.part?.let { part ->
                         parts += part
-                        val same = repeats[entry.stream]
-                        if (same?.text == entry.text && same.part == part) {
-                            same.count++
-                            return@let
-                        }
-                        same?.let { told(entry.stream, it) }
-                        repeats[entry.stream] = Repeat(part, entry.text)
                         files.add(entry.stream, DebugLine.of(entry.time, part.name, entry.level, clean(entry.text)))
                     }
                     if (entry.last) open = false
-                }
-                for (part in parts) {
-                    val dropped = part.takeDropped()
-                    if (dropped > 0) files.add(DebugStream.TIMELINE, DebugLine.of(DebugTime.now(), part.name, DebugLevel.WARN, "$dropped lines left out: too many at once"))
                 }
                 val now = SystemClock.elapsedRealtime()
                 val sync = !open || now - synced > SYNC_MS || batch.any { it.level == DebugLevel.ERROR || it.flushed != null }
                 if (sync) {
                     synced = now
-                    repeats.forEach { (stream, same) -> told(stream, same) }
+                    for (part in parts) {
+                        val dropped = part.takeDropped()
+                        if (dropped > 0) files.add(DebugStream.TIMELINE, DebugLine.of(DebugTime.now(), part.name, DebugLevel.WARN, "$dropped lines left out: too many at once"))
+                    }
+                    for (stream in DebugStream.entries) repeats[stream.ordinal]?.let { same ->
+                        same.told()?.let { files.add(stream, DebugLine.of(DebugTime.now(), same.part.name, DebugLevel.INFO, it)) }
+                    }
                 }
                 runCatching { files.flush(sync) }
                 batch.forEach { it.flushed?.countDown() }
                 batch.clear()
             }
             files.close()
-        }
-
-        private val repeats = HashMap<DebugStream, Repeat>()
-
-        /** One fault can print the same line for every frame. */
-        private fun told(stream: DebugStream, same: Repeat) {
-            if (same.count == 0) return
-            files.add(stream, DebugLine.of(DebugTime.now(), same.part.name, DebugLevel.INFO, "the same line ${same.count} more times"))
-            same.count = 0
         }
 
         fun end() {

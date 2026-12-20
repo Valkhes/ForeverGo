@@ -3,6 +3,7 @@ package app.gamenative.wow.debug
 import android.os.Debug
 import android.os.SystemClock
 import java.nio.ByteBuffer
+import java.nio.ByteOrder
 import java.util.Locale
 
 /** The game's frames as they reach the app: rate, percentiles, every long one, and a picture that went black or stopped moving. */
@@ -24,7 +25,8 @@ internal object FrameLog {
     private var since = 0L
     private var usual = 0
     private var lookedAt = 0L
-    private var picture = Picture.UNKNOWN
+    internal var picture = Picture.UNKNOWN
+        private set
     private var hash = 0
     private var same = 0
     private var silent = false
@@ -34,7 +36,7 @@ internal object FrameLog {
     @Volatile var presented: (() -> Long?)? = null
     private var presentedAt = 0L to 0L
 
-    private enum class Picture { UNKNOWN, FINE, BLACK, FROZEN }
+    internal enum class Picture { UNKNOWN, FINE, BLACK, FROZEN }
 
     @Synchronized
     fun start() {
@@ -80,14 +82,17 @@ internal object FrameLog {
     }
 
     /** A coarse grid is enough to tell a black or a still picture, and costs [GRID] squared reads a second. */
-    private fun look(data: ByteBuffer, pitch: Int, width: Int, height: Int) {
+    internal fun look(data: ByteBuffer, pitch: Int, width: Int, height: Int) {
+        val little = data.order() == ByteOrder.LITTLE_ENDIAN
         var sum = 0
         var next = 1
         for (row in 0 until GRID) for (column in 0 until GRID) {
             val at = ((height * (2 * row + 1) / (2 * GRID)) * pitch + width * (2 * column + 1) / (2 * GRID)) * 4
             if (at + 4 > data.capacity()) return
             val pixel = data.getInt(at)
-            sum += (pixel and 255) + (pixel shr 8 and 255) + (pixel shr 16 and 255)
+            // Alpha is the last byte in memory, and opaque in a black picture too.
+            val colour = if (little) pixel and 0xFFFFFF else pixel ushr 8
+            sum += (colour and 255) + (colour shr 8 and 255) + (colour shr 16)
             next = next * 31 + pixel
         }
         same = if (next == hash) same + 1 else 0
