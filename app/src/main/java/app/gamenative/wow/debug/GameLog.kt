@@ -59,7 +59,7 @@ object GameLog {
     @JvmStatic
     fun frameGeneration(container: Container, enabled: Boolean, refreshRate: Float) = DebugParts.framegen.log {
         with(LsfgVkManager) {
-            "${engine(container).fullName}, backend ${backend(container)}, ${if (enabled) "on" else "not in the app's renderer"}, armed ${isArmed(container)}, ${multiplier(container)}x, flow scale ${flowScale(container)}, " +
+            "${engine(container).fullName}, backend ${backend(container)}, ${if (enabled) "on" else "off in the app's renderer"}, armed ${isArmed(container)}, ${multiplier(container)}x, flow scale ${flowScale(container)}, " +
                 "performance mode ${performanceMode(container)}, present mode ${presentMode(container)}, FPS limit ${fpsLimit(container)}, screen $refreshRate Hz"
         }
     }

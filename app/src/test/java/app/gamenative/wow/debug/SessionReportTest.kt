@@ -89,6 +89,13 @@ class SessionReportTest {
         assertEquals(listOf("framegen_off" to "Frame generation did not run: LSFG 3.1, missing shaders", "framegen_failed" to "Frame generation failed: WFG 72d145b, engine could not be created"), found)
     }
 
+    @Test fun theCrashHandlersOwnWaitIsNotAStall() {
+        val stall = line(2_000, "session", "Main thread stall, its stack every second is in crash_logs/stall_1.txt")
+        fun ids(name: String, crashAt: Long) = report(session(name, *listOf(line(crashAt, "session", "app crash: java.lang.Error"), stall).sorted().toTypedArray())).findings.map { it.id }
+        assertEquals(listOf("app_crash"), ids("20260101-000000-001", 100))
+        assertEquals(listOf("app_crash", "stall"), ids("20260101-000000-002", 2_500))
+    }
+
     @Test fun aCrashDumpNamesTheProgramAndThePlace() {
         val dir = session(lines = arrayOf(line(0, "session", "game start")))
         File(dir, "logcat.log").writeText(

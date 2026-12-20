@@ -50,7 +50,9 @@ internal object DebugFindings {
         }
         val start = lines.lastOrNull { it.part == "session" && it.text == "game start" }?.time?.boot
         add("storage_lost", first { it.part == "storage" && start != null && it.time.boot >= start && STORAGE_LOST.containsMatchIn(it.text) }) { "Storage was taken away while the game was open: ${short(it.text)}" }
-        add("stall", first { "Main thread stall" in it.text }) { "The app itself stopped responding" }
+        // The crash handler holds the main thread while it writes its report; that isn't a second problem.
+        val crashed = first { it.part == "session" && it.text.startsWith("app crash") }?.time?.boot ?: Long.MAX_VALUE
+        add("stall", first { "Main thread stall" in it.text && it.time.boot < crashed }) { "The app itself stopped responding" }
         add("black", first { it.part == "frames" && "picture is black" in it.text }) { "The picture went black" }
         add("frozen", first { it.part == "frames" && "hasn't changed" in it.text }) { "The picture froze while the game kept running" }
         add("no_frames", first { it.part == "frames" && it.text.startsWith("no frame") }) { "The game stopped drawing: ${it.text}" }
