@@ -2,11 +2,17 @@ package app.gamenative.wow.addons
 
 import java.io.File
 import java.io.IOException
-import java.util.zip.ZipInputStream
+import java.util.zip.CRC32
+import java.util.zip.CheckedInputStream
+import java.util.zip.ZipFile
 
 /** Safely installs an addon zip into `Interface/AddOns`. */
 object AddonArchive {
     private const val TEMP_PREFIX = ".forevergo-extract-"
+
+    /** Far above the largest addon packs, which have a few thousand files and unpack to a few hundred MB. */
+    private const val MAX_ENTRIES = 20_000
+    private const val MAX_BYTES = 1L shl 30
     private val driveLetter = Regex("^[A-Za-z]:")
     private val flavorSuffix = Regex("[_-](Mainline|Classic|Vanilla|TBC|BCC|Wrath|WOTLKC|Cata|Mists|Standard)$", RegexOption.IGNORE_CASE)
     /** Every version suffix a client loads a TOC by, for telling whether a folder already matches its TOC. */
@@ -26,13 +32,15 @@ object AddonArchive {
      * Extracts [zip] into [addonsDir] and returns the top-level addon folder names written, sorted.
      *
      * - The zip is fully extracted into a hidden staging dir inside [addonsDir] first (same
-     *   filesystem, so the swap is a rename). A corrupt zip leaves existing folders untouched.
+     *   filesystem, so the swap is a rename). A cut-off or corrupt zip leaves existing folders untouched: it needs its
+     *   central directory, and every file must have the length and CRC listed there.
      * - Each existing folder is moved aside, the new one renamed in, then the old one deleted. A
      *   failed rename rolls every folder back.
      * - A single wrapper folder with no `.toc` whose children have TOCs is unwrapped.
      * - WoW only loads an addon from a folder named like its `.toc`, so a folder whose name matches none of its TOCs
      *   (GitHub's "Download ZIP" gives "<repo>-main") is installed under the TOC's name, and TOCs at the zip's root
      *   make the whole zip one addon named after them.
+     * - Other folders without a TOC are left out, so they never replace an installed folder. WoW doesn't load them.
      * - Mac metadata (`__MACOSX/`, `._` files) is skipped.
      * - Entries that are absolute or contain `..` throw `IOException("unsafe path")`.
      */
@@ -44,7 +52,7 @@ object AddonArchive {
             val content = File(staging, "content")
             extract(zip, content)
             val root = unwrap(content)
-            val folders = if (hasToc(root)) listOf(root to tocName(root)!!) else childDirs(root).map { it to (tocName(it) ?: it.name) }
+            val folders = if (hasToc(root)) listOf(root to tocName(root)!!) else childDirs(root).mapNotNull { dir -> tocName(dir)?.let { dir to it } }
             if (folders.isEmpty()) throw IOException("no addon folders in ${zip.name}")
             if (folders.map { it.second.lowercase() }.distinct().size != folders.size) throw IOException("two addons named alike in ${zip.name}")
             if (folders.any { isBundledAddonFolder(it.second) }) throw BundledAddonProtected()
@@ -57,19 +65,34 @@ object AddonArchive {
 
     private fun extract(zip: File, dest: File) {
         val destPath = dest.canonicalFile.toPath()
-        ZipInputStream(zip.inputStream().buffered()).use { input ->
-            while (true) {
-                val entry = input.nextEntry ?: break
+        ZipFile(zip).use { archive ->
+            val entries = archive.entries().toList()
+            if (entries.size > MAX_ENTRIES || entries.sumOf { it.size.coerceAtLeast(0) } > MAX_BYTES) throw IOException("too large")
+            val buffer = ByteArray(64 * 1024)
+            for (entry in entries) {
                 val name = safeName(entry.name)
                 if (name.split('/').let { parts -> parts.first() == "__MACOSX" || parts.last().startsWith("._") }) continue
                 val target = File(dest, name)
                 if (!target.canonicalFile.toPath().startsWith(destPath)) throw IOException("unsafe path")
                 if (entry.isDirectory || entry.name.endsWith("/") || entry.name.endsWith("\\")) {
                     target.mkdirs()
-                } else {
-                    target.parentFile?.mkdirs()
-                    target.outputStream().use { input.copyTo(it) }
+                    continue
                 }
+                target.parentFile?.mkdirs()
+                val crc = CRC32()
+                // Stops at the listed size, so a file that inflates to more can't fill the storage.
+                var left = entry.size
+                CheckedInputStream(archive.getInputStream(entry), crc).use { input ->
+                    target.outputStream().use { out ->
+                        while (left >= 0) {
+                            val read = input.read(buffer)
+                            if (read < 0) break
+                            left -= read
+                            if (left >= 0) out.write(buffer, 0, read)
+                        }
+                    }
+                }
+                if (left != 0L || crc.value != entry.crc) throw IOException("damaged ${entry.name}")
             }
         }
     }
