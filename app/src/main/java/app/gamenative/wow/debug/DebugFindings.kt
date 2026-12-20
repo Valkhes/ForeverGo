@@ -24,6 +24,8 @@ internal object DebugFindings {
     private val DUMPED = Regex("""DEBUG\s*: .*name: .*>>> (.*) <<<""")
     private val FRAME = Regex("""DEBUG\s*: +#00 pc [0-9a-f]+ +(\S+)(?: \((?!BuildId)(.*?)\+\d+\))?""")
     private val FRAMEGEN = Regex("""^(failed|refused) engine="(.*?)" reason="?(.*?)"?$""")
+    private val PICTURE_OVER = Regex("^(?:the picture is back|frames again)")
+    private const val AFTER_LOADING_MS = 10_000L
     private const val DUMP_LINES = 200
     private val HOT = setOf("SEVERE", "CRITICAL", "EMERGENCY", "SHUTDOWN")
 
@@ -53,9 +55,16 @@ internal object DebugFindings {
         // The crash handler holds the main thread while it writes its report; that isn't a second problem.
         val crashed = first { it.part == "session" && it.text.startsWith("app crash") }?.time?.boot ?: Long.MAX_VALUE
         add("stall", first { "Main thread stall" in it.text && it.time.boot < crashed }) { "The app itself stopped responding" }
-        add("black", first { it.part == "frames" && "picture is black" in it.text }) { "The picture went black" }
-        add("frozen", first { it.part == "frames" && "hasn't changed" in it.text }) { "The picture froze while the game kept running" }
-        add("no_frames", first { it.part == "frames" && it.text.startsWith("no frame") }) { "The game stopped drawing: ${it.text}" }
+        val loading = loading(lines)
+        val pictures = lines.filter { it.part == "frames" }
+        // A still picture is normal while loading, but not when it outlasts the loading screen.
+        fun picture(match: (String) -> Boolean) = pictures.firstOrNull { line ->
+            val over = loading.firstOrNull { line.time.boot in it }?.let { it.last + AFTER_LOADING_MS }
+            match(line.text) && (over == null || lines.last().time.boot > over && pictures.none { PICTURE_OVER.containsMatchIn(it.text) && it.time.boot in line.time.boot..over })
+        }
+        add("black", picture { "picture is black" in it }) { "The picture went black" }
+        add("frozen", picture { "hasn't changed" in it }) { "The picture froze while the game kept running" }
+        add("no_frames", picture { it.startsWith("no frame") }) { "The game stopped drawing: ${it.text}" }
         add("heat", first { line -> line.part == "phone" && HOT.any { "thermal $it" in line.text } }) { "The phone got too hot and slowed down" }
         add("low_memory", first { it.part == "phone" && ("(LOW)" in it.text || "out of memory" in it.text) }) { "The phone ran low on memory" }
         add("network", first { it.part == "phone" && it.text.startsWith("network lost") }) { "The network connection was lost" }
@@ -74,8 +83,29 @@ internal object DebugFindings {
                 val (line, groups) = same.first()
                 add(Finding("lua_error", "Lua error in ${groups[1].ifEmpty { "the game's interface" }}: ${short(groups[2])}${times(same.size)}", line.time.wall))
             }
-        val long = lines.filter { it.part == "frames" && it.text.startsWith("long frame") }
+        val long = pictures.filter { line -> line.text.startsWith("long frame") && loading.none { line.time.boot in it } }
         if (long.size >= 5) add(Finding("stutter", "The picture stuttered ${long.size} times", long.first().time.wall))
+    }
+
+    /**
+     * When loading screens were up, only those that ended: in one that never does, a still picture is a real problem.
+     * The addon starts in the middle of the one at login, so that one counts from the game's start, the last world or the picture's last change.
+     */
+    private fun loading(lines: List<DebugLine>): List<LongRange> = buildList {
+        var from = 0L
+        var open: Long? = null
+        for ((time, part, _, text) in lines) when {
+            part == "frames" && text == "the picture is back" -> from = time.boot
+            part != "addon" -> Unit
+            text == "state: loading screen on" -> open = time.boot
+            text == "state: world left" || text == "state: logout or reload" -> from = time.boot
+            text.startsWith("log: on, ") -> open = open ?: from
+            text == "state: loading screen off" -> {
+                open?.let { add(it..time.boot) }
+                open = null
+                from = time.boot
+            }
+        }
     }
 
     /** Android's crash dumps, of the app and of the game's processes: which program, and the first place in its stack. */

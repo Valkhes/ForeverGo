@@ -101,6 +101,32 @@ class SessionReportTest {
         assertEquals(listOf("app_crash", "stall"), ids("20260101-000000-002", 2_500))
     }
 
+    /** The login of a real session (Dev 191 on an S26 Ultra), times in ms since the game started. */
+    @Test fun aLoadingScreenIsNoFreezeAndNoStutter() {
+        fun long(at: Long, ms: Int) = line(at, "frames", "long frame: $ms ms (usually 40), 0 garbage collections in the app since the one before", DebugLevel.WARN)
+        fun frozen(at: Long) = line(at, "frames", "the picture hasn't changed for 10 s, though frames arrive", DebugLevel.WARN)
+        val start = line(0, "session", "game start")
+        val before = listOf(long(112_207, 128), long(113_244, 1037), long(114_677, 1392))
+        val addon = line(122_225, "addon", "log: on, ForeverGo 0.5.1, game 1.60.1.71542 (16001), locale enUS")
+        val world = listOf(long(124_582, 2450), frozen(125_591), long(139_709, 214), line(140_498, "addon", "state: world entered (login), zone nil, map 1414, instance none , difficulty 0"), long(140_704, 970), long(142_382, 799))
+        val back = line(142_382, "frames", "the picture is back")
+        val off = line(142_382, "addon", "state: loading screen off")
+        val end = line(200_000, "session", "game ended: guest_exit_0")
+        val login = listOf(start) + before + addon + world + back + off
+        var n = 0
+        fun found(lines: List<String>) = report(session("20260101-000000-%03d".format(n++), *lines.toTypedArray())).findings.map { it.text }
+
+        assertEquals(emptyList<String>(), found(login + end))
+        assertEquals("in the world", listOf("The picture froze while the game kept running", "The picture stuttered 5 times"), found(login + List(5) { long(155_282L + it, 162) } + frozen(170_000) + end))
+        assertEquals("never ends", listOf("The picture froze while the game kept running", "The picture stuttered 7 times"), found(listOf(start) + before + addon + world + end))
+        assertEquals("still frozen once loaded", listOf("The picture froze while the game kept running"), found(login - back + end))
+        assertEquals("frozen before the addon started, slow phone", emptyList<String>(), found(listOf(start, frozen(115_000), addon, back, off, end)))
+
+        val travel = listOf(line(150_000, "addon", "state: loading screen on"), frozen(161_000), line(170_000, "frames", "the picture is back"), line(170_000, "addon", "state: loading screen off"))
+        assertEquals("a portal", emptyList<String>(), found(login + travel + end))
+        assertEquals("frozen before the portal", listOf("The picture froze while the game kept running"), found(login + frozen(149_000) + travel + end))
+    }
+
     @Test fun aCrashDumpNamesTheProgramAndThePlace() {
         val dir = session(lines = arrayOf(line(0, "session", "game start")))
         File(dir, "logcat.log").writeText(
