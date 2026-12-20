@@ -1490,8 +1490,8 @@ private fun snapStep(raw: Float, min: Float, max: Float, step: Float): Float {
 }
 
 private fun touchSliderLabel(option: TouchOption, value: Float): String = when (option) {
-    TouchOption.WINDOW_SCALE, TouchOption.BAG_SCALE -> "%.2f×".format(Locale.US, value)
-    TouchOption.DIM_ALPHA -> "${(value * 100).roundToInt()}%"
+    TouchOption.BAG_SCALE -> "%.2f×".format(Locale.US, value)
+    TouchOption.WINDOW_SCALE, TouchOption.DIM_ALPHA -> "${(value * 100).roundToInt()}%"
     TouchOption.CHAT_PREVIEW_LINES -> "${value.roundToInt()}"
     else -> if (option.step >= 1f) "${value.roundToInt()}" else "%.2f".format(Locale.US, value)
 }

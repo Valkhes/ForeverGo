@@ -16,7 +16,7 @@ enum class TouchOption(val key: String, val side: TouchSide, val default: Any, v
 
     ADDON_UI("addonUi", TouchSide.ADDON, true),
     DOCK_LEFT("dockLeft", TouchSide.ADDON, true), ONE_WINDOW("oneWindow", TouchSide.ADDON, true),
-    WINDOW_SCALE("windowScale", TouchSide.ADDON, 1.15f, 1.0f, 2.4f, 0.05f),
+    WINDOW_SCALE("windowScale", TouchSide.ADDON, 1f, 0.7f, 1f, 0.05f),
     DIM("dim", TouchSide.ADDON, true), DIM_ALPHA("dimAlpha", TouchSide.ADDON, 0.35f, 0.1f, 0.8f, 0.05f), BIG_CLOSE("bigClose", TouchSide.ADDON, true),
     WIN_CHARACTER("winCharacter", TouchSide.ADDON, true), WIN_SPELLS("winSpells", TouchSide.ADDON, true), WIN_MAP("winMap", TouchSide.ADDON, true),
     WIN_SOCIAL("winSocial", TouchSide.ADDON, true), WIN_GROUP("winGroup", TouchSide.ADDON, true), WIN_COLLECTIONS("winCollections", TouchSide.ADDON, true),
@@ -74,7 +74,9 @@ object TouchSettings {
 
     fun bool(context: Context, option: TouchOption) = prefs(context).getBoolean("touch_${option.key}", option.default as Boolean)
 
-    fun float(context: Context, option: TouchOption) = prefs(context).getFloat("touch_${option.key}", option.default as Float)
+    // Inside the option's range: the window scale ran from 1 to 2.4 up to Beta 4.2, and those saved values now mean its largest, 100%.
+    fun float(context: Context, option: TouchOption) =
+        prefs(context).getFloat("touch_${option.key}", option.default as Float).coerceIn(option.min, option.max)
 
     fun at(context: Context, option: TouchOption) = prefs(context).getLong("touch_${option.key}_at", 0L)
 
