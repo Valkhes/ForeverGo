@@ -114,32 +114,12 @@ class PhysicalControllerHandler(
     }
 
     fun setProfile(profile: ControlsProfile?) {
-        releaseActiveBindings(activeButtonBindings)
-        releaseActiveBindings(activeTriggerBindings, fromMotion = true)
-        releaseActiveAxes()
-        cancelActiveSequences()
-        clearMouseMoveContributions()
-        clearScrollRepeats()
-        activeSequenceTriggerBindings.clear()
-        sendGamepadState()
+        releaseHeld()
         this.profile = profile
         Log.d(TAG, "PhysicalControllerHandler: Profile set to ${profile?.name}")
     }
 
-    /**
-     * Clean up resources when handler is destroyed
-     */
-    fun cleanup() {
-        releaseActiveBindings(activeButtonBindings)
-        releaseActiveBindings(activeTriggerBindings, fromMotion = true)
-        releaseActiveAxes()
-        cancelActiveSequences()
-        clearMouseMoveContributions()
-        clearScrollRepeats()
-        activeSequenceTriggerBindings.clear()
-        showKeyboardPressed = false
-        sendGamepadState()
-    }
+    fun cleanup() = releaseHeld()
 
     fun onInputDeviceRemoved(deviceId: Int) {
         cancelActiveSequences()
@@ -173,16 +153,10 @@ class PhysicalControllerHandler(
                     }
                     val isActionDown = event.action == KeyEvent.ACTION_DOWN
                     val source = PhysicalInputSource(event.deviceId, keyCode)
-                    val bindingCombo = if (!controllerBinding.bindingCombo.isSequence) {
-                        if (isActionDown) {
-                            activeButtonBindings[source] = controllerBinding.bindingCombo
-                            controllerBinding.bindingCombo
-                        } else {
-                            activeButtonBindings.remove(source) ?: controllerBinding.bindingCombo
-                        }
-                    } else {
-                        controllerBinding.bindingCombo
-                    }
+                    // A key-up without its press here (pressed in a menu, or let go when one opened) lets go of nothing.
+                    val bindingCombo = if (isActionDown) controllerBinding.bindingCombo else activeButtonBindings.remove(source)
+                    if (bindingCombo == null) return true
+                    if (isActionDown) activeButtonBindings[source] = bindingCombo
                     val offset = if (isActionDown &&
                         bindingCombo.bindings.any { it == Binding.GAMEPAD_BUTTON_L2 || it == Binding.GAMEPAD_BUTTON_R2 }
                     ) 1f else 0f
@@ -209,11 +183,16 @@ class PhysicalControllerHandler(
         if (event.action == KeyEvent.ACTION_UP && source in activeButtonBindings) onKeyEvent(event)
     }
 
-    /** Centres sticks and analog triggers when a menu opens: it keeps their events. One still held works again with its next one. */
-    fun releaseHeldAxes() {
+    /** Lets go of everything held, e.g. when a menu takes the controller's events. A stick or trigger still held acts on its next event. */
+    fun releaseHeld() {
+        releaseActiveBindings(activeButtonBindings)
         releaseActiveBindings(activeTriggerBindings, fromMotion = true)
         releaseActiveAxes()
+        cancelActiveSequences()
+        clearMouseMoveContributions()
+        clearScrollRepeats()
         activeSequenceTriggerBindings.clear()
+        showKeyboardPressed = false
         profile?.controllers?.forEach { it.releaseAxes() }
         sendGamepadState()
     }

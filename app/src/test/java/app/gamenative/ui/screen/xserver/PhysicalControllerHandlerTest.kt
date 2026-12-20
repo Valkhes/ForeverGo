@@ -354,7 +354,7 @@ class PhysicalControllerHandlerTest {
     @Test
     fun `a menu lets go of sticks and analog triggers, and one still held works again with its next event`() = withTriggers { handler, profile, _ ->
         handler.onGenericMotionEvent(motion(stick = 0.8f, trigger = 0.6f))
-        handler.releaseHeldAxes()
+        handler.releaseHeld()
         assertEquals(0f, profile.gamepadState.thumbLX, 0f)
         assertEquals(0f, profile.trigger(R2), 0f)
 
@@ -367,14 +367,48 @@ class PhysicalControllerHandlerTest {
     }
 
     @Test
-    fun `a menu leaves a button-only trigger to its own key-up`() = withTriggers { handler, profile, _ ->
+    fun `a menu lets go of a button-only trigger, and a new press works`() = withTriggers { handler, profile, _ ->
         handler.onKeyEvent(key(R2, true))
         handler.onGenericMotionEvent(motion(stick = 0.8f))
-        handler.releaseHeldAxes()
-        assertEquals(1f, profile.trigger(R2), 0f)
+        handler.releaseHeld()
+        assertEquals(0f, profile.trigger(R2), 0f)
         handler.releaseHeldButton(key(R2, false))
+        handler.onKeyEvent(key(R2, true))
+        assertEquals(1f, profile.trigger(R2), 0f)
+        handler.onKeyEvent(key(R2, false))
         assertEquals(0f, profile.trigger(R2), 0f)
     }
+
+    @Test
+    fun `a menu lets go of held buttons and ignores their later key-up`() =
+        withTriggers(BindingCombo.fromBindings(listOf(Binding.KEY_E, Binding.MOUSE_LEFT_BUTTON))) { handler, _, xServer ->
+            handler.onKeyEvent(key(R2, true))
+            handler.releaseHeld()
+            verify(xServer).injectKeyRelease(XKeycode.KEY_E)
+            verify(xServer).injectPointerButtonRelease(Pointer.Button.BUTTON_LEFT)
+
+            handler.releaseHeldButton(key(R2, false))
+            handler.onKeyEvent(key(R2, false))
+            verify(xServer, times(1)).injectKeyRelease(XKeycode.KEY_E)
+            verify(xServer, times(1)).injectPointerButtonRelease(Pointer.Button.BUTTON_LEFT)
+        }
+
+    @Test
+    fun `a menu stops held mouse movement and scrolling`() =
+        withTriggers(BindingCombo.fromBindings(listOf(Binding.MOUSE_MOVE_RIGHT, Binding.MOUSE_SCROLL_DOWN))) { handler, _, _ ->
+            handler.onKeyEvent(key(R2, true))
+            handler.releaseHeld()
+            assertEquals(0f, mouseMoveOffset(handler).x, 0f)
+            assertNull(privateField(handler, "mouseMoveTimer"))
+            assertNull(privateField(handler, "scrollRepeatTimer"))
+        }
+
+    @Test
+    fun `a key-up whose press was never seen lets go of nothing`() =
+        withTriggers(BindingCombo.of(Binding.KEY_E)) { handler, _, xServer ->
+            handler.onKeyEvent(key(R2, false))
+            verify(xServer, never()).injectKeyRelease(XKeycode.KEY_E)
+        }
 
     @Test
     fun `a held button-only trigger is released when its controller, profile or handler goes`() {

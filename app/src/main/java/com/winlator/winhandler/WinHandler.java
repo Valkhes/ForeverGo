@@ -1061,12 +1061,14 @@ public class WinHandler {
         return handled;
     }
 
-    /** For the controllers sent to the game from here: a menu that opens takes their motion events, so sticks and analog triggers are let go. */
-    public void releaseHeldAxes() {
+    /** For the pads sent to the game from here, player one's passthrough too: a menu that opens takes their events, so all is let go. */
+    public void releaseHeld() {
         boolean released = false;
+        GamepadState idle = new GamepadState();
         for (int slot = 0; slot < MAX_PLAYERS; slot++) {
             ExternalController controller = getControllerFromSlot(slot);
-            if (controller == null || !controller.releaseAxes()) continue;
+            if (controller == null || (controller.state.buttons == 0 && !controller.releaseAxes())) continue;
+            controller.state.copy(idle);
             sendMemoryFileState(controller, getGamepadBuffer(slot), slot);
             released = true;
         }

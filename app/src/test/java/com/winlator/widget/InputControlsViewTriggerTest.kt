@@ -8,9 +8,15 @@ import com.winlator.inputcontrols.ControllerEvents.PRO
 import com.winlator.inputcontrols.ControllerEvents.XBOX
 import com.winlator.inputcontrols.ControlsProfile
 import com.winlator.inputcontrols.ExternalControllerBinding
+import com.winlator.xserver.XKeycode
+import com.winlator.xserver.XServer
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.Mockito.never
+import org.mockito.Mockito.times
+import org.mockito.Mockito.verify
+import org.mockito.kotlin.mock
 import org.robolectric.RobolectricTestRunner
 
 /** The view's own copy of the physical controller path, used when PhysicalControllerHandler takes no event. */
@@ -60,5 +66,38 @@ class InputControlsViewTriggerTest {
         assertTrigger(1f)
         key(false)
         assertTrigger(0f)
+    }
+
+    /** A view whose R2 types E, as the fallback route sees it. */
+    private fun withKeyTrigger(test: (InputControlsView, XServer) -> Unit) {
+        val keyProfile = ControlsProfile(ApplicationProvider.getApplicationContext(), 4243).apply {
+            addController("*").addControllerBinding(
+                ExternalControllerBinding().apply {
+                    setKeyCode(KeyEvent.KEYCODE_BUTTON_R2)
+                    setBinding(Binding.KEY_E)
+                },
+            )
+        }
+        val xServer = mock<XServer>()
+        val keyView = InputControlsView(ApplicationProvider.getApplicationContext()).apply {
+            setXServer(xServer)
+            setProfile(keyProfile)
+        }
+        test(keyView, xServer)
+    }
+
+    @Test
+    fun `a key-up whose press was never seen lets go of nothing`() = withKeyTrigger { view, xServer ->
+        view.onKeyEvent(ControllerEvents.key(KeyEvent.KEYCODE_BUTTON_R2, false))
+        verify(xServer, never()).injectKeyRelease(XKeycode.KEY_E)
+    }
+
+    @Test
+    fun `a menu lets go of a held button and ignores its later key-up`() = withKeyTrigger { view, xServer ->
+        view.onKeyEvent(ControllerEvents.key(KeyEvent.KEYCODE_BUTTON_R2, true))
+        view.releaseHeld()
+        verify(xServer, times(1)).injectKeyRelease(XKeycode.KEY_E)
+        view.onKeyEvent(ControllerEvents.key(KeyEvent.KEYCODE_BUTTON_R2, false))
+        verify(xServer, times(1)).injectKeyRelease(XKeycode.KEY_E)
     }
 }

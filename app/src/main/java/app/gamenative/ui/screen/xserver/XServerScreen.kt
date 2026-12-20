@@ -1168,16 +1168,20 @@ fun XServerScreen(
         }
     }
 
+    // The menu or another window takes the controllers' events, key-ups too, so nothing held may stay down in the game.
+    val releaseHeldInput: () -> Unit = {
+        physicalControllerHandler?.releaseHeld()
+        PluviaApp.inputControlsView?.releaseHeld()
+        xServerView?.getxServer()?.winHandler?.releaseHeld()
+    }
+
     val openQuickMenu: () -> Unit = {
         val controllerManager = ControllerManager.getInstance()
         controllerManager.scanForDevices()
         hasPhysicalController = controllerManager.getDetectedDevices().isNotEmpty()
         showQuickMenu = true
         // Posted: a controller binding can open the menu from inside the motion event that would press the rest again.
-        view.post {
-            physicalControllerHandler?.releaseHeldAxes()
-            xServerView?.getxServer()?.winHandler?.releaseHeldAxes()
-        }
+        view.post { releaseHeldInput() }
         releaseDesktopPointer()
         PluviaApp.touchpadView?.postDelayed({
             val pad = PluviaApp.touchpadView
@@ -1242,6 +1246,7 @@ fun XServerScreen(
         DesktopPointer.reset()
         DesktopPointer.focused = view.hasWindowFocus()
         val focusListener = ViewTreeObserver.OnWindowFocusChangeListener { hasFocus ->
+            if (!hasFocus) releaseHeldInput()
             DesktopPointer.focused = hasFocus
             syncDesktopPointer()
         }
