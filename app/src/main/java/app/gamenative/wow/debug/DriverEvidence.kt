@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import app.gamenative.ui.screen.wow.ADRENO_8XX_DRIVER
 import app.gamenative.ui.screen.wow.DEFAULT_DRIVER
+import app.gamenative.wow.DriverKind
 import app.gamenative.wow.GraphicsDrivers
 
 /**
@@ -20,7 +21,8 @@ import app.gamenative.wow.GraphicsDrivers
  * info:    Driver : Wrapper driver 26.99.99   (Turnip, a 27.0 development build)
  * info:    Driver : Wrapper driver 0.842.19   (Qualcomm 512.842.19; 512 doesn't fit the field DXVK prints)
  * ```
- * On an Adreno that version tells the two apart. Arm's numbers overlap Mesa's, so elsewhere it's only reported.
+ * On an Adreno that version tells the two apart. Arm's numbers overlap Mesa's, so elsewhere it's only reported, unless
+ * the adapter's name just before it, which the wrapper puts in brackets, is PanVK's: `Wrapper(PanVK-G720-Immortalis MC12)`.
  * The adapter name can be spoofed (gpuName, dxgi.customDeviceDesc), and the number on a "Driver version" line fits any
  * driver. Nothing from the log is kept but the [Family] it matched and the wrapper's version number.
  */
@@ -50,6 +52,7 @@ internal object DriverEvidence {
     private const val KEY_VERSION = "version"
 
     private const val WRAPPER = "Wrapper driver "
+    private const val PANVK_ADAPTER = "Wrapper(PanVK-"
     private val VERSION = Regex("""(\d{1,4})\.\d{1,4}\.\d{1,4}""")
 
     private const val TITLE = "Vulkan driver in the last launch: "
@@ -57,14 +60,14 @@ internal object DriverEvidence {
     @Volatile
     private var launch: Launch? = null
 
-    /** Call before the game's processes start. [driver] is the driver the launch settled on, after any fallback. */
+    /** Call before the game's processes start. [driver] and its [kind] are what the launch settled on, after any fallback. */
     @Synchronized
-    fun start(context: Context, driver: String, adreno: Boolean) {
+    fun start(context: Context, driver: String, adreno: Boolean, kind: DriverKind = DriverKind.OTHER) {
         val prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         // Written right away, so a crash can't leave the previous launch's evidence behind as this one's.
         prefs.edit().clear()
             .putBoolean(KEY_LAUNCHED, true)
-            .apply { expectedFamily(driver, adreno)?.let { putString(KEY_EXPECTED, it.name) } }
+            .apply { expectedFamily(driver, adreno, kind)?.let { putString(KEY_EXPECTED, it.name) } }
             .commit()
         launch = Launch(prefs, adreno)
     }
@@ -101,20 +104,25 @@ internal object DriverEvidence {
     @Synchronized
     private fun record(family: Family, version: String?) {
         val current = launch ?: return
-        if (family in current.seen) return
+        // A wrapper's version without a family is PanVK's when the adapter was.
+        val own = if (version != null && family == Family.UNRECOGNIZED && Family.PANVK in current.seen) Family.PANVK else family
+        if (own in current.seen && (own != Family.PANVK || version == null)) return
         // Two different drivers leave it open which one the game uses, so all of them are kept.
-        current.seen += family
+        current.seen += own
         current.prefs.edit().putString(KEY_SEEN, current.seen.joinToString(",") { it.name }).apply { if (version != null) putString(KEY_VERSION, version) }.apply()
     }
 
     private fun family(name: String?): Family? = Family.entries.find { it.name == name }
 
-    /** Only for the device's and the app's own drivers, whose names an import can't take. An added driver's name proves nothing. */
-    private fun expectedFamily(driver: String, adreno: Boolean): Family? = when (driver) {
+    /**
+     * Only for the device's and the app's own drivers, whose names an import can't take, and for an added PanVK, which a launch
+     * checks before it keeps it. Any other added driver's name proves nothing.
+     */
+    private fun expectedFamily(driver: String, adreno: Boolean, kind: DriverKind): Family? = when (driver) {
         GraphicsDrivers.SYSTEM -> Family.QUALCOMM.takeIf { adreno }
         DEFAULT_DRIVER, ADRENO_8XX_DRIVER, GraphicsDrivers.V32_FGFIX -> Family.TURNIP
         GraphicsDrivers.PANVK -> Family.PANVK
-        else -> null
+        else -> Family.PANVK.takeIf { kind == DriverKind.PANVK }
     }
 
     /** The family behind one of the bundled wrappers, going by the [major] version. Mesa's is the year. */
@@ -128,6 +136,7 @@ internal object DriverEvidence {
     private fun reported(line: String, adreno: Boolean): Pair<Family, String?>? {
         var at = skipSpaces(line, 0)
         if (line.startsWith("info:", at)) at = skipSpaces(line, at + "info:".length)
+        if (line.startsWith(PANVK_ADAPTER, at)) return Family.PANVK to null
         if (!line.startsWith("Driver", at)) return null
         at = skipSpaces(line, at + "Driver".length)
         val version = line.startsWith("version", at)

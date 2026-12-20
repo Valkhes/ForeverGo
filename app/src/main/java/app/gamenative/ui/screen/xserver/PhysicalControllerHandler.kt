@@ -209,6 +209,15 @@ class PhysicalControllerHandler(
         if (event.action == KeyEvent.ACTION_UP && source in activeButtonBindings) onKeyEvent(event)
     }
 
+    /** Centres sticks and analog triggers when a menu opens: it keeps their events. One still held works again with its next one. */
+    fun releaseHeldAxes() {
+        releaseActiveBindings(activeTriggerBindings, fromMotion = true)
+        releaseActiveAxes()
+        activeSequenceTriggerBindings.clear()
+        profile?.controllers?.forEach { it.releaseAxes() }
+        sendGamepadState()
+    }
+
     /**
      * Handle physical controller analog stick and trigger events.
      * Extracted from InputControlsView.onGenericMotionEvent()

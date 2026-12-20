@@ -1061,6 +1061,18 @@ public class WinHandler {
         return handled;
     }
 
+    /** For the controllers sent to the game from here: a menu that opens takes their motion events, so sticks and analog triggers are let go. */
+    public void releaseHeldAxes() {
+        boolean released = false;
+        for (int slot = 0; slot < MAX_PLAYERS; slot++) {
+            ExternalController controller = getControllerFromSlot(slot);
+            if (controller == null || !controller.releaseAxes()) continue;
+            sendMemoryFileState(controller, getGamepadBuffer(slot), slot);
+            released = true;
+        }
+        if (released) sendGamepadState();
+    }
+
     public boolean onKeyEvent(KeyEvent event) {
         MappedByteBuffer buffer = null;
         boolean handled = false;

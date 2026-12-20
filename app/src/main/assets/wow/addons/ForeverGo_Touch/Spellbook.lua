@@ -225,7 +225,7 @@ end
 
 -- Frames ---------------------------------------------------------------------------------------------------------------------
 
-local book, scroll, grid, tool, banner, pill, ghost, hot, spot
+local book, layer, scroll, grid, tool, banner, pill, ghost, hot, spot
 local cells, headers, tabs = {}, {}, {}
 local all, pages, sections, offsets, total = {}, {}, {}, {}, 0
 -- The open page's id and each page's scroll while the book is open (reset by Open and by a new search).
@@ -835,7 +835,7 @@ local function trackScroll(dt)
 		fling = nil
 		local from = hover or { x = x, y = y }
 		hover = nil
-		if not scroll:IsMouseOver() then return end
+		if not (scroll:IsMouseOver() and layer.touched()) then return end
 
 		press = { x = from.x, y = from.y, from = scroll:GetVerticalScroll() or 0, last = from.y, v = 0, held = heldCell ~= nil }
 	end
@@ -857,7 +857,10 @@ end
 function Book.Tick(dt)
 	dt = dt or 0
 	if drag then return trackDrag(dt) end
-	if book and book:IsShown() then trackScroll(dt) end
+	if not (book and book:IsShown()) then return end
+
+	layer.settle()
+	trackScroll(dt)
 end
 
 -- The red remove pill ---------------------------------------------------------------------------------------------------------
@@ -987,7 +990,7 @@ local function build()
 	if book then return end
 
 	book = CreateFrame("Frame", "ForeverGoBook", UIParent, "SettingsFrameTemplate")
-	book:SetFrameStrata("DIALOG")
+	layer = ns.Layer(book)
 	book:SetFrameLevel(120)
 	book:EnableMouse(true)
 	book:Hide()
@@ -1084,6 +1087,7 @@ local function build()
 	banner:Hide()
 
 	book:SetScript("OnShow", function()
+		layer.front()
 		paintTitle()
 		paintCombat()
 		Book.Reload()
@@ -1363,6 +1367,7 @@ ns.Listen("PLAYER_REGEN_DISABLED", function()
 	if book then paintCombat() end
 end)
 ns.Listen("PLAYER_REGEN_ENABLED", function() if book then paintCombat() end end)
+ns.Listen("GLOBAL_MOUSE_DOWN", function() if Book.IsOpen() and layer.touched() then layer.front() end end)
 ns.Listen("FWT_PICK", function() if book then paintTitle() end end)
 -- A quick button added, removed or renumbered.
 ns.Listen("FWT_LAYOUT", function(id) if Book.IsOpen() and tostring(id):find("^quick:") then Book.Paint() end end)

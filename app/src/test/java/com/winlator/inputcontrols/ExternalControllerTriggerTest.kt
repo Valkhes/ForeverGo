@@ -72,4 +72,22 @@ class ExternalControllerTriggerTest {
         c.updateStateFromKeyEvent(ControllerEvents.key(code, false, PRO))
         assertEquals(0f, c.state.triggerR, 0f)
     }
+
+    @Test
+    fun releasingTheAxesLetsGoOfWhatTheyHoldButNotOfATriggersButton() {
+        val c = ExternalController()
+        c.updateStateFromMotionEvent(ControllerEvents.motion(stick = 0.8f))
+        c.updateStateFromKeyEvent(ControllerEvents.key(KeyEvent.KEYCODE_BUTTON_L2, true))
+        assertTrue(c.releaseAxes())
+        assertEquals(0f, c.state.thumbLX, 0f)
+        assertEquals(1f, c.state.triggerL, 0f)
+        assertFalse("nothing left to let go", c.releaseAxes())
+
+        c.updateStateFromMotionEvent(ControllerEvents.motion(trigger = 0.6f))
+        assertTrue(c.releaseAxes())
+        assertEquals(0f, c.state.triggerR, 0f)
+        assertFalse(c.state.isPressed(ExternalController.IDX_BUTTON_R2.toInt()))
+        c.updateStateFromMotionEvent(ControllerEvents.motion(trigger = 0.5f))
+        assertEquals("still held: its next event counts", 0.5f, c.state.triggerR, 0.0001f)
+    }
 }

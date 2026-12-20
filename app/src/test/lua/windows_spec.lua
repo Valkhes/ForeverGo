@@ -825,7 +825,7 @@ fire("FWT_SETTING", "dockLeft")
 assert(shop.scale == 1 and panelRight == nil, "stock size with docking off")
 settings.dockLeft = true
 
--- What the settings hub has to cover: the highest strata of the open windows, our spellbook included; a popup stays above it.
+-- What our own windows have to cover: the highest strata of the game's open ones; a popup stays above it.
 assert(ns.WindowStrata() == "MEDIUM", "the shop: " .. tostring(ns.WindowStrata()))
 shop.strata = "HIGH"
 blizzShow(char)
@@ -835,12 +835,6 @@ assert(ns.WindowStrata() == "MEDIUM", "only open ones count")
 popup.strata = "DIALOG"
 popup:Show()
 assert(ns.WindowStrata() == "MEDIUM", "not a popup")
-_G.ForeverGoBook = newFrame("ForeverGoBook", 100, 100)
-_G.ForeverGoBook.strata = "DIALOG"
-assert(ns.WindowStrata() == "MEDIUM", "a closed spellbook does not count")
-_G.ForeverGoBook:Show()
-assert(ns.WindowStrata() == "DIALOG", "our open spellbook")
-_G.ForeverGoBook:Hide()
 blizzHide(char)
 popup:Hide()
 assert(ns.WindowStrata() == nil, "none open")

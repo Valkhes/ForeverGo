@@ -161,6 +161,27 @@ class SessionReportTest {
         assertTrue("draws again", listed(tap(104_000), line(111_000, "frames", "frames again after 6431 ms"), ended))
     }
 
+    /** A real session (Dev 197 on a Xiaomi 14T Pro): black first picture, logout to the character screen, quit there. Times in ms since the game started. */
+    @Test fun aLogoutThenAQuitAndABlackFirstPictureAreNoFindings() {
+        fun frames(at: Long, text: String) = line(at, "frames", text)
+        val black = listOf(line(0, "session", "game start"), frames(29_253, "first frame, 1440x644, stride 1440"), frames(29_253, "the picture is black"))
+        val world = line(85_163, "addon", "state: world entered (login), zone nil, map 1415, instance none , difficulty 0")
+        val logout = listOf(line(674_561, "addon", "state: world left"), frames(677_500, "no frame from the game for 3244 ms"))
+        fun again(at: Long) = frames(at, "frames again after ${at - 674_256} ms")
+        val quit = listOf(frames(697_676, "no frame from the game for 2926 ms"), ended(712_990, 0))
+        var n = 0
+        fun found(lines: List<String>) = report(session("20260101-000002-%03d".format(n++), *lines.toTypedArray())).findings.map { it.id }
+
+        val start = black + frames(30_260, "the picture is back") + world
+        assertEquals(emptyList<String>(), found(start + logout + again(694_751) + quit))
+        assertEquals("black for longer", listOf("black"), found(black + frames(36_000, "the picture is back") + world + logout + again(694_751) + quit))
+        assertEquals("black again later", listOf("black"), found(start + frames(90_000, "the picture is black") + frames(91_000, "the picture is back") + logout + again(694_751) + quit))
+        assertEquals("a hang in the world before", listOf("no_frames"), found(start + frames(300_000, "no frame from the game for 3000 ms") + frames(310_000, "frames again after 13000 ms") + logout + again(694_751) + quit))
+        assertEquals("a hang on the character screen", listOf("no_frames"), found(start + logout + again(694_751) + frames(697_676, "no frame from the game for 2926 ms") + ended(740_000, 0)))
+        assertEquals("killed there", listOf("game_exit", "no_frames"), found(start + logout + again(694_751) + frames(697_676, "no frame from the game for 2926 ms") + ended(712_990, 137)))
+        assertEquals("away for too long", listOf("no_frames"), found(start + logout + again(706_000) + frames(709_000, "no frame from the game for 2926 ms") + ended(720_000, 0)))
+    }
+
     @Test fun aHangIsStillListed() {
         assertTrue("in the world, then closed", silence("20260101-000000-001", entered + silent + ended(121_026, 0)))
         assertTrue("the world is left after the silence began", silence("20260101-000000-002", entered + silent + line(112_000, "addon", "state: world left") + ended(121_026, 0)))

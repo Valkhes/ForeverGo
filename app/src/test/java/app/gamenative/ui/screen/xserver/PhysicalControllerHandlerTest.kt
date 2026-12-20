@@ -352,6 +352,31 @@ class PhysicalControllerHandlerTest {
     }
 
     @Test
+    fun `a menu lets go of sticks and analog triggers, and one still held works again with its next event`() = withTriggers { handler, profile, _ ->
+        handler.onGenericMotionEvent(motion(stick = 0.8f, trigger = 0.6f))
+        handler.releaseHeldAxes()
+        assertEquals(0f, profile.gamepadState.thumbLX, 0f)
+        assertEquals(0f, profile.trigger(R2), 0f)
+
+        handler.onGenericMotionEvent(motion(stick = 0.7f, trigger = 0.5f))
+        assertEquals(0.7f, profile.gamepadState.thumbLX, 0.0001f)
+        assertEquals(0.5f, profile.trigger(R2), 0.0001f)
+        handler.onGenericMotionEvent(motion())
+        assertEquals(0f, profile.gamepadState.thumbLX, 0f)
+        assertEquals(0f, profile.trigger(R2), 0f)
+    }
+
+    @Test
+    fun `a menu leaves a button-only trigger to its own key-up`() = withTriggers { handler, profile, _ ->
+        handler.onKeyEvent(key(R2, true))
+        handler.onGenericMotionEvent(motion(stick = 0.8f))
+        handler.releaseHeldAxes()
+        assertEquals(1f, profile.trigger(R2), 0f)
+        handler.releaseHeldButton(key(R2, false))
+        assertEquals(0f, profile.trigger(R2), 0f)
+    }
+
+    @Test
     fun `a held button-only trigger is released when its controller, profile or handler goes`() {
         val endings = listOf<(PhysicalControllerHandler) -> Unit>({ it.onInputDeviceRemoved(PRO) }, { it.setProfile(null) }, { it.cleanup() })
         endings.forEach { end ->

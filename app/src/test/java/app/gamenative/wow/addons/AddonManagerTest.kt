@@ -491,6 +491,27 @@ class AddonManagerTest {
     }
 
     @Test
+    fun leftDownloadsGoButNotOneThatRuns() = runBlocking {
+        val folder = addonsDir.parentFile!!
+        val left = File(folder, ".forevergo-download-1.zip").apply { writeText("half") }
+        val other = File(folder, "download.zip").apply { writeText("the player's") }
+        val addon = remote("github", "a/b", "Fresh", latest = mapOf(AddonFlavor.MAIN to file("1", serveAddon("Fresh"))))
+        var during = 0
+        manager().install(addon) { step ->
+            if (step is AddonManager.Step.Unpacking) {
+                // Another manager on the same folder, as after a switch of installs and back.
+                runBlocking { manager().installed() }
+                during = folder.listFiles { _, name -> name.startsWith(".forevergo-download-") }!!.size
+                assertFalse(left.exists())
+            }
+        }
+        assertEquals("the running one stays", 1, during)
+        assertTrue(File(addonsDir, "Fresh/Fresh.toc").isFile)
+        assertTrue(other.exists())
+        assertEquals(0, folder.listFiles { _, name -> name.startsWith(".forevergo-download-") }!!.size)
+    }
+
+    @Test
     fun updateAllRunsSideBySideAndUpdatesEach() = runBlocking {
         (1..5).forEach { n ->
             installedOnDisk(InstalledAddon("curseforge:$n", "A$n", listOf("A$n"), "v1", AddonFlavor.MAIN, SourceRef("curseforge", "$n", "1"), 1))

@@ -1150,6 +1150,11 @@ fun XServerScreen(
         controllerManager.scanForDevices()
         hasPhysicalController = controllerManager.getDetectedDevices().isNotEmpty()
         showQuickMenu = true
+        // Posted: a controller binding can open the menu from inside the motion event that would press the rest again.
+        view.post {
+            physicalControllerHandler?.releaseHeldAxes()
+            xServerView?.getxServer()?.winHandler?.releaseHeldAxes()
+        }
         releaseDesktopPointer()
         PluviaApp.touchpadView?.postDelayed({
             val pad = PluviaApp.touchpadView
@@ -1282,7 +1287,10 @@ fun XServerScreen(
                 PluviaApp.isOverlayPaused &&
                 !showQuickMenu
         // The menu keeps the key-up, and no later event would let go of a button held when it opened.
-        if (isGamepad && (showQuickMenu || waitingForManualResume)) physicalControllerHandler?.releaseHeldButton(it.event)
+        if (isGamepad && (showQuickMenu || waitingForManualResume)) {
+            if (ControllerManager.getInstance().getSlotForDevice(it.event.deviceId) <= 0) physicalControllerHandler?.releaseHeldButton(it.event)
+            else if (it.event.action == KeyEvent.ACTION_UP) xServerView?.getxServer()?.winHandler?.onKeyEvent(it.event)
+        }
         // logD("onKeyEvent(${it.event.device.sources})\n\tisGamepad: $isGamepad\n\tisKeyboard: $isKeyboard\n\t${it.event}")
 
         // Android turns a mouse's side buttons into Back and Forward keys, and Back opened the quick menu (#99).

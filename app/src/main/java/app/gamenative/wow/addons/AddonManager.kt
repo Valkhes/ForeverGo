@@ -51,6 +51,13 @@ class AddonManager(
     private val http: OkHttpClient,
     private val target: AddonTarget = AddonTarget.FOREVER,
 ) {
+    private companion object {
+        const val DOWNLOAD_PREFIX = ".forevergo-download-"
+
+        /** File names of the downloads that run, of every manager in the app, so a clean-up leaves them alone. */
+        val downloading = mutableSetOf<String>()
+    }
+
     private val lock = Mutex()
     private val linker = AddonLinker(addonsDir, providers, target)
 
@@ -81,6 +88,7 @@ class AddonManager(
 
     /** Every installed addon (database plus anything found on disk, linked where possible), with update state. */
     suspend fun installed(): List<AddonListing> {
+        withContext(Dispatchers.IO) { deleteLeftDownloads() }
         val records = link(lock.withLock { syncDb() })
         val remotes = fetchRemotes(records)
         return records.map { record ->
@@ -410,14 +418,25 @@ class AddonManager(
                 record(folders)
             }
         } finally {
-            zip.delete()
+            discard(zip)
         }
     }
 
+    private val downloadFolder get() = addonsDir.absoluteFile.parentFile ?: addonsDir
+
+    private fun discard(zip: File) {
+        zip.delete()
+        synchronized(downloading) { downloading -= zip.name }
+    }
+
+    /** Zips of downloads that never finished because the app was killed. */
+    private fun deleteLeftDownloads() = synchronized(downloading) {
+        downloadFolder.listFiles { _, name -> name.startsWith(DOWNLOAD_PREFIX) && name !in downloading }?.forEach { it.delete() }
+    }
+
     private suspend fun download(url: String, onStep: (Step) -> Unit): File = withContext(Dispatchers.IO) {
-        val parent = addonsDir.absoluteFile.parentFile ?: addonsDir
-        parent.mkdirs()
-        val tmp = File.createTempFile(".forevergo-download-", ".zip", parent)
+        downloadFolder.mkdirs()
+        val tmp = synchronized(downloading) { File.createTempFile(DOWNLOAD_PREFIX, ".zip", downloadFolder).also { downloading += it.name } }
         try {
             http.newCall(Request.Builder().url(url).headers(downloadHeaders(url)).build()).execute().use { response ->
                 if (!response.isSuccessful) throw IOException("download failed: HTTP ${response.code}")
@@ -438,7 +457,7 @@ class AddonManager(
             }
             tmp
         } catch (e: Throwable) {
-            tmp.delete()
+            discard(tmp)
             throw e
         }
     }
