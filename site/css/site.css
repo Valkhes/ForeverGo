@@ -250,6 +250,7 @@ footer { background: var(--deep); border-top: 1px solid rgb(198 175 141 / .22); 
 .blue-post-meta a { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
 .blue-post blockquote { margin: 0; padding: 16px 20px 18px; }
 .blue-post blockquote p { margin: 0; }
+.blue-post blockquote p + p { margin-top: 1em; }
 @media (max-width: 540px) {
 	.blue-post { margin: 18px -18px; border-inline: 0; border-radius: 0; }
 	.blue-post figcaption { flex-wrap: wrap; padding: 12px 18px; gap: 10px; }
