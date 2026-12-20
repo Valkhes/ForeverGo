@@ -120,6 +120,31 @@ class GraphicsDriversTest {
     }
 
     @Test
+    fun boundsWhatAnArchiveCanMakeTheImporterReadOrWrite() {
+        val padded = """{"name":"Big","libraryName":"libvulkan_freedreno.so","pad":"${"x".repeat(100_000)}"}"""
+        val big = zip("meta.json" to padded, "libvulkan_freedreno.so" to elf())
+        assertEquals(GraphicsDrivers.ImportResult.TOO_LARGE, GraphicsDrivers.import(dir, big).first)
+        // A folder entry carrying data, a second entry for the same path, and a very deep path.
+        val into = File(dir, "unpacked")
+        listOf(
+            zip("pack/" to ByteArray(1000), "meta.json" to meta("Dir"), "libvulkan_freedreno.so" to elf()),
+            zip("meta.json" to meta("First"), "./meta.json" to meta("Second"), "libvulkan_freedreno.so" to elf()),
+            zip("meta.json" to meta("Deep"), "libvulkan_freedreno.so" to elf(), "${"d/".repeat(20)}x" to "x"),
+        ).forEach {
+            into.deleteRecursively()
+            assertEquals(false, GraphicsDrivers.unpack(it, into.apply { mkdirs() }))
+        }
+    }
+
+    @Test
+    fun anInstalledDriverWithHugeMetadataIsNotRead() {
+        File(dir, "Huge").mkdirs()
+        File(dir, "Huge/meta.json").writeText("""{"name":"Huge","libraryName":"lib.so","pad":"${"x".repeat(100_000)}"}""")
+        File(dir, "Huge/lib.so").writeBytes(elf())
+        assertTrue(GraphicsDrivers.list(dir).none { it.name == "Huge" })
+    }
+
+    @Test
     fun keepsBuiltInDriversFromBeingReplacedOrRemoved() {
         val builtIn = GraphicsDrivers.BUILT_IN.first()
         assertEquals(

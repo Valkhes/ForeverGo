@@ -4,7 +4,6 @@ import app.gamenative.ui.screen.wow.GpuProfile
 import java.io.File
 import java.io.InputStream
 import java.security.MessageDigest
-import org.json.JSONObject
 import timber.log.Timber
 
 internal object PanVk {
@@ -57,7 +56,7 @@ internal object PanVk {
     }
 
     fun valid(dir: File): Boolean = runCatching {
-        val meta = JSONObject(File(dir, "meta.json").readText())
+        val meta = GraphicsDrivers.meta(dir) ?: return false
         if (meta.getString("libraryName") != LIBRARY || meta.getInt("minApi") != MIN_API ||
             meta.getInt("schemaVersion") != 1 || !File(dir, "NOTICE.txt").isFile) return false
         val digest = MessageDigest.getInstance("SHA-256")
