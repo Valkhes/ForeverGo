@@ -482,6 +482,19 @@ fun QuickMenu(
                         }
                     }
 
+                    if (DebugTimeline.on) {
+                        val context = LocalContext.current
+                        QuickMenuItemRow(
+                            item = QuickMenuItem(id = QuickMenuAction.MARK_PROBLEM, icon = Icons.Default.Flag, labelResId = R.string.fw_qm_mark_problem),
+                            onClick = {
+                                val number = DebugMark.mark(context)
+                                SnackbarManager.show(number?.let { context.getString(R.string.fw_qm_problem_marked, it) } ?: context.getString(R.string.fw_qm_marks_full))
+                                onDismiss()
+                            },
+                            modifier = Modifier.padding(start = 10.dp, end = 10.dp, bottom = 4.dp),
+                        )
+                    }
+
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -663,18 +676,6 @@ fun QuickMenu(
                                         .focusGroup(),
                                     verticalArrangement = Arrangement.spacedBy(0.dp),
                                 ) {
-                                    if (DebugTimeline.on) {
-                                        val context = LocalContext.current
-                                        QuickMenuItemRow(
-                                            item = QuickMenuItem(id = QuickMenuAction.MARK_PROBLEM, icon = Icons.Default.Flag, labelResId = R.string.fw_qm_mark_problem),
-                                            onClick = {
-                                                val number = DebugMark.mark(context)
-                                                SnackbarManager.show(number?.let { context.getString(R.string.fw_qm_problem_marked, it) } ?: context.getString(R.string.fw_qm_marks_full))
-                                                onDismiss()
-                                            },
-                                        )
-                                    }
-
                                     if (TouchSession.attached) {
                                         QuickMenuItemRow(
                                             item = QuickMenuItem(id = QuickMenuAction.OPEN_HUB, icon = Icons.Default.Settings, labelResId = R.string.fw_qm_open_hub),
