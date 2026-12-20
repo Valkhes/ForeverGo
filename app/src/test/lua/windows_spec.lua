@@ -881,4 +881,24 @@ UIParent.w, UIParent.h, ns.Fire, settings.windowScale = oldW, oldH, plainFire, 1
 ns.bagsLeft = true
 blizzShow(shop)
 near(shop.point[4] * shop.scale, ns.LeftInset(), "no other window moves")
+blizzHide(shop)
+ns.bagsLeft = nil
+
+-- ns.gearOpen (Bags.lua: an enchant waits for its item): the character screen, which no panel slot holds, docks on the left and the
+-- Enchanting window goes off the screen, still shown. It comes back when the flag goes.
+local charFrame = _G.CharacterFrame or char
+settings.winCharacter = true
+blizzShow(prof)
+near(prof.point[4] * prof.scale, ns.LeftInset(), "docked")
+ns.gearOpen = true
+charFrame:Show()
+tick()
+near(charFrame.point[4] * charFrame.scale, ns.LeftInset(), "character screen on the left")
+assert(prof:IsShown() and prof.point[4] * prof.scale >= UIParent.w, "off the screen, not hidden")
+assert(panelRight and panelRight < UIParent.w, "the bags keep their room: the window away does not count")
+charFrame:Hide()
+ns.gearOpen = nil
+tick()
+near(prof.point[4] * prof.scale, ns.LeftInset(), "back in its place")
+blizzHide(prof)
 print("windows_spec ok")
