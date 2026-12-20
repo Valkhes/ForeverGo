@@ -50,4 +50,15 @@ class InputControlsViewTriggerTest {
         motion(0f)
         assertTrigger(0f)
     }
+
+    @Test
+    fun `a button-only trigger stays held after another controller used an analog one`() {
+        motion(0.5f, deviceId = XBOX)
+        motion(0f, deviceId = XBOX)
+        key(true)
+        motion(0f)
+        assertTrigger(1f)
+        key(false)
+        assertTrigger(0f)
+    }
 }

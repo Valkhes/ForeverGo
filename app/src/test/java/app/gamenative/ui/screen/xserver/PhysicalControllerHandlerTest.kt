@@ -160,25 +160,12 @@ class PhysicalControllerHandlerTest {
     }
 
     @Test
-    fun `removing a controller releases its held analog trigger binding`() {
-        val deviceId = 42
-        val controller = motionController(KeyEvent.KEYCODE_BUTTON_L2, Binding.KEY_E).apply {
-            state.triggerL = 1f
-        }
-        val profile = mock<ControlsProfile>()
-        whenever(profile.getController(deviceId)).thenReturn(controller)
-        val xServer = mock<XServer>()
-        val handler = PhysicalControllerHandler(profile, xServer)
+    fun `removing a controller releases its held analog trigger binding`() = withTriggers(BindingCombo.of(Binding.KEY_E)) { handler, _, xServer ->
+        assertTrue(handler.onGenericMotionEvent(motion(trigger = 1f)))
+        handler.onInputDeviceRemoved(PRO)
 
-        try {
-            assertTrue(handler.onGenericMotionEvent(motionEvent(deviceId)))
-            handler.onInputDeviceRemoved(deviceId)
-
-            verify(xServer).injectKeyPress(XKeycode.KEY_E)
-            verify(xServer).injectKeyRelease(XKeycode.KEY_E)
-        } finally {
-            handler.cleanup()
-        }
+        verify(xServer, times(2)).injectKeyPress(XKeycode.KEY_E)
+        verify(xServer, times(2)).injectKeyRelease(XKeycode.KEY_E)
     }
 
     @Test
@@ -326,6 +313,33 @@ class PhysicalControllerHandlerTest {
         assertEquals(0.6f, profile.trigger(R2), 0.0001f)
         handler.onGenericMotionEvent(motion(deviceId = XBOX))
         assertEquals(0f, profile.trigger(R2), 0f)
+    }
+
+    @Test
+    fun `a button-only trigger works after another controller used an analog one`() = withTriggers { handler, profile, _ ->
+        handler.onGenericMotionEvent(motion(trigger = 0.6f, deviceId = XBOX))
+        handler.onGenericMotionEvent(motion(deviceId = XBOX))
+        for (code in listOf(R2, L2)) {
+            handler.onKeyEvent(key(code, true))
+            handler.onGenericMotionEvent(motion(stick = 0.5f))
+            assertEquals(1f, profile.trigger(code), 0f)
+            handler.onKeyEvent(key(code, false))
+            assertEquals(0f, profile.trigger(code), 0f)
+
+            handler.onKeyEvent(key(code, true, deviceId = XBOX))
+            assertEquals("the analog one still ignores its button", 0f, profile.trigger(code), 0f)
+        }
+    }
+
+    @Test
+    fun `a stick does not press a trigger another controller holds`() = withTriggers(BindingCombo.of(Binding.KEY_E)) { handler, _, xServer ->
+        handler.onGenericMotionEvent(motion(trigger = 0.6f, deviceId = XBOX))
+        handler.onGenericMotionEvent(motion(stick = 0.5f))
+        handler.onInputDeviceRemoved(XBOX)
+        handler.onGenericMotionEvent(motion(stick = 0.2f))
+        // L2 and R2 are both bound to it here.
+        verify(xServer, times(2)).injectKeyPress(XKeycode.KEY_E)
+        verify(xServer, times(2)).injectKeyRelease(XKeycode.KEY_E)
     }
 
     @Test

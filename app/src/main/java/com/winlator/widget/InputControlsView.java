@@ -1203,7 +1203,7 @@ public class InputControlsView extends View {
     /** An axis only releases a trigger it pressed, so stick movement can't let go of one held by its button (#30). */
     private void handleTriggerMotion(ExternalController controller, int deviceId, int keyCode, int buttonIdx) {
         ExternalControllerBinding controllerBinding = controller.getControllerBinding(keyCode);
-        if (controllerBinding == null) return;
+        if (controllerBinding == null || !controller.hasAnalogTrigger(keyCode, deviceId)) return;
 
         boolean pressed = controller.state.isPressed(buttonIdx);
         String source = deviceId + ":" + keyCode;

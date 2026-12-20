@@ -167,7 +167,7 @@ class PhysicalControllerHandler(
                     // spike. Controllers that list trigger axes but only ever send the button (#44) keep using it.
                     if ((keyCode == KeyEvent.KEYCODE_BUTTON_L2 || keyCode == KeyEvent.KEYCODE_BUTTON_R2) &&
                         controllerBinding.bindingCombo.bindings.any { it == Binding.GAMEPAD_BUTTON_L2 || it == Binding.GAMEPAD_BUTTON_R2 } &&
-                        controller.hasAnalogTrigger(keyCode)
+                        controller.hasAnalogTrigger(keyCode, event.deviceId)
                     ) {
                         return true
                     }
@@ -217,9 +217,9 @@ class PhysicalControllerHandler(
         if (profile != null) {
             val controller = profile?.getController(event.deviceId)
             if (controller != null && controller.updateStateFromMotionEvent(event)) {
-                // Process trigger buttons (L2/R2)
+                // Process trigger buttons (L2/R2). The state is shared by every pad, so only one that moved its own axis may use it.
                 var controllerBinding = controller.getControllerBinding(KeyEvent.KEYCODE_BUTTON_L2)
-                if (controllerBinding != null) {
+                if (controllerBinding != null && controller.hasAnalogTrigger(KeyEvent.KEYCODE_BUTTON_L2, event.deviceId)) {
                     handleTriggerBinding(
                         KeyEvent.KEYCODE_BUTTON_L2,
                         controllerBinding.binding,
@@ -234,7 +234,7 @@ class PhysicalControllerHandler(
                 }
 
                 controllerBinding = controller.getControllerBinding(KeyEvent.KEYCODE_BUTTON_R2)
-                if (controllerBinding != null) {
+                if (controllerBinding != null && controller.hasAnalogTrigger(KeyEvent.KEYCODE_BUTTON_R2, event.deviceId)) {
                     handleTriggerBinding(
                         KeyEvent.KEYCODE_BUTTON_R2,
                         controllerBinding.binding,
