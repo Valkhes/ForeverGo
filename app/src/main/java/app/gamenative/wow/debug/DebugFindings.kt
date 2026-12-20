@@ -21,6 +21,9 @@ internal object DebugFindings {
     private val SYSTEM_SIGNAL = Regex("""SIGNAL (?:app )?got (\w+)\(\d+\).*? si_uid=(0|1000) """)
     private val GUEST_EXIT = Regex("""game ended: guest_exit_(-?\d+)""")
     private val STORAGE_LOST = Regex("""^unmounted|MEDIA_(?:EJECT|UNMOUNTED|REMOVED|BAD_REMOVAL)|changed: .* (?:ejecting|unmounted|removed|bad_removal)$""")
+    private val DUMPED = Regex("""DEBUG\s*: .*name: .*>>> (.*) <<<""")
+    private val FRAME = Regex("""DEBUG\s*: +#00 pc [0-9a-f]+ +(\S+)(?: \((?!BuildId)(.*?)\+\d+\))?""")
+    private const val DUMP_LINES = 200
     private val HOT = setOf("SEVERE", "CRITICAL", "EMERGENCY", "SHUTDOWN")
 
     fun of(lines: List<DebugLine>, exit: ProcessExit?, running: Boolean): List<Finding> = buildList {
@@ -34,6 +37,7 @@ internal object DebugFindings {
             "The GPU driver lost the device" + (after?.let { " $it" } ?: ", before the world was entered")
         }
         add("gpu_memory", first { NO_MEMORY.containsMatchIn(it.text) }) { "The GPU ran out of memory: ${short(it.text)}" }
+        crashes(lines).distinctBy { it.text }.take(3).forEach(::add)
         add("game_crash", first { (it.part == "wine" || it.part == "game") && GAME_CRASH.containsMatchIn(it.text) }) { "The game crashed: ${short(it.text)}" }
         val system = lines.mapNotNull { line -> SYSTEM_SIGNAL.find(line.text)?.takeIf { line.part == "process" }?.let { line to it.groupValues } }
         system.firstOrNull()?.let { (line, groups) ->
@@ -65,6 +69,13 @@ internal object DebugFindings {
             }
         val long = lines.filter { it.part == "frames" && it.text.startsWith("long frame") }
         if (long.size >= 5) add(Finding("stutter", "The picture stuttered ${long.size} times", long.first().time.wall))
+    }
+
+    /** Android's crash dumps, of the app and of the game's processes: which program, and the first place in its stack. */
+    private fun crashes(lines: List<DebugLine>): List<Finding> = lines.withIndex().mapNotNull { (index, line) ->
+        val program = DUMPED.find(line.text)?.groupValues?.get(1) ?: return@mapNotNull null
+        val place = lines.subList(index, minOf(index + DUMP_LINES, lines.size)).firstNotNullOfOrNull { FRAME.find(it.text) }?.groupValues?.let { (_, file, function) -> " in ${file.substringAfterLast('/')} $function".trimEnd() }
+        Finding("native_crash", "Crash of ${program.substringAfterLast('/')}${place.orEmpty()}", line.time.wall)
     }
 
     /** How the session ended, or null when the player closed the game or it's still running. */

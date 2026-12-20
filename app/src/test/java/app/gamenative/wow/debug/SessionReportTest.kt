@@ -73,6 +73,16 @@ class SessionReportTest {
         assertTrue("a normal end is no finding", report(dir).findings.none { it.id.startsWith("app_") || it.id == "no_ending" || it.id == "game_exit" })
     }
 
+    @Test fun aCrashDumpNamesTheProgramAndThePlace() {
+        val dir = session(lines = arrayOf(line(0, "session", "game start")))
+        File(dir, "logcat.log").writeText(
+            line(5, "logcat", "9 9 F DEBUG   : pid: 7, ppid: 1, tid: 7, name: Thread-1  >>> /data/wine/WoW.exe <<<") + line(5, "logcat", "9 9 F DEBUG   : backtrace:") +
+                line(5, "logcat", "9 9 F DEBUG   :       #00 pc 00000000000e1508  /data/lib/libvulkan_wrapper.so (wrapper_QueuePresentKHR+8) (BuildId: 2b45)") +
+                line(5, "logcat", "9 9 F DEBUG   :       #01 pc 0000000000016994  /system/lib64/libutils.so (other(int)+252)"),
+        )
+        assertEquals("Crash of WoW.exe in libvulkan_wrapper.so wrapper_QueuePresentKHR", report(dir).findings.first { it.id == "native_crash" }.text)
+    }
+
     @Test fun plantedSecretsAreInNoFile() {
         val game = File(context.cacheDir, "secret_test/_forever_").apply { parentFile?.deleteRecursively() }
         fun gameFile(name: String, text: String) = File(game, name).apply { parentFile?.mkdirs() }.writeText(text)

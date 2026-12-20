@@ -57,10 +57,13 @@ internal object LogcatCapture {
         val seen = SessionFiles.read(last.dir, DebugStream.LOGCAT).lastOrNull()?.time?.wall ?: last.started.wall
         val clean = Redactor(emptyList())
         val files = SessionFiles(last.dir)
+        var before = ""
         open("-d", "-T", epoch(seen + 1)).inputStream.bufferedReader().useLines { lines ->
             for (line in lines) {
                 val (wall, text) = parse(line) ?: continue
                 if (wall >= until) break
+                if (text == before) continue
+                before = text
                 files.add(DebugStream.LOGCAT, DebugLine.of(last.at(wall), "logcat", DebugLevel.INFO, clean.clean(text)))
             }
         }
