@@ -28,6 +28,7 @@ VulkanRendererContext::VulkanRendererContext(ANativeWindow* win, int cW, int cH,
 VulkanRendererContext::~VulkanRendererContext() {
     isRunning = false; dirtyCV.notify_all();
     if (renderThread.joinable()) renderThread.join();
+    if (framegenBuild.valid()) framegenBuild.wait();
     std::lock_guard<std::mutex> lk(renderMutex);
     vk_.DeviceWaitIdle(device);
     for (auto& [id, wt] : texMap) destroyWinTex(wt);
@@ -41,6 +42,7 @@ VulkanRendererContext::~VulkanRendererContext() {
         if (wt.stg  != VK_NULL_HANDLE) { vk_.DestroyBuffer(device, wt.stg, nullptr); vk_.FreeMemory(device, wt.stgMem, nullptr); }
     }
     deleteQueue.clear();
+    framegenBuild = {};
     destroyFramegen();
     if (framegenQueries != VK_NULL_HANDLE) vk_.DestroyQueryPool(device, framegenQueries, nullptr);
     destroyCompositeTargets();
@@ -373,7 +375,7 @@ void VulkanRendererContext::createSwapchain() {
 
     if (framegenArmed) {
         bool transferDstCapable = (caps.supportedUsageFlags & VK_IMAGE_USAGE_TRANSFER_DST_BIT) != 0;
-        swapchainTransferDst = framegenRequested && transferDstCapable;
+        swapchainTransferDst = framegenNow.enabled && transferDstCapable;
         framegenSupported = transferDstCapable && compositeFormatSupported();
     }
 
@@ -1166,6 +1168,7 @@ void VulkanRendererContext::renderFrame() {
     }
     if (surfaceWidth==0||surfaceHeight==0) return;
 
+    takeFramegenSettings();
     if (fbResized.load()) {
         for (auto& f:inFlightFences) {
             if (f != VK_NULL_HANDLE) vk_.WaitForFences(device,1,&f,VK_TRUE,UINT64_MAX);
@@ -1196,20 +1199,9 @@ void VulkanRendererContext::renderFrame() {
 
     readFramegenTimes();
 
-    bool via_composite = framegenOn() && framegenSupported && swapchainTransferDst && !toXr;
-
-    if (via_composite && framegen) {
-        uint32_t guestW = containerWidth > 0 ? (uint32_t)containerWidth : swapchainExt.width;
-        uint32_t guestH = containerHeight > 0 ? (uint32_t)containerHeight : swapchainExt.height;
-        for (const auto& de : frameDraws) {
-            if (de.w > 0 && de.h > 0 && (uint32_t)de.w >= guestW / 2) {
-                guestW = (uint32_t)de.w;
-                guestH = (uint32_t)de.h;
-                break;
-            }
-        }
-        framegen->setGuestExtent(guestW, guestH);
-    }
+    const bool composite_possible = framegenSupported && swapchainTransferDst && !toXr;
+    if (framegenOn() && composite_possible) buildFramegen();
+    const bool via_composite = framegenOn() && composite_possible;
 
     uint32_t framegen_capacity = 0;
     if (via_composite && framegen && swapchainImages.size() > 2) {
@@ -1228,24 +1220,13 @@ void VulkanRendererContext::renderFrame() {
             || compositeCount != composite_needed
             || composite[0].width != swapchainExt.width
             || composite[0].height != swapchainExt.height;
-        bool chain_stale = framegen
-            && framegen->needsRebuild(swapchainExt.width, swapchainExt.height, swapchainFmt);
-        if (composite_stale || chain_stale) {
-            for (auto& f : inFlightFences) {
-                if (f != VK_NULL_HANDLE) vk_.WaitForFences(device, 1, &f, VK_TRUE, UINT64_MAX);
-            }
+        if (composite_stale) {
+            waitForFrames();
             if (!createCompositeTargets(swapchainExt.width, swapchainExt.height, composite_needed)) {
                 failFramegen("composite images could not be made");
                 return;
-            } else if (framegen) {
-                framegen->forgetTargets();
-                if (!framegen->prepare(swapchainExt.width, swapchainExt.height, swapchainFmt)) {
-                    failFramegen("engine could not be set up at this size");
-                    return;
-                }
-                framegenReport.line("ready engine=\"%s\" size=%ux%u multiplier=%u images=%zu", framegen->name(),
-                                    swapchainExt.width, swapchainExt.height, framegenMultiplier, swapchainImages.size());
             }
+            if (framegen) framegen->forgetTargets();
         }
     } else if (compositeBuilt) {
         for (auto& f : inFlightFences) {
@@ -1386,16 +1367,8 @@ void VulkanRendererContext::renderFrame() {
     bool timed = false;
     if (compositeTarget) {
         if (framegen && framegen_capacity > 0) {
-            uint32_t guestW = containerWidth > 0 ? (uint32_t)containerWidth : swapchainExt.width;
-            uint32_t guestH = containerHeight > 0 ? (uint32_t)containerHeight : swapchainExt.height;
-            for (const auto& de : frameDraws) {
-                if (de.w > 0 && de.h > 0 && (uint32_t)de.w >= guestW / 2) {
-                    guestW = (uint32_t)de.w;
-                    guestH = (uint32_t)de.h;
-                    break;
-                }
-            }
-            framegen->setGuestExtent(guestW, guestH);
+            const VkExtent2D guest = framegenGuestExtent();
+            framegen->setGuestExtent(guest.width, guest.height);
 
             VkCommandBuffer cb = cmdBufs[currentFrame];
             timed = gen_count > 0 && startFramegenTimes(cb);

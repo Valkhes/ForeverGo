@@ -146,14 +146,11 @@ public class VulkanRenderer implements WindowManager.OnWindowModificationListene
     private native void nativeSetEffect(long handle, int effectId, float sharpness,
         int effectMask, float brightness, float contrast, float gamma);
 
-    private native void nativeSetFrameGenerationEnabled(long handle, boolean enabled);
+    private native void nativeSetFrameGeneration(long handle, int engine, String lsfgCache, int multiplier, int targetRate, int flowScalePct, boolean enabled);
     private native boolean nativeIsFrameGenerationSupported(long handle);
-    private native void nativeSetFrameGenerationEngine(long handle, int engine);
     private native String nativeTakeFrameGenerationReport(long handle);
-    private native void nativeSetFrameGenerationShaders(long handle, String cachePath);
     private native void nativeSetSourceFrameCount(long handle, long count);
     private native void nativeSetFrameGenerationRefreshRate(long handle, float hz);
-    private native void nativeSetFrameGenerationMode(long handle, int multiplier, int targetRate, int flowScalePct);
     private native long nativeGetPresentedFrameCount(long handle);
 
     private boolean frameGenEnabled = false;
@@ -814,22 +811,26 @@ public class VulkanRenderer implements WindowManager.OnWindowModificationListene
 
     private void applyFrameGenerationSettingsLocked() {
         if (nativeHandle == 0) return;
-        nativeSetFrameGenerationEngine(nativeHandle, frameGenEngine);
-        if (frameGenShadersCachePath != null) {
-            nativeSetFrameGenerationShaders(nativeHandle, frameGenShadersCachePath);
-        }
-        nativeSetFrameGenerationMode(nativeHandle, frameGenMultiplier, frameGenTargetRate, frameGenFlowScalePct);
+        nativeSetFrameGeneration(nativeHandle, frameGenEngine, frameGenShadersCachePath, frameGenMultiplier, frameGenTargetRate, frameGenFlowScalePct, frameGenEnabled);
         nativeSetFrameGenerationRefreshRate(nativeHandle, frameGenRefreshRate);
-        nativeSetFrameGenerationEnabled(nativeHandle, frameGenEnabled);
     }
 
-    public void setFrameGenerationEnabled(boolean enabled) {
+    /**
+     * Everything about frame generation in one change, also while the game runs. {@code engine} is a FrameGenEngine id.
+     * Returns at once: the renderer builds an engine on a thread of its own and shows plain frames until it is ready.
+     */
+    public void setFrameGeneration(int engine, String lsfgCachePath, int multiplier, int targetRate, int flowScalePct, boolean enabled) {
         synchronized (lock) {
+            this.frameGenEngine = engine;
+            this.frameGenShadersCachePath = lsfgCachePath;
+            this.frameGenMultiplier = multiplier;
+            this.frameGenTargetRate = targetRate;
+            this.frameGenFlowScalePct = flowScalePct;
             this.frameGenEnabled = enabled;
             boolean wasRequireCompositor = effectsRequireCompositor;
             effectsRequireCompositor = computeEffectsRequireCompositor();
             if (nativeHandle != 0) {
-                nativeSetFrameGenerationEnabled(nativeHandle, enabled);
+                nativeSetFrameGeneration(nativeHandle, engine, lsfgCachePath, multiplier, targetRate, flowScalePct, enabled);
             }
             if (nativeMode && wasRequireCompositor != effectsRequireCompositor) {
                 if (effectsRequireCompositor) tearDownScanout();
@@ -847,40 +848,10 @@ public class VulkanRenderer implements WindowManager.OnWindowModificationListene
         }
     }
 
-    /** Picks the frame generator (a FrameGenEngine id), also while one is running. */
-    public void setFrameGenerationEngine(int engine) {
-        synchronized (lock) {
-            this.frameGenEngine = engine;
-            if (nativeHandle != 0) {
-                nativeSetFrameGenerationEngine(nativeHandle, engine);
-            }
-        }
-    }
-
     /** The frame generator's log lines since the last call, oldest first and one per line. */
     public String takeFrameGenerationReport() {
         synchronized (lock) {
             return nativeHandle != 0 ? nativeTakeFrameGenerationReport(nativeHandle) : "";
-        }
-    }
-
-    public void setFrameGenerationShaders(String cachePath) {
-        synchronized (lock) {
-            this.frameGenShadersCachePath = cachePath;
-            if (nativeHandle != 0) {
-                nativeSetFrameGenerationShaders(nativeHandle, cachePath);
-            }
-        }
-    }
-
-    public void setFrameGenerationMode(int multiplier, int targetRate, int flowScalePct) {
-        synchronized (lock) {
-            this.frameGenMultiplier = multiplier;
-            this.frameGenTargetRate = targetRate;
-            this.frameGenFlowScalePct = flowScalePct;
-            if (nativeHandle != 0) {
-                nativeSetFrameGenerationMode(nativeHandle, multiplier, targetRate, flowScalePct);
-            }
         }
     }
 

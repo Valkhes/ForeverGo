@@ -27,6 +27,16 @@ struct FramegenConfig {
     float refreshRate = 0.0f;
 };
 
+// What the app asks of the renderer.
+struct FramegenSettings {
+    bool enabled = false;
+    int kind = FRAMEGEN_LSFG;
+    std::string lsfgCache;
+    uint32_t multiplier = 2;
+    uint32_t targetRate = 0;
+    float flowScale = 0.7f;
+};
+
 struct FramegenLimits {
     uint32_t maxGenerations = 3;
     // Below this many real frames a second the engine makes none. 0 = no limit of its own.
@@ -38,8 +48,9 @@ struct FramegenImage {
     VkImageView view = VK_NULL_HANDLE;
 };
 
-// One frame generation engine. The renderer calls everything on its render thread, or with the device idle and that
-// thread locked out. Images are the renderer's composite targets, always in VK_IMAGE_LAYOUT_GENERAL.
+// One frame generation engine. The renderer creates and prepares it on a thread of its own while no frame uses it, so
+// neither may touch a queue; the rest happens on the render thread. Images are the renderer's composite targets, always
+// in VK_IMAGE_LAYOUT_GENERAL.
 class FramegenEngine {
 public:
     virtual ~FramegenEngine() = default;
@@ -53,7 +64,7 @@ public:
     virtual void setRefreshRate(float hz) = 0;
     virtual void setGuestExtent(uint32_t, uint32_t) {}
 
-    // Called with the GPU idle. False leaves the engine unusable at this size.
+    // False leaves the engine unusable at this size.
     virtual bool needsRebuild(uint32_t w, uint32_t h, VkFormat format) const = 0;
     virtual bool prepare(uint32_t w, uint32_t h, VkFormat format) = 0;
 
@@ -67,6 +78,14 @@ public:
     // The composite targets are about to go away.
     virtual void forgetTargets() = 0;
     virtual bool failed() const { return false; }
+};
+
+// An engine ready for use, or why there is none.
+struct FramegenBuilt {
+    std::unique_ptr<FramegenEngine> engine;
+    const char* failure = nullptr;
+    bool fresh = false;
+    double ms = 0.0;
 };
 
 std::unique_ptr<FramegenEngine> createFramegenLsfg(const FramegenDevice& device, const std::string& cachePath);

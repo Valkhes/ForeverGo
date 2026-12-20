@@ -112,6 +112,7 @@ struct VkTable {
 #include <unordered_map>
 #include <thread>
 #include <atomic>
+#include <future>
 #include <mutex>
 #include <shared_mutex>
 #include <condition_variable>
@@ -156,15 +157,13 @@ public:
     VulkanRendererContext(ANativeWindow* window, int cWidth, int cHeight, void* adrenotoolsHandle = nullptr, bool framegenArmed = false);
     ~VulkanRendererContext();
 
-    void setFrameGenerationEnabled(bool enabled);
-    bool isFrameGenerationSupported() const;
-    void setFrameGenerationShaders(const std::string& cachePath);
-    // Which engine, one of the FRAMEGEN_ numbers. Safe while frames are being drawn.
-    void setFrameGenerationEngine(int kind);
+    // Everything about frame generation in one change. Only writes it down: the render thread takes it over between two
+    // frames and has the engine built on a thread of its own, with plain frames until that is done.
+    void setFrameGeneration(const FramegenSettings& settings);
+    bool isFrameGenerationSupported();
     std::string takeFrameGenerationReport() { return framegenReport.take(); }
     void setSourceFrameCount(uint64_t count);
     void setFrameGenerationRefreshRate(float hz);
-    void setFrameGenerationMode(int multiplier, int targetRate, int flowScalePct);
     uint64_t getGeneratedFrameCount() const;
     uint64_t getPresentedFrameCount() const;
     uint64_t getRealFrameCount() const;
@@ -384,8 +383,16 @@ private:
 
     const bool            framegenArmed = false;
     bool                  framegenArmWarned = false;
+    std::mutex            framegenWantedMutex;
+    FramegenSettings      framegenWanted;
+    bool                  framegenChanged = false;
+    // The change needs another engine, or the same one made anew.
+    bool                  framegenRestart = false;
+    // From here on only the render thread.
+    FramegenSettings      framegenNow;
     std::unique_ptr<FramegenEngine> framegen;
-    int                   framegenKind = FRAMEGEN_LSFG;
+    std::future<FramegenBuilt> framegenBuild;
+    bool                  framegenBuildStale = false;
     FramegenDevice        framegenDevice;
     std::atomic<bool>     framegenFailed{false};
     FramegenReport        framegenReport;
@@ -394,13 +401,8 @@ private:
     // Generated frames timed in each frame in flight, 0 when that frame wasn't timed.
     uint32_t              framegenTimed[MAX_FRAMES_IN_FLIGHT]{};
     uint32_t              swapchainFailures = 0;
-    std::string           lsfgCachePath;
-    bool                  framegenRequested = false;
     bool                  framegenSupported = false;
     bool                  swapchainTransferDst = false;
-    uint32_t              framegenMultiplier = 2;
-    uint32_t              framegenTargetRate = 0;
-    float                 framegenFlowScale = 0.7f;
     float                 framegenRefreshRate = 60.0f;
     std::atomic<int32_t>  framegenRefreshMhz{60000};
     std::atomic<uint64_t> framegenSourceFrames{0};
@@ -458,10 +460,14 @@ private:
     void destroyOneComposite(VkCompositeTarget& c);
     void destroyCompositeTargets();
     bool compositeFormatSupported();
-    void createFramegen();
+    void takeFramegenSettings();
+    void buildFramegen();
+    void waitForFrames();
+    FramegenConfig framegenConfig() const;
+    VkExtent2D framegenGuestExtent() const;
     void destroyFramegen();
     void failFramegen(const char* reason);
-    bool framegenOn() const { return framegenRequested && !framegenFailed.load(); }
+    bool framegenOn() const { return framegenNow.enabled && !framegenFailed.load(); }
     bool rebuildSwapchain();
     bool startFramegenTimes(VkCommandBuffer cmd);
     void markFramegenTime(VkCommandBuffer cmd, uint32_t mark);

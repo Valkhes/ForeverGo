@@ -332,30 +332,24 @@ object LsfgVkManager {
         val enabled = isArmed(container) && isNativeBackend(container) && multiplier >= 2
         val engine = engine(container)
 
-        renderer.setFrameGenerationMode(
-            multiplier.coerceAtLeast(2),
-            0,
-            (flowScale(container) * 100f).toInt(),
-        )
         renderer.setFrameGenerationRefreshRate(displayRefreshRate(context))
+        val flowScalePct = (flowScale(container) * 100f).toInt()
+        fun push(enabled: Boolean) = renderer.setFrameGeneration(engine.id, nativeCachePath, multiplier.coerceAtLeast(2), 0, flowScalePct, enabled)
 
-        val cachePath = nativeCachePath
-        if (engine == FrameGenEngine.LSFG && cachePath == null && enabled) {
+        if (engine == FrameGenEngine.LSFG && nativeCachePath == null && enabled) {
             val ctx = context.applicationContext
             vsyncWriteExecutor.execute {
                 val built = prepareNativeCache(ctx, container)
                 Handler(Looper.getMainLooper()).post {
                     // The player may have changed the settings, or left the game, while the cache was built.
                     if (rendererRef?.get() !== renderer) return@post
-                    if (built != null) applyNativeRuntime(renderer, container, ctx) else renderer.setFrameGenerationEnabled(false)
+                    if (built != null || engine(container) != engine) applyNativeRuntime(renderer, container, ctx) else push(false)
                 }
             }
             return
         }
 
-        renderer.setFrameGenerationEngine(engine.id)
-        if (engine == FrameGenEngine.LSFG && cachePath != null) renderer.setFrameGenerationShaders(cachePath)
-        renderer.setFrameGenerationEnabled(enabled)
+        push(enabled)
     }
 
     /** Forgets [renderer] when its game screen goes, so a cache that finishes later leaves it alone. */

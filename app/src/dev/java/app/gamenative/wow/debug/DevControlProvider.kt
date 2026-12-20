@@ -115,9 +115,11 @@ class DevControlProvider : ContentProvider() {
             wanted[FRAME_GENERATION]?.let { FrameGeneration.setEnabled(context, it == "on") }
             if (running && menu != null) {
                 engine?.let {
-                    LsfgQuickMenuHelper.applyEngine(context, menu.container, it)
+                    val now = LsfgQuickMenuHelper.readSettings(menu.container)
+                    LsfgQuickMenuHelper.applyEngine(context, menu.container, it, now.copy(multiplier = multiplier ?: now.multiplier))
                     menu.lsfg.onBackendApplied()
                 }
+                // After an engine this only brings the menu up to date.
                 multiplier?.let(menu.lsfg.onMultiplierChanged)
             } else {
                 engine?.let { FrameGeneration.setEngine(context, it) }
