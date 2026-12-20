@@ -23,7 +23,6 @@ import com.winlator.xenvironment.XEnvironment;
 
 import java.io.File;
 import java.util.Arrays;
-import java.util.List;
 
 public class GuestProgramLauncherComponent extends EnvironmentComponent {
     private String guestExecutable;
@@ -74,16 +73,7 @@ public class GuestProgramLauncherComponent extends EnvironmentComponent {
                 Process.killProcess(pid);
                 Log.d("GuestProgramLauncherComponent", "Stopped process " + pid);
                 pid = -1;
-                List<ProcessHelper.ProcessInfo> subProcesses = ProcessHelper.listSubProcesses();
-                for (ProcessHelper.ProcessInfo subProcess : subProcesses) {
-                    Log.d("GuestProgramLauncherComponent",
-                            "Sub-process still running: "
-                                    + subProcess.name + " | "
-                                    + subProcess.pid + " | "
-                                    + subProcess.ppid + ", stopping..."
-                    );
-                    Process.killProcess(subProcess.pid);
-                }
+                ProcessHelper.killAllWineProcesses();
             }
         }
     }

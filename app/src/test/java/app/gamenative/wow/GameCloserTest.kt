@@ -5,9 +5,16 @@ import android.os.Looper
 import androidx.test.core.app.ApplicationProvider
 import app.gamenative.GameSessionService
 import app.gamenative.PluviaApp
+import app.gamenative.R
 import app.gamenative.ui.screen.wow.GamePath
+import app.gamenative.ui.util.SnackbarManager
+import app.gamenative.wow.debug.DebugReport
 import app.gamenative.wow.product.WowProduct
 import java.io.File
+import java.time.Duration
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -17,6 +24,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowSystemClock
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
@@ -40,6 +48,7 @@ class GameCloserTest {
         PluviaApp.isBootingSplashShowing = false
         if (GameCloser.closing) GameCloser.stopNow()
         GameSessionService.stop(app)
+        DebugReport.gameFolder = null
     }
 
     @Test
@@ -63,10 +72,11 @@ class GameCloserTest {
     }
 
     @Test
-    fun killsAtTheLimitEvenWhileSaving() {
-        val rules = CloseRules(1_000)
-        assertEquals(CloseStep.WAIT, rules.step(30_999, running = true, saved = true))
-        assertEquals(CloseStep.KILL, rules.step(31_000, running = true, saved = true))
+    fun neverKillsWhileTheSaveIsProgressing() {
+        val rules = CloseRules(0)
+        assertEquals(CloseStep.WAIT, rules.step(29_900, running = true, saved = true))
+        assertEquals(CloseStep.WAIT, rules.step(30_000, running = true, saved = true))
+        assertEquals(CloseStep.WAIT, rules.step(30_250, running = true, saved = false))
     }
 
     @Test
@@ -128,11 +138,45 @@ class GameCloserTest {
     }
 
     @Test
-    fun aSwipeWithoutTheServiceStopsAtOnce() {
+    fun aSwipeWithoutTheServiceWarnsAndStillLetsTheGameSave() {
         PluviaApp.keepAlive = true
         GameCloser.close(screenGone = true) { stops += "swipe" }
+        assertTrue("the game still gets to save", GameCloser.closing)
+        assertShown(R.string.fw_closing_unprotected)
+        gameEnds()
         assertEquals(listOf("swipe"), stops)
-        assertFalse(GameCloser.closing)
+    }
+
+    @Test
+    fun aSaveThatKeepsWritingIsNotKilled() {
+        val saves = File(game, "WTF/Account/ACCOUNT/SavedVariables").apply { mkdirs() }
+        val temp = File(saves, "Big.lua.tmp").apply { writeText("x") }
+        PluviaApp.keepAlive = true
+        GameCloser.close { stops += "killed" }
+        // Two seconds pass per poll: a temp file that grows, then a new character's folder.
+        repeat(30) { i ->
+            if (i % 2 == 0) temp.appendText("x".repeat(64)) else File(game, "WTF/Account/ACCOUNT/Realm/Char$i/SavedVariables").mkdirs()
+            Thread.sleep(300)
+            ShadowSystemClock.advanceBy(Duration.ofSeconds(2))
+            shadowOf(Looper.getMainLooper()).idle()
+        }
+        assertEquals("still saving after a minute", emptyList<String>(), stops)
+        gameEnds()
+    }
+
+    @Test
+    fun aForcedEndTellsThePlayerTheSaveMayBeLost() {
+        File(game, "WTF/Account/ACCOUNT/SavedVariables").mkdirs()
+        PluviaApp.keepAlive = true
+        GameCloser.close { stops += "killed" }
+        val giveUp = System.currentTimeMillis() + 10_000
+        while (stops.isEmpty() && System.currentTimeMillis() < giveUp) {
+            Thread.sleep(300)
+            ShadowSystemClock.advanceBy(Duration.ofSeconds(5))
+            shadowOf(Looper.getMainLooper()).idle()
+        }
+        assertEquals(listOf("killed"), stops)
+        assertShown(R.string.fw_closing_forced)
     }
 
     /** No game screen is there to hear an event in these: the screen goes before the activity's onDestroy. */
@@ -175,6 +219,8 @@ class GameCloserTest {
         assertTrue("no session was ended", GameSessionService.running)
     }
 
+    private val game by lazy { File(app.cacheDir, "closing-game").apply { deleteRecursively() }.also { DebugReport.gameFolder = it } }
+
     private val loginFile by lazy {
         val root = File(app.cacheDir, "game").also { GamePath.save(app, it.path) }
         File(root, "${WowProduct.FOREVER.flavorDir}/login.txt").apply { parentFile?.mkdirs() }
@@ -184,6 +230,11 @@ class GameCloserTest {
         GameSessionService.ensureStarted(app)
         loginFile.writeText("player")
         PluviaApp.keepAlive = true
+    }
+
+    private fun assertShown(message: Int) {
+        val text = app.getString(message)
+        runBlocking { withTimeout(5_000) { SnackbarManager.messages.first { it == text } } }
     }
 
     private fun assertCleanedUp() {

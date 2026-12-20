@@ -512,6 +512,8 @@
     <string name="fw_game_session_channel">Juego en ejecución</string>
     <string name="fw_game_session_channel_description">Se muestra mientras World of Warcraft está en ejecución, para que siga funcionando al cambiar de app.</string>
     <string name="fw_game_session_text">El juego sigue en ejecución</string>
+    <string name="fw_closing_forced">Se cerró antes de terminar de guardar. Los cambios recientes pueden perderse.</string>
+    <string name="fw_closing_unprotected">Android puede cerrar el juego antes de que guarde.</string>
     <string name="fw_game_session_exit">Salir del juego</string>
     <string name="fw_game_up_to_date">Juego actualizado</string>
     <string name="fw_game_update_1_s_available">Actualización del juego %1$s disponible</string>

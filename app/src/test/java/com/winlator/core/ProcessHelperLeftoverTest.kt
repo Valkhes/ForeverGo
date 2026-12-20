@@ -32,9 +32,12 @@ class ProcessHelperLeftoverTest {
         File(dir, "cmdline").writeText(cmdline.replace(' ', '\u0000'))
     }
 
-    private fun leftovers() = ProcessHelper.listLeftoverWineProcesses(proc, MY_UID, MY_PID).sorted()
+    private fun leftovers() = ProcessHelper.listWineProcesses(proc, MY_UID, MY_PID, ProcessHelper.LEFTOVER).sorted()
 
-    private fun running() = ProcessHelper.listRunningWineProcesses(proc).sorted()
+    private fun running() = ProcessHelper.listWineProcesses(proc, MY_UID, MY_PID, ProcessHelper.LIVE).sorted()
+
+    /** What a stop, pause and resume signal. */
+    private fun all() = ProcessHelper.listWineProcesses(proc, MY_UID, MY_PID, ProcessHelper.LIVE or ProcessHelper.LEFTOVER).sorted()
 
     private fun hardKill() = ProcessHelper.hardKillStaleWineProcesses(proc, MY_UID, MY_PID)
 
@@ -98,6 +101,38 @@ class ProcessHelperLeftoverTest {
 
         val error = assertThrows(IllegalStateException::class.java) { hardKill() }
         assertTrue(error.message, error.message!!.endsWith(": 601"))
+    }
+
+    @Test
+    fun aProcessThatIsNotOursOrNotWineIsNeverSignalled() {
+        process(777, "other", cmdline = "other --execute", state = "S (sleeping)", uid = MY_UID + 1)
+        process(778, "other", cmdline = "other --execute", state = "S (sleeping)")
+        process(779, "logcat", cmdline = "logcat -v threadtime", state = "S (sleeping)")
+        process(780, "erytouch:panvk", cmdline = "app.wowforeverytouch.dev:panvk", state = "S (sleeping)")
+        process(781, "Wow-arm64.exe", cmdline = "wine G:\\Wow-arm64.exe", state = "S (sleeping)", uid = MY_UID + 1)
+        process(MY_PID, "erytouch.dev", cmdline = "wine.exe", state = "S (sleeping)")
+
+        assertEquals(emptyList<String>(), all())
+    }
+
+    @Test
+    fun aStopEndsEveryWineProcessOfThisApp() {
+        process(801, "services.exe", cmdline = "C:\\windows\\system32\\services.exe", state = "S (sleeping)")
+        process(802, "wineserver", cmdline = "/data/imagefs/opt/wine/bin/wineserver", state = "S (sleeping)")
+        process(803, "linker64", cmdline = "/system/bin/linker64 /data/imagefs/opt/wine/bin/wine explorer /desktop=shell", state = "S (sleeping)")
+        process(804, "tabtip.exe")
+
+        assertEquals(listOf("801", "802", "803", "804"), all())
+    }
+
+    @Test
+    fun anotherAppsWineProcessNeverHoldsUpALaunch() {
+        process(777, "Wow-arm64.exe", cmdline = "wine G:\\Wow-arm64.exe", state = "S (sleeping)", uid = MY_UID + 1)
+
+        val start = System.nanoTime()
+        hardKill()
+
+        assertTrue(System.nanoTime() - start < 1_000_000_000)
     }
 
     private companion object {

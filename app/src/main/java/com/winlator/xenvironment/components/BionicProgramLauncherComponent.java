@@ -54,7 +54,6 @@ import java.io.RandomAccessFile;
 import java.net.Inet4Address;
 import java.net.InetAddress;
 import java.util.ArrayList;
-import java.util.List;
 
 import app.gamenative.BuildConfig;
 import app.gamenative.PluviaApp;
@@ -153,10 +152,7 @@ public class BionicProgramLauncherComponent extends GuestProgramLauncherComponen
                 SignalLog.logCaller("stops the game at pid " + pid + ": SIGKILL to all, then wineserver -k");
                 Process.killProcess(pid);
                 Log.d("BionicProgramLauncherComponent", "Stopped process " + pid);
-                List<ProcessHelper.ProcessInfo> subProcesses = ProcessHelper.listSubProcesses();
-                for (ProcessHelper.ProcessInfo subProcess : subProcesses) {
-                    Process.killProcess(subProcess.pid);
-                }
+                ProcessHelper.killAllWineProcesses();
                 PluviaApp.setKeepAlive(false);
                 // Bounded: this runs on the main thread when the player backs out, and a Wine that hung at start
                 // never answers, which froze the app until Android closed it (issue #9).

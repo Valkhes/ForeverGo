@@ -31,7 +31,6 @@ import java.io.InputStreamReader;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
 import java.util.Arrays;
-import java.util.List;
 
 import app.gamenative.PluviaApp;
 import app.gamenative.events.AndroidEvent;
@@ -86,10 +85,7 @@ public class GlibcProgramLauncherComponent extends GuestProgramLauncherComponent
                 Process.killProcess(pid);
                 Log.d("GlibcProgramLauncherComponent", "Stopped process " + pid);
                 pid = -1;
-                List<ProcessHelper.ProcessInfo> subProcesses = ProcessHelper.listSubProcesses();
-                for (ProcessHelper.ProcessInfo subProcess : subProcesses) {
-                    Process.killProcess(subProcess.pid);
-                }
+                ProcessHelper.killAllWineProcesses();
                 PluviaApp.setKeepAlive(false);
             }
             execShellCommand("wineserver -k");
