@@ -43,17 +43,23 @@ import timber.log.Timber
 object DebugReport {
     private const val MAX_FILE_BYTES = 1_000_000L
     private const val MAX_LOGCAT_CHARS = 3_000_000
-    private const val GAME_LOGS = 8
+    private const val NEWEST_LOGS = 8
     internal const val MAX_ZIP_BYTES = 9_500_000
     private const val ZIP_ENTRY_BYTES = 200
     internal const val JSON_VERSION = 1
 
-    /** The game writes these when a player asks for them: what people said, and who fought. */
-    private val OTHER_PEOPLE = Regex("""(?i)^WoW(?:Chat|Combat)Log.*""")
+    /**
+     * The game's own logs that go in, under these names. Not the chat and combat logs, nor Voice.log, which name other people,
+     * nor any file a player put there: its name alone can be a chat line.
+     */
+    private val GAME_LOGS = listOf(
+        "Client.log", "Connection.log", "WowConnection.log", "gx.log", "Hotfix.log", "Tact.log", "Aurora.log", "BrowserLogin.log",
+        "ComponentRequests.log", "threadpool.log", "Sound.log", "General.log", "taint.log", "FrameXML.log",
+    )
+    private val CRASH_LOG = Regex("""(?:pluvia_crash|stall)_[\d_-]+\.txt""")
 
     // GitHub refuses links over 8 KB, and one opened signed out is encoded a second time on its way through the sign-in page.
     internal const val MAX_ISSUE_URL = 5000
-    private val TEXT_FILES = setOf("txt", "log")
 
     /** The game's folder from the last launch, for the in-game Report issue (the quick menu has no launcher). */
     @Volatile var gameFolder: File? = null
@@ -65,7 +71,7 @@ object DebugReport {
     /** For a text that is copied or put in a link: it can repeat a name that only the game's logs hold. */
     internal fun redactor(context: Context): Redactor {
         val game = gameFolder(context)
-        val logs = game?.let { newest(File(it, "Logs"), GAME_LOGS) }.orEmpty().mapNotNull { runCatching { tail(it) }.getOrNull() }
+        val logs = game?.let(::gameLogs).orEmpty().mapNotNull { runCatching { tail(it.second) }.getOrNull() }
         return Redactor.of(context, game, logs)
     }
 
@@ -73,10 +79,10 @@ object DebugReport {
     private class Entry(val name: String, val bytes: ByteArray, val rank: Int)
 
     /**
-     * Builds the zip in the cache folder. [summary] is "label: value" lines from the caller's state; the pictures of the marks in
-     * [withoutPictures] stay out. It's kept under [MAX_ZIP_BYTES], which is what Discord takes.
+     * Builds the zip in the cache folder. [summary] is "label: value" lines from the caller's state. The pictures of the marks stay
+     * on the phone: chat, names and a login screen can be in them. It's kept under [MAX_ZIP_BYTES], which is what Discord takes.
      */
-    fun build(context: Context, summary: List<String>, gameFolder: File?, secrets: Collection<String>, withoutPictures: Set<File> = emptySet()): File {
+    fun build(context: Context, summary: List<String>, gameFolder: File?, secrets: Collection<String>): File {
         WineFlightRecorder.flushNow()
         SessionTelemetry.sampleNow("report")
         DebugMark.awaitSaved()
@@ -142,10 +148,11 @@ object DebugReport {
         putFile("wine_flight.prev.log", File(wineLogs, WineFlightRecorder.FILE_PREVIOUS))
         putFile("wine_debug.log", File(wineLogs, WineFlightRecorder.DEBUG_CURRENT))
         putFile("wine_debug.log.1", File(wineLogs, WineFlightRecorder.DEBUG_PREVIOUS))
-        newest(File(external, "crash_logs"), 5).forEach { putFile("crash_logs/${it.name}", it) }
+        newest(File(external, "crash_logs"), 5) { CRASH_LOG.matches(it.name) }.forEach { putFile("crash_logs/${it.name}", it) }
         gameFolder?.let { game ->
-            newest(File(game, "Logs"), GAME_LOGS).forEach { putFile("game/Logs/${it.name}", it) }
-            newest(File(game, "Errors"), 5).forEach { putFile("game/Errors/${it.name}", it) }
+            gameLogs(game).forEach { (name, file) -> putFile("game/Logs/$name", file) }
+            // A crash report's name is the player's to change; its number is the order, newest first.
+            newest(File(game, "Errors"), 5) { it.extension.lowercase() == "txt" }.forEachIndexed { index, file -> putFile("game/Errors/${index + 1}.txt", file) }
         }
         if (broken.isNotEmpty()) files["summary_missing.txt"] = broken.toString()
 
@@ -154,11 +161,6 @@ object DebugReport {
         val entries = files.map { (name, text) -> Entry(name, redactor.clean(text).toByteArray(), rank(name)) }.toMutableList()
         entries.firstOrNull { it.name == "timeline.log" }?.let { timeline ->
             SessionReport.parts(String(timeline.bytes)).forEach { (name, text) -> entries += Entry("parts/$name.log", text.toByteArray(), rank("parts/")) }
-        }
-        sessions.forEach { session ->
-            val at = if (session === main) "" else "sessions/${session.session.dir.name}/"
-            session.marks.filter { it !in withoutPictures }.map { it.name to File(it, DebugMark.PICTURE) }.filter { it.second.isFile }
-                .forEach { (number, file) -> entries += Entry("${at}marks/$number/${DebugMark.PICTURE}", file.readBytes(), rank(at + "marks/")) }
         }
         fit(zip, entries)
         return zip
@@ -390,8 +392,14 @@ object DebugReport {
         return proc.waitFor() to text
     }
 
-    private fun newest(dir: File, count: Int): List<File> =
-        dir.listFiles { f -> f.isFile && f.extension.lowercase() in TEXT_FILES && !OTHER_PEOPLE.matches(f.name) }.orEmpty().sortedByDescending { it.lastModified() }.take(count)
+    private fun newest(dir: File, count: Int, wanted: (File) -> Boolean): List<File> =
+        dir.listFiles { f -> f.isFile && wanted(f) }.orEmpty().sortedByDescending { it.lastModified() }.take(count)
+
+    /** The newest of [GAME_LOGS] in the game's Logs, each with its name from the list. */
+    private fun gameLogs(game: File): List<Pair<String, File>> {
+        val known = GAME_LOGS.associateBy { it.lowercase() }
+        return newest(File(game, "Logs"), NEWEST_LOGS) { it.name.lowercase() in known }.map { known.getValue(it.name.lowercase()) to it }
+    }
 
     /** The last [MAX_FILE_BYTES] of a file: the end of a log is where a problem shows. */
     private fun tail(file: File): String = RandomAccessFile(file, "r").use { raf ->

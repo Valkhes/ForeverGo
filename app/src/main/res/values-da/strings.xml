@@ -385,7 +385,7 @@
     <string name="fw_debugging_on">Fejlsøgning til</string>
     <string name="fw_debugging_hint">Slå det til, spil, indtil fejlen sker, og del så rapporten.</string>
     <string name="fw_debug_report_contents">Rapporten har logge og oplysninger om din telefon og dit spil. Login, chat og navne fjernes.</string>
-    <string name="fw_debug_pictures">Billeder kan vise chat og navne. Fravælg dem, der ikke skal med.</string>
+    <string name="fw_debug_pictures">Billeder bliver på din telefon. De er ikke med i rapporten.</string>
     <string name="fw_debug_picture">Problem %1$d</string>
     <string name="fw_debug_delete_title">Slet fejlsøgningslogge?</string>
     <string name="fw_debug_delete_text">Del først rapporten, hvis du stadig skal bruge den.</string>

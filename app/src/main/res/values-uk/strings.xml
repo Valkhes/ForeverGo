@@ -436,7 +436,7 @@
     <string name="fw_debugging_on">Налагодження увімкнено</string>
     <string name="fw_debugging_hint">Увімкніть, грайте до появи проблеми, потім надішліть звіт.</string>
     <string name="fw_debug_report_contents">У звіті журнали й дані про телефон і гру. Дані для входу, чат та імена вилучаються.</string>
-    <string name="fw_debug_pictures">На знімках можуть бути видні чат та імена. Зніміть позначку з тих, які не потрібні.</string>
+    <string name="fw_debug_pictures">Знімки залишаються на телефоні. До звіту вони не входять.</string>
     <string name="fw_debug_picture">Проблема %1$d</string>
     <string name="fw_debug_delete_title">Видалити журнали налагодження?</string>
     <string name="fw_debug_delete_text">Якщо звіт ще потрібен, спершу надішліть його.</string>

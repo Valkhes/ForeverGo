@@ -433,7 +433,7 @@
     <string name="fw_debugging_on">デバッグ オン</string>
     <string name="fw_debugging_hint">オンにして問題が起きるまでプレイし、レポートを共有してください。</string>
     <string name="fw_debug_report_contents">レポートにはログと端末・ゲームの情報が入ります。ログイン情報、チャット、名前は取り除かれます。</string>
-    <string name="fw_debug_pictures">画像にはチャットや名前が写ることがあります。含めない画像のチェックを外してください。</string>
+    <string name="fw_debug_pictures">画像は端末に残り、レポートには入りません。</string>
     <string name="fw_debug_picture">問題 %1$d</string>
     <string name="fw_debug_delete_title">デバッグログを削除しますか？</string>
     <string name="fw_debug_delete_text">まだ必要な場合は、先にレポートを共有してください。</string>

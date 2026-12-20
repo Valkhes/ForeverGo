@@ -437,7 +437,7 @@
     <string name="fw_debugging_on">Depuración activada</string>
     <string name="fw_debugging_hint">Actívala, juega hasta que ocurra el fallo y comparte el informe.</string>
     <string name="fw_debug_report_contents">El informe incluye registros y datos del teléfono y del juego. Se quitan los inicios de sesión, el chat y los nombres.</string>
-    <string name="fw_debug_pictures">Las imágenes pueden mostrar el chat y nombres. Desmarca las que no quieras incluir.</string>
+    <string name="fw_debug_pictures">Las imágenes se quedan en tu teléfono. No van en el informe.</string>
     <string name="fw_debug_picture">Problema %1$d</string>
     <string name="fw_debug_delete_title">¿Borrar los registros de depuración?</string>
     <string name="fw_debug_delete_text">Comparte antes el informe si aún lo necesitas.</string>

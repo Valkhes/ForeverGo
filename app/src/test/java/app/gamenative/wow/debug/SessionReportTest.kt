@@ -64,7 +64,7 @@ class SessionReportTest {
     }
 
     @Test fun endingsInPlainWords() {
-        val dir = session(lines = arrayOf(line(0, "session", "game start"), line(1, "addon", "blocked: ForeverGo UseAction() (blocked), last button Bank, 0.1 s before < x", DebugLevel.ERROR), line(2, "addon", "lua: error: [Other] Other/x.lua:3: boom < Other", DebugLevel.ERROR)))
+        val dir = session(lines = arrayOf(line(0, "session", "game start"), line(1, "addon", "blocked: ForeverGo UseAction() (blocked), last button Bank, 0.1 s before < x", DebugLevel.ERROR), line(2, "addon", "lua: error: [Other] Other/x.lua:3: attempt to call a nil value < Other", DebugLevel.ERROR)))
         fun first(exit: ProcessExit?) = report(dir, exit).findings.first().text
         assertEquals("Android closed ForeverGo: out of memory", first(exit(ApplicationExitInfo.REASON_LOW_MEMORY)))
         assertEquals("ForeverGo crashed in native code (signal 11)", first(exit(ApplicationExitInfo.REASON_CRASH_NATIVE, 11)))
@@ -72,7 +72,7 @@ class SessionReportTest {
         assertEquals(Triple(WALL, WALL + 9_000, "Android closed ForeverGo: out of memory"), report(dir, exit(ApplicationExitInfo.REASON_LOW_MEMORY)).game())
         val findings = report(dir).findings
         assertEquals("The game blocked ForeverGo: UseAction() (blocked), last button Bank, 0.1 s before", findings.first { it.id == "blocked" }.text)
-        assertTrue(findings.first { it.id == "lua_error" }.text.startsWith("Lua error in Other: Other/x.lua:3: boom"))
+        assertTrue(findings.first { it.id == "lua_error" }.text.startsWith("Lua error in Other: Other/x.lua:3: attempt to call a nil value"))
         File(dir, "timeline.log").appendText(line(9, "session", "game ended: guest_exit_0", DebugLevel.ERROR))
         assertEquals(Triple(WALL, WALL + 9, "closed normally"), report(dir).game())
         assertTrue("a normal end is no finding", report(dir).findings.none { it.id.startsWith("app_") || it.id == "no_ending" || it.id == "game_exit" })
@@ -182,6 +182,23 @@ class SessionReportTest {
         assertEquals("away for too long", listOf("no_frames"), found(start + logout + again(706_000) + frames(709_000, "no frame from the game for 2926 ms") + ended(720_000, 0)))
     }
 
+    /** Left the world at 20 s, the character screen drew from 24 s and stopped at 90 s, the app was asked to close at 105 s. */
+    @Test fun aHangOnTheCharacterScreenIsListedThoughThePlayerThenQuit() {
+        fun frames(at: Long, text: String) = line(at, "frames", text)
+        val logout = listOf(line(0, "session", "game start"), line(5_000, "addon", "state: world entered (login), zone nil, map 1, instance none , difficulty 0"),
+            line(20_000, "addon", "state: world left"), frames(23_000, "no frame from the game for 3000 ms"), frames(24_000, "frames again after 4000 ms"))
+        var n = 0
+        fun found(lines: List<String>) = report(session("20260101-000003-%03d".format(n++), *lines.toTypedArray())).findings
+        fun closed(at: Long, ms: Int) = line(at, "app", "Closing the game: FINISHED after $ms ms")
+
+        val hang = found(logout + frames(93_000, "no frame from the game for 3000 ms") + closed(115_000, 10_000) + ended(115_010, 0))
+        assertEquals("the hang, not the logout", listOf(Finding("no_frames", "The game stopped drawing: no frame from the game for 3000 ms", WALL + 93_000)), hang)
+        assertEquals("asked to close as the picture stopped", emptyList<Finding>(), found(logout + frames(93_000, "no frame from the game for 3000 ms") + closed(105_000, 15_500) + ended(105_010, 0)))
+        assertEquals("the game's Exit button as the picture stopped", emptyList<Finding>(), found(logout + line(89_900, "input", "A down, goes to game") + frames(93_000, "no frame from the game for 3000 ms") + ended(105_000, 0)))
+        assertEquals("pressed on a picture that had stopped", listOf("no_frames"), found(logout + line(92_000, "input", "A down, goes to game") + frames(93_000, "no frame from the game for 3000 ms") + ended(105_000, 0)).map { it.id })
+        assertEquals("the app's exit in the world: logout, then quit", emptyList<Finding>(), found(logout + frames(27_000, "no frame from the game for 3000 ms") + closed(40_000, 30_000) + ended(40_010, 0)))
+    }
+
     @Test fun aHangIsStillListed() {
         assertTrue("in the world, then closed", silence("20260101-000000-001", entered + silent + ended(121_026, 0)))
         assertTrue("the world is left after the silence began", silence("20260101-000000-002", entered + silent + line(112_000, "addon", "state: world left") + ended(121_026, 0)))
@@ -202,6 +219,30 @@ class SessionReportTest {
         assertEquals("Crash of WoW.exe in libvulkan_wrapper.so wrapper_QueuePresentKHR", report(dir).findings.first { it.id == "native_crash" }.text)
     }
 
+    /** Errors as Beta 4.3 wrote them, with the addon's own text, and as now: only the places and the runtime's message. */
+    @Test fun addonErrorsKeepThePlaceAndLeaveTheTextOut() {
+        val clean = "lua: error: [Other 1.2.3] Other/x.lua:3: attempt to index a nil value < Other/x.lua:7: in function 'Fail' < [string]:1: in main chunk < [C]: in function 'pcall'"
+        val dir = session(lines = arrayOf(
+            line(0, "session", "game start"),
+            line(1, "addon", "lua: error: [Other] Other/x.lua:7: Other/y.lua:2: $CHAT < [string \"Whisper('Zandrel', 'hi')\"]:1: in main chunk < at the inn < [C]: ?", DebugLevel.ERROR),
+            line(2, "addon", "lua: error again, 100 times: Other/x.lua:7: $CHAT", DebugLevel.WARN),
+            line(3, "addon", clean, DebugLevel.ERROR),
+            line(4, "addon", "blocked: Other UseAction() (blocked), last button Bank, 0.1 s before < [string \"/w Zandrel hi\"]:1: in main chunk < Other/x.lua:7: in function 'Fail'", DebugLevel.ERROR),
+        ))
+        val saved = listOf(WALL + 3 to DebugLine(DebugTime(0, WALL + 3), "addon", 'E', "lua: error: [Other] [string \"SendChatMessage('$CHAT')\"]:1: $CHAT"))
+        val report = report(dir, saved = saved)
+        val texts = report.lines.filter { it.part == "addon" }.map { it.text }
+        assertEquals(listOf(
+            "lua: error: [Other] Other/x.lua:7: Other/y.lua:2: (text left out) < [string]:1: in main chunk < [C]: ?",
+            "lua: error again, 100 times: Other/x.lua:7: (text left out)",
+            clean,
+            "lua: error: [Other] [string]:1: (text left out)",
+            "blocked: Other UseAction() (blocked), last button Bank, 0.1 s before < [string]:1: in main chunk < Other/x.lua:7: in function 'Fail'",
+        ), texts)
+        assertEquals(listOf("Lua error in Other: Other/x.lua:7: Other/y.lua:2: (text left out)", "Lua error in Other 1.2.3: Other/x.lua:3: attempt to index a nil value", "Lua error in Other: [string]:1: (text left out)"),
+            report.findings.filter { it.id == "lua_error" }.map { it.text.substringBefore(" < ") })
+    }
+
     @Test fun plantedSecretsAreInNoFile() {
         val game = File(context.cacheDir, "secret_test/_forever_").apply { parentFile?.deleteRecursively() }
         fun gameFile(name: String, text: String) = File(game, name).apply { parentFile?.mkdirs() }.writeText(text)
@@ -216,7 +257,11 @@ class SessionReportTest {
         gameFile("Logs/Client.log", planted)
         gameFile("Logs/WoWChatLog.txt", "Friend says: hello")
         gameFile("Logs/WoWCombatLog.txt", "Friend hits")
-        val dir = session(lines = arrayOf(line(0, "app", planted), line(2_000, "addon", planted)))
+        gameFile("Logs/$CHAT.txt", CHAT)
+        gameFile("Logs/Zandrel.log", CHAT)
+        gameFile("Errors/$CHAT.txt", "crash")
+        val error = line(3_000, "addon", "lua: error: [Other] Other/x.lua:7: $CHAT < [string \"/w Zandrel hi\"]:1: in main chunk", DebugLevel.ERROR)
+        val dir = session(lines = arrayOf(line(0, "app", planted), line(2_000, "addon", planted), error))
         File(dir, "logcat.log").writeText(line(1, "logcat", "10 10 E AndroidRuntime: $planted"))
         File(dir, "wine.log").writeText(line(1, "wine", "err: $planted"))
         File(dir, "signals.log").writeText("${WALL + 5} EXIT $planted\n")
@@ -225,38 +270,47 @@ class SessionReportTest {
         File(dir, "marks/1/state.txt").writeText(planted)
         File(dir, "marks/1/picture.jpg").writeBytes(byteArrayOf(1, 2, 3))
 
-        fun read(without: Set<File> = emptySet()) = ZipFile(DebugReport.build(context, listOf("Note: $planted"), game, listOf("s3cretPass"), without)).use { zip ->
+        val files = ZipFile(DebugReport.build(context, listOf("Note: $planted"), game, listOf("s3cretPass"))).use { zip ->
             zip.entries().toList().associate { it.name to zip.getInputStream(it).readBytes() }
         }
-        val files = read()
-        for ((name, bytes) in files) for (secret in secrets + "Friend") assertFalse("$secret in $name", String(bytes).contains(secret, ignoreCase = true))
-        for (name in listOf("summary.txt", "summary.json", "timeline.log", "wine.log", "logcat.log", "vulkan_phone.json", "marks/1/state.txt", "marks/1/picture.jpg", "parts/addon.log")) assertTrue("$name in ${files.keys}", name in files)
+        for ((name, bytes) in files) for (secret in secrets + listOf("Friend", "Zandrel", "whispers", "the inn", "abc123secret")) {
+            assertFalse("$secret in $name", String(bytes).contains(secret, ignoreCase = true))
+            assertFalse("$secret in the name $name", name.contains(secret, ignoreCase = true))
+        }
+        for (name in listOf("summary.txt", "summary.json", "timeline.log", "wine.log", "logcat.log", "vulkan_phone.json", "marks/1/state.txt", "parts/addon.log", "game/Logs/Client.log", "game/Errors/1.txt")) assertTrue("$name in ${files.keys}", name in files)
+        assertEquals("no pictures, only the logs we know", emptyList<String>(), files.keys.filter { it.endsWith(".jpg") || it.startsWith("game/Logs/") && it != "game/Logs/Client.log" })
         assertTrue(String(files.getValue("timeline.log")).contains("[battletag]"))
         val json = JSONObject(String(files.getValue("summary.json")))
         assertEquals(1, json.getInt("version"))
         assertEquals(dir.name, json.getJSONObject("session").getString("id"))
-        assertFalse("a picture the player left out", "marks/1/picture.jpg" in read(setOf(File(dir, "marks/1"))))
         game.parentFile?.deleteRecursively()
     }
 
     @Test fun aBigReportDropsTheLeastUsefulFirstAndSaysSo() {
         val random = Random(1)
-        fun noise(bytes: Int) = ByteArray(bytes).also(random::nextBytes)
+        // About 1 MB that packs to no less than half of it.
+        fun noise() = String(CharArray(333_333) { (0x4E00 + random.nextInt(20_000)).toChar() })
+        val game = File(context.cacheDir, "big_test/_forever_").apply { parentFile?.deleteRecursively() }
+        for (name in listOf("Client.log", "$CHAT.txt")) File(game, "Logs/$name").apply { parentFile?.mkdirs() }.writeText(noise())
         val new = session("20260102-000000-000", line(0, "session", "game start"))
         val old = session("20260101-000000-000", line(0, "session", "game start"))
-        for (dir in listOf(new, old)) for (n in 1..4) File(dir, "marks/$n").apply { mkdirs() }.let { File(it, "picture.jpg").writeBytes(noise(1_500_000)) }
-        val zip = DebugReport.build(context, emptyList(), null, emptyList())
+        for ((dir, marks) in listOf(new to 20, old to 2)) for (n in 1..marks) File(dir, "marks/$n").apply { mkdirs() }.let { File(it, "state.txt").writeText(noise()) }
+        val zip = DebugReport.build(context, emptyList(), game, emptyList())
         assertTrue("${zip.length()}", zip.length() <= DebugReport.MAX_ZIP_BYTES)
         ZipFile(zip).use { z ->
             val names = z.entries().toList().map { it.name }
-            assertTrue((1..4).all { "marks/$it/picture.jpg" in names })
-            assertTrue(names.count { it.startsWith("sessions/") && it.endsWith(".jpg") } < 4)
-            assertTrue("Left out to stay under" in z.getInputStream(z.getEntry("summary.txt")).reader().readText())
+            val summary = z.getInputStream(z.getEntry("summary.txt")).reader().readText()
+            assertTrue("the last game's marks go last", names.any { it.startsWith("marks/") })
+            assertTrue(names.none { it.startsWith("sessions/") && it.contains("marks/") })
+            assertTrue(summary, "Left out to stay under" in summary && "game/Logs/Client.log" in summary && "sessions/20260101-000000-000/marks/1/state.txt" in summary)
+            assertFalse(summary, summary.contains("Zandrel"))
         }
+        game.parentFile?.deleteRecursively()
     }
 
     private companion object {
         const val WALL = 1_700_000_000_000
         const val SAVED_PLANT = "Samplechar from 203.0.113.7"
+        const val CHAT = "Zandrel whispers meet at the inn abc123secret"
     }
 }

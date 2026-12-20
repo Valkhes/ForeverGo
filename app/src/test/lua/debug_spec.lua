@@ -23,6 +23,9 @@ function seterrorhandler(fn) handler = fn end
 function issecretvalue(v) return rawequal(v, SECRET) end
 function GetMouseFoci() return { { GetDebugName = function() return "ForeverGoMenu" end } } end
 function print(message) said[#said + 1] = tostring(message) end
+-- An addon's version, and a stack with a typed /run command and a name in it.
+C_AddOns = { GetAddOnMetadata = function(name, key) if name == "Other" and key == "Version" then return "1.2.3" end end }
+function debugstack() return "[string \"@Interface/AddOns/Other/x.lua\"]:7: in function 'Fail'\n[string \"Whisper('Elmer', 'hi token=abc123secret')\"]:1: in main chunk\n[C]: in function 'pcall'\n" end
 
 local function newFrame(_, name)
 	local f = { name = name, scripts = {}, events = {}, textures = {}, shown = true }
@@ -144,10 +147,12 @@ ns.DebugCVar("uiScale")
 fire("CVAR_UPDATE", "uiScale", "0.8")
 fire("CVAR_UPDATE", "uiScale", "0.9")
 fire("CVAR_UPDATE", "accountName", "elmer@example.com")
-handler("Interface/AddOns/Other/x.lua:3: boom")
-handler("Interface/AddOns/Other/x.lua:3: boom")
+handler("Interface/AddOns/Other/x.lua:3: attempt to index a nil value")
+handler("Interface/AddOns/Other/x.lua:3: attempt to index a nil value")
 handler(SECRET)
-ns.Listen("FWT_TEST", function() error("listener broke") end)
+for _ = 1, 100 do handler("Interface/AddOns/Other/x.lua:7: Interface/AddOns/Other/y.lua:2: Elmer whispers: meet me\nat the inn, token=abc123secret") end
+handler("[string \"SendChatMessage('hi Elmer')\"]:1: attempt to call a nil value (global 'SendChatMessage')")
+ns.Listen("FWT_TEST", function() local t return t.listener end)
 ns.Fire("FWT_TEST")
 
 local out = live()
@@ -157,10 +162,15 @@ assert(has("2195256758 state I world entered (login)"), "world entered")
 assert(has("2195256758 blocked E BadAddOn UseAction() (blocked), last button ForeverGoMenu, 0.0 s before"), "blocked, and what was pressed")
 assert(has("2195256758 input I LeftButton down on ForeverGoMenu"), "the press and its target")
 assert(has("uiScale = 0.8, by ForeverGo") and has("uiScale = 0.9, by the game"), "who changed a CVar")
-assert(has("2195256758 lua E error: [Other] Other/x.lua:3: boom"), "an addon's error")
-assert(select(2, out:gsub("x.lua:3: boom", "")) == 1, "the same error once")
-assert(has("lua E error: secret") and has("listener broke"), "a secret error and one of ours")
-assert(#said >= 3 and said[#said]:find("listener broke"), "the stock handler still runs")
+local frames = " < Other/x.lua:7: in function 'Fail' < [string]:1: in main chunk < [C]: in function 'pcall'"
+assert(has("2195256758 lua E error: [Other 1.2.3] Other/x.lua:3: attempt to index a nil value" .. frames), "an addon's error, its version and its stack")
+assert(select(2, out:gsub("x.lua:3: attempt", "")) == 1, "the same error once")
+assert(has("lua E error: [Other 1.2.3] Other/x.lua:7: Other/y.lua:2: (text left out)" .. frames), "an error's own text stays out, its places stay")
+assert(has("lua W error again, 100 times: Other/x.lua:7: Other/y.lua:2: (text left out)"), "and when it comes again")
+assert(has("lua E error: [Blizzard] [string]:1: attempt to call a nil value (global 'SendChatMessage')"), "a typed command stays out")
+assert(not has("abc123") and not has("whispers") and not has("inn") and not has("hi "), "no chat and no token")
+assert(has("lua E error: secret") and has("attempt to index a nil value (local 't')"), "a secret error and one of ours")
+assert(#said >= 3 and said[#said]:find("t.listener", 1, true) == nil and said[#said]:find("local 't'", 1, true), "the stock handler still runs")
 assert(not has("elmer") and not has("Elmer"), "no account and no name")
 assert(not has("133") and not has("combat on") and not has("cast "), "combat and spells stay out of the picture")
 

@@ -436,7 +436,7 @@
     <string name="fw_debugging_on">Débogage activé</string>
     <string name="fw_debugging_hint">Activez-le, jouez jusqu\'au problème, puis partagez le rapport.</string>
     <string name="fw_debug_report_contents">Le rapport contient les journaux et des détails sur le téléphone et le jeu. Identifiants, discussions et noms sont retirés.</string>
-    <string name="fw_debug_pictures">Les images peuvent montrer des discussions et des noms. Décochez celles à exclure.</string>
+    <string name="fw_debug_pictures">Les images restent sur le téléphone. Elles ne sont pas dans le rapport.</string>
     <string name="fw_debug_picture">Problème %1$d</string>
     <string name="fw_debug_delete_title">Supprimer les journaux de débogage ?</string>
     <string name="fw_debug_delete_text">Partagez d\'abord le rapport si vous en avez encore besoin.</string>

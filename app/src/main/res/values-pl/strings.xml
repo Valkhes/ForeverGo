@@ -436,7 +436,7 @@
     <string name="fw_debugging_on">Debugowanie włączone</string>
     <string name="fw_debugging_hint">Włącz, graj, aż pojawi się problem, a potem udostępnij raport.</string>
     <string name="fw_debug_report_contents">Raport zawiera logi oraz dane telefonu i gry. Dane logowania, czat i nazwy są usuwane.</string>
-    <string name="fw_debug_pictures">Na zdjęciach może być widać czat i nazwy. Odznacz te, których nie chcesz dołączać.</string>
+    <string name="fw_debug_pictures">Zdjęcia zostają na telefonie. Nie ma ich w raporcie.</string>
     <string name="fw_debug_picture">Problem %1$d</string>
     <string name="fw_debug_delete_title">Usunąć logi debugowania?</string>
     <string name="fw_debug_delete_text">Najpierw udostępnij raport, jeśli jeszcze go potrzebujesz.</string>

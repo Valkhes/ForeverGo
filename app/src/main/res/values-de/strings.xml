@@ -384,7 +384,7 @@
     <string name="fw_debugging_on">Fehlersuche an</string>
     <string name="fw_debugging_hint">Einschalten, spielen, bis der Fehler auftritt, dann den Bericht teilen.</string>
     <string name="fw_debug_report_contents">Der Bericht enthält Protokolle und Angaben zu Handy und Spiel. Anmeldedaten, Chat und Namen werden entfernt.</string>
-    <string name="fw_debug_pictures">Bilder können Chat und Namen zeigen. Entferne den Haken bei Bildern, die nicht mitsollen.</string>
+    <string name="fw_debug_pictures">Bilder bleiben auf deinem Handy. Sie sind nicht im Bericht.</string>
     <string name="fw_debug_picture">Problem %1$d</string>
     <string name="fw_debug_delete_title">Protokolle löschen?</string>
     <string name="fw_debug_delete_text">Teile zuerst den Bericht, falls du ihn noch brauchst.</string>

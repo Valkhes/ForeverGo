@@ -385,7 +385,7 @@
     <string name="fw_debugging_on">Depuração ativada</string>
     <string name="fw_debugging_hint">Ative, jogue até o problema acontecer e compartilhe o relatório.</string>
     <string name="fw_debug_report_contents">O relatório traz registros e dados do celular e do jogo. Logins, conversas e nomes são removidos.</string>
-    <string name="fw_debug_pictures">As imagens podem mostrar conversas e nomes. Desmarque as que não quer incluir.</string>
+    <string name="fw_debug_pictures">As imagens ficam no celular. Elas não vão no relatório.</string>
     <string name="fw_debug_picture">Problema %1$d</string>
     <string name="fw_debug_delete_title">Excluir os registros de depuração?</string>
     <string name="fw_debug_delete_text">Compartilhe o relatório antes, se ainda precisar dele.</string>
