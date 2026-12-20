@@ -123,7 +123,7 @@ Hub.AddPage("wheel", { title = "Spellwheel", icon = "x", order = 20, build = fun
 	rows.haptics = ui.Toggle("haptics", "Haptics")
 	rows.refused = ui.Toggle("bags", "Bags", { get = function() return true end, set = function() return false end })
 	rows.guard = ui.Stepper("x", "Guarded", { min = 0, max = 10, step = 2, get = function() return 4 end, set = function() return false, "Too close" end })
-	rows.scale = ui.Stepper("windowScale", "Window scale", { min = 1, max = 1.2, step = 0.05 })
+	rows.scale = ui.Stepper("bagScale", "Bag scale", { min = 1, max = 1.55, step = 0.05 })
 	rows.choice = ui.Choice("chatPreviewLines", "Lines", { 1, 3, 5 }, { "One", "Three", "Five" })
 	rows.button = ui.Button("Reset", function() rows.pressed = true end)
 	rows.info = ui.Info("Version", function() return "4" end)
@@ -148,7 +148,7 @@ assert(rows.refused.locked and not rows.refused.enabled and rows.refused.desc.te
 
 -- Stepper: tap only, clamped, value with format; a refusing set keeps the value and shows why.
 rows.scale.plus:Click()
-assert(math.abs(ns.Get("windowScale") - 1.2) < 1e-9 and rows.scale.value.text == "1.20", "step up: " .. tostring(rows.scale.value.text))
+assert(math.abs(ns.Get("bagScale") - 1.55) < 1e-9 and rows.scale.value.text == "1.55", "step up: " .. tostring(rows.scale.value.text))
 assert(not rows.scale.plus.enabled and rows.scale.minus.enabled, "plus off at max")
 rows.guard.plus:Click()
 assert(rows.guard.value.text == "4" and rows.guard.desc.text == "Too close" and rows.guard.desc.fontObject == "GameFontRed", "guard reason")

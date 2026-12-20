@@ -89,8 +89,15 @@ struct VkTable {
     PFN_vkWaitForFences WaitForFences;
     PFN_vkResetFences ResetFences;
     PFN_vkGetFenceStatus GetFenceStatus;
+    PFN_vkCreateQueryPool CreateQueryPool;
+    PFN_vkDestroyQueryPool DestroyQueryPool;
+    PFN_vkCmdResetQueryPool CmdResetQueryPool;
+    PFN_vkCmdWriteTimestamp CmdWriteTimestamp;
+    PFN_vkGetQueryPoolResults GetQueryPoolResults;
 
     PFN_vkGetAndroidHardwareBufferPropertiesANDROID GetAndroidHardwareBufferPropertiesANDROID;
+    PFN_vkGetRefreshCycleDurationGOOGLE GetRefreshCycleDurationGOOGLE;
+    PFN_vkGetPastPresentationTimingGOOGLE GetPastPresentationTimingGOOGLE;
 };
 
 #include <android/log.h>
@@ -113,7 +120,12 @@ struct VkTable {
 
 static constexpr uint32_t MAX_FRAMES_IN_FLIGHT = 2;
 
-#include "../lsfg/vkr_lsfg.h"
+#include "../framegen/framegen_build.h"
+#include "../framegen/framegen_engine.h"
+#include "../framegen/framegen_report.h"
+#include "../framegen/framegen_spacing.h"
+
+static constexpr uint32_t MAX_GENERATED_FRAMES = 3;
 
 struct VkCompositeTarget {
     VkImage        image = VK_NULL_HANDLE;
@@ -148,12 +160,18 @@ public:
     VulkanRendererContext(ANativeWindow* window, int cWidth, int cHeight, void* adrenotoolsHandle = nullptr, bool framegenArmed = false);
     ~VulkanRendererContext();
 
-    void setFrameGenerationEnabled(bool enabled);
-    bool isFrameGenerationSupported() const;
-    void setFrameGenerationShaders(const std::string& cachePath);
+    // Dev builds only. A context uses display timing if this isn't SPACING_NONE when it is made; the other two can change
+    // while it runs.
+    enum { SPACING_NONE, SPACING_OFF, SPACING_EVEN };
+    static std::atomic<int> spacingMode;
+
+    // Everything about frame generation in one change. Only writes it down: the render thread takes it over between two
+    // frames and has the engine built on a thread of its own, with plain frames until that is done.
+    void setFrameGeneration(const FramegenSettings& settings);
+    bool isFrameGenerationSupported();
+    std::string takeFrameGenerationReport() { return framegenReport.take(); }
     void setSourceFrameCount(uint64_t count);
     void setFrameGenerationRefreshRate(float hz);
-    void setFrameGenerationMode(int multiplier, int targetRate, int flowScalePct);
     uint64_t getGeneratedFrameCount() const;
     uint64_t getPresentedFrameCount() const;
     uint64_t getRealFrameCount() const;
@@ -373,14 +391,25 @@ private:
 
     const bool            framegenArmed = false;
     bool                  framegenArmWarned = false;
-    VkrLsfg*              lsfg = nullptr;
-    std::string           lsfgCachePath;
-    bool                  framegenRequested = false;
+    std::mutex            framegenWantedMutex;
+    FramegenSettings      framegenWanted;
+    bool                  framegenChanged = false;
+    // The change needs another engine, or the same one made anew.
+    bool                  framegenRestart = false;
+    // From here on only the render thread.
+    FramegenSettings      framegenNow;
+    std::unique_ptr<FramegenEngine> framegen;
+    FramegenBuild<FramegenBuilt> framegenBuild;
+    FramegenDevice        framegenDevice;
+    std::atomic<bool>     framegenFailed{false};
+    FramegenReport        framegenReport;
+    FramegenWindow        framegenWindow;
+    VkQueryPool           framegenQueries = VK_NULL_HANDLE;
+    // Generated frames timed in each frame in flight, 0 when that frame wasn't timed.
+    uint32_t              framegenTimed[MAX_FRAMES_IN_FLIGHT]{};
+    uint32_t              swapchainFailures = 0;
     bool                  framegenSupported = false;
     bool                  swapchainTransferDst = false;
-    uint32_t              framegenMultiplier = 2;
-    uint32_t              framegenTargetRate = 0;
-    float                 framegenFlowScale = 0.7f;
     float                 framegenRefreshRate = 60.0f;
     std::atomic<int32_t>  framegenRefreshMhz{60000};
     std::atomic<uint64_t> framegenSourceFrames{0};
@@ -390,7 +419,28 @@ private:
     uint64_t              framegenAcquireMisses = 0;
     uint64_t              framegenPresentFailures = 0;
 
-    VkSemaphore              imgAvailGenSems[MAX_FRAMES_IN_FLIGHT][VKR_LSFG_MAX_GENERATIONS]{};
+    // Display timing (VulkanRendererSpacing.cpp).
+    static constexpr uint32_t SPACING_IMAGES = 64;
+    struct SpacingImage { uint32_t id = 0; bool first = false, original = false; int64_t arrivalNs = 0, shownNs = 0; };
+    struct SpacingTimes { VkPresentTimeGOOGLE time; VkPresentTimesInfoGOOGLE info; };
+    bool              spacingTiming = false;  // the device has VK_GOOGLE_display_timing and this is a Dev build
+    bool              spacingFifo = false;
+    fgs::SourcePeriod spacingSource;          // under renderMutex
+    fgs::DisplayPhase spacingPhase;
+    SpacingImage      spacingSent[SPACING_IMAGES];
+    SpacingImage      spacingShown;
+    uint32_t          spacingLastId = 0;
+    uint64_t          spacingSeen = 0;
+    int64_t           spacingRefreshCheckNs = 0;
+    static int64_t spacingClock();
+    void spacingSwapchain(VkPresentModeKHR mode);
+    void spacingCheckRefresh(int64_t now);
+    void spacingFeedback();
+    fgs::Plan spacingPlan(const fgs::SourcePeriod& source, uint32_t generated);
+    void spacingStamp(VkPresentInfoKHR& info, SpacingTimes& times, uint32_t index, uint32_t generated, const fgs::Plan& plan);
+    std::string spacingStats() const;
+
+    VkSemaphore              imgAvailGenSems[MAX_FRAMES_IN_FLIGHT][MAX_GENERATED_FRAMES]{};
     std::vector<VkSemaphore> swapchainRenderFinished;
 
     VkSampler        sampler    = VK_NULL_HANDLE;
@@ -438,8 +488,19 @@ private:
     void destroyOneComposite(VkCompositeTarget& c);
     void destroyCompositeTargets();
     bool compositeFormatSupported();
-    void createLsfg();
-    void destroyLsfg();
+    void takeFramegenSettings();
+    void buildFramegen();
+    void waitForFrames();
+    FramegenConfig framegenConfig() const;
+    VkExtent2D framegenGuestExtent() const;
+    void destroyFramegen();
+    void failFramegen(const char* reason);
+    bool framegenOn() const { return framegenNow.enabled && !framegenFailed.load(); }
+    bool rebuildSwapchain();
+    bool startFramegenTimes(VkCommandBuffer cmd);
+    void markFramegenTime(VkCommandBuffer cmd, uint32_t mark);
+    void readFramegenTimes();
+    void logFramegenStats(uint32_t planned);
     uint32_t framegenExtraImages() const;
     void blitCompositeToSwapchain(VkCommandBuffer cmd, const VkCompositeTarget& src, VkImage dst);
 

@@ -47,16 +47,16 @@ local app = {
 	v = 4, stamp = 9, touch = true,
 	appValues = { addonUi = true, stick = false },
 	shared = { wheel = { v = false, at = 500 }, autoLoot = { v = false, at = 0 } },
-	defaults = { windowScale = 1.2 },
+	defaults = { bagScale = 1.2 },
 }
 ns = boot(app, { settings = { values = { touch = false, addonUi = false }, at = {} } })
 assert(ns.Get("touch") == true and ns.Get("addonUi") == true and ns.Get("stick") == false, "app keys ignore saved values")
 assert(ns.Set("addonUi", false) == false and ns.Get("addonUi") == true and ns.IsDirty() == false, "app key Set refused")
 
 -- Addon keys: saved > app defaults > DEFAULTS; Set persists and marks dirty.
-assert(ns.Get("windowScale") == 1.2 and ns.Get("dim") == true, "addon key falls back to app defaults then DEFAULTS")
-assert(ns.Set("windowScale", 1.5) == true and ns.Get("windowScale") == 1.5, "addon Set wins over app default")
-assert(ForeverGoDB.settings.values.windowScale == 1.5 and ForeverGoDB.settings.at.windowScale == now)
+assert(ns.Get("bagScale") == 1.2 and ns.Get("dim") == true, "addon key falls back to app defaults then DEFAULTS")
+assert(ns.Set("bagScale", 1.4) == true and ns.Get("bagScale") == 1.4, "addon Set wins over app default")
+assert(ForeverGoDB.settings.values.bagScale == 1.4 and ForeverGoDB.settings.at.bagScale == now)
 assert(ns.IsDirty() == true, "Set marks dirty")
 
 -- Shared keys: newer at wins either way, a tie goes to the app.
@@ -73,7 +73,18 @@ assert(ns.Get("castOnDown") == false, "shared key absent on both sides uses DEFA
 -- Load clears dirty; the stamp no longer gates v4 values.
 app.stamp = 10
 ns = boot(app, ForeverGoDB)
-assert(ns.IsDirty() == false and ns.Get("windowScale") == 1.5, "reload clears dirty, values survive a stamp change")
+assert(ns.IsDirty() == false and ns.Get("bagScale") == 1.4, "reload clears dirty, values survive a stamp change")
+
+-- Window scale: every value saved up to Beta 4.2 (1 to 2.4) loads as 100% and keeps its change time; a new one stays.
+for _, case in ipairs({ { 1, 1 }, { 1.15, 1 }, { 2.4, 1 }, { 0.7, 0.7 }, { 0.85, 0.85 } }) do
+	ns = boot(app, { settings = { values = { windowScale = case[1] }, at = { windowScale = 300 }, imported = true } })
+	assert(ns.Get("windowScale") == case[2] and ForeverGoDB.settings.at.windowScale == 300, "saved window scale " .. case[1])
+end
+app.import = { windowScale = 1.4 }
+ns = boot(app, { overrides = { stamp = 10, values = { windowScale = 1.6 } } })
+assert(ns.Get("windowScale") == 1 and ForeverGoDB.settings.values.windowScale == 1, "imported and overridden old values")
+app.import = nil
+assert(boot(app).Get("windowScale") == 1, "100% by default")
 
 -- Import once: app's old prefs, still-valid overrides on top (stamped), app keys skipped, overrides dropped.
 now = 2000

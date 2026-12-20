@@ -36,7 +36,7 @@ class TouchSettingsLuaTest {
             7, true, screen, 3, UiMode.PAD,
             at = mapOf(TouchOption.WHEEL to 1765270000L),
             values = values + (TouchOption.MOD_LATCH to true) + (TouchOption.WHEEL to false) + (TouchOption.DOCK_LEFT to false),
-            defaults = mapOf(TouchOption.WINDOW_SCALE to 1.2f),
+            defaults = mapOf(TouchOption.BAG_SCALE to 1.2f),
             import = mapOf(TouchOption.DOCK_LEFT to false, TouchOption.DIM_ALPHA to 0.5f),
             rects = mapOf("stick" to listOf(0f, 0.4f, 0.38f, 1f)),
             cvarRestore = mapOf("SoftTargetEnemy" to null, "autoLootDefault" to "0"),
@@ -78,7 +78,7 @@ class TouchSettingsLuaTest {
             		castOnDown = { v = false, at = 0 },
             	},
             	defaults = {
-            		windowScale = 1.2,
+            		bagScale = 1.2,
             	},
             	import = {
             		dockLeft = false,
@@ -160,11 +160,5 @@ class TouchSettingsLuaTest {
         assertTrue(line(SessionMode.PAD, 60).contains("\tsession = { v = \"pad\", at = 60 },"))
         assertTrue(line(SessionMode.DESKTOP, 70).contains("\tsession = { v = \"desktop\", at = 70 },"))
         assertEquals(line(SessionMode.PAD, 60).count { it == '{' }, line(SessionMode.PAD, 60).count { it == '}' })
-    }
-
-    @Test fun defaultWindowScaleFollowsPhoneHeight() {
-        assertEquals(1.15f, TouchSettingsLua.defaultWindowScale(2.89f), 1e-4f)
-        assertEquals(1f, TouchSettingsLua.defaultWindowScale(8f), 1e-4f)
-        assertEquals(2f, TouchSettingsLua.defaultWindowScale(1f), 1e-4f)
     }
 }

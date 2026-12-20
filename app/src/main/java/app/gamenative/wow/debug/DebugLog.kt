@@ -2,23 +2,20 @@ package app.gamenative.wow.debug
 
 import android.content.Context
 import android.util.Log
+import app.gamenative.PluviaApp
+import app.gamenative.wow.touch.TouchSession
 import java.io.File
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
-import java.util.concurrent.Executors
 import timber.log.Timber
 
 /**
- * Settings, Debug logging: while on, the app's full log goes to `debug/app.log` (kept across restarts,
- * so a crash's lead-up survives) and the game's Wine output to `wine_logs/wine_debug.log`.
+ * Settings, Debug Log: the one switch for everything in [DebugTimeline]. While it's off none of it runs; what the app always
+ * records (the Wine flight recorder, session telemetry, launch history) doesn't depend on it.
  */
 object DebugLog {
     private const val PREFS = "wow_settings"
     private const val KEY_ENABLED = "debug_logging"
-    private const val MAX_BYTES = 2_000_000L
 
-    private var tree: FileTree? = null
+    private var tree: Timber.Tree? = null
 
     fun dir(context: Context) = File(context.getExternalFilesDir(null) ?: context.filesDir, "debug")
 
@@ -27,43 +24,47 @@ object DebugLog {
     fun setEnabled(context: Context, enabled: Boolean) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY_ENABLED, enabled).apply()
         apply(context)
+        TouchSession.debug(enabled)
     }
 
-    /** Plants or removes the file log to match the setting. Called at start-up and on every change. */
+    /** Starts or stops the recording to match the setting. Called at start-up and on every change. */
     @Synchronized
     fun apply(context: Context) {
-        val enabled = isEnabled(context)
+        val app = context.applicationContext
+        val enabled = isEnabled(app)
         if (enabled && tree == null) {
-            tree = FileTree(File(dir(context), "app.log")).also { Timber.plant(it) }
-            Timber.i("Debug logging on")
+            val playing = PluviaApp.xEnvironment != null
+            DebugSessions.begin(app, if (playing) "switched on during a game" else "app start")
+            tree = TimelineTree().also { Timber.plant(it) }
+            LogcatCapture.start(app)
+            PhoneLog.start(app)
+            if (playing) {
+                DebugSessions.gameStarts(app)
+                PlaySampler.start(app)
+            }
         } else if (!enabled) {
+            if (PluviaApp.xEnvironment != null) GameLog.ended(SWITCHED_OFF)
             tree?.let { Timber.uproot(it) }
             tree = null
+            PhoneLog.stop(app)
+            LogcatCapture.stop()
+            DebugTimeline.stop()
         }
     }
 
-    private class FileTree(private val file: File) : Timber.Tree() {
-        private val writer = Executors.newSingleThreadExecutor { Thread(it, "debug-log").apply { isDaemon = true } }
-        private val time = SimpleDateFormat("MM-dd HH:mm:ss.SSS", Locale.US)
+    /** The end of a recorded game that goes on without the recording. */
+    internal const val SWITCHED_OFF = "Debug Log was switched off"
 
+    private class TimelineTree : Timber.Tree() {
         override fun log(priority: Int, tag: String?, message: String, t: Throwable?) {
-            val level = when (priority) {
-                Log.VERBOSE -> 'V'
-                Log.DEBUG -> 'D'
-                Log.INFO -> 'I'
-                Log.WARN -> 'W'
-                Log.ERROR -> 'E'
-                else -> 'A'
+            val level = when {
+                priority >= Log.ERROR -> DebugLevel.ERROR
+                priority == Log.WARN -> DebugLevel.WARN
+                priority == Log.INFO -> DebugLevel.INFO
+                else -> DebugLevel.DEBUG
             }
-            val line = "${time.format(Date())} $level ${tag.orEmpty()}: $message" +
-                (t?.let { "\n" + Log.getStackTraceString(it) } ?: "") + "\n"
-            writer.execute {
-                runCatching {
-                    file.parentFile?.mkdirs()
-                    if (file.length() > MAX_BYTES) file.renameTo(File(file.parentFile, "app.log.1"))
-                    file.appendText(line)
-                }
-            }
+            // Timber already put the stack trace at the end of the message.
+            DebugParts.app.log(level) { tag?.let { "$it: $message" } ?: message }
         }
     }
 }

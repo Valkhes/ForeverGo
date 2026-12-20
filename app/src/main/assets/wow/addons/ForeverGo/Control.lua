@@ -6,6 +6,7 @@ if not ns.app then return end
 local KEYS = {
 	SESSION_TOUCH = "CTRL-SHIFT-;", SESSION_PAD = "CTRL-SHIFT-'", SESSION_DESKTOP = "CTRL-SHIFT-,", RESYNC = "CTRL-SHIFT-.", RELOAD = "CTRL-SHIFT-/",
 	WHEEL_ON = "CTRL-SHIFT-[", WHEEL_OFF = "CTRL-SHIFT-]", OPEN_HUB = "CTRL-SHIFT-\\",
+	DEBUG_ON = "CTRL-SHIFT-=", DEBUG_OFF = "CTRL-SHIFT--", DEBUG_MARK = "CTRL-SHIFT-`",
 }
 -- Desktop = session off like the pad, but mouse+keyboard interface style. Kind is already restored (Core) before this file runs.
 local function mkb() return ns.Session() or ns.SessionKind() == "desktop" end
@@ -22,6 +23,10 @@ local COMMANDS = {
 		local open = ns.Hub or ns.PadEdit
 		if open then open.Open() end
 	end,
+	-- The app's Debug Log switch, and Mark problem in its Quick Menu.
+	DEBUG_ON = function() ns.SetDebug(true) end,
+	DEBUG_OFF = function() ns.SetDebug(false) end,
+	DEBUG_MARK = function() ns.DebugDump("problem marked") end,
 }
 
 -- Reload. C_UI.Reload is forbidden to addon code on this client (ADDON_ACTION_FORBIDDEN "Reload()", 2026-12-11), from a key or a
@@ -64,6 +69,7 @@ local button = CreateFrame("Button", "ForeverywhereTouchCtl")
 button:RegisterForClicks("AnyDown")
 button:SetScript("OnClick", function(_, command)
 	local run = COMMANDS[command]
+	if ns.debugOn then ns.Debug("app", "asks for " .. tostring(command)) end
 	if run then run() end
 end)
 
@@ -89,6 +95,7 @@ end
 -- client never saves a temp value, so a crash cannot leave one in Config.wtf (Touchbars, MIT, Straw Dynamics / rollarz).
 -- Without it, or when it refuses, the plain SetCVar as before.
 local function setRuntime(name, value)
+	if ns.debugOn then ns.DebugCVar(name) end
 	local temp = C_CVar and C_CVar.SetTempCVar
 	if temp and pcall(temp, name, value) then return end
 
@@ -122,6 +129,7 @@ local function setStyle(live)
 	local have = GetCVar("InputDeviceInterfaceStyle")
 	if tostring(have) == want then return end
 
+	if ns.debugOn then ns.DebugCVar("InputDeviceInterfaceStyle") end
 	pcall(SetCVar, "InputDeviceInterfaceStyle", want)
 	if not live then return end
 

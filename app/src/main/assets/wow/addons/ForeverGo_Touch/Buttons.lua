@@ -1076,11 +1076,31 @@ local function migrateKeys()
 	db.keysLinked = 1
 end
 
+-- Where the app has the Shift/Ctrl/Alt keys: left and right edge, UIParent units; nil while they are off or hidden. Settings.lua has
+-- the place from the launch. A place saved in Edit Mode since then counts once a reload gave it to the app (latchMoved).
+local latchMoved
+
+function api.latchEdges()
+	local left, _, right = ns.Rect("latch")
+	local place, key = latchMoved, nil
+	for _, k in ipairs(keyFrames) do if k.key == "LATCH" then key = k end end
+	if not (place and key) then return left, right end
+	if not place.visible then return nil end
+
+	local w, h = keySize(key, place)
+	local at = screenRect(place, w, h)
+	-- Only resized or shown again: the app still shifts keys it placed itself off the camera cutout (TouchLayoutStore.bounds).
+	if place.point == key.app.point and close(place.x, key.app.x) and close(place.y, key.app.y) then at = left or math.max(at, ns.Cutout()) end
+
+	return at, at + w
+end
+
 local function syncKeyPlaces()
 	local char = ns.char
 	if not char then return end
 
 	local pending = api.pendingKeys()
+	latchMoved = pending and type(pending.LATCH) == "table" and keyPlace(pending.LATCH) or nil
 	for _, key in ipairs(keyFrames) do
 		local saved = pending and pending[key.key]
 		local place = type(saved) == "table" and keyPlace(saved) or nil

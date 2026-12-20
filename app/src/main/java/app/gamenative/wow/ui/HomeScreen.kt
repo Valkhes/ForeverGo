@@ -77,6 +77,7 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 
 import android.content.Context
 import app.gamenative.R
+import app.gamenative.wow.debug.DebugTimeline
 import androidx.compose.ui.platform.LocalContext
 import app.gamenative.ui.screen.wow.WoWLauncherState
 import app.gamenative.ui.screen.wow.auth.BattleNetBrowserLogin
@@ -239,6 +240,8 @@ private fun HomeHeader(launcher: LauncherController, modifier: Modifier = Modifi
                 launcher.errorMessage?.let { Text(it, style = Fw.Secondary.copy(color = Fw.Warn), modifier = Modifier.padding(top = 8.dp)) }
             }
         }
+        if (DebugTimeline.on) FwStatusPill(stringResource(R.string.fw_debugging_on), FwTone.Warn)
+
         FwStatusPill(text, tone, Modifier.widthIn(max = 260.dp))
     }
 }

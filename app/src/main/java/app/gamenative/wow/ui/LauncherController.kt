@@ -707,7 +707,7 @@ class LauncherController(
         "Game version: ${files.product?.displayName ?: version.displayName}",
         "Region: ${GameRegions.chosen?.label ?: "not chosen (default)"}",
         "Resolution: ${RenderSizes.selected.label}",
-        "Frame generation: dll ${if (FrameGeneration.hasDll(context)) "added" else "not added"}, ${if (FrameGeneration.runs(context, gpu, gameFolder())) "on" else "off"}",
+        "Frame generation: ${FrameGeneration.summary(context, gpu, gameFolder())}",
         "Game folder: $gamePath",
         "Installed: ${files.product?.displayName ?: "none"} ${versionStatus?.localVersion.orEmpty()}",
         "Live version: ${versionStatus?.remoteVersion ?: "unknown"}",
@@ -729,6 +729,10 @@ class LauncherController(
 
     /** Values the debug report must never contain. */
     fun debugSecrets(): List<String> = BattleNetSignIn.load(context)?.let { listOf(it.email, it.password) }.orEmpty()
+
+    /** The zip of Share debug report. Not for the main thread. */
+    internal fun debugReport(withoutPictures: Set<File> = emptySet()) =
+        app.gamenative.wow.debug.DebugReport.build(context, debugSummary(), gameFolder(), debugSecrets(), withoutPictures)
 
     private companion object {
         const val READY = "Ready to launch"

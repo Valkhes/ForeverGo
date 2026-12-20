@@ -33,8 +33,10 @@ class PluviaApp : Application() {
     override fun onCreate() {
         super.onCreate()
         instance = this
-        // The driver probe must not run launcher migrations or write preferences from a second process.
-        if (getProcessName() == "$packageName:panvk") return
+        // The driver probe and the crash screen must not run launcher migrations or write preferences from a second process.
+        if (getProcessName() in setOf("$packageName:panvk", "$packageName:crash")) return
+        // First, so a crash in anything below is reported too.
+        CrashHandler.initialize(this)
         app.gamenative.wow.StallWatchdog.start(this)
         app.gamenative.wow.product.GameRegions.load(this)
         app.gamenative.wow.product.GameLanguages.load(this)
@@ -54,7 +56,6 @@ class PluviaApp : Application() {
         app.gamenative.wow.debug.DebugStorageCleanup.runAsync(this)
         if (BuildConfig.DEV) Timber.plant(app.gamenative.wow.debug.DevLog.ErrorTree())
 
-        CrashHandler.initialize(this)
         PrefManager.init(this)
     }
 

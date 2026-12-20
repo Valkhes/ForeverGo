@@ -4,6 +4,10 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
+import app.gamenative.wow.debug.DebugMark
+import app.gamenative.wow.debug.DebugStrip
+import app.gamenative.wow.debug.DebugTimeline
+import app.gamenative.wow.debug.FrameLog
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
@@ -88,7 +92,9 @@ object BeaconReader {
     @JvmStatic
     fun onFrame(data: ByteBuffer?, stride: Short, width: Short, height: Short) {
         val screen = screenWidth
-        if (screen == 0 || data == null || width < screen / 2) return
+        if (screen == 0 || width < screen / 2) return
+        if (DebugTimeline.on) debug(data, stride.toInt(), width.toInt(), height.toInt())
+        if (data == null) return
 
         try {
             val raw = raw(data, stride.toInt(), width.toInt(), height.toInt())
@@ -104,6 +110,15 @@ object BeaconReader {
             // Stale check turns a reader that keeps failing into beacon = null.
             if (!warned) Log.w(TAG, "beacon read failed", e)
             warned = true
+        }
+    }
+
+    private fun debug(data: ByteBuffer?, stride: Int, width: Int, height: Int) {
+        runCatching {
+            FrameLog.onFrame(data, stride, width, height)
+            if (data == null) return
+            DebugStrip.onFrame(data, stride, width, height)
+            DebugMark.onFrame(data, stride, width, height)
         }
     }
 

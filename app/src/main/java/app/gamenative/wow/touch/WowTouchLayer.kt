@@ -13,6 +13,8 @@ import android.widget.FrameLayout
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.children
+import app.gamenative.wow.debug.DebugStrip
+import app.gamenative.wow.debug.DebugTimeline
 import com.winlator.widget.TouchpadView
 import com.winlator.xserver.XServer
 import kotlin.math.hypot
@@ -299,7 +301,9 @@ object WowTouchLayer {
                 if (child === beaconMask) {
                     val sx = if (xWidth > 0) w.toFloat() / xWidth else 1f
                     val sy = if (xHeight > 0) h.toFloat() / xHeight else sx
-                    val (mw, mh) = ((BeaconCodec.CELLS + BeaconV2.CELLS) * BeaconCodec.CELL_PX * sx).toInt() + 2 to (BeaconCodec.CELL_PX * sy).toInt() + 2
+                    // While debugging, the addon's log flickers in rows of its own above the beacon's.
+                    val (columns, rows) = if (DebugTimeline.on) DebugStrip.COLUMNS to 1 + DebugStrip.ROWS else BeaconCodec.CELLS + BeaconV2.CELLS to 1
+                    val (mw, mh) = (columns * BeaconCodec.CELL_PX * sx).toInt() + 2 to (rows * BeaconCodec.CELL_PX * sy).toInt() + 2
                     return@forEach child.layout(0, h - mh, mw, h)
                 }
                 val p = child.tag as? Placed

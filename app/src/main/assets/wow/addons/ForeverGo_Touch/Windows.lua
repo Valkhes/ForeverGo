@@ -1,7 +1,8 @@
 local ns = ForeverGoUI
 if not (ns and ns.app) then return end
--- Left sheet: the docked panel fills the height between the 10 dp insets, width capped at 60% of the screen and floored
--- at FLOOR_SCALE. Taint-free, the BlizzMove way: Blizzard's panel manager places the frame first, then a read-only poller
+-- Left sheet: the docked panel and its bottom tabs fill the height between the 10 dp insets, width capped at 60% of the screen and
+-- floored at FLOOR_SCALE unless that would pass the right edge. It starts right of the app's Shift/Ctrl/Alt keys. That size is the
+-- Window scale setting's 100%. Taint-free, the BlizzMove way: Blizzard's panel manager places the frame first, then a read-only poller
 -- (its own OnUpdate, a clean execution) moves it with SetScale/SetPoint only. Nothing hooks the panel path: an addon
 -- OnShow handler, and on this client even a hooksecurefunc("UpdateUIPanelPositions") post-hook, leaves ShowUIPanel
 -- tainted, and CharacterFrame's status bars then throw on secret values. Nothing is written to UIPanelWindows, frame
@@ -20,6 +21,9 @@ local POPUP_SCALE, CLOSE_SCALE, CLOSE_DP, FLOOR_SCALE, POLL, SCAN, MAP_EDGE = 1.
 local SHEET_ALPHA, DIM_ALPHA = 0.25, 0.45
 -- A loot list is short: scale it so one row is a touch-sized LOOT_ROW_DP tall instead of filling the sheet. The fallback is the stock row height.
 local LOOT_ROW_DP, LOOT_ROW_FALLBACK = 46, 41
+-- dp. Keys that start within KEYS_NEAR_DP of a window's left edge are on it; KEYS_GAP_DP is the ring around them the app keeps for
+-- itself (TouchSpec.SHIELD_DP). Window scale stops where a frame unit gets smaller than UNIT_DP, so 10 unit text stays 5 dp.
+local KEYS_NEAR_DP, KEYS_GAP_DP, UNIT_DP = 44, 6, 0.5
 local HIT_INSET, HIT_THIN, HIT_DEPTH, HIT_SMALL = 14, 4, 6, 36
 -- GameMenuFrame stays stock: its Log Out/Quit buttons call protected functions, so it is never hooked, scaled or moved.
 local SKIP = { CinematicFrame = true, BarberShopFrame = true, PerksProgramFrame = true, EditModeManagerFrame = true, PVPMatchScoreboard = true, PVPMatchResults = true, GameMenuFrame = true, ForeverywhereTouchMenuSheet = true, ForeverywhereTouchGoPage = true }
@@ -30,6 +34,12 @@ local TALENT_HOSTS = { PlayerSpellsFrame = true }
 local TALENTS = { PlayerSpellsFrame = true, PlayerTalentFrame = true, TalentFrame = true, ClassTalentFrame = true }
 local AREAS = { left = true, doublewide = true, center = true, centerOrLeft = true }
 local CHILDREN = { MailFrame = "OpenMailFrame" }
+-- Icon pickers that open beside their window and inherit its scale: the equipment set's and the bank tabs'.
+local POPUPS = {
+	CharacterFrame = function() return _G.GearManagerPopupFrame end,
+	GuildBankFrame = function() return _G.GuildBankPopupFrame end,
+	BankFrame = function() return _G.BankPanel and _G.BankPanel.TabSettingsMenu end,
+}
 local STRATA = { "BACKGROUND", "LOW", "MEDIUM", "HIGH", "DIALOG", "FULLSCREEN", "FULLSCREEN_DIALOG", "TOOLTIP" }
 
 -- Direct children that never count as an attached side panel (none yet).
@@ -59,7 +69,10 @@ local current, dim, loggedIn, refresh
 
 local function safe(fn, ...)
 	local ok, err = pcall(fn, ...)
-	if not ok then ns.Print("windows: " .. tostring(err)) end
+	if ok then return end
+
+	ns.Print("windows: " .. tostring(err))
+	if ns.debugOn then ns.DebugError(err) end
 end
 
 -- Geometry can come back secret on the Midnight-style client; a secret number is treated as unknown, never compared.
@@ -270,6 +283,33 @@ local function unionWidth(name, w)
 	return union
 end
 
+-- Height in frame units down to the lowest shown button that hangs below the frame (bottom tabs). Buttons only: the quest and gossip
+-- pages are empty holders taller than their window.
+local function unionHeight(name, h)
+	local frame = info[name].frame
+	if not (frame.GetChildren and frame.GetTop) then return h end
+
+	local top, union = num(frame:GetTop()), h
+	for _, child in ipairs({ frame:GetChildren() }) do
+		local ok, bottom = pcall(function()
+			local kind = child:GetObjectType()
+			return (kind == "Button" or kind == "CheckButton") and child:IsShown() and num(child:GetBottom()) * num(child:GetScale())
+		end)
+		if ok and top and bottom then union = math.max(union, top - bottom) end
+	end
+
+	return union
+end
+
+-- Width in frame units from the window's left edge to the right edge of its open POPUPS frame; nil while that is closed.
+local function popupWidth(name)
+	local popup = POPUPS[name] and POPUPS[name]()
+	if not (popup and popup:IsVisible()) then return nil end
+
+	local left, right = num(info[name].frame:GetLeft()), num(popup:GetRight())
+	return left and right and right - left
+end
+
 -- Width in frame units from the mailbox's left edge to the right edge of its open letter; nil while no letter is open. The letter
 -- is a frame of its own on UIParent, so unionWidth never sees it. WoW Forever and retail anchor it to the mailbox (x = 46),
 -- Blizzard's Classic file to InboxFrame, which is wider but starts at the same left edge. Adds up widths, not screen edges: the
@@ -285,12 +325,29 @@ local function letterWidth(name)
 	return base and gap and width and base + gap + width
 end
 
--- Phone grid, UIParent units. L clears the camera cutout; T and B are the 10 dp sheet insets.
-local function sheetInsets()
-	local top, bottom = ns.Dp(10), ns.Dp(10)
+-- Where a window starts: clear of the camera cutout, and of the app's Shift/Ctrl/Alt keys on that edge (they stay up over a window).
+local function leftInset()
 	local left = ns.Cutout() + ns.Dp(10)
+	local keys = ns.Buttons and ns.Buttons.latchEdges
+	local from, to = nil, nil
+	if keys then from, to = keys() end
+	if not from or from > left + ns.Dp(KEYS_NEAR_DP) then return left end
 
-	return left, top, bottom
+	return math.max(left, to + ns.Dp(KEYS_GAP_DP))
+end
+
+-- Phone grid, UIParent units. T and B are the 10 dp sheet insets.
+local function sheetInsets()
+	return leftInset(), ns.Dp(10), ns.Dp(10)
+end
+
+-- The player's share (Window scale) of fit, the largest scale that fits; never above it, whatever was saved. Also the share that came
+-- out, which UNIT_DP can keep above the setting.
+local function shareOf(fit)
+	local share = math.max(ns.WINDOW_SCALE_MIN, tonumber(ns.Get("windowScale")) or 1)
+
+	local s = math.min(fit, math.max(fit * share, ns.Dp(UNIT_DP)))
+	return s, s / fit
 end
 
 -- Right edge talents must stay left of: the minimap and the wheel, whichever is further left, minus 8 dp.
@@ -306,16 +363,17 @@ local function talentLimit(W)
 	return limit - ns.Dp(8)
 end
 
--- Map and quest log: 5% of the height above and below, from the cutout to the right margin; narrower than that is centred.
+-- Map and quest log: 5% of the height above and below, from the left inset to the right margin; narrower than that is centred.
 local function dockMap(name, w, h)
 	local entry = info[name]
 	local frame = entry.frame
 	local W, H = ns.Screen()
-	local left = ns.Cutout() + ns.Dp(10)
+	local left = leftInset()
 	local talent = TALENTS[name]
 	local space = (talent and talentLimit(W) or W - ns.Grid().R) - left
 	local union = unionWidth(name, w)
-	local s = math.min(H * (1 - 2 * MAP_EDGE) / h, space / union)
+	local s, share = shareOf(math.min(H * (1 - 2 * MAP_EDGE) / h, space / union))
+	entry.share = share
 	local x = talent and left or left + math.max(0, (space - union * s) / 2)
 
 	if math.abs(frame:GetScale() - s) > 0.001 then frame:SetScale(s) end
@@ -349,12 +407,16 @@ local function dockPanel(name)
 	local left, top, bottom = sheetInsets()
 	local union = unionWidth(name, w)
 	-- Height fills the sheet. The union (a side panel included) stays within 60% of the width, never under the floor.
-	local s = math.max(FLOOR_SCALE, math.min((H - top - bottom) / h, 0.6 * W / union))
-	-- An open letter has to end on the screen, even if that takes the pair under the floor. Both fit unshrunk on a wide phone.
-	local both = letterWidth(name)
-	if both then s = math.min(s, (W - left) / both) end
-	-- Same top-left dock: a short list there stays above the move stick zone (bottom-left 42% of the height).
-	if name == "LootFrame" then s = math.min(s, ns.Dp(LOOT_ROW_DP) / (_G.LootButton1 and num(_G.LootButton1:GetHeight()) or LOOT_ROW_FALLBACK)) end
+	local s = math.max(FLOOR_SCALE, math.min((H - top - bottom) / unionHeight(name, h), 0.6 * W / union))
+	-- The window, its open letter and its open popup have to end on the screen, even if that takes them under the floor.
+	s = math.min(s, (W - left) / math.max(union, letterWidth(name) or 0, popupWidth(name) or 0))
+	-- Same top-left dock: a short list there stays above the move stick zone (bottom-left 42% of the height). Its rows are sized for
+	-- a finger, so Window scale leaves it alone.
+	if name == "LootFrame" then
+		s = math.min(s, ns.Dp(LOOT_ROW_DP) / (_G.LootButton1 and num(_G.LootButton1:GetHeight()) or LOOT_ROW_FALLBACK))
+	else
+		s, entry.share = shareOf(s)
+	end
 
 	if math.abs(frame:GetScale() - s) > 0.001 then frame:SetScale(s) end
 	setChildScale(name, s)
@@ -363,6 +425,16 @@ local function dockPanel(name)
 	entry.applied, rights[name] = true, left + union * s
 	closeTargets(name, ns.On("bigClose"))
 	syncHits(name)
+end
+
+local function note(name, what)
+	if not ns.debugOn then return end
+
+	-- A window is fitted again at many events; only a different result is worth a line.
+	local entry = info[name]
+	local line = ("%s %s: %s"):format(name, what, ns.DebugBox(entry.frame))
+	if line ~= entry.noted then ns.Debug("window", line) end
+	entry.noted = line
 end
 
 -- force: the frame Blizzard is placing right now (UpdateUIPanelPositions runs before its Show).
@@ -375,13 +447,20 @@ local function apply(name, force)
 		apply(name)
 		refresh()
 	end) end
-	if not on then return restore(name) end
+	if not on then
+		if entry.applied then note(name, "back to the game's place") end
+		return restore(name)
+	end
 	if frame.IsMaximized and frame:IsMaximized() then return end
 
 	if entry.kind == "panel" then
 		local first = lead()
-		if first and first ~= frame and UIPanelWindows and UIPanelWindows[name] then return restore(name) end
+		if first and first ~= frame and UIPanelWindows and UIPanelWindows[name] then
+			note(name, "left alone, another window leads")
+			return restore(name)
+		end
 		dockPanel(name)
+		note(name, (isMap(name) and "docked as a map" or "docked") .. (entry.share and (", size %.0f%%"):format(entry.share * 100) or ""))
 	else
 		entry.applied = true
 		if math.abs(frame:GetScale() - POPUP_SCALE) > 0.001 then frame:SetScale(POPUP_SCALE) end
@@ -519,7 +598,8 @@ local function register(name, kind)
 	known[frame] = true
 end
 
--- What the poller compares: shown, size and the right edge of attached side panels (secret numbers read as unknown).
+-- What the poller compares: shown, size, the edges of attached side panels and bottom tabs, and an open letter or popup (secret
+-- numbers read as unknown).
 local function signature(name)
 	local frame = info[name].frame
 	if not frame:IsShown() then return "" end
@@ -528,7 +608,7 @@ local function signature(name)
 	local _, _, _, x, y = frame:GetPoint(1)
 	x, y = num(x), num(y)
 	-- The anchor too: Blizzard re-places a panel when another one opens, and that must re-dock it.
-	return ("%s:%s:%s:%s:%s:%s:%s:%s"):format(tostring(isMap(name)), tostring(w), tostring(h), tostring(w and unionWidth(name, w)), tostring(letterWidth(name)), tostring(x and math.floor(x + 0.5)), tostring(y and math.floor(y + 0.5)), tostring(frame:GetScale()))
+	return ("%s:%s:%s:%s:%s:%s:%s:%s:%s:%s"):format(tostring(isMap(name)), tostring(w), tostring(h), tostring(w and unionWidth(name, w)), tostring(h and unionHeight(name, h)), tostring(letterWidth(name)), tostring(popupWidth(name)), tostring(x and math.floor(x + 0.5)), tostring(y and math.floor(y + 0.5)), tostring(frame:GetScale()))
 end
 
 local function scan()
@@ -568,6 +648,7 @@ poller:SetScript("OnUpdate", function(_, dt)
 		if now ~= (seen[name] or "") then
 			local wasOpen, isOpen = (seen[name] or "") ~= "", now ~= ""
 			if isOpen and not wasOpen then current = name end
+			if not isOpen then info[name].noted = nil end
 			if info[name].kind == "panel" and wasOpen ~= isOpen and (isOpen or SHORTCUTS[name]) then closeHudMenu() end
 			changed = true
 			safe(apply, name)

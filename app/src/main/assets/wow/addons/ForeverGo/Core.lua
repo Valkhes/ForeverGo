@@ -48,9 +48,11 @@ ForeverGoUI = ns
 
 local PREFIX = "|cffe0b040ForeverGo|r: "
 
+-- windowScale is a share of the largest size that fits the screen: this to 1.
+ns.WINDOW_SCALE_MIN = 0.7
 ns.DEFAULTS = {
 	touch = true, addonUi = true,
-	dockLeft = true, oneWindow = true, windowScale = 1.15, dim = true, dimAlpha = 0.35, bigClose = true,
+	dockLeft = true, oneWindow = true, windowScale = 1, dim = true, dimAlpha = 0.35, bigClose = true,
 	winCharacter = true, winSpells = true, winMap = true, winSocial = true, winGroup = true, winCollections = true,
 	winNpc = true, winBank = true, winMenus = true, winOther = true,
 	bags = true, combinedBags = true, bagScale = 1.5,
@@ -118,7 +120,10 @@ local handlers, eventFrame = {}, CreateFrame("Frame")
 
 local function run(fn, ...)
 	local ok, err = pcall(fn, ...)
-	if not ok then ns.Print("error skipped: " .. tostring(err)) end
+	if ok then return end
+
+	ns.Print("error skipped: " .. tostring(err))
+	if ns.debugOn then ns.DebugError(err) end
 end
 
 function ns.Fire(msg, ...)
@@ -264,6 +269,7 @@ local waiting, order = {}, {}
 
 function ns.AfterCombat(key, fn)
 	if not InCombatLockdown() then return run(fn) end
+	if ns.debugOn and not waiting[key] then ns.Debug("state", "waits for the end of combat: " .. key, "I", true) end
 	if not waiting[key] then order[#order + 1] = key end
 	waiting[key] = fn
 end
@@ -347,6 +353,8 @@ ns.Listen("ADDON_LOADED", function(name)
 		settings.imported = true
 		db.overrides = nil
 	end
+	-- Up to Beta 4.2 this ran from 1 to 2.4 and did nothing. It is a share of the size that fits now, so an old value means 100%.
+	if (tonumber(settings.values.windowScale) or 0) > 1 then settings.values.windowScale = 1 end
 	if type(db.hud) ~= "table" then db.hud = {} end
 	ForeverGoDB = db
 	ns.db = db

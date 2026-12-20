@@ -292,7 +292,7 @@ class TouchSessionTest {
 
     @Test fun controlKeysMatchControlLua() {
         val lua = listOf("src/main", "app/src/main").map { java.io.File(it, "assets/wow/addons/ForeverGo/Control.lua") }.first { it.isFile }.readText()
-        val names = mapOf(';' to "SEMICOLON", '\'' to "APOSTROPHE", ',' to "COMMA", '.' to "PERIOD", '/' to "SLASH", '[' to "BRACKET_LEFT", ']' to "BRACKET_RIGHT", '\\' to "BACKSLASH")
+        val names = mapOf(';' to "SEMICOLON", '\'' to "APOSTROPHE", ',' to "COMMA", '.' to "PERIOD", '/' to "SLASH", '[' to "BRACKET_LEFT", ']' to "BRACKET_RIGHT", '\\' to "BACKSLASH", '=' to "EQUAL", '-' to "MINUS", '`' to "GRAVE")
         val keys = Regex("""(\w+) = "CTRL-SHIFT-(\\\\|.)"""").findAll(lua).associate { it.groupValues[1] to "KEY_" + names.getValue(it.groupValues[2].last()) }
         assertEquals(keys, Control.entries.associate { it.name to it.key.name })
     }

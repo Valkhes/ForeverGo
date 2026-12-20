@@ -33,7 +33,8 @@ jobs:
 
       - name: Check the version matches the tag
         run: |
-          VERSION=$(sed -n 's/.*versionName = "\(.*\)".*/\1/p' app/build.gradle.kts)
+          # The first one is the release's; the dev build has its own below it.
+          VERSION=$(sed -n 's/.*versionName = "\(.*\)".*/\1/p' app/build.gradle.kts | head -1)
           # A subversion tag carries +digits (v0.0.1-beta.4.1+401) so beta 1-3 see it as newer; versionName leaves it out.
           if [ "v$VERSION" != "${TAG%%+*}" ]; then
             echo "::error::versionName is $VERSION but the tag is $TAG"

@@ -16,7 +16,7 @@ local ROWS = {
 	{ header = "Game windows" },
 	check("dockLeft", "Dock windows on the left, scaled"),
 	check("oneWindow", "One window at a time"),
-	slider("windowScale", "Window scale", 1, 2.4, 0.05),
+	slider("windowScale", "Window scale", ns.WINDOW_SCALE_MIN, 1, 0.05),
 	check("dim", "Dim behind the docked window"),
 	slider("dimAlpha", "Dim strength", 0.1, 0.8, 0.05),
 	check("bigClose", "Bigger close targets"),
@@ -98,6 +98,8 @@ local function dumpNames()
 	return names
 end
 
+ns.DumpNames = dumpNames
+
 local function dump()
 	local result, shown = {}, 0
 	for _, name in ipairs(dumpNames()) do
@@ -138,6 +140,8 @@ local function printTail(tag, list, text)
 	for i = math.max(1, #list - 4), #list do say(tag .. ": " .. text(list[i])) end
 end
 
+local function scaleText() return ("%.0f%%"):format(ns.Get("windowScale") * 100) end
+
 local function status()
 	for _, line in ipairs(ns.Status()) do say(line) end
 	local w, h = ns.Screen()
@@ -145,7 +149,7 @@ local function status()
 	-- ns.Dock lives in ForeverGo_Touch.
 	local dock = ns.Dock and ns.Dock()
 	if dock then say(string.format("screen %.0f x %.0f  dock L %.0f R %.0f T %.0f topWide %.0f narrowR %.0f B %.0f", w, h, dock.left, dock.right, dock.top, dock.topWide, dock.narrowRight, dock.bottom)) end
-	say(string.format("windowScale %s  panelRight %s", tostring(ns.Get("windowScale")), tostring(ns.PanelRight())))
+	say(string.format("windowScale %s  panelRight %s", scaleText(), tostring(ns.PanelRight())))
 	say(string.format("session %s  page %s  beacon %s", tostring(ns.Session()), tostring(ns.Wheel and ns.Wheel.page or "-"), beaconString()))
 	local db = ns.db
 	printTail("blocked", db and db.blocked, blockedText)
@@ -161,12 +165,13 @@ local function pad()
 		tostring(api.IsEnabled and api.IsEnabled()), tostring(GetCVar("GamePadEnable"))))
 end
 
+-- Percent of the size that fits. 3 and below is the older way to type it: 1 was the smallest, 2.4 the largest.
 local function setScale(arg)
 	local value = tonumber(arg)
-	if not value then return say("scale <1.0-2.4>") end
+	if not value then return say(("scale <%.0f-100>"):format(ns.WINDOW_SCALE_MIN * 100)) end
 
-	ns.Set("windowScale", math.max(1, math.min(2.4, value)))
-	say("windowScale " .. ns.Get("windowScale"))
+	ns.Set("windowScale", math.max(ns.WINDOW_SCALE_MIN, math.min(1, value <= 3 and value or value / 100)))
+	say("windowScale " .. scaleText())
 end
 
 local function handle(input)
@@ -189,6 +194,10 @@ local function handle(input)
 		return ns.OpenWindow(rest)
 	end
 	if cmd == "dump" then return dump() end
+	if cmd == "debug" then
+		ns.SetDebug(rest == "on" or rest ~= "off" and not ns.debugOn)
+		return say("debug " .. (ns.debugOn and "on" or "off"))
+	end
 	if cmd == "hud" then
 		for _, line in ipairs(ns.HudReport and ns.HudReport() or { "hud is not loaded" }) do say(line) end
 		return
@@ -204,7 +213,7 @@ local function handle(input)
 		return say("diag cleared")
 	end
 
-	say("/ftui [on|off|scale <n>|status|pad|open <window>|dump|hud|edit|diag clear]")
+	say("/ftui [on|off|scale <n>|status|pad|open <window>|dump|debug [on/off]|hud|edit|diag clear]")
 end
 
 SLASH_FTUI1 = "/ftui"

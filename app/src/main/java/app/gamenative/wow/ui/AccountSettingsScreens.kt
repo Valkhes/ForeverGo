@@ -1,6 +1,7 @@
 package app.gamenative.wow.ui
 
 import java.io.File
+import timber.log.Timber
 import app.gamenative.wow.LayoutBackup
 import java.util.Locale
 import kotlin.math.roundToInt
@@ -53,6 +54,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
@@ -89,6 +91,11 @@ import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 
 import app.gamenative.R
+import app.gamenative.wow.ui.components.FwCheckbox
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.foundation.Image
+import android.graphics.Bitmap
 import app.gamenative.BuildConfig
 import app.gamenative.PrefManager
 import app.gamenative.utils.LocaleHelper
@@ -96,6 +103,9 @@ import app.gamenative.wow.input.ControllerPaddles
 import app.gamenative.wow.input.KeyboardAppTyping
 import app.gamenative.wow.ui.theme.Fw
 import app.gamenative.wow.debug.DebugLog
+import app.gamenative.wow.debug.DebugMark
+import app.gamenative.wow.debug.DebugSessions
+import app.gamenative.wow.FrameGenEngine
 import app.gamenative.wow.FrameGeneration
 import app.gamenative.wow.GameGraphicsPresets
 import app.gamenative.wow.DriverDevice
@@ -553,6 +563,8 @@ private val UPSTREAM_PROJECTS = listOf(
     "wow-forever-android" to "https://github.com/jaredgei/wow-forever-android",
     "GameNative" to "https://github.com/utkarshdalal/GameNative",
     "Winlator" to "https://github.com/brunodev85/winlator",
+    "ZeroFG" to "https://github.com/ZeroFGLabs/ZeroFG",
+    "WinNative (WFG)" to "https://github.com/WinNative-Emu/WinNative",
 )
 
 @Composable
@@ -605,7 +617,7 @@ private fun SettingsCategoryButton(label: String, selected: Boolean, dot: Boolea
     Box(
         Modifier
             .fillMaxWidth()
-            .height(44.dp)
+            .heightIn(min = 44.dp)
             .fwFocus(interaction, Fw.Shape, lift = false)
             .clickable(interactionSource = interaction, indication = null, onClick = onClick),
         contentAlignment = Alignment.Center,
@@ -613,17 +625,17 @@ private fun SettingsCategoryButton(label: String, selected: Boolean, dot: Boolea
         Row(
             Modifier
                 .fillMaxWidth()
-                .height(34.dp)
+                .heightIn(min = 34.dp)
                 .background(if (selected) Color(0xFF213441) else Color.Transparent, Fw.Shape)
-                .padding(start = 10.dp, end = 8.dp),
+                .padding(start = 10.dp, end = 8.dp, top = 3.dp, bottom = 3.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Text(
                 label,
-                style = Fw.Heading.copy(fontSize = 13.sp, color = if (selected) Fw.Bone else Fw.Ash),
+                style = Fw.Heading.copy(fontSize = 13.sp, lineHeight = 16.sp, color = if (selected) Fw.Bone else Fw.Ash),
                 modifier = Modifier.weight(1f),
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
             if (dot) Box(Modifier.size(7.dp).background(Fw.Accent, CircleShape))
@@ -801,31 +813,35 @@ private fun TroubleshootingSection(launcher: LauncherController, onOpenControlle
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var logging by remember { mutableStateOf(DebugLog.isEnabled(context)) }
+    var deleting by remember { mutableStateOf(false) }
+    var marks by remember { mutableStateOf(emptyList<File>()) }
+    var leftOut by remember { mutableStateOf(emptySet<File>()) }
     var building by remember { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
     var copied by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { marks = withContext(Dispatchers.IO) { DebugMark.pictures(context) } }
     FwSection(stringResource(R.string.fw_troubleshooting)) {
         Text(stringResource(R.string.fw_if_a_button_doesn_t_work_in), style = Fw.Secondary)
         FwButton(stringResource(R.string.fw_controller_test), onOpenControllerTest, kind = FwButtonKind.Ghost)
         Text(stringResource(R.string.fw_device_test_explanation), style = Fw.Secondary)
         FwButton(stringResource(R.string.fw_device_test), onOpenDeviceTest, kind = FwButtonKind.Ghost)
-        Text(stringResource(R.string.fw_debug_report_private_explanation), style = Fw.Secondary)
-        FwSegmented(
-            options = listOf(stringResource(R.string.fw_debug_logging_off), stringResource(R.string.fw_debug_logging_on)),
-            selected = if (logging) 1 else 0,
-            onSelect = { index ->
-                val value = index == 1
-                DebugLog.setEnabled(context, value)
-                logging = value
-            },
-            modifier = Modifier.fillMaxWidth(),
-        )
+        FwSettingRow(stringResource(R.string.fw_debugging), subtitle = stringResource(R.string.fw_debugging_hint)) {
+            FwSwitch(logging, { on ->
+                DebugLog.setEnabled(context, on)
+                logging = on
+                deleting = !on
+            })
+        }
+
+        if (marks.isNotEmpty()) MarkedPictures(marks, leftOut) { mark, include -> leftOut = if (include) leftOut - mark else leftOut + mark }
+
+        Text(stringResource(R.string.fw_debug_report_contents), style = Fw.Secondary)
         FwButton(if (building) stringResource(R.string.fw_preparing_report) else stringResource(R.string.fw_share_debug_report), {
             building = true
             failed = false
             scope.launch {
                 val zip = withContext(Dispatchers.IO) {
-                    runCatching { DebugReport.build(context, launcher.debugSummary(), launcher.gameFolder(), launcher.debugSecrets()) }.getOrNull()
+                    runCatching { launcher.debugReport(leftOut) }.onFailure { Timber.w(it, "Report failed") }.getOrNull()
                 }
                 building = false
                 if (zip != null) DebugReport.share(context, zip) else failed = true
@@ -838,6 +854,40 @@ private fun TroubleshootingSection(launcher: LauncherController, onOpenControlle
         }, kind = FwButtonKind.Ghost)
 
         if (copied) Text(stringResource(R.string.fw_diagnostics_copied), style = Fw.Secondary)
+    }
+
+    if (!deleting) return
+    FwDialog(
+        title = stringResource(R.string.fw_debug_delete_title),
+        message = stringResource(R.string.fw_debug_delete_text),
+        confirm = stringResource(R.string.fw_storage_delete),
+        onConfirm = {
+            deleting = false
+            scope.launch {
+                withContext(Dispatchers.IO) { DebugSessions.clear(context) }
+                marks = emptyList()
+            }
+        },
+        onDismiss = { deleting = false },
+        dismiss = stringResource(R.string.fw_debug_keep),
+        destructive = true,
+    )
+}
+
+/** The pictures of the marked problems, so the player sees what a report would show and can leave one out. */
+@Composable
+private fun MarkedPictures(marks: List<File>, leftOut: Set<File>, onInclude: (File, Boolean) -> Unit) {
+    Text(stringResource(R.string.fw_debug_pictures), style = Fw.Secondary)
+
+    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        marks.forEachIndexed { index, mark ->
+            val picture by produceState<Bitmap?>(null, mark) { value = withContext(Dispatchers.IO) { DebugMark.preview(mark) } }
+            Column(Modifier.width(168.dp)) {
+                picture?.let { Image(it.asImageBitmap(), contentDescription = null, Modifier.fillMaxWidth().height(78.dp), contentScale = ContentScale.Crop) }
+
+                FwCheckbox(stringResource(R.string.fw_debug_picture, index + 1), mark !in leftOut, { onInclude(mark, it) })
+            }
+        }
     }
 }
 
@@ -1026,13 +1076,14 @@ private fun LayoutBackupSection(launcher: LauncherController) {
     }
 }
 
-/** Settings, Frame generation: the player's own Lossless.dll, which turns on the in-game LSFG tab. */
+/** Settings, Frame generation: on or off, the engine, and for LSFG the player's own Lossless.dll. */
 @Composable
 private fun FrameGenerationSection(gpu: GpuProfile) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var hasDll by remember { mutableStateOf(FrameGeneration.hasDll(context)) }
     var enabled by remember { mutableStateOf(FrameGeneration.isEnabled(context)) }
+    var engine by remember { mutableStateOf(FrameGeneration.engine(context)) }
     var message by remember { mutableStateOf<String?>(null) }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
@@ -1052,22 +1103,33 @@ private fun FrameGenerationSection(gpu: GpuProfile) {
         }
     }
     FwSection(stringResource(R.string.fw_frame_generation)) {
-        Text(stringResource(R.string.fw_frame_generation_explanation), style = Fw.Secondary)
+        FwSegmented(listOf(stringResource(R.string.fw_on), stringResource(R.string.fw_off)), if (enabled) 0 else 1, {
+            enabled = it == 0
+            FrameGeneration.setEnabled(context, enabled)
+        }, Modifier.fillMaxWidth())
+
         if (showsNotSnapdragonNotice(gpu, "${DebugReport.soc} ${android.os.Build.HARDWARE}")) {
             Text(stringResource(R.string.fw_frame_generation_not_snapdragon), style = Fw.Secondary.copy(color = Fw.Warn))
         }
-        if (hasDll) {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                listOf(true to stringResource(R.string.fw_on), false to stringResource(R.string.fw_off)).forEach { (value, label) ->
-                    FwRow(selected = enabled == value, onClick = {
-                        FrameGeneration.setEnabled(context, value)
-                        enabled = value
-                    }) {
-                        Text(label, style = Fw.Text, modifier = Modifier.weight(1f))
-                        if (enabled == value) Text(stringResource(R.string.fw_selected), style = Fw.Data.copy(color = Fw.Brass))
+
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            FrameGenEngine.entries.forEach { option ->
+                FwRow(selected = engine == option, compact = true, onClick = {
+                    FrameGeneration.setEngine(context, option)
+                    engine = option
+                }) {
+                    Column(Modifier.weight(1f)) {
+                        Text(option.label, style = Fw.Text)
+                        Text(stringResource(if (option == FrameGenEngine.LSFG) R.string.fw_frame_gen_lsfg_line else R.string.fw_frame_gen_free_line), style = Fw.Secondary)
                     }
+                    if (engine == option) Text(stringResource(R.string.fw_selected), style = Fw.Data.copy(color = Fw.Brass))
                 }
             }
+        }
+        if (engine != FrameGenEngine.LSFG) return@FwSection
+
+        Text(stringResource(R.string.fw_frame_generation_explanation), style = Fw.Secondary)
+        if (hasDll) {
             val usable = remember(hasDll, message) { FrameGeneration.hasShaders(context) }
             if (usable) {
                 Text(stringResource(R.string.fw_lossless_dll_added_a_change_applies_the), style = Fw.Data)
@@ -1429,8 +1491,8 @@ private fun snapStep(raw: Float, min: Float, max: Float, step: Float): Float {
 }
 
 private fun touchSliderLabel(option: TouchOption, value: Float): String = when (option) {
-    TouchOption.WINDOW_SCALE, TouchOption.BAG_SCALE -> "%.2f×".format(Locale.US, value)
-    TouchOption.DIM_ALPHA -> "${(value * 100).roundToInt()}%"
+    TouchOption.BAG_SCALE -> "%.2f×".format(Locale.US, value)
+    TouchOption.WINDOW_SCALE, TouchOption.DIM_ALPHA -> "${(value * 100).roundToInt()}%"
     TouchOption.CHAT_PREVIEW_LINES -> "${value.roundToInt()}"
     else -> if (option.step >= 1f) "${value.roundToInt()}" else "%.2f".format(Locale.US, value)
 }

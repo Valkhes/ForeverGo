@@ -112,7 +112,19 @@ end
 -- Windows/HUD: rows bind to ns.Get/Set, steppers take Options.lua ranges, children grey under every master above them.
 local w = open("windows")
 for _, key in ipairs({ "dockLeft", "windowScale", "winBank", "bags", "bagScale", "hudTracker", "questBox", "hudUnitFrames", "chatPreviewLines" }) do assert(w[key], "windows row " .. key) end
-assert(w.windowScale.kind == "stepper" and w.windowScale.args[4].min == 1 and w.windowScale.args[4].max == 2.4, "window scale range")
+-- Window scale reads in percent of the size that fits: 70 to 100, 100 by default.
+local scaleRow = w.windowScale
+assert(scaleRow.kind == "stepper" and scaleRow.args[4].min == 70 and scaleRow.args[4].max == 100 and scaleRow.value.text == "100%", "window scale range " .. tostring(scaleRow.value.text))
+assert(not scaleRow.plus.enabled, "100% is the largest")
+for _ = 1, 8 do scaleRow.minus:Click() end
+assert(scaleRow.value.text == "70%" and math.abs(ns.Get("windowScale") - 0.7) < 1e-9 and not scaleRow.minus.enabled, "down to 70%")
+for _ = 1, 8 do scaleRow.plus:Click() end
+assert(scaleRow.value.text == "100%" and ns.Get("windowScale") == 1, "and back")
+-- /fgo scale: the same percent; the older way to type it (1 to 2.4) is 100%.
+for _, case in ipairs({ { "80", 0.8 }, { "10", 0.7 }, { "300", 1 }, { "1.4", 1 }, { "0.75", 0.75 }, { "100", 1 } }) do
+	SlashCmdList.FTUI("scale " .. case[1])
+	assert(math.abs(ns.Get("windowScale") - case[2]) < 1e-9, "/fgo scale " .. case[1] .. " gave " .. tostring(ns.Get("windowScale")))
+end
 w.winBank:Click()
 assert(ns.Get("winBank") == false and ns.IsDirty(), "toggle sets the key")
 w.dockLeft:Click()

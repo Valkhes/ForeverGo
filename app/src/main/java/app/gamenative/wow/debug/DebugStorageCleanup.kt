@@ -27,6 +27,7 @@ internal object DebugStorageCleanup {
                     debugDir = DebugLog.dir(app),
                     debugLoggingEnabled = DebugLog.isEnabled(app),
                     nowMs = System.currentTimeMillis(),
+                    sessionsDir = DebugSessions.root(app),
                 )
             }
         }
@@ -40,6 +41,7 @@ internal object DebugStorageCleanup {
         debugDir: File,
         debugLoggingEnabled: Boolean,
         nowMs: Long,
+        sessionsDir: File? = null,
     ) {
         // 1. Expire old exported report zips from cacheDir (> 24 h).
         if (reportCacheDir.isDirectory) {
@@ -71,6 +73,7 @@ internal object DebugStorageCleanup {
         if (!debugLoggingEnabled) {
             expireMatching(wineLogsDir, nowMs, INACTIVE_DEBUG_LOG_MAX_AGE_MS) { it.startsWith("wine_debug.log") }
             expireMatching(debugDir, nowMs, INACTIVE_DEBUG_LOG_MAX_AGE_MS) { it.startsWith("app.log") }
+            sessionsDir?.listFiles().orEmpty().forEach { if (nowMs - it.lastModified() > INACTIVE_DEBUG_LOG_MAX_AGE_MS) it.deleteRecursively() }
         }
     }
 

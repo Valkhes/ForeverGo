@@ -24,6 +24,7 @@ import androidx.compose.runtime.remember
 import androidx.lifecycle.lifecycleScope
 import app.gamenative.BuildConfig
 import app.gamenative.PrefManager
+import app.gamenative.wow.debug.InputRouting
 import app.gamenative.events.AndroidEvent
 import app.gamenative.ui.PluviaMain
 import app.gamenative.ui.enums.Orientation
@@ -225,12 +226,14 @@ class MainActivity : ComponentActivity() {
 
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
         BatterySaver.onTouch(ev)
+        InputRouting.onTouch(ev)
         return super.dispatchTouchEvent(ev)
     }
 
     @SuppressLint("RestrictedApi")
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         BatterySaver.onInput()
+        InputRouting.onKey(event)
         var eventDispatched = PluviaApp.events.emit(AndroidEvent.KeyEvent(event)) { keyEvent ->
             keyEvent.any { it }
         } == true
@@ -259,6 +262,7 @@ class MainActivity : ComponentActivity() {
 
     override fun dispatchGenericMotionEvent(ev: MotionEvent?): Boolean {
         ev?.let(BatterySaver::onMotion)
+        ev?.let(InputRouting::onMotion)
         val eventDispatched = PluviaApp.events.emit(AndroidEvent.MotionEvent(ev)) { event ->
             event.any { it }
         } == true

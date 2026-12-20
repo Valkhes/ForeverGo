@@ -16,6 +16,8 @@ import app.gamenative.ui.screen.wow.WowClientDownloader.BUILD_INFO
 import app.gamenative.utils.StorageUtils
 import app.gamenative.wow.product.WowProduct
 import app.gamenative.utils.LsfgVkManager
+import app.gamenative.wow.FrameGenEngine
+import app.gamenative.wow.FrameGenReport
 import app.gamenative.wow.FrameGeneration
 import app.gamenative.wow.GameGraphicsPresets
 import app.gamenative.wow.GraphicsDrivers
@@ -80,7 +82,7 @@ object WoWLauncherState {
     }
 }
 
-private const val CONTAINER_ID = "wow_forever"
+internal const val CONTAINER_ID = "wow_forever"
 
 object GamePath {
     private const val PREFS = "wow_forever"
@@ -389,6 +391,7 @@ internal suspend fun prepareLaunch(
     onProgress: (String, Float) -> Unit,
 ): String {
     val onStatus: (String) -> Unit = { onProgress(it, -1f) }
+    app.gamenative.wow.debug.DebugSessions.gameStarts(context)
     // On an SD card set up as internal storage (/mnt/expand/<id>/...) the game's display socket path is too long for
     // Linux, so the game would close as it opens its window (#70). Say so instead.
     check(fitsSocketPath(xSocketPath(ImageFs.find(context).rootDir))) { context.getString(R.string.fw_adopted_storage_path_too_long) }
@@ -468,10 +471,12 @@ internal suspend fun prepareLaunch(
     app.gamenative.wow.debug.DebugReport.recordGraphics(context, graphicsSummary)
     val blocker = if (FrameGeneration.isArmed(context)) FrameGeneration.blocker(context, gpu, FrameGeneration.gxLog(File(gameRoot, product.flavorDir))) else null
     val frameGeneration = FrameGeneration.isArmed(context) && blocker == null
+    val engine = FrameGeneration.engine(context)
     blocker?.let {
-        Timber.w("Frame generation skipped: $it")
+        FrameGenReport.note("refused engine=\"${engine.fullName}\" reason=${it.name.lowercase()}")
         app.gamenative.ui.util.SnackbarManager.show(context.getString(it.message))
     }
+    val place = app.gamenative.wow.debug.GamePlace.of(context, gameRoot)?.toString()
     app.gamenative.wow.debug.LaunchHistory.start(
         context,
         app.gamenative.wow.debug.LaunchHistory.Launch(
@@ -484,9 +489,29 @@ internal suspend fun prepareLaunch(
             resolution = screenSize,
             options = plan.overrides.entries.joinToString("+") { "${it.key.key}:${it.value}" }.ifEmpty { "none" },
             frameGeneration = frameGeneration,
+            place = place,
+            engine = engine.fullName.takeIf { frameGeneration },
         ),
     )
     app.gamenative.wow.debug.DriverEvidence.start(context, plan.driver, gpu.isAdreno)
+    app.gamenative.wow.debug.GameLog.starting(
+        context, File(gameRoot, product.flavorDir),
+        mapOf(
+            "chosen by the player" to "wrapper $wrapper, driver ${selectedDriver ?: "automatic"}, options ${plan.overrides.entries.joinToString { "${it.key.key}=${it.value}" }.ifEmpty { "none" }}",
+            "used" to graphicsSummary,
+            "driver version" to app.gamenative.wow.debug.DevLog.driverVersion(context, plan.driver),
+            "resolution" to "${RenderSizes.selected.label}, $screenSize",
+            "Proton" to PROTON_VERSION,
+            "game place" to place.orEmpty(),
+        ),
+    )
+    if (blocker == null) app.gamenative.wow.debug.DebugParts.framegen.log {
+        when {
+            frameGeneration -> "chosen: ${engine.fullName}"
+            FrameGeneration.isEnabled(context) -> "not chosen: ${engine.fullName} without Lossless.dll"
+            else -> "not chosen: switched off"
+        }
+    }
     if (BuildConfig.DEV) app.gamenative.wow.debug.DevLog.launch(graphicsSummary)
     val container = containerManager.getContainerById(CONTAINER_ID)
     if (touch) {
@@ -504,10 +529,12 @@ internal suspend fun prepareLaunch(
         container.saveData()
     }
     check(containerManager.hasContainer(CONTAINER_ID)) { "Container creation failed. Check system storage and logs." }
-    // Frame generation follows Settings; the in-game menu's own LSFG choices stay in the container.
+    // Frame generation follows Settings; the in-game menu's other choices stay in the container.
     containerManager.getContainerById(CONTAINER_ID)?.apply {
-        FrameGeneration.setUsedLastLaunch(context, frameGeneration)
+        // Only LSFG can have its layer inside the game, and only that died in the game's device rebuild.
+        FrameGeneration.setUsedLastLaunch(context, frameGeneration && engine == FrameGenEngine.LSFG)
         putExtra(LsfgVkManager.EXTRA_ARMED, frameGeneration.toString())
+        putExtra(LsfgVkManager.EXTRA_ENGINE, engine.key)
         putExtra(LsfgVkManager.EXTRA_NATIVE_ONLY, (!allowsLegacyFrameGeneration(gpu)).toString())
         saveData()
     }

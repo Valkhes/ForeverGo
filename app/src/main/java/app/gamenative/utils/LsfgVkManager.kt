@@ -5,6 +5,7 @@ import android.os.Handler
 import android.os.Looper
 import android.view.Choreographer
 import android.view.WindowManager
+import app.gamenative.wow.FrameGenEngine
 import java.util.concurrent.Executors
 import app.gamenative.BuildConfig
 import com.winlator.container.Container
@@ -62,6 +63,7 @@ object LsfgVkManager {
 
     // Container extra keys
     const val EXTRA_ARMED = "lsfgEnabled"
+    const val EXTRA_ENGINE = "frameGenEngine"
     const val EXTRA_MULTIPLIER = "lsfgMultiplier"
     const val EXTRA_FLOW_SCALE = "lsfgFlowScale"
     const val EXTRA_PERFORMANCE_MODE = "lsfgPerformanceMode"
@@ -101,12 +103,25 @@ object LsfgVkManager {
     fun isSupported(container: Container): Boolean =
         container.containerVariant.equals(Container.BIONIC, ignoreCase = true)
 
-    /** Whether LSFG is armed (enabled + Lossless.dll available in Steam dir) for this container. The DLL is copied into the container at launch time by ensureRuntimeInstalled(). */
+    /** Whether frame generation is armed for this container: enabled, and for LSFG the player's Lossless.dll is there. The DLL is copied into the container at launch time by ensureRuntimeInstalled(). */
     @JvmStatic
     fun isArmed(container: Container): Boolean =
         isSupported(container) &&
             parseBool(container.getExtra(EXTRA_ARMED, "false")) &&
-            isDllAvailable()
+            (engine(container) != FrameGenEngine.LSFG || isDllAvailable())
+
+    /** The frame generator this container's game runs with. The choice for the next start is `FrameGeneration.engine`. */
+    @JvmStatic
+    fun engine(container: Container): FrameGenEngine = FrameGenEngine.of(container.getExtra(EXTRA_ENGINE, ""))
+
+    /** Whether the running game has the lsfg-vk layer loaded, which can only happen as it starts. */
+    @Volatile
+    var layerLoaded = false
+        private set
+
+    /** Whether the running game can change to [engine]. All but LSFG on the legacy backend run in the host renderer. */
+    fun runsLive(container: Container, engine: FrameGenEngine): Boolean =
+        engine != FrameGenEngine.LSFG || layerLoaded || backend(container) == BACKEND_NATIVE
 
     /** Whether Lossless Scaling is installed (Lossless.dll exists in Steam dir). */
     @JvmStatic
@@ -154,7 +169,7 @@ object LsfgVkManager {
 
     @JvmStatic
     fun isNativeBackend(container: Container): Boolean =
-        backend(container) == BACKEND_NATIVE
+        engine(container) != FrameGenEngine.LSFG || backend(container) == BACKEND_NATIVE
 
     /**
      * Base fps cap for the layer's limiter (0 = uncapped). The layer
@@ -293,6 +308,7 @@ object LsfgVkManager {
     @JvmStatic
     @Synchronized
     fun prepareNativeCache(context: Context, container: Container): String? {
+        if (engine(container) != FrameGenEngine.LSFG) return null
         val dll = containerDllPath(container)?.let { File(it) } ?: findSteamDll()
         if (dll == null || !dll.isFile) return null
         // The host renderer runs on the phone's own driver (null), not on one picked for the game such as PanVK.
@@ -307,43 +323,47 @@ object LsfgVkManager {
             ?.defaultDisplay?.refreshRate
     }.getOrNull()?.takeIf { it > 1f } ?: 60f
 
-    /** Push the container's LSFG settings into the host renderer's native pipeline. */
+    /** Push the container's frame generation settings into the host renderer's native pipeline. */
     @JvmStatic
     fun applyNativeRuntime(renderer: VulkanRenderer, container: Container, context: Context) {
         rendererRef = WeakReference(renderer)
         appContext = context.applicationContext
         val multiplier = multiplier(container)
         val enabled = isArmed(container) && isNativeBackend(container) && multiplier >= 2
+        val engine = engine(container)
 
-        renderer.setFrameGenerationMode(
-            multiplier.coerceAtLeast(2),
-            0,
-            (flowScale(container) * 100f).toInt(),
-        )
-        renderer.setFrameGenerationRefreshRate(displayRefreshRate(context))
+        val refreshRate = displayRefreshRate(context)
+        renderer.setFrameGenerationRefreshRate(refreshRate)
+        app.gamenative.wow.debug.GameLog.frameGeneration(container, enabled, refreshRate)
+        val flowScalePct = (flowScale(container) * 100f).toInt()
+        fun push(enabled: Boolean) = renderer.setFrameGeneration(engine.id, nativeCachePath, multiplier.coerceAtLeast(2), 0, flowScalePct, enabled)
 
-        val cachePath = nativeCachePath
-        if (cachePath == null && enabled) {
+        if (engine == FrameGenEngine.LSFG && nativeCachePath == null && enabled) {
             val ctx = context.applicationContext
             vsyncWriteExecutor.execute {
                 val built = prepareNativeCache(ctx, container)
                 Handler(Looper.getMainLooper()).post {
                     // The player may have changed the settings, or left the game, while the cache was built.
                     if (rendererRef?.get() !== renderer) return@post
-                    if (built != null) applyNativeRuntime(renderer, container, ctx) else renderer.setFrameGenerationEnabled(false)
+                    if (built != null || engine(container) != engine) applyNativeRuntime(renderer, container, ctx) else push(false)
                 }
             }
             return
         }
 
-        if (cachePath != null) renderer.setFrameGenerationShaders(cachePath)
-        renderer.setFrameGenerationEnabled(enabled)
+        push(enabled)
     }
 
     /** Forgets [renderer] when its game screen goes, so a cache that finishes later leaves it alone. */
     fun releaseNativeRuntime(renderer: Any?) {
         if (renderer != null && rendererRef?.get() === renderer) rendererRef = null
     }
+
+    fun takeRendererReport(): String = rendererRef?.get()?.takeFrameGenerationReport().orEmpty()
+
+    /** Whether the host renderer's engine is out of action: it failed, or the screen can't take its frames. */
+    fun rendererGaveUp(container: Container): Boolean =
+        multiplier(container) >= 2 && isNativeBackend(container) && rendererRef?.get()?.isFrameGenerationSupported == false
 
     /** Re-push settings to the renderer captured by [applyNativeRuntime], if any. */
     fun refreshNativeRuntime(container: Container) {
@@ -367,7 +387,7 @@ object LsfgVkManager {
      */
     @JvmStatic
     fun ensureRuntimeInstalled(context: Context, container: Container): Boolean {
-        if (!isSupported(container)) return false
+        if (!isSupported(container) || engine(container) != FrameGenEngine.LSFG) return false
 
         val rootDir = container.rootDir
         val localLibDir = File(rootDir, LIB_RELATIVE_DIR)
@@ -501,6 +521,7 @@ object LsfgVkManager {
         envVars.remove(ENV_DISABLE)
         envVars.remove(ENV_CONFIG)
         envVars.remove(ENV_PROCESS)
+        layerLoaded = false
 
         if (!isSupported(container)) {
             // Remove the manifest so the Vulkan loader can't find the layer
@@ -519,9 +540,9 @@ object LsfgVkManager {
             return false
         }
 
-        if (nativeOnly(container)) {
+        if (nativeOnly(container) || engine(container) != FrameGenEngine.LSFG) {
             disableLayerInContainer(container)
-            Timber.tag(TAG).i("LSFG armed on the native backend only")
+            Timber.tag(TAG).i("%s armed in the host renderer only", engine(container).label)
             return false
         }
 
@@ -545,6 +566,7 @@ object LsfgVkManager {
             dllPath, multiplier(container), flowScale(container),
             if (performanceMode(container)) "on" else "off"
         )
+        layerLoaded = true
         return true
     }
 

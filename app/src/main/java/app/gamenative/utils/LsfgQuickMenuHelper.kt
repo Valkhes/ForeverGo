@@ -1,5 +1,9 @@
 package app.gamenative.utils
 
+import android.content.Context
+import app.gamenative.wow.FrameGenEngine
+import app.gamenative.wow.FrameGeneration
+import app.gamenative.wow.debug.LaunchHistory
 import com.winlator.container.Container
 import java.util.Locale
 
@@ -42,6 +46,19 @@ object LsfgQuickMenuHelper {
         container.putExtra(LsfgVkManager.EXTRA_PRESENT_MODE, presentMode)
         container.saveData()
         LsfgVkManager.refreshNativeRuntime(container)
+    }
+
+    /**
+     * Saves [engine] as the player's choice and changes the running game to it, unless only the next start can
+     * ([LsfgVkManager.runsLive]). [settings] go in with the same change. Main thread, like [applySettings].
+     */
+    fun applyEngine(context: Context, container: Container, engine: FrameGenEngine, settings: Settings = readSettings(container)) {
+        FrameGeneration.setEngine(context, engine)
+        if (!LsfgVkManager.runsLive(container, engine)) return
+
+        container.putExtra(LsfgVkManager.EXTRA_ENGINE, engine.key)
+        LaunchHistory.engineChanged(engine.fullName)
+        applySettings(container, settings)
     }
 
     fun sanitizeMultiplier(multiplier: Int): Int =

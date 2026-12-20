@@ -13,15 +13,16 @@ import java.nio.ByteOrder
 import timber.log.Timber
 
 /**
- * Frame generation (LSFG) from Lossless Scaling. Its shaders live in Lossless.dll, which can't ship with
- * the app: the player picks their own copy in Settings and it's kept in the app's private storage.
- * [LsfgVkManager] copies it into the game's container at launch, and the in-game menu's LSFG tab appears.
+ * Frame generation by one of three engines ([FrameGenEngine]). LSFG is Lossless Scaling's: its shaders live in
+ * Lossless.dll, which can't ship with the app, so the player picks their own copy in Settings and it's kept in the app's
+ * private storage. [LsfgVkManager] copies it into the game's container at launch. ZeroFG and WFG need no file.
  */
 object FrameGeneration {
     enum class ImportResult { OK, NOT_A_DLL, NO_SHADERS, FAILED }
 
     private const val PREFS = "wow_settings"
     private const val KEY_ENABLED = "frame_generation"
+    private const val KEY_ENGINE = "frame_generation_engine"
 
     /** Windows DLLs start with "MZ"; anything this small isn't Lossless Scaling's. */
     private const val MIN_DLL_BYTES = 100_000L
@@ -30,10 +31,17 @@ object FrameGeneration {
 
     fun hasDll(context: Context) = dllFile(context).isFile
 
-    fun isEnabled(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_ENABLED, true)
+    /** Never touched means on with a Lossless.dll, as before there was a choice of engine, and off without one. */
+    fun isEnabled(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_ENABLED, hasDll(context))
 
     fun setEnabled(context: Context, enabled: Boolean) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY_ENABLED, enabled).apply()
+    }
+
+    fun engine(context: Context) = FrameGenEngine.of(context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_ENGINE, null))
+
+    fun setEngine(context: Context, engine: FrameGenEngine) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY_ENGINE, engine.key).apply()
     }
 
     /** Why a start with frame generation turned on goes without it, and what the player is told. */
@@ -44,18 +52,19 @@ object FrameGeneration {
     }
 
     /**
-     * What keeps an [isArmed] frame generation from running, or null. Off Adreno the host renderer, which always runs on the
-     * phone's own driver, is asked first whether it can do it. Loads that driver, so not for the main thread.
+     * What keeps an [isArmed] frame generation from running, or null. The phone's own driver, which the host renderer always
+     * runs on, is asked first whether it can do it; not for LSFG on Adreno. Loads that driver, so not for the main thread.
      */
     internal fun blocker(
         context: Context,
         gpu: GpuProfile,
         gxLog: File?,
-        supported: () -> Boolean = { LosslessScaling.supportsFrameGeneration(context) },
+        supported: (FrameGenEngine) -> Boolean = { LosslessScaling.supportsFrameGeneration(context, it.id) },
     ): Blocker? = when {
+        engine(context) != FrameGenEngine.LSFG -> if (supported(engine(context))) null else Blocker.UNSUPPORTED
         !hasShaders(context) -> Blocker.MISSING_SHADERS
         gxLog != null && sitsOutAfterRebuildCrash(context, gxLog) -> Blocker.AFTER_CRASH
-        !gpu.isAdreno && !supported() -> Blocker.UNSUPPORTED
+        !gpu.isAdreno && !supported(FrameGenEngine.LSFG) -> Blocker.UNSUPPORTED
         else -> null
     }
 
@@ -65,12 +74,16 @@ object FrameGeneration {
 
     fun gxLog(gameFolder: File) = File(gameFolder, "Logs/gx.log")
 
-    /** True when frame generation should run at the next launch: a DLL is set and the switch is on. */
-    fun isArmed(context: Context) = hasDll(context) && isEnabled(context)
+    /** True when frame generation should run at the next launch: the switch is on, and LSFG has its DLL. */
+    fun isArmed(context: Context) = isEnabled(context) && (engine(context) != FrameGenEngine.LSFG || hasDll(context))
+
+    /** Settings and the reports: "on (ZeroFG 1.3.0)" or "off". Not for the main thread. */
+    internal fun summary(context: Context, gpu: GpuProfile, gameFolder: File?): String =
+        if (runs(context, gpu, gameFolder)) "on (${engine(context).fullName})" else "off"
 
     private const val KEY_LAST_LAUNCH = "frame_generation_last_launch"
 
-    /** Records whether the game was just started with frame generation, for [sitsOutAfterRebuildCrash]. */
+    /** Records whether the game was just started with LSFG, for [sitsOutAfterRebuildCrash]. */
     fun setUsedLastLaunch(context: Context, used: Boolean) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY_LAST_LAUNCH, used).apply()
     }

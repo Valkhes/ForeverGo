@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Merged only with -Pdev, see app/build.gradle.kts. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <!-- Only ADB holds DUMP; the provider also checks the caller's UID. -->
+        <provider
+            android:name="app.gamenative.wow.debug.DevControlProvider"
+            android:authorities="${applicationId}.control"
+            android:exported="true"
+            android:permission="android.permission.DUMP" />
+    </application>
+</manifest>

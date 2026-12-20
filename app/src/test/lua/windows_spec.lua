@@ -2,7 +2,7 @@
 dofile("app/src/test/lua/guard.lua")
 unpack = unpack or table.unpack
 
-local settings = { dockLeft = true, oneWindow = true, windowScale = 1.6, dim = true, dimAlpha = 0.35, bigClose = true, bags = true, winCharacter = true, winMap = true, winMenus = true, winOther = true, winSideFit = true }
+local settings = { dockLeft = true, oneWindow = true, windowScale = 1, dim = true, dimAlpha = 0.35, bigClose = true, bags = true, winCharacter = true, winMap = true, winMenus = true, winOther = true, winSideFit = true }
 local lockdown, handlers, queued, timers, calls = false, {}, {}, {}, {}
 local panelRight, right = "unset", nil
 
@@ -32,6 +32,9 @@ local function newFrame(name, w, h, protected)
 	function f:GetName() return self.name end
 	function f:GetLeft() return self.left end
 	function f:GetRight() return self.right end
+	function f:GetTop() return self.top end
+	function f:GetBottom() return self.bottom end
+	function f:IsVisible() return self.shown and (not self.parent or self.parent.shown ~= false) end
 	function f:GetChildren() return table.unpack(self.children or {}) end
 	function f:SetAllPoints() end
 	function f:SetSize() end
@@ -108,7 +111,10 @@ local menuCloses, sheetFires, sheetArg, cutDepth = 0, 0, "unset", 0
 local wheelEl, hudEl = newFrame("wheelEl"), newFrame("hudEl")
 local elements = { { id = "wheel", frame = wheelEl }, { id = "mic", frame = hudEl } }
 local shownBags = {}
+local keys
 local ns = {
+	WINDOW_SCALE_MIN = 0.7,
+	Buttons = { latchEdges = function() if keys then return keys[1], keys[2] end end },
 	BagsShown = function() return shownBags end,
 	app = {},
 	Print = print,
@@ -670,4 +676,152 @@ for _, classic in ipairs({ false, true }) do
 	assert(panelRight == nil and next(mail.hooks) == nil and next(letter.hooks) == nil and next(letter.attrs) == nil, "no hooks, no attributes, edge cleared")
 	UIParent.w = 1664
 end
+-- Bottom tabs: buttons that hang below the window count in the height fit; a page that is taller than its window does not.
+local function settles(label)
+	tick()
+	local before = calls.SetScale
+	for _ = 1, 3 do tick() end
+	assert(calls.SetScale == before, label .. " settles in one poll")
+end
+local function near(a, b, label) assert(math.abs(a - b) < 1e-6, label .. ": " .. tostring(a) .. " want " .. tostring(b)) end
+
+slots, cutDepth = {}, 0
+UIParent.w, UIParent.h = 1690, 768
+settings.winBank = true
+fire("FWT_SCREEN")
+local bottomTab = hitButton("MerchantFrameTab1", 80, 32, "Button")
+local shop, page = newFrame("MerchantFrame", 336, 444), newFrame("MerchantPage", 384, 512)
+shop.top, shop.bottom, shop.left, bottomTab.bottom, page.bottom = 600, 156, 0, 600 - 475, 600 - 512
+function page:GetObjectType() return "Frame" end
+bottomTab.shown, page.shown, shop.children = false, true, { page, bottomTab }
+_G.MerchantFrame, _G.UIPanelWindows.MerchantFrame = shop, { area = "left", pushable = 0 }
+fire("ADDON_LOADED")
+blizzShow(shop)
+near(shop.scale, leftSheet(336, 444), "no tab: the window alone fills the height")
+bottomTab.shown = true
+settles("a tab that appears")
+near(shop.scale, leftSheet(336, 475), "the tab counts")
+assert(ns.Dp(10) + 475 * shop.scale <= 768 - ns.Dp(10) + 1e-6, "the tab ends above the bottom inset")
+bottomTab.shown = false
+settles("a tab that goes")
+near(shop.scale, leftSheet(336, 444), "back to the full size")
+bottomTab.shown = true
+tick()
+
+-- The app's Shift/Ctrl/Alt keys on the left edge: windows start right of them. Anywhere else, off or hidden: the old place.
+local function startsAt(want, label) near(shop.point[4] * shop.scale, want, label) near(panelRight, want + 336 * shop.scale, label .. ", right edge") end
+local old = ns.Dp(10)
+startsAt(old, "keys off or hidden")
+for _, case in ipairs({ { { ns.Dp(3), ns.Dp(33) }, ns.Dp(39), "at home" }, { { ns.Dp(50), ns.Dp(110) }, ns.Dp(116), "larger and a little inward" }, { { ns.Dp(60), ns.Dp(90) }, old, "moved inward" } }) do
+	keys = case[1]
+	fire("FWT_SCREEN")
+	startsAt(case[2], "keys " .. case[3])
+end
+cutDepth = ns.Dp(36)
+keys = { 0, ns.Dp(30) }
+fire("FWT_SCREEN")
+startsAt(cutDepth + old, "keys on the cutout itself leave the window where it was")
+cutDepth, keys = 0, { ns.Dp(3), ns.Dp(33) }
+fire("FWT_SCREEN")
+
+-- Window scale: a share of the size that fits, applied to an open window at once; old and broken values are 100%.
+local full = leftSheet(336, 475)
+for _, case in ipairs({ { 1, 1 }, { 0.8, 0.8 }, { 0.7, 0.7 }, { 0.1, 0.7 }, { 1.15, 1 }, { 2.4, 1 }, { "x", 1 } }) do
+	settings.windowScale = case[1]
+	fire("FWT_SETTING", "windowScale")
+	near(shop.scale, full * case[2], "window scale " .. tostring(case[1]))
+	startsAt(ns.Dp(39), "window scale " .. tostring(case[1]))
+	near(shop.point[5] * shop.scale, -ns.Dp(10), "same top")
+end
+settings.windowScale = 0.7
+fire("FWT_SETTING", "windowScale")
+settles("a smaller window")
+near(bottomTab.insets[3], -14, "the tab keeps its larger hit area")
+-- In combat a protected window waits.
+shop.protected, lockdown, settings.windowScale = true, true, 1
+fire("FWT_SETTING", "windowScale")
+near(shop.scale, full * 0.7, "no change in combat")
+lockdown, shop.protected = false, false
+queued["win:MerchantFrame"]()
+near(shop.scale, full, "applied after combat")
+settings.windowScale = 0.7
+blizzHide(shop)
+-- A tall window stops where a unit is half a dp; loot keeps its 46 dp rows.
+blizzShow(book)
+near(book.scale, math.min(leftSheet(1600, 1100), math.max(ns.Dp(0.5), leftSheet(1600, 1100) * 0.7)), "tall window")
+blizzHide(book)
+_G.LootFrame, _G.LootButton1, _G.UIPanelWindows.LootFrame = loot, newFrame("LootButton1", 200, 41), { area = "left", pushable = 7 }
+blizzShow(loot)
+near(loot.scale, ns.Dp(46) / 41, "loot rows")
+blizzHide(loot)
+blizzShow(map)
+near(map.scale, math.max(ns.Dp(0.5), 0.7 * math.min(768 * 0.9 / 500, (1690 - ns.Dp(16) - ns.Dp(39)) / 1098)), "the map follows the setting")
+blizzHide(map)
+settings.windowScale = 1
+
+-- An icon popup beside its window: the pair ends on the screen, under the floor if it must, and the window grows back.
+local bank, picker = newFrame("GuildBankFrame", 750, 428), newFrame("GuildBankPopupFrame", 525, 495)
+bank.left, picker.right, picker.parent = 100, 100 + 1275, bank
+_G.GuildBankFrame, _G.GuildBankPopupFrame, _G.UIPanelWindows.GuildBankFrame = bank, picker, { area = "doublewide", pushable = 0 }
+fire("ADDON_LOADED")
+UIParent.w = 852
+fire("FWT_SCREEN")
+blizzShow(bank)
+near(bank.scale, FLOOR, "bank on the floor")
+picker.shown = true
+settles("popup")
+near(bank.scale, (852 - ns.Dp(39)) / 1275, "popup fits")
+assert(bank.scale < FLOOR and ns.Dp(39) + 1275 * bank.scale <= 852 + 1e-6, "under the floor, on the screen")
+picker.shown = false
+settles("popup closed")
+near(bank.scale, FLOOR, "back to the normal size")
+blizzHide(bank)
+-- The equipment set popup sits under a page of the character window, and goes with that page while its own flag stays on.
+local gear, gearPage = newFrame("GearManagerPopupFrame", 525, 495), newFrame("PaperDollFrame", 338, 424)
+gear.parent, gearPage.shown, char.left, gear.right = gearPage, true, 0, 863
+_G.GearManagerPopupFrame = gear
+blizzShow(char)
+local alone = char.scale
+gear.shown = true
+settles("equipment popup")
+near(char.scale, (852 - ns.Dp(39)) / 863, "equipment popup fits")
+gearPage.shown = false
+settles("another page")
+near(char.scale, alone, "another page: the normal size")
+gear.shown = false
+blizzHide(char)
+
+-- A window wider than the floor allows ends on the screen: the enlarged spellbook.
+book.w, book.h = 1154, 720
+blizzShow(book)
+near(book.scale, (852 - ns.Dp(39)) / 1154, "wide window under the floor")
+blizzHide(book)
+
+-- Debug Log: one line with the share and the scale a window ended up with, again only when the result changes.
+local logged = {}
+ns.debugOn, ns.Debug, ns.DebugBox = true, function(part, text) logged[#logged + 1] = part .. " " .. text end, function(f) return ("scale %.3f"):format(f:GetScale()) end
+settings.windowScale = 0.8
+blizzShow(shop)
+for _ = 1, 5 do tick() end
+fire("FWT_SCREEN")
+assert(#logged == 1 and logged[1] == ("window MerchantFrame docked, size 80%%: scale %.3f"):format(shop.scale), "one line: " .. table.concat(logged, "; "))
+settings.windowScale = 0.7
+fire("FWT_SETTING", "windowScale")
+assert(#logged == 2 and logged[2]:find("size 70%%: scale"), "a new size is a new line")
+blizzHide(shop)
+blizzShow(shop)
+assert(#logged == 3, "opened again")
+blizzHide(shop)
+blizzShow(loot)
+assert(logged[4]:find("^window LootFrame docked: scale"), "loot has no share: " .. tostring(logged[4]))
+blizzHide(loot)
+ns.debugOn = nil
+
+-- Docking off: Blizzard's size, whatever the setting says.
+settings.windowScale = 0.7
+blizzShow(shop)
+settings.dockLeft = false
+fire("FWT_SETTING", "dockLeft")
+assert(shop.scale == 1 and panelRight == nil, "stock size with docking off")
+settings.dockLeft = true
 print("windows_spec ok")

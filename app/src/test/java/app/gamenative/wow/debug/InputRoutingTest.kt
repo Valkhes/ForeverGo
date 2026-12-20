@@ -33,4 +33,12 @@ class InputRoutingTest {
     fun backOpensTheGameMenu() {
         assertEquals(Route.GAME_MENU, InputRouting.route(true, false, KeyEvent.KEYCODE_BACK, noKeys).route)
     }
+
+    @Test
+    fun aKeyThatWritesIsNeverNamed() {
+        for (code in listOf(KeyEvent.KEYCODE_A, KeyEvent.KEYCODE_1, KeyEvent.KEYCODE_AT, KeyEvent.KEYCODE_SPACE, KeyEvent.KEYCODE_DEL)) {
+            assertEquals("a key", InputRouting.keyName(code, writes = code != KeyEvent.KEYCODE_SPACE && code != KeyEvent.KEYCODE_DEL))
+        }
+        assertEquals("A", InputRouting.keyName(KeyEvent.KEYCODE_BUTTON_A, writes = false))
+    }
 }

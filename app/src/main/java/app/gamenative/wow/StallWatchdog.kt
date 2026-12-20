@@ -73,6 +73,7 @@ class StallWatchdog(private val dir: File) {
             snapshot.append('\n')
         }
         file.writeText(snapshot.toString())
+        app.gamenative.wow.debug.DebugParts.session.error { "Main thread stall, its stack every second is in crash_logs/${file.name}" }
         // After the snapshot: these wait for the disk, and the stall could be over by then.
         runCatching { app.gamenative.wow.debug.WineFlightRecorder.flushNow() }
         runCatching { app.gamenative.wow.debug.SessionTelemetry.sampleNow("stall") }

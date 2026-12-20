@@ -63,6 +63,11 @@ internal class Redactor(secrets: Collection<String>, names: Collection<String> =
             // Battle.net names a cookie after the signed-in device.
             Regex("""(auth\.permit\.)[0-9a-f]+""") to "$1[id]",
             Regex("""(/(?:storage|mnt/media_rw)/)[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}\b""") to "$1[sd card]",
+            // A network adapter's address, before the IPv6 rules below take it for one.
+            Regex("""(?<![\w:-])(?:[0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}(?![\w:-])|(?<![\w:-])(?:[0-9A-Fa-f]{2}-){5}[0-9A-Fa-f]{2}(?![\w:-])""") to "[mac]",
+            Regex("""(?i)(\bb?ssid"?\s*[=:]\s*)(?:"[^"\r\n]*"|[^\s,;]+)""") to "$1[network]",
+            Regex("""(?i)(\b(?:serial(?:[ _]?(?:no|number))?|android[_ ]?id|imei|ro\.(?:boot\.)?serialno)\]?"?\s*[=:]\s*\[?"?)(?=[\w-]*\d)[\w-]{6,}""") to "$1[serial]",
+            Regex("""(?i)(\b(?:[\w-]*(?:token|ticket|password|passwd|cookie|secret)|authorization)"?\s*[=:]\s*"?(?:bearer\s+)?)[^\s"&;,]{6,}""") to "$1[redacted]",
             // Every address but loopback: the player's can't be told from a server's.
             Regex("""(?<![\w.])(?!127\.|0\.0\.0\.0)$OCTET(?:\.$OCTET){3}(?![\w.]*\w)""") to "[ip]",
             Regex("""(?<![\w:])(?:[0-9A-Fa-f]{1,4}:){5,7}[0-9A-Fa-f]{1,4}(?![\w:])""") to "[ip]",

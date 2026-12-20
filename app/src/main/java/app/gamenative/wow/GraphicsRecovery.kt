@@ -250,7 +250,7 @@ internal object GraphicsRecovery {
         if (exits.isEmpty()) appendLine("none recorded")
     }
 
-    private fun processExits(context: Context, pid: Int = 0): List<ProcessExit> {
+    internal fun processExits(context: Context, pid: Int = 0): List<ProcessExit> {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return emptyList()
         return runCatching {
             context.getSystemService(ActivityManager::class.java)
