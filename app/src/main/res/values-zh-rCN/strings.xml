@@ -1017,4 +1017,9 @@
     <string name="fw_low_ram_warning_title">内存不足</string>
     <string name="fw_low_ram_warning_message">此设备可用内存为 %1$s GB，低于 WoW Forever 最低要求的 8 GB，建议 12 GB。进入游戏世界时系统可能会关闭游戏。关闭后台应用并在 设置 → 画面 → 高级图形 中将显存上限设为 1 GB 可能会有所帮助。</string>
     <string name="fw_dont_show_again">不再显示</string>
+    <string name="fw_crash_title">ForeverGo 已崩溃</string>
+    <string name="fw_crash_subtitle">请复制或分享这份已脱敏的崩溃报告给开发者，以帮助修复问题。</string>
+    <string name="fw_crash_copy">复制报告</string>
+    <string name="fw_crash_copied">已复制崩溃报告</string>
+    <string name="fw_crash_share">分享</string>
 </resources>

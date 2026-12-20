@@ -994,4 +994,9 @@
     <string name="fw_low_ram_warning_title">Poca memoria</string>
     <string name="fw_low_ram_warning_message">Este dispositivo tiene %1$s GB de RAM utilizable, por debajo del mínimo de 8 GB para WoW Forever. Se recomiendan 12 GB. Android podría cerrar el juego al cargar el mundo. Cerrar aplicaciones en segundo plano y poner Límite de memoria de vídeo en 1 GB en Ajustes → Gráficos → Gráficos avanzados puede ayudar.</string>
     <string name="fw_dont_show_again">No volver a mostrar</string>
+    <string name="fw_crash_title">ForeverGo se ha cerrado</string>
+    <string name="fw_crash_subtitle">Copia o comparte este informe de fallo anonimizado con los desarrolladores para ayudar a corregirlo.</string>
+    <string name="fw_crash_copy">Copiar informe</string>
+    <string name="fw_crash_copied">Informe de fallo copiado</string>
+    <string name="fw_crash_share">Compartir</string>
 </resources>
