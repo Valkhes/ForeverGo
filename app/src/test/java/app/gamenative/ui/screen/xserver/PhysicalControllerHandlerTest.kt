@@ -4,8 +4,13 @@ import android.graphics.PointF
 import android.os.Looper
 import android.view.KeyEvent
 import android.view.MotionEvent
+import androidx.test.core.app.ApplicationProvider
 import com.winlator.inputcontrols.Binding
 import com.winlator.inputcontrols.BindingCombo
+import com.winlator.inputcontrols.ControllerEvents.PRO
+import com.winlator.inputcontrols.ControllerEvents.XBOX
+import com.winlator.inputcontrols.ControllerEvents.key
+import com.winlator.inputcontrols.ControllerEvents.motion
 import com.winlator.inputcontrols.ControlsProfile
 import com.winlator.inputcontrols.ExternalController
 import com.winlator.inputcontrols.ExternalControllerBinding
@@ -19,6 +24,8 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.Mockito.never
+import org.mockito.Mockito.times
 import org.mockito.Mockito.verify
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.whenever
@@ -208,6 +215,133 @@ class PhysicalControllerHandlerTest {
         }
     }
 
+    /** Runs [test] with a handler on a real profile whose shared controller binds both triggers to [combo], or to themselves. */
+    private fun withTriggers(combo: BindingCombo? = null, test: (PhysicalControllerHandler, ControlsProfile, XServer) -> Unit) {
+        val profile = ControlsProfile(ApplicationProvider.getApplicationContext(), 4242)
+        val own = mapOf(L2 to Binding.GAMEPAD_BUTTON_L2, R2 to Binding.GAMEPAD_BUTTON_R2)
+        own.forEach { (code, binding) ->
+            profile.addController("*").addControllerBinding(
+                ExternalControllerBinding().apply {
+                    setKeyCode(code)
+                    setBindingCombo(combo ?: BindingCombo.of(binding))
+                },
+            )
+        }
+        for ((sign, binding) in listOf(1 to Binding.GAMEPAD_LEFT_THUMB_RIGHT, -1 to Binding.GAMEPAD_LEFT_THUMB_LEFT)) {
+            profile.addController("*").addControllerBinding(
+                ExternalControllerBinding().apply {
+                    setKeyCode(ExternalControllerBinding.getKeyCodeForAxis(MotionEvent.AXIS_X, sign.toByte()))
+                    setBinding(binding)
+                },
+            )
+        }
+        val xServer = mock<XServer>()
+        val handler = PhysicalControllerHandler(profile, xServer, gamepadStateSender = {})
+        try {
+            test(handler, profile, xServer)
+        } finally {
+            handler.cleanup()
+        }
+    }
+
+    private fun ControlsProfile.trigger(code: Int) = gamepadState.run { if (code == L2) triggerL else triggerR }
+
+    @Test
+    fun `a trigger that only sends its button stays held while a stick moves`() = withTriggers { handler, profile, _ ->
+        for (code in listOf(R2, L2)) {
+            assertTrue(handler.onGenericMotionEvent(motion(stick = 0.5f)))
+            handler.onKeyEvent(key(code, true))
+            for (stick in listOf(0.2f, 0.6f, 0f, -1f)) {
+                assertTrue(handler.onGenericMotionEvent(motion(stick)))
+                assertEquals(stick, profile.gamepadState.thumbLX, 0.0001f)
+                assertEquals("held after stick at $stick", 1f, profile.trigger(code), 0f)
+            }
+
+            handler.onKeyEvent(key(code, false))
+            assertEquals(0f, profile.trigger(code), 0f)
+            handler.onGenericMotionEvent(motion(stick = 0.9f))
+            assertEquals("not pressed again", 0f, profile.trigger(code), 0f)
+        }
+    }
+
+    @Test
+    fun `a button-only trigger bound to a key is pressed and released once`() =
+        withTriggers(BindingCombo.fromBindings(listOf(Binding.KEY_E, Binding.MOUSE_LEFT_BUTTON))) { handler, _, xServer ->
+            handler.onKeyEvent(key(R2, true))
+            repeat(5) { handler.onGenericMotionEvent(motion(stick = it / 5f)) }
+            verify(xServer, never()).injectKeyRelease(XKeycode.KEY_E)
+
+            handler.onKeyEvent(key(R2, false))
+            handler.onGenericMotionEvent(motion(stick = 0.5f))
+            verify(xServer, times(1)).injectKeyPress(XKeycode.KEY_E)
+            verify(xServer, times(1)).injectKeyRelease(XKeycode.KEY_E)
+            verify(xServer, times(1)).injectPointerButtonPress(Pointer.Button.BUTTON_LEFT)
+            verify(xServer, times(1)).injectPointerButtonRelease(Pointer.Button.BUTTON_LEFT)
+        }
+
+    @Test
+    fun `stick movement does not fire a held trigger's sequence again`() =
+        withTriggers(BindingCombo.fromBindings(listOf(Binding.KEY_E, Binding.KEY_F), BindingCombo.Mode.SEQUENCE, 100)) { handler, _, xServer ->
+            handler.onKeyEvent(key(R2, true))
+            repeat(5) {
+                handler.onGenericMotionEvent(motion(stick = it / 5f))
+                shadowOf(Looper.getMainLooper()).idleFor(200, MILLISECONDS)
+            }
+            handler.onKeyEvent(key(R2, false))
+            shadowOf(Looper.getMainLooper()).idleFor(500, MILLISECONDS)
+            verify(xServer, times(1)).injectKeyPress(XKeycode.KEY_E)
+            verify(xServer, times(1)).injectKeyPress(XKeycode.KEY_F)
+        }
+
+    @Test
+    fun `an analog trigger follows its axis even when its button comes first`() = withTriggers { handler, profile, _ ->
+        handler.onKeyEvent(key(R2, true))
+        handler.onGenericMotionEvent(motion(stick = 0.5f))
+        for (pull in listOf(0.2f, 0.7f, 0.05f)) {
+            handler.onGenericMotionEvent(motion(trigger = pull))
+            assertEquals(pull, profile.trigger(R2), 0.0001f)
+        }
+        handler.onKeyEvent(key(R2, false))
+        handler.onGenericMotionEvent(motion())
+        assertEquals(0f, profile.trigger(R2), 0f)
+
+        // Later pulls: the button alone no longer counts.
+        handler.onKeyEvent(key(R2, true))
+        assertEquals(0f, profile.trigger(R2), 0f)
+        handler.onGenericMotionEvent(motion(trigger = 0.3f))
+        handler.onGenericMotionEvent(motion())
+        handler.onKeyEvent(key(R2, false))
+        assertEquals(0f, profile.trigger(R2), 0f)
+    }
+
+    @Test
+    fun `one controller's stick does not release another's trigger`() = withTriggers { handler, profile, _ ->
+        handler.onKeyEvent(key(R2, true))
+        handler.onGenericMotionEvent(motion(stick = 0.5f, deviceId = XBOX))
+        assertEquals(1f, profile.trigger(R2), 0f)
+        handler.onKeyEvent(key(R2, false))
+
+        handler.onGenericMotionEvent(motion(trigger = 0.6f, deviceId = XBOX))
+        handler.onGenericMotionEvent(motion(stick = 0.5f))
+        assertEquals(0.6f, profile.trigger(R2), 0.0001f)
+        handler.onGenericMotionEvent(motion(deviceId = XBOX))
+        assertEquals(0f, profile.trigger(R2), 0f)
+    }
+
+    @Test
+    fun `a held button-only trigger is released when its controller, profile or handler goes`() {
+        val endings = listOf<(PhysicalControllerHandler) -> Unit>({ it.onInputDeviceRemoved(PRO) }, { it.setProfile(null) }, { it.cleanup() })
+        endings.forEach { end ->
+            withTriggers { handler, profile, _ ->
+                handler.onKeyEvent(key(R2, true))
+                handler.onGenericMotionEvent(motion(stick = 0.5f))
+                assertEquals(1f, profile.trigger(R2), 0f)
+                end(handler)
+                assertEquals(0f, profile.trigger(R2), 0f)
+            }
+        }
+    }
+
     private fun mouseMoveOffset(handler: PhysicalControllerHandler): PointF {
         return privateField(handler, "mouseMoveOffset") as PointF
     }
@@ -235,5 +369,10 @@ class PhysicalControllerHandlerTest {
         val field = PhysicalControllerHandler::class.java.getDeclaredField(name)
         field.isAccessible = true
         return field.get(handler)
+    }
+
+    private companion object {
+        const val L2 = KeyEvent.KEYCODE_BUTTON_L2
+        const val R2 = KeyEvent.KEYCODE_BUTTON_R2
     }
 }

@@ -65,6 +65,7 @@ public class InputControlsView extends View {
     private boolean readyToDraw = false;
     private boolean moveCursor = false;
     private final Set<BindingCombo> activeSequenceCombos = Collections.newSetFromMap(new IdentityHashMap<>());
+    private final Set<String> axisHeldTriggers = new java.util.HashSet<>();
     private final Map<Binding, Integer> activeSequenceBindings = new EnumMap<>(Binding.class);
     private int sequenceGeneration = 0;
     private int snappingSize;
@@ -1199,17 +1200,26 @@ public class InputControlsView extends View {
 
     // ========== End Shooter Mode Methods ==========
 
+    /** An axis only releases a trigger it pressed, so stick movement can't let go of one held by its button (#30). */
+    private void handleTriggerMotion(ExternalController controller, int deviceId, int keyCode, int buttonIdx) {
+        ExternalControllerBinding controllerBinding = controller.getControllerBinding(keyCode);
+        if (controllerBinding == null) return;
+
+        boolean pressed = controller.state.isPressed(buttonIdx);
+        String source = deviceId + ":" + keyCode;
+        if (pressed) axisHeldTriggers.add(source);
+        else if (!axisHeldTriggers.remove(source)) return;
+
+        handleInputEvent(controllerBinding.getBindingCombo(), pressed);
+    }
+
     @Override
     public boolean onGenericMotionEvent(MotionEvent event) {
         if (!editMode && profile != null) {
             ExternalController controller = profile.getController(event.getDeviceId());
             if (controller != null && controller.updateStateFromMotionEvent(event)) {
-                ExternalControllerBinding controllerBinding;
-                controllerBinding = controller.getControllerBinding(KeyEvent.KEYCODE_BUTTON_L2);
-                if (controllerBinding != null) handleInputEvent(controllerBinding.getBindingCombo(), controller.state.isPressed(ExternalController.IDX_BUTTON_L2));
-
-                controllerBinding = controller.getControllerBinding(KeyEvent.KEYCODE_BUTTON_R2);
-                if (controllerBinding != null) handleInputEvent(controllerBinding.getBindingCombo(), controller.state.isPressed(ExternalController.IDX_BUTTON_R2));
+                handleTriggerMotion(controller, event.getDeviceId(), KeyEvent.KEYCODE_BUTTON_L2, ExternalController.IDX_BUTTON_L2);
+                handleTriggerMotion(controller, event.getDeviceId(), KeyEvent.KEYCODE_BUTTON_R2, ExternalController.IDX_BUTTON_R2);
 
                 processJoystickInput(controller);
                 return true;

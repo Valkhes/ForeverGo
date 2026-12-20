@@ -511,7 +511,9 @@ class PhysicalControllerHandler(
                 activeTriggerBindings[triggerSource] = resolvedBindingCombo
                 resolvedBindingCombo
             } else {
-                activeTriggerBindings.remove(triggerSource) ?: resolvedBindingCombo
+                // Every stick movement lands here with the axis at 0. Only this device's own axis press is the axis's to
+                // release: a trigger held by its button (Nintendo Pro, #30) has no axis and is released by its key event.
+                activeTriggerBindings.remove(triggerSource) ?: return
             }
             handleInputEvent(
                 dispatchedBindingCombo,
