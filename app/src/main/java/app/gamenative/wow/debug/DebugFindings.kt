@@ -17,7 +17,7 @@ internal object DebugFindings {
     private val NO_MEMORY = Regex("""VK_ERROR_OUT_OF_(?:DEVICE|HOST)_MEMORY|DXGI_ERROR_OUT_OF_MEMORY|failed to allocate (?:device )?memory""", RegexOption.IGNORE_CASE)
     private val GAME_CRASH = Regex("""(?i)unhandled (?:page fault|exception)|ERROR #\d+""")
     private val BLOCKED = Regex("""blocked: (\S+) (.*?)(?: < .*)?$""")
-    private val LUA = Regex("""lua: error: (?:\[(\S+)] )?(.*)""")
+    private val LUA = Regex("""lua: error: (?:\[([^\]]+)] )?(.*)""")
     private val SIGNAL = Regex("""SIGNAL (?:app )?got (\w+)\(\d+\).*sender: (.*?)(?: receiver: .*)?$""")
     private val SYSTEM_SIGNAL = Regex("""SIGNAL (?:app )?got (\w+)\(\d+\).*? si_uid=(0|1000) """)
     private val GUEST_EXIT = Regex("""game ended: guest_exit_(-?\d+)""")
