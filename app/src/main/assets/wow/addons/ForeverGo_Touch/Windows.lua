@@ -519,7 +519,7 @@ local function syncSheet(open)
 	if ns.Fire then ns.Fire("FWT_SHEET", open) end
 end
 
--- The highest strata an open window is in, our spellbook included, or nil when none is open. Read by the hub, to cover them.
+-- The highest strata an open window of the game's is in, or nil when none is open. Read by ours (ns.Layer), to cover them.
 function ns.WindowStrata()
 	local best = 0
 	local function add(frame)
@@ -528,7 +528,6 @@ function ns.WindowStrata()
 		local strata = frame:GetFrameStrata()
 		for i = best + 1, #STRATA do if STRATA[i] == strata then best = i end end
 	end
-	add(_G.ForeverGoBook)
 	for _, window in pairs(info) do if window.kind == "panel" then add(window.frame) end end
 
 	return STRATA[best]

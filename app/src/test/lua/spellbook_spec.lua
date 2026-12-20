@@ -15,6 +15,8 @@ local SCREEN_W, SCREEN_H, DP = 1664, 768, 2
 
 local noop = function() end
 local frames = {}
+-- Raise and Lower order the frames of one strata; the last raised is in front.
+local raised = 0
 local function frame(kind, template)
 	local f = { kind = kind, template = template, shown = false, scripts = {}, points = {}, alpha = 1, scale = 1, w = 0, h = 0, attrs = {} }
 	setmetatable(f, { __index = function(_, k) if type(k) == "string" and k:match("^%u") then return noop end end })
@@ -43,6 +45,11 @@ local function frame(kind, template)
 	function f:IsVisible() return self.shown end
 	function f:IsMouseOver() return self.over end
 	function f:SetFrameStrata(v) self.strata = v end
+	function f:GetFrameStrata() return self.strata end
+	function f:SetToplevel(v) self.toplevel = v end
+	function f:Raise() raised = raised + 1 self.order = raised end
+	function f:Lower() self.order = -raised end
+	function f:GetParent() return self.parent end
 	function f:GetFrameLevel() return 1 end
 	function f:SetVerticalScroll(v) self.vscroll = v end
 	function f:GetVerticalScroll() return self.vscroll or 0 end
@@ -231,6 +238,15 @@ function W.SetEntry(set, i, entry, partner)
 	return true
 end
 function W.CanUndo() return false end
+-- ns.Layer is TouchCore.lua's own; the rest of that file is stubbed above. No other window is open until the layering checks.
+do
+	local core = setmetatable({ app = {} }, { __index = function() return noop end })
+	ForeverGoUI = core
+	assert(loadfile("app/src/main/assets/wow/addons/ForeverGo_Touch/TouchCore.lua"))("ForeverGo", core)
+	ns.Layer = core.Layer
+	core.WindowStrata = function() return ns.WindowStrata() end
+	ns.WindowStrata = noop
+end
 ForeverGoUI = ns
 assert(loadfile("app/src/main/assets/wow/addons/ForeverGo_Touch/Slotless.lua"))("ForeverGo", ns)
 for i, b in ipairs(wheelButtons) do
@@ -311,10 +327,10 @@ eq(Book.Active(), true) eq(Book.Frame(), bookFrame)
 -- The dock edge for the beacon: the book's right edge plus its side tabs, in UIParent units; 0 when it is not shown.
 bookFrame.GetRight = function() return 410 end
 near(Book.Right(), (410 + 40) * 0.8 * DP)
--- Fully opaque under everything: a black underlay at full alpha, on DIALOG strata (above the unit frames' LOW / MEDIUM).
+-- Fully opaque under everything: a black underlay at full alpha. MEDIUM and toplevel as the game's windows, raised over the unit frames.
 local opaque
 for _, t in ipairs(bookFrame.textures) do if t.layer == "BACKGROUND" and t.sub == -8 and t.color and t.color[4] == 1 then opaque = t end end
-assert(opaque, "an opaque underlay") eq(bookFrame.strata, "DIALOG")
+assert(opaque, "an opaque underlay") eq(bookFrame.strata, "MEDIUM") eq(bookFrame.toplevel, true)
 eq(bookFrame.title.text, "Spellbook")
 eq(#f.tabs, 4) eq(Book.Page(), "spellbook", "Spellbook is the default page") eq(f.tabs[1].checked, true) eq(f.tabs[2].checked, false)
 eq(f.tabs[1].icon.texture, [[Interface\Icons\INV_Misc_Book_09]]) eq(f.tabs[2].icon.texture, 1, "the General tab has Attack's icon")
@@ -494,7 +510,7 @@ eq(Book.Dragging(), false) eq(cursor, nil) eq(cleared, before + 1) eq(f.ghost.sh
 
 -- A vertical move from an icon scrolls and picks nothing up, even though the down only came past the app's slop (the
 -- origin is where the finger landed); the tap after it is swallowed.
-f.scroll.vscroll = 0 f.scroll.h = 100
+f.scroll.vscroll = 0 f.scroll.h = 100 mouseFocus = bookFrame
 down, cursorX, cursorY = false, 400, 300 f.scroll.over = true Book.Tick(0.01)
 down, cursorX, cursorY = true, 402, 300 + 12 * DP Book.Tick(0.01)
 eq(f.scroll.vscroll, 12 / 0.8, "past the slop: the page already follows from the landing point")
@@ -556,6 +572,7 @@ hs1.scripts.OnDragStart(hs1)
 eq(Book.Dragging(), true, "long press then a vertical move drags") eq(f.scroll.vscroll, held, "no scroll")
 down = false Book.Tick(0.01) Book.Tick(0.01)
 now = now + 1
+mouseFocus = UIParent
 
 -- A page dot held 0.5 s mid-drag turns the wheel.
 press(hs1, 30, 0)
@@ -906,6 +923,34 @@ do
 	wheelButtons[2].scripts.OnReceiveDrag(wheelButtons[2]) Book.Tick(0.01) wheelButtons[2].over = false
 	eq(W.Entry(1, 2).index, 1, "a drag") eq(W.Entry(1, 1).index, 2) eq(marks(), "true,true,false")
 	now = now + 1
+end
+
+-- Layering, with the client's rules: a higher strata covers a lower one, in one strata the window raised last is in front. A game
+-- window opened over the book covers it, and a swipe there does not scroll the book.
+do
+	local RANK = { MEDIUM = 1, HIGH = 2, DIALOG = 3 }
+	local character, options = frame("Frame"), frame("Frame")
+	character.strata, options.strata = "MEDIUM", "HIGH"
+	ns.WindowStrata = function() return options.shown and "HIGH" or character.shown and "MEDIUM" or nil end
+	local function inFront(a, b)
+		if a.strata ~= b.strata then return RANK[a.strata] > RANK[b.strata] end
+		return a.order > b.order
+	end
+	local function open(window) window:Show() window:Raise() Book.Tick(0.01) end
+	local function tap(target) mouseFocus = target fire("GLOBAL_MOUSE_DOWN", "LeftButton") end
+	Book.Close() open(character) Book.Open()
+	assert(inFront(bookFrame, character), "the book opens in front")
+	open(character) assert(inFront(character, bookFrame), "a window opened after the book is in front of it")
+	tap(character) assert(inFront(character, bookFrame), "a tap on it leaves it there")
+	f.scroll.vscroll, f.scroll.over, cursorX, cursorY = 0, true, 300, 300
+	Book.Tick(0.01) down = true cursorY = 400 Book.Tick(0.01) eq(f.scroll.vscroll, 0, "a swipe on the window in front")
+	down = false Book.Tick(0.01)
+	tap(f.cells[1]) assert(inFront(bookFrame, character), "a tap on the book brings it back")
+	open(options) assert(inFront(options, bookFrame))
+	tap(bookFrame) assert(inFront(bookFrame, options), "Options and Collections are a strata up: the book follows")
+	options:Hide() open(character)
+	assert(inFront(character, bookFrame), "with Options gone a new window is in front again")
+	character:Hide() ns.WindowStrata, mouseFocus = noop, UIParent
 end
 
 -- Toggle.
