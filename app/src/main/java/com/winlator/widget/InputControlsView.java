@@ -1431,6 +1431,8 @@ public class InputControlsView extends View {
                 int keyCode = event.getKeyCode();
                 ExternalControllerBinding controllerBinding = controller.getControllerBinding(keyCode);
                 if (controllerBinding != null) {
+                    // A trigger whose axis has moved is the axis's: its switch would press it again or let go of it mid-pull.
+                    if (controller.hasAnalogTrigger(keyCode, event.getDeviceId())) return true;
                     String source = event.getDeviceId() + ":" + keyCode;
                     int action = event.getAction();
                     if (action == KeyEvent.ACTION_DOWN) {

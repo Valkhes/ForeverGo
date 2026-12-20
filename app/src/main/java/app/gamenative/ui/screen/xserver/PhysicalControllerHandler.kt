@@ -143,14 +143,10 @@ class PhysicalControllerHandler(
                 val controllerBinding = controller.getControllerBinding(keyCode)
                 if (controllerBinding != null) {
                     // Some controllers emit BOTH a digital KeyEvent for L2/R2 and an analog axis value in MotionEvent.
-                    // Once this trigger has sent analog values, ignore its KeyEvent so a press isn't a "full press"
-                    // spike. Controllers that list trigger axes but only ever send the button (#44) keep using it.
-                    if ((keyCode == KeyEvent.KEYCODE_BUTTON_L2 || keyCode == KeyEvent.KEYCODE_BUTTON_R2) &&
-                        controllerBinding.bindingCombo.bindings.any { it == Binding.GAMEPAD_BUTTON_L2 || it == Binding.GAMEPAD_BUTTON_R2 } &&
-                        controller.hasAnalogTrigger(keyCode, event.deviceId)
-                    ) {
-                        return true
-                    }
+                    // Once this trigger has sent analog values its axis owns it: the switch's edges would press it as a
+                    // "full press" spike or let go of a key mid-pull. Controllers that only send the button (#44) keep it.
+                    val isTrigger = keyCode == KeyEvent.KEYCODE_BUTTON_L2 || keyCode == KeyEvent.KEYCODE_BUTTON_R2
+                    if (isTrigger && controller.hasAnalogTrigger(keyCode, event.deviceId)) return true
                     val isActionDown = event.action == KeyEvent.ACTION_DOWN
                     val source = PhysicalInputSource(event.deviceId, keyCode)
                     // A key-up without its press here (pressed in a menu, or let go when one opened) lets go of nothing.
@@ -483,9 +479,11 @@ class PhysicalControllerHandler(
         sourceController: ExternalController? = null,
     ) {
         val triggerSource = physicalInputSource(sourceDeviceId, keyCode, sourceController)
+        // Pressed by its switch before the axis first moved: the axis takes that press over, and lets go of it.
+        val pressedByButton = isPressed && activeButtonBindings.remove(triggerSource) != null
         if (bindingCombo.isSequence) {
             if (isPressed) {
-                if (activeSequenceTriggerBindings.add(triggerSource)) {
+                if (activeSequenceTriggerBindings.add(triggerSource) && !pressedByButton) {
                     handleInputEvent(
                         bindingCombo,
                         true,

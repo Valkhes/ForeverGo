@@ -87,6 +87,16 @@ class InputControlsViewTriggerTest {
     }
 
     @Test
+    fun `a trigger its axis holds ignores its button`() = withKeyTrigger { view, xServer ->
+        view.onGenericMotionEvent(ControllerEvents.motion(trigger = 0.5f))
+        view.onKeyEvent(ControllerEvents.key(KeyEvent.KEYCODE_BUTTON_R2, true))
+        view.onKeyEvent(ControllerEvents.key(KeyEvent.KEYCODE_BUTTON_R2, false))
+        verify(xServer, never()).injectKeyRelease(XKeycode.KEY_E)
+        view.onGenericMotionEvent(ControllerEvents.motion(trigger = 0f))
+        verify(xServer, times(1)).injectKeyRelease(XKeycode.KEY_E)
+    }
+
+    @Test
     fun `a key-up whose press was never seen lets go of nothing`() = withKeyTrigger { view, xServer ->
         view.onKeyEvent(ControllerEvents.key(KeyEvent.KEYCODE_BUTTON_R2, false))
         verify(xServer, never()).injectKeyRelease(XKeycode.KEY_E)

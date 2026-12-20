@@ -411,6 +411,50 @@ class PhysicalControllerHandlerTest {
         }
 
     @Test
+    fun `a trigger its axis holds ignores its button, for keys and sequences, axis first`() {
+        for (combo in listOf(BindingCombo.fromBindings(listOf(Binding.KEY_E, Binding.MOUSE_LEFT_BUTTON)), sequence())) {
+            withTriggers(combo) { handler, _, xServer ->
+                handler.onGenericMotionEvent(motion(trigger = 0.6f))
+                handler.onKeyEvent(key(R2, true))
+                handler.onKeyEvent(key(R2, false))
+                shadowOf(Looper.getMainLooper()).idleFor(500, MILLISECONDS)
+                if (combo.isSequence) {
+                    // L2 and R2 are both bound to it here: one sequence each.
+                    verify(xServer, times(2)).injectKeyPress(XKeycode.KEY_F)
+                } else {
+                    verify(xServer, never()).injectKeyRelease(XKeycode.KEY_E)
+                    verify(xServer, never()).injectPointerButtonRelease(Pointer.Button.BUTTON_LEFT)
+                    handler.onGenericMotionEvent(motion())
+                    verify(xServer, times(2)).injectKeyRelease(XKeycode.KEY_E)
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `a trigger its axis takes over keeps the button's press until the axis lets go, button first`() {
+        for (combo in listOf(BindingCombo.fromBindings(listOf(Binding.KEY_E, Binding.MOUSE_LEFT_BUTTON)), sequence())) {
+            withTriggers(combo) { handler, _, xServer ->
+                handler.onKeyEvent(key(R2, true))
+                handler.onGenericMotionEvent(motion(trigger = 0.6f))
+                handler.onKeyEvent(key(R2, false))
+                shadowOf(Looper.getMainLooper()).idleFor(500, MILLISECONDS)
+                if (combo.isSequence) {
+                    verify(xServer, times(2)).injectKeyPress(XKeycode.KEY_F)
+                } else {
+                    verify(xServer, never()).injectKeyRelease(XKeycode.KEY_E)
+                    handler.onGenericMotionEvent(motion())
+                    verify(xServer, times(2)).injectKeyRelease(XKeycode.KEY_E)
+                    handler.releaseHeld()
+                    verify(xServer, times(2)).injectKeyRelease(XKeycode.KEY_E)
+                }
+            }
+        }
+    }
+
+    private fun sequence() = BindingCombo.fromBindings(listOf(Binding.KEY_E, Binding.KEY_F), BindingCombo.Mode.SEQUENCE, 100)
+
+    @Test
     fun `a held button-only trigger is released when its controller, profile or handler goes`() {
         val endings = listOf<(PhysicalControllerHandler) -> Unit>({ it.onInputDeviceRemoved(PRO) }, { it.setProfile(null) }, { it.cleanup() })
         endings.forEach { end ->
