@@ -360,24 +360,26 @@ local function canShowCharacter()
 end
 
 local function gearWatch()
+	local now, waiting, char = GetTime(), SpellCanTargetItem(), shown(_G.CharacterFrame)
+	-- A window that closes is no longer ours, also in a fight: one the player's keys open again before it ends stays.
+	if gear then gear.bags, gear.char = gear.bags and #ns.BagsShown() > 0, gear.char and char and shown(_G.PaperDollFrame) end
 	if InCombatLockdown() then
 		-- Closed by the player in a fight: the Enchanting window comes back now, not after it.
-		if not shown(_G.CharacterFrame) then ns.gearOpen = nil end
+		if not char then ns.gearOpen = nil end
 		return
 	end
 
-	local now, waiting, char = GetTime(), SpellCanTargetItem(), shown(_G.CharacterFrame)
 	if not gear then
 		local opened = char and not charWas
 		charWas = char
 		if not (waiting and ns.Session() and free()) then return end
 
-		gear = { prof = windowShown(), char = opened }
+		gear = { prof = windowShown(), char = opened and shown(_G.PaperDollFrame) }
 	end
-	gear.bags, gear.char = gear.bags and #ns.BagsShown() > 0, gear.char and char and shown(_G.PaperDollFrame)
 	gear.waited = gear.waited or waiting
-	-- Another window, or the Enchanting window opened or closed: the bags may be for that one now.
-	local other = not alone(true) or windowShown() ~= gear.prof
+	-- Another window, or the Enchanting window opened: the bags may be for that one now. The Enchanting window the hand came from
+	-- closed: nothing needs them.
+	local other, gone = not alone(true) or windowShown() and not gear.prof, gear.prof and not windowShown()
 	if waiting and not other and not char and not gear.tried and forWornGear() and canShowCharacter() then
 		secureWindow(_G.CharacterFrame, SHOW)
 		gear.char, char = true, true
@@ -386,7 +388,7 @@ local function gearWatch()
 	-- A cast started from the Enchanting window goes on there, so the player gets that window back without waiting for it.
 	local busy = waiting or gear.waited and (shown(_G.StaticPopup1) or not gear.prof and UnitCastingInfo("player"))
 	if busy then gear.till = now + KEEP end
-	if other or not ns.Session() or now >= gear.till then
+	if other or gone or not ns.Session() or now >= gear.till then
 		if gear.char then secureWindow(_G.CharacterFrame, HIDE) end
 		if gear.bags and not other then closeBags() end
 		gear, charWas = nil, shown(_G.CharacterFrame)

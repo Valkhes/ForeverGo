@@ -533,6 +533,9 @@ n = #casts
 lockdown = true tapHand(disenchant, 13262) assert(casts[n + 1] == 13262) poll(5) none("in combat") settle() lockdown = false
 tapHand(disenchant, 13262) lockdown = true settle() both("combat started") lockdown = false poll() none("after it")
 tapHand(disenchant, 13262) lockdown, hand = true, nil theBags[1].touched = true ns.Fire("GLOBAL_MOUSE_DOWN") theBags[1].touched = nil lockdown = false poll(3) both("used in combat") setBags(false) closeChar() poll()
+-- Closed in a fight and opened again by the player's keys: theirs, nothing closes after it.
+tapHand(disenchant, 13262) lockdown = true setBags(false) closeChar() poll() setBags(true) pressCharacter() poll() lockdown = false settle()
+both("reopened in combat") setBags(false) closeChar() poll()
 
 -- Another window: the tap is the plain one. One that opens meanwhile keeps the bags.
 for _, slot in ipairs({ "left", "center", "doublewide" }) do
@@ -591,8 +594,11 @@ for _, case in ipairs({ { transaction, "type", 1 }, { transaction, "item", {} },
 	t[key] = value poll() assert(not cover.visible, "not for " .. key) t[key] = old poll() assert(cover.visible)
 end
 setBags(true) poll() assert(not cover.visible, "bags open: Blizzard's own button") setBags(false)
--- The window closes while it waits: the character screen goes, the window is not called back.
-poll() tapHand(cover, "enchant") closeWindow() assert(not charUp() and not ns.gearOpen) settle() setBags(false) poll()
+-- The window closes while it waits, or after the hand was cancelled: both go, the window is not called back.
+poll() tapHand(cover, "enchant") closeWindow() assert(not charUp() and not ns.gearOpen) none("window closed while it waits") settle() none("and after")
+openWindow() tapHand(cover, "enchant") hand = nil poll() closeWindow() settle() none("cancelled, then the window closed")
+openWindow() tapHand(cover, "enchant") slots.center = newFrame(300, 400) closeWindow() assert(bagsUp() and not charUp(), "a merchant keeps the bags")
+slots.center = nil settle() setBags(false) openWindow() poll()
 
 -- The list itself: the combined bag first, hidden frames left out, and Blizzard's own cache never written.
 ContainerFrameCombinedBags = newFrame(430, 330)
