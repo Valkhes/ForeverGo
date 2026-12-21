@@ -654,6 +654,8 @@ private fun configDefaults(product: WowProduct, locale: String, portal: String) 
     "textLocale" to "\"${gameTextLocale(locale)}\"",
     "audioLocale" to "\"$locale\"",
     "gxMaximize" to "\"1\"",
+    // Stop WoW's first-boot AutoDetect from seeing 8–16 GB RAM and overwriting handheld defaults with Quality 3.
+    "hwDetect" to "\"0\"",
     "graphicsQuality" to "\"0\"",
     "ResampleQuality" to "\"0\"",
     "RenderScale" to "\"1\"",
@@ -662,6 +664,7 @@ private fun configDefaults(product: WowProduct, locale: String, portal: String) 
     "RAIDfarclip" to "\"1200\"",
     "RAIDhorizonClip" to "\"1200\"",
     "shadowMode" to "\"0\"",
+    "RAIDshadowMode" to "\"0\"",
     "graphicsShadowQuality" to "\"0\"",
     "raidGraphicsShadowQuality" to "\"0\"",
     "worldBaseMip" to "\"0\"",
