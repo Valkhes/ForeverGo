@@ -5,6 +5,15 @@ if not (ns and ns.app) then return end
 -- seen once the page is opened (ns.db.whatsNewSeen); until then spec.badge() is true for the tab's "new" marker. A version
 -- with no items is never new.
 local NEWS = {
+	{ version = "0.5.3", date = "2026-12-21", items = {
+		"Hold the menu button to open the game menu. The Game menu action works now.",
+		"Enchants, Disenchant, stones and poisons open your bags and character screen.",
+		"Enchanting from the wheel opens your bags beside it.",
+		"Quick buttons move only after a hold.",
+		"Back closes the ForeverGo spellbook.",
+		"A game window opened over the settings or the spellbook is in front.",
+		"The pet frame stays under your player frame.",
+	} },
 	{ version = "0.5.2", date = "2026-12-20", items = {
 		"Windows: the tabs at the bottom of the mailbox, merchant, friends and auction house now fit on the screen.",
 		"Picking an icon for an equipment set or a bank tab: Okay and Cancel stay on the screen.",
