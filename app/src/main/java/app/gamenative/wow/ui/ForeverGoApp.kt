@@ -188,7 +188,8 @@ fun ForeverGoApp(
                 Modifier
                     .weight(1f)
                     .fillMaxHeight()
-                    .windowInsetsPadding(if (showRail) insets.only(WindowInsetsSides.Vertical) else insets),
+                    // Dev builds: below the status box too. Release keeps 0 there, so the bars alone decide.
+                    .windowInsetsPadding((if (showRail) insets.only(WindowInsetsSides.Vertical) else insets).union(WindowInsets(top = DevScreens.statusBoxBottom))),
             ) {
             CompositionLocalProvider(LocalHeroBleed provides if (showRail) bleed else Pair(0.dp, 0.dp)) {
             NavHost(nav, startDestination = startRoute) {
