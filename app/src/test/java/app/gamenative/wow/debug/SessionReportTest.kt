@@ -294,6 +294,38 @@ class SessionReportTest {
         assertEquals("a hang on the character screen after it", listOf("no_frames"), found(world, left, stop, back, real("07:59:10.000 +548.622 frames W no frame from the game for 3000 ms")))
     }
 
+    /** Dev 203 on an S26 Ultra, lines from its report: Exit Game in the world; the character screen stays black until the game ends. */
+    @Test fun exitGameFromTheWorldIsNoBlackPicture() {
+        val world = real(
+            "07:50:01.380 +0.002 session I game start",
+            "07:50:15.589 +14.211 frames I first frame, 1472x652, stride 1472",
+            "08:00:13.806 +612.428 addon I state: world entered (login), zone nil, map 1414, instance none , difficulty 0",
+            "08:00:16.284 +614.906 addon I state: loading screen off",
+            "08:00:16.558 +615.179 frames I the picture is back",
+            "08:04:34.863 +873.485 input I LEFT down",
+            "08:04:34.902 +873.524 input I LEFT up",
+            "08:04:34.917 +873.538 addon I input: LeftButton down on GameMenuFrame.bb599f60",
+            "08:04:55.000 +893.621 addon I state: world left",
+            "08:04:57.915 +896.536 frames W no frame from the game for 2597 ms",
+            "08:05:03.206 +901.828 frames W long frame: 7889 ms (usually 29), 0 garbage collections in the app since the one before",
+            "08:05:03.206 +901.828 frames I frames again after 7889 ms",
+            "08:05:03.206 +901.828 frames W the picture is black",
+        )
+        val quit = real(
+            "08:05:05.975 +904.597 frames W no frame from the game for 2769 ms",
+            "08:05:09.306 +907.927 process I EXIT status=0 (0x0) pid=18555 ppid=1 pgrp=18555 name=(Wow-arm64.exe) cmd=[wine G:\\_forever_\\Wow-arm64.exe -launcherlogin -uid wowf -d3d11]",
+            "08:05:10.336 +908.958 session E game ended: guest_exit_0",
+            "08:05:10.339 +908.961 session E game ended: guest_terminated",
+        )
+        var n = 0
+        fun found(vararg parts: List<String>) = report(session("20260101-000008-%03d".format(n++), *parts.flatMap { it }.sorted().toTypedArray())).findings.map { it.id }
+
+        assertEquals(emptyList<String>(), found(world, quit))
+        assertEquals("black for longer, then quit", listOf("black", "no_frames"), found(world, real("08:05:26.000 +924.622 frames W no frame from the game for 2769 ms", "08:05:30.000 +928.622 session E game ended: guest_exit_0")))
+        assertEquals("killed while black", listOf("game_exit", "black", "no_frames"), found(world, real("08:05:05.975 +904.597 frames W no frame from the game for 2769 ms", "08:05:10.336 +908.958 session E game ended: guest_exit_137")))
+        assertEquals("black, then the picture is back late", listOf("black"), found(world, real("08:05:10.000 +908.622 frames I the picture is back", "08:05:30.000 +928.622 session E game ended: guest_exit_0")))
+    }
+
     /** Left the world at 20 s, the character screen drew from 24 s and stopped at 90 s, the app was asked to close at 105 s. */
     @Test fun aHangOnTheCharacterScreenIsListedThoughThePlayerThenQuit() {
         fun frames(at: Long, text: String) = line(at, "frames", text)

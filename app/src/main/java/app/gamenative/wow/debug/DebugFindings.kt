@@ -147,14 +147,18 @@ internal object DebugFindings {
 
     private fun lastFrame(silent: DebugLine) = SILENT.find(silent.text)?.let { silent.time.boot - it.groupValues[1].toLong() }
 
-    /** [black] is the game's very first picture, or the character screen's after the world was left, and the next one came soon. */
+    /**
+     * [black] is the game's very first picture, or the first after a change of screen, and the next one came soon, or the game
+     * stopped drawing soon to quit: Exit Game leaves the world and the character screen stays black until the game ends.
+     */
     private fun opening(lines: List<DebugLine>, pictures: List<DebugLine>, black: DebugLine): Boolean {
         val at = black.time.boot
         val start = pictures.lastOrNull { it.time.boot in at - 1_000..at && (it.text.startsWith("first frame") || it.text.startsWith("frames again")) } ?: return false
         val silent = pictures.lastOrNull { it.time.boot <= start.time.boot && SILENT.containsMatchIn(it.text) }
-        if (start.text.startsWith("frames again") && (silent == null || !leftWorld(lines, silent))) return false
+        if (start.text.startsWith("frames again") && (silent == null || !changingScreen(lines, silent))) return false
 
-        return pictures.any { it.text == "the picture is back" && it.time.boot in at..at + OPENING_BLACK_MS }
+        val over = pictures.firstOrNull { it.time.boot >= at && (it.text == "the picture is back" || SILENT.containsMatchIn(it.text)) } ?: return false
+        return (lastFrame(over) ?: over.time.boot) <= at + OPENING_BLACK_MS && (over.text == "the picture is back" || quitting(lines, over))
     }
 
     /** When the app's exit was asked, from the first of its lines after [lastFrame]: each says how long it has been at it. */
