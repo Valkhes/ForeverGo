@@ -800,7 +800,7 @@ ns.char.quick = { n = 1 }
 
 -- Quick button drag ---------------------------------------------------------------------------------------------------------
 -- Slot-free: OnDragStart only marks "lift" with the button's number; nothing goes on the cursor. Not in Edit Mode or combat.
-eq(#quickHeader.wraps, 3) eq(quickHeader.wraps[1].script, "OnDragStart") assert(quickHeader.wraps[1].body:find("PlayerInCombat", 1, true))
+eq(#quickHeader.wraps, 15) eq(quickHeader.wraps[1].script, "OnDragStart") assert(quickHeader.wraps[1].body:find("PlayerInCombat", 1, true))
 assert(quickHeader.wraps[1].body:find('GetAttribute("editing") == 1', 1, true), "no drag in Edit Mode")
 assert(Book.QUICK_DRAG:find('GetAttribute("lock") == 1 and not IsModifiedClick("PICKUPACTION")', 1, true), "QUICK_DRAG honours lock")
 assert(not quickHeader.wraps[1].body:find("action", 1, true), "no action slot in the drag") eq(_G.ForeverywhereTouchQuick2.attrs.fgquick, 2)
@@ -812,6 +812,27 @@ lockButtons = false
 fire("FWT_SETTING", "lockButtons")
 eq(quickHeader.attrs.lock, 0, "lockButtons off clears lock")
 fire("FWT_EDIT", true) eq(quickHeader.attrs.editing, 1) fire("FWT_EDIT", false) eq(quickHeader.attrs.editing, 0)
+-- Moves only after a hold: the app's 450 ms right click, then the left down when the finger moves on. The snippets share the
+-- header's environment, as in the game.
+do
+	local scripts = {}
+	for _, w in ipairs(quickHeader.wraps) do if w.button == _G.ForeverywhereTouchQuick1 then scripts[w.script] = w.body end end
+	local owner = { attrs = { editing = 0, lock = 0 } }
+	function owner:GetAttribute(k) return self.attrs[k] end
+	function owner:SetAttribute(k, v) self.attrs[k] = v end
+	local env = setmetatable({ owner = owner, PlayerInCombat = function() return combat end, IsModifiedClick = function() return false end }, { __index = _G })
+	local function run(script, b, mouse) return assert(load("local self, button = ...\n" .. scripts[script], script, "t", env))({ GetAttribute = function() return b end }, mouse) end
+	local function drag(b) owner.attrs.lift = nil run("OnMouseDown", b, "LeftButton") run("OnDragStart", b, "LeftButton") return owner.attrs.lift end
+	eq(drag(1), nil, "a drag without a hold does not move")
+	run("OnMouseDown", 1, "RightButton")
+	eq(drag(1), 1, "held, then dragged: it moves")
+	eq(drag(1), nil, "a hold counts once")
+	run("OnMouseDown", 1, "RightButton") run("OnLeave", 1)
+	eq(drag(1), nil, "a hold let go (the leave) does not arm the next drag")
+	run("OnMouseDown", 2, "RightButton")
+	eq(drag(1), nil, "another button's hold does not move this one")
+	combat = true run("OnMouseDown", 1, "RightButton") eq(drag(1), nil, "no move in combat") combat = false
+end
 slotCalls = 0
 PickupAction = function(...) slotCalls = slotCalls + 1 return realPick(...) end
 PlaceAction = function(...) slotCalls = slotCalls + 1 return realPlace(...) end

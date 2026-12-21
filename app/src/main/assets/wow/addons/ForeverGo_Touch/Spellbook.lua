@@ -1151,15 +1151,27 @@ end
 
 -- Quick buttons and wheel lifts ---------------------------------------------------------------------------------------------
 
--- A quick button dragged outside Edit Mode and out of combat, or a wheel action lifted (hold then drag by default): nothing
+-- A quick button held then dragged outside Edit Mode and out of combat, or a wheel action lifted (hold then drag by default): nothing
 -- goes on the cursor. The quick wrapper on its OnDragStart only marks "lift" with its number, the wheel's fires FWT_LIFT
 -- with its button's; the drag is ours, carrying the entry (Buttons.QuickEntry, Wheel.Entry). The release (Book.LiftTick): on
 -- the Remove pill it goes; on a wheel slot of our own set it goes there and what the slot held comes back to where the lift
 -- started (a swap; a quick button with nothing to take goes); anywhere else a quick button moves there, saved
 -- (EditMode.MoveTo), and a wheel action stays. Empty quick buttons drag the same way, as the empty disc. With lockButtons on
 -- ("lock" 1) a drag does nothing; the pickup modifier still lifts.
+-- Only after a hold, as the wheel's hold-to-move (Wheel.PRESS_SNIPPET): the app turns a still finger held 450 ms into a right
+-- click (TouchSpec.HOLD_RIGHT_CLICK_MS), then sends a left down at the same point when it moves on. A drag without that hold,
+-- a swipe past the slop before 450 ms, does nothing, so a tap or a slipping press never moves the button. The header's
+-- environment is shared, so the hold keeps the button's number; leaving the button (released after a hold) clears it.
+Book.QUICK_PRESS = [[
+if button == "RightButton" then armed = self:GetAttribute("fgquick") return end
+if button == "LeftButton" then held, armed = armed == self:GetAttribute("fgquick"), nil end
+]]
+Book.QUICK_DISARM = [[armed = nil]]
 Book.QUICK_DRAG = [[
+local wasHeld = held
+held = nil
 if owner:GetAttribute("editing") == 1 or PlayerInCombat() then return false end
+if not wasHeld and not IsModifiedClick("PICKUPACTION") then return false end
 if owner:GetAttribute("lock") == 1 and not IsModifiedClick("PICKUPACTION") then return false end
 owner:SetAttribute("lift", self:GetAttribute("fgquick"))
 return false
@@ -1286,6 +1298,9 @@ if quickHeader and quickHeader.WrapScript and ns.Buttons then
 		if button then
 			button:SetAttribute("fgquick", i)
 			quickHeader:WrapScript(button, "OnDragStart", Book.QUICK_DRAG)
+			quickHeader:WrapScript(button, "OnMouseDown", Book.QUICK_PRESS)
+			-- The secure OnLeave wrapper runs only after a wrapped OnEnter.
+			for _, script in ipairs({ "OnEnter", "OnLeave", "OnHide" }) do quickHeader:WrapScript(button, script, Book.QUICK_DISARM) end
 		end
 	end
 	quickHeader:HookScript("OnAttributeChanged", function(_, name, value)
