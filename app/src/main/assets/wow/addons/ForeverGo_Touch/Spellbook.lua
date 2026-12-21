@@ -1160,18 +1160,16 @@ end
 -- ("lock" 1) a drag does nothing; the pickup modifier still lifts.
 -- Only after a hold, as the wheel's hold-to-move (Wheel.PRESS_SNIPPET): the app turns a still finger held 450 ms into a right
 -- click (TouchSpec.HOLD_RIGHT_CLICK_MS), then sends a left down at the same point when it moves on. A drag without that hold,
--- a swipe past the slop before 450 ms, does nothing, so a tap or a slipping press never moves the button. The header's
--- environment is shared, so the hold keeps the button's number; leaving the button (released after a hold) clears it.
-Book.QUICK_PRESS = [[
-if button == "RightButton" then armed = self:GetAttribute("fgquick") return end
-if button == "LeftButton" then held, armed = armed == self:GetAttribute("fgquick"), nil end
-]]
-Book.QUICK_DISARM = [[armed = nil]]
+-- a swipe past the slop before 450 ms, does nothing, so a tap or a slipping press never moves the button. Quick buttons take
+-- left releases only (Slotless.Release; the hold is the tooltip, never a click) and SecureHandlers can't wrap OnMouseDown, so
+-- a plain hook on the hold's right down arms: the header's "armed" attribute takes the button's number, out of combat as
+-- "lock" and "editing" do (the drag is out of combat too). Leaving the button (released after a hold) or a hide clears it.
+Book.QUICK_DISARM = [[owner:SetAttribute("armed", nil)]]
 Book.QUICK_DRAG = [[
-local wasHeld = held
-held = nil
+local held = owner:GetAttribute("armed") == self:GetAttribute("fgquick")
+owner:SetAttribute("armed", nil)
 if owner:GetAttribute("editing") == 1 or PlayerInCombat() then return false end
-if not wasHeld and not IsModifiedClick("PICKUPACTION") then return false end
+if not held and not IsModifiedClick("PICKUPACTION") then return false end
 if owner:GetAttribute("lock") == 1 and not IsModifiedClick("PICKUPACTION") then return false end
 owner:SetAttribute("lift", self:GetAttribute("fgquick"))
 return false
@@ -1293,12 +1291,15 @@ ns.Listen("FWT_LIFT", function(i)
 end)
 
 if quickHeader and quickHeader.WrapScript and ns.Buttons then
+	local function armQuick(self, mouse)
+		if mouse == "RightButton" and not InCombatLockdown() then quickHeader:SetAttribute("armed", self:GetAttribute("fgquick")) end
+	end
 	for i = 1, ns.Buttons.MAX_QUICK or 0 do
 		local button = _G["ForeverywhereTouchQuick" .. i]
 		if button then
 			button:SetAttribute("fgquick", i)
 			quickHeader:WrapScript(button, "OnDragStart", Book.QUICK_DRAG)
-			quickHeader:WrapScript(button, "OnMouseDown", Book.QUICK_PRESS)
+			button:HookScript("OnMouseDown", armQuick)
 			-- The secure OnLeave wrapper runs only after a wrapped OnEnter.
 			for _, script in ipairs({ "OnEnter", "OnLeave", "OnHide" }) do quickHeader:WrapScript(button, script, Book.QUICK_DISARM) end
 		end

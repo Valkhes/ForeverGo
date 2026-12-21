@@ -174,11 +174,23 @@ local wheelHeader = frame("Frame")
 local quickN, removedQuick, movedQuick, uiErrors, quickList = 0, {}, {}, {}, {}
 local quickHeader = frame("Frame")
 quickHeader.wraps, quickHeader.hooks = {}, {}
-function quickHeader:WrapScript(button, script, body) self.wraps[#self.wraps + 1] = { button = button, script = script, body = body } end
+-- The scripts SecureHandlers.lua can wrap (LOCAL_Wrap_Handlers); the client errors on any other.
+local WRAPPABLE = {}
+for _, s in ipairs({ "OnClick", "OnDoubleClick", "PreClick", "PostClick", "OnEnter", "OnLeave", "OnShow", "OnHide", "OnDragStart", "OnReceiveDrag", "OnMouseWheel", "OnAttributeChanged" }) do WRAPPABLE[s] = true end
+function quickHeader:WrapScript(button, script, body)
+	if not WRAPPABLE[script] then error("Unsupported script type '" .. script .. "'", 2) end
+	self.wraps[#self.wraps + 1] = { button = button, script = script, body = body }
+end
 function quickHeader:HookScript(k, fn) self.hooks[k] = fn end
 function quickHeader:SetAttribute(k, v) self.attrs[k] = v if self.hooks.OnAttributeChanged then self.hooks.OnAttributeChanged(self, k, v) end end
 ForeverywhereTouchQuick = quickHeader
-for i = 1, 3 do _G["ForeverywhereTouchQuick" .. i] = frame("CheckButton") end
+for i = 1, 3 do
+	local q = frame("CheckButton")
+	q.hooks = {}
+	function q:HookScript(k, fn) self.hooks[k] = fn end
+	function q:GetAttribute(k) return self.attrs[k] end
+	_G["ForeverywhereTouchQuick" .. i] = q
+end
 WorldFrame = frame("Frame")
 local mouseFocus = UIParent
 GetMouseFoci = function() return { mouseFocus } end
@@ -800,7 +812,7 @@ ns.char.quick = { n = 1 }
 
 -- Quick button drag ---------------------------------------------------------------------------------------------------------
 -- Slot-free: OnDragStart only marks "lift" with the button's number; nothing goes on the cursor. Not in Edit Mode or combat.
-eq(#quickHeader.wraps, 15) eq(quickHeader.wraps[1].script, "OnDragStart") assert(quickHeader.wraps[1].body:find("PlayerInCombat", 1, true))
+eq(#quickHeader.wraps, 12) eq(quickHeader.wraps[1].script, "OnDragStart") assert(quickHeader.wraps[1].body:find("PlayerInCombat", 1, true))
 assert(quickHeader.wraps[1].body:find('GetAttribute("editing") == 1', 1, true), "no drag in Edit Mode")
 assert(Book.QUICK_DRAG:find('GetAttribute("lock") == 1 and not IsModifiedClick("PICKUPACTION")', 1, true), "QUICK_DRAG honours lock")
 assert(not quickHeader.wraps[1].body:find("action", 1, true), "no action slot in the drag") eq(_G.ForeverywhereTouchQuick2.attrs.fgquick, 2)
@@ -812,26 +824,34 @@ lockButtons = false
 fire("FWT_SETTING", "lockButtons")
 eq(quickHeader.attrs.lock, 0, "lockButtons off clears lock")
 fire("FWT_EDIT", true) eq(quickHeader.attrs.editing, 1) fire("FWT_EDIT", false) eq(quickHeader.attrs.editing, 0)
--- Moves only after a hold: the app's 450 ms right click, then the left down when the finger moves on. The snippets share the
--- header's environment, as in the game.
+-- Moves only after a hold: the app's 450 ms right click (a right down on the button's hook arms the header), then the left
+-- down when the finger moves on and the drag. The owner is the header; "lift" stays here so no lift starts.
 do
 	local scripts = {}
 	for _, w in ipairs(quickHeader.wraps) do if w.button == _G.ForeverywhereTouchQuick1 then scripts[w.script] = w.body end end
-	local owner = { attrs = { editing = 0, lock = 0 } }
-	function owner:GetAttribute(k) return self.attrs[k] end
-	function owner:SetAttribute(k, v) self.attrs[k] = v end
+	local owner = {}
+	function owner:GetAttribute(k) if k == "lift" then return self.lift end return quickHeader.attrs[k] end
+	function owner:SetAttribute(k, v) if k == "lift" then self.lift = v else quickHeader.attrs[k] = v end end
 	local env = setmetatable({ owner = owner, PlayerInCombat = function() return combat end, IsModifiedClick = function() return false end }, { __index = _G })
-	local function run(script, b, mouse) return assert(load("local self, button = ...\n" .. scripts[script], script, "t", env))({ GetAttribute = function() return b end }, mouse) end
-	local function drag(b) owner.attrs.lift = nil run("OnMouseDown", b, "LeftButton") run("OnDragStart", b, "LeftButton") return owner.attrs.lift end
+	local function run(script, b) return assert(load("local self = ...\n" .. scripts[script], script, "t", env))({ GetAttribute = function() return b end }) end
+	local function press(b, mouse) local q = _G["ForeverywhereTouchQuick" .. b] q.hooks.OnMouseDown(q, mouse) end
+	local function drag(b) owner.lift = nil press(b, "LeftButton") run("OnDragStart", b) return owner.lift end
 	eq(drag(1), nil, "a drag without a hold does not move")
-	run("OnMouseDown", 1, "RightButton")
+	press(1, "RightButton")
+	eq(quickHeader.attrs.armed, 1, "the hold arms its own button")
 	eq(drag(1), 1, "held, then dragged: it moves")
 	eq(drag(1), nil, "a hold counts once")
-	run("OnMouseDown", 1, "RightButton") run("OnLeave", 1)
+	press(1, "RightButton") run("OnLeave", 1)
 	eq(drag(1), nil, "a hold let go (the leave) does not arm the next drag")
-	run("OnMouseDown", 2, "RightButton")
+	press(1, "RightButton") run("OnHide", 1)
+	eq(drag(1), nil, "a hidden button's hold does not arm the next drag")
+	press(2, "RightButton")
 	eq(drag(1), nil, "another button's hold does not move this one")
-	combat = true run("OnMouseDown", 1, "RightButton") eq(drag(1), nil, "no move in combat") combat = false
+	quickHeader.attrs.lock = 1 press(1, "RightButton") eq(drag(1), nil, "lockButtons: a hold does not move it either") quickHeader.attrs.lock = 0
+	quickHeader.attrs.editing = 1 press(1, "RightButton") eq(drag(1), nil, "no move in Edit Mode") quickHeader.attrs.editing = 0
+	combat = true press(1, "RightButton") eq(quickHeader.attrs.armed, nil, "no arm in combat") combat = false
+	press(1, "RightButton") combat = true eq(drag(1), nil, "no move in combat") combat = false
+	eq(quickHeader.attrs.armed, nil, "a refused drag still spends the hold")
 end
 slotCalls = 0
 PickupAction = function(...) slotCalls = slotCalls + 1 return realPick(...) end
