@@ -408,8 +408,17 @@ class GraphicsPolicyTest {
         check(GpuProfile.ADRENO_740, "$mailbox TU_DEBUG=noconform", "version=Turnip-WoW-26.3.2-kgsl,$settings")
         check(GpuProfile.ADRENO_840, "$mailbox TU_DEBUG=noconform,sysmem", "version=Turnip-V32-kgsl-RP6sched,$settings")
         val cache = " DXVK_VK_PIPELINE_CACHE=1"
+        val forceSync = " MESA_VK_WSI_DEBUG=forcesync"
         check(GpuProfile.QUEST, mailbox + cache, "version=System,$settings,maxDeviceMemory=1536", DXVK_CACHED)
-        check(oldMali, cache, "version=System,$settings,bcnEmulationType=compute,bcnEmulationCache=1,gpuName=Device,mali=1", DXVK_CACHED)
+        check(oldMali, forceSync + cache, "version=System,$settings,bcnEmulationType=compute,bcnEmulationCache=1,gpuName=Device,mali=1", DXVK_CACHED)
+    }
+
+    @Test fun maliSystemDriverUsesForceSyncOnlyForNonMesaDriver() {
+        assertEquals("forcesync", plan(oldMali).env("MESA_VK_WSI_DEBUG"))
+        assertEquals("forcesync", plan(immortalis).env("MESA_VK_WSI_DEBUG"))
+        assertFalse(plan(panVkMali, GraphicsDrivers.PANVK).env.contains("MESA_VK_WSI_DEBUG"))
+        assertFalse(plan(GpuProfile.ADRENO_740).env.contains("MESA_VK_WSI_DEBUG"))
+        assertFalse(plan(powerVr).env.contains("MESA_VK_WSI_DEBUG"))
     }
 
     @Test fun memoryCapReachesDxvkOnlyWithPatched() {
