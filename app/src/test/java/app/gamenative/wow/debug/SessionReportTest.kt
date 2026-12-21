@@ -321,11 +321,38 @@ class SessionReportTest {
         assertEquals("the first picture is still black", emptyList<String>(), found(world, left, stop, reported, black))
         assertEquals("the character screen is there", emptyList<String>(), found(world, left, stop, reported, black, back))
 
-        assertEquals("frozen in the world, no logout", listOf("no_frames"), found(world, stop, reported))
+        assertEquals("frozen in the world, no logout", listOf("no_frames"), found(world.filter { "down" !in it }, stop, reported))
         assertEquals("open for over 30 s", listOf("no_frames"), found(world, left, stop, reported, later("242.500")))
         assertEquals("black for longer", listOf("black"), found(world, left, stop, reported, black, later("226.000")))
         assertEquals("the game was killed in the gap", listOf("no_frames"), found(world, left, stop, reported, real("21:17:06.500 +219.495 session E game ended: guest_exit_137")))
         assertEquals("the app is gone, no ending", listOf("no_ending", "no_frames"), found(world, left, stop, reported, running = false))
+    }
+
+    /** Dev 206 on an S26 Ultra, lines from its report: made 4 s into the gap, before the game had saved the addon's "world left". */
+    @Test fun aLogOutIsNoSilenceInAReportMadeBeforeTheGameSaved() {
+        val world = real(
+            "21:52:55.166 +5.563 session I game start",
+            "21:57:14.267 +264.664 frames I the picture is back",
+            "21:57:11.799 +262.196 addon I state: world entered (login), zone nil, map 1414, instance none , difficulty 0",
+            "21:57:13.552 +263.949 addon I state: loading screen off",
+        )
+        val press = real(
+            "21:57:43.373 +293.770 input I finger 0 down at 1560,894, 0 ms after the first",
+            "21:57:43.374 +293.771 input I LEFT down",
+            "21:57:43.413 +293.810 input I LEFT up",
+            "21:57:43.419 +293.816 addon I input: LeftButton down on GameMenuFrame.a2dc8b80",
+            "21:57:43.447 +293.844 addon I input: LeftButton up on nothing",
+        )
+        val stop = real("21:58:05.640 +316.037 logcat I 24569 24569 I FGo     : beacon gone", "21:58:06.425 +316.822 frames W no frame from the game for 2478 ms")
+        var n = 0
+        fun found(vararg parts: List<String>, running: Boolean = true) = report(session("20260101-000010-%03d".format(n++), *parts.flatMap { it }.sorted().toTypedArray()), running = running).findings.map { it.id }
+
+        assertEquals(emptyList<String>(), found(world, press, stop))
+        assertEquals("nobody opened the menu", listOf("no_frames"), found(world, stop))
+        assertEquals("played on after the menu", listOf("no_frames"), found(world, press, real("21:57:50.000 +300.397 input I finger 0 down at 500,1200, 0 ms after the first"), stop))
+        assertEquals("the menu was long before", listOf("no_frames"), found(world, press, real("21:58:20.000 +330.397 frames W no frame from the game for 2478 ms")))
+        assertEquals("open for over 30 s", listOf("no_frames"), found(world, press, stop, real("21:58:36.000 +346.397 phone I cpu 53% of one core")))
+        assertEquals("back in the world: a freeze", listOf("no_frames"), found(world, press, stop, real("21:58:10.846 +321.243 frames I frames again after 6899 ms")))
     }
 
     /** Dev 203 on an S26 Ultra, lines from its report: Exit Game in the world; the character screen stays black until the game ends. */

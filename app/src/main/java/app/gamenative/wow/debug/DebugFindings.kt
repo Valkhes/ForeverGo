@@ -33,6 +33,9 @@ internal object DebugFindings {
     private val CLOSING = Regex("""Closing the game: \w+ after (\d+) ms""")
     private const val ASKED_BEFORE_MS = 5_000L
     private const val ASKED_AFTER_MS = 1_000L
+    // Away from an inn, Log Out counts down 20 s before the world is left.
+    private const val LOGOUT_MS = 25_000L
+    private const val MENU_PRESS = "input: LeftButton down on GameMenuFrame"
     // The game's first picture can be black for a moment.
     private const val OPENING_BLACK_MS = 5_000L
     private const val DUMP_LINES = 200
@@ -131,17 +134,26 @@ internal object DebugFindings {
      */
     private fun changingScreen(lines: List<DebugLine>, silent: DebugLine, running: Boolean): Boolean {
         val lastFrame = lastFrame(silent) ?: return false
+        val back = lines.firstOrNull { it.part == "frames" && it.time.boot >= silent.time.boot && it.text.startsWith("frames again") }
         val world = world(lines, silent.time.boot)
-        if (world != null && world.text != LEFT) return false
-        if (!leftWorld(lines, silent) && !askedToQuit(lines, lastFrame, null)) return false
+        val asked = if (world == null || world.text == LEFT) leftWorld(lines, silent) || askedToQuit(lines, lastFrame, null) else back == null && loggingOut(lines, lastFrame)
+        if (!asked) return false
 
-        val back = lines.firstOrNull { it.part == "frames" && it.time.boot >= silent.time.boot && it.text.startsWith("frames again") } ?: reportedAt(lines, silent, running) ?: return false
-        return back.time.boot <= lastFrame + QUIT_MS
+        return (back ?: reportedAt(lines, silent, running) ?: return false).time.boot <= lastFrame + QUIT_MS
     }
 
     /** The report's last line, when the game was still open then: what [since] began may yet end well. */
     private fun reportedAt(lines: List<DebugLine>, since: DebugLine, running: Boolean) =
         lines.last().takeIf { running && lines.none { it.part == "session" && it.text.startsWith("game ended") && it.time.boot >= since.time.boot } }
+
+    /**
+     * The last press before [lastFrame] was a button of the game menu, as with Log Out. "world left" comes from the file the game
+     * saves while it is silent, so a report made in the first seconds doesn't have it yet.
+     */
+    private fun loggingOut(lines: List<DebugLine>, lastFrame: Long): Boolean {
+        val press = lines.lastOrNull { it.part == "addon" && it.time.boot <= lastFrame && it.text.startsWith(MENU_PRESS) }?.time?.boot ?: return false
+        return press >= lastFrame - LOGOUT_MS && lines.none { it.part == "input" && " down" in it.text && it.time.boot in press + 1..lastFrame }
+    }
 
     /** [silent] began as the world was left: the way to the character screen. */
     private fun leftWorld(lines: List<DebugLine>, silent: DebugLine): Boolean {
