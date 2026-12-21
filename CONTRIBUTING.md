@@ -6,7 +6,7 @@ Help us get ForeverGo running on more Android phones and tablets. If the game wo
 
 **Contributions are limited to the ForeverGo app.** Test a device, share your findings or submit an app fix with tests. The ForeverGo team maintains the website and knowledge base.
 
-**Only have a few minutes?** Tell us your exact phone model, chip or GPU if known, Android version, ForeverGo version, what you tried and how far you got in the [ForeverGo Discord](https://discord.gg/dxD5qAEGK). Say whether you used Automatic. If you already hit a freeze or reboot, report it now and skip further attempts.
+**Only have a few minutes?** Tell us your exact phone model, chip or GPU if known, Android version, ForeverGo version, what you tried and how far you got in the [ForeverGo Discord](https://discord.gg/CZVhmYg8qa). Say whether you used Automatic. If you already hit a freeze or reboot, report it now and skip further attempts.
 
 A real example is [the Pixel 9 Pro XL investigation](https://github.com/racha/ForeverGo/pull/2). A contributor got in, moved around and reported lag. The wrapper and texture conversion work helped us support Mali. That first working configuration was worth sharing before anyone had solved performance.
 
@@ -93,7 +93,7 @@ If your phone offers another compatible driver, use it as B in the test above. A
 
 ## Send your findings
 
-Use the [Discord help forum](https://discord.gg/dxD5qAEGK) for setup, working devices, failed attempts and tuning. Search for your model first. Reply in the same thread as you learn more. For a reproducible bug, [check existing issues](https://github.com/racha/ForeverGo/issues) and add evidence there or [open a bug report](https://github.com/racha/ForeverGo/issues/new?template=bug_report.yml). Link the two reports where appropriate. Only post information you are comfortable making public.
+Use the [Discord help forum](https://discord.gg/CZVhmYg8qa) for setup, working devices, failed attempts and tuning. Search for your model first. Reply in the same thread as you learn more. For a reproducible bug, [check existing issues](https://github.com/racha/ForeverGo/issues) and add evidence there or [open a bug report](https://github.com/racha/ForeverGo/issues/new?template=bug_report.yml). Link the two reports where appropriate. Only post information you are comfortable making public.
 
 ```text
 [Working / partial / blocked / regression] Model · GPU · ForeverGo version

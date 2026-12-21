@@ -6,7 +6,7 @@
 
 **World of Warcraft: Forever with touch controls on Android.**
 
-[![release](https://img.shields.io/github/v/release/racha/ForeverGo?label=release&color=b08850)](https://github.com/racha/ForeverGo/releases/latest) [![downloads](https://img.shields.io/github/downloads/racha/ForeverGo/total?label=downloads&color=1689b0)](https://github.com/racha/ForeverGo/releases) [![license](https://img.shields.io/github/license/racha/ForeverGo?label=license&color=555)](LICENSE) [![Discord](https://img.shields.io/discord/1581989614388772996?label=Discord&logo=discord&logoColor=white&color=5865F2)](https://discord.gg/dxD5qAEGK)
+[![release](https://img.shields.io/github/v/release/racha/ForeverGo?label=release&color=b08850)](https://github.com/racha/ForeverGo/releases/latest) [![downloads](https://img.shields.io/github/downloads/racha/ForeverGo/total?label=downloads&color=1689b0)](https://github.com/racha/ForeverGo/releases) [![license](https://img.shields.io/github/license/racha/ForeverGo?label=license&color=555)](LICENSE) [![Discord](https://img.shields.io/discord/1581989614388772996?label=Discord&logo=discord&logoColor=white&color=5865F2)](https://discord.gg/CZVhmYg8qa)
 
 <img src=".github/readme/home.jpg" alt="ForeverGo in Silverpine Forest: unit frames, quests, minimap, move stick and spell wheel" width="900">
 
@@ -35,11 +35,11 @@ Setup guide: [racha.github.io/ForeverGo](https://racha.github.io/ForeverGo).
 
 [Phone checklist and report template](CONTRIBUTING.md) · [Website guide](https://racha.github.io/ForeverGo/testing.html) · [AI agent guide](https://racha.github.io/ForeverGo/agent.html) · [Brief for ChatGPT, Codex or Claude Code](https://raw.githubusercontent.com/racha/ForeverGo/main/DEVICE-AGENT.md)
 
-Help us get ForeverGo running on more Android phones and tablets. Tell us where the game stops or which settings got you into the world. Already playing? [Compare two graphics drivers](CONTRIBUTING.md#compare-graphics-drivers) on the same route and share your FPS, heat and any glitches in [Discord](https://discord.gg/dxD5qAEGK). You can do it all on your phone.
+Help us get ForeverGo running on more Android phones and tablets. Tell us where the game stops or which settings got you into the world. Already playing? [Compare two graphics drivers](CONTRIBUTING.md#compare-graphics-drivers) on the same route and share your FPS, heat and any glitches in [Discord](https://discord.gg/CZVhmYg8qa). You can do it all on your phone.
 
 ## Community
 
-Join the ForeverGo Discord for help, bug reports, testing and chat: [discord.gg](https://discord.gg/dxD5qAEGK)
+Join the ForeverGo Discord for help, bug reports, testing and chat: [discord.gg](https://discord.gg/CZVhmYg8qa)
 
 Share feature suggestions and device compatibility reports there, too. For confirmed bugs, open a [GitHub issue](https://github.com/racha/ForeverGo/issues) with steps to reproduce the problem.
 
@@ -131,7 +131,7 @@ These reports come from the two apps ForeverGo is based on, not from ForeverGo i
 
 A phone with the same chip as one that runs may work too, but we can't promise it. The Poco F9 Pro needed a different driver from the other Adreno 840 phones.
 
-To report a phone, post in [Discord](https://discord.gg/dxD5qAEGK) with your phone model, chip or GPU, RAM, Android version, ForeverGo version, graphics wrapper and driver, and how far you got. Leave out account details, login codes and raw logs.
+To report a phone, post in [Discord](https://discord.gg/CZVhmYg8qa) with your phone model, chip or GPU, RAM, Android version, ForeverGo version, graphics wrapper and driver, and how far you got. Leave out account details, login codes and raw logs.
 
 ## Building from source
 

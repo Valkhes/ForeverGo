@@ -127,8 +127,8 @@ jobs:
         if: contains(env.TAG, '-beta')
         run: |
           notes=.github/release-notes.md
-          if ! grep -Fq 'https://discord.gg/dxD5qAEGK' "$notes"; then
-            printf '\nPlease report your test results in the [ForeverGo Discord](https://discord.gg/dxD5qAEGK). Include your phone model, GPU and Android version.\n' >> "$notes"
+          if ! grep -Fq 'https://discord.gg/CZVhmYg8qa' "$notes"; then
+            printf '\nPlease report your test results in the [ForeverGo Discord](https://discord.gg/CZVhmYg8qa). Include your phone model, GPU and Android version.\n' >> "$notes"
           fi
 
       - name: Publish the release

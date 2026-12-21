@@ -4,7 +4,7 @@ This file is the session brief for an AI agent that helps one player test Foreve
 
 **This file** · https://raw.githubusercontent.com/racha/ForeverGo/main/DEVICE-AGENT.md
 
-**Links** · [Source](https://github.com/racha/ForeverGo) · [Short page for players](https://racha.github.io/ForeverGo/agent.html) · [Phone-only checklist](https://github.com/racha/ForeverGo/blob/main/CONTRIBUTING.md) · [Releases](https://github.com/racha/ForeverGo/releases) · [Account safety](https://racha.github.io/ForeverGo/account-safety.html) · [Discord](https://discord.gg/dxD5qAEGK)
+**Links** · [Source](https://github.com/racha/ForeverGo) · [Short page for players](https://racha.github.io/ForeverGo/agent.html) · [Phone-only checklist](https://github.com/racha/ForeverGo/blob/main/CONTRIBUTING.md) · [Releases](https://github.com/racha/ForeverGo/releases) · [Account safety](https://racha.github.io/ForeverGo/account-safety.html) · [Discord](https://discord.gg/CZVhmYg8qa)
 
 Written for **0.0.1-beta.4.3**, on 20 December 2026. Check the installed version first. Menu names, package IDs and graphics rules change between versions; when this file and the app disagree, read the source at the tested revision and write down the difference. If a control named here isn't on the screen, skip it and note that.
 
@@ -16,7 +16,7 @@ ForeverGo runs Blizzard's Windows ARM64 client of World of Warcraft: Forever on 
 
 The maintainers have tested one phone themselves, with an Adreno 840. Everything else on the [devices list](https://racha.github.io/ForeverGo/devices.html) comes from players. Nobody can own every phone, so the testing is shared: each player's agent works on the phone in front of it, and the result comes back to everyone as one of these.
 
-- **A device report** in the [Discord help forum](https://discord.gg/dxD5qAEGK): works, partly works or doesn't, with the settings and numbers.
+- **A device report** in the [Discord help forum](https://discord.gg/CZVhmYg8qa): works, partly works or doesn't, with the settings and numbers.
 - **A GitHub issue** for a bug that can be repeated, with reviewed lines from a debug report.
 - **A pull request** with an app fix or a device profile and its test. Pull requests from outside go to the `beta4` branch.
 
@@ -538,7 +538,7 @@ The last line must show a version name ending in `-dev`. Never use `installDebug
 
 Give the player both drafts at the end of every session, also when it was cut short. Mark what you saw yourself, what the player told you, and what you only suspect. Keep failed and neutral runs in. They are drafts: the player reads them and decides what is posted, and posts it themselves unless they tell you to for that one message.
 
-**Short post for the [Discord help forum](https://discord.gg/dxD5qAEGK):**
+**Short post for the [Discord help forum](https://discord.gg/CZVhmYg8qa):**
 
 ```text
 [Works / partly / doesn't work / got worse] Phone model · GPU · Android · ForeverGo version
