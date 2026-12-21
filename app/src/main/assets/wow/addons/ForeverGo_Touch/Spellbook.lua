@@ -1086,7 +1086,10 @@ local function build()
 	banner.text:SetText(T.combat)
 	banner:Hide()
 
+	-- The app's Back is Escape: through a binding, or the game takes it and opens its menu.
+	CreateFrame("Button", "ForeverGoBookEscape", book):SetScript("OnClick", function() Book.Close(true) end)
 	book:SetScript("OnShow", function()
+		ns.BindEscape(book, "ForeverGoBookEscape")
 		layer.front()
 		paintTitle()
 		paintCombat()
@@ -1094,6 +1097,7 @@ local function build()
 		ns.Fire("FWT_SPELLBOOK")
 	end)
 	book:SetScript("OnHide", function()
+		ns.BindEscape(book)
 		cancelChoice()
 		press, hover, fling, heldCell = nil, nil, nil, nil
 		hideTip()

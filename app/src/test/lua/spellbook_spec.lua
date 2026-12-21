@@ -184,6 +184,7 @@ local mouseFocus = UIParent
 GetMouseFoci = function() return { mouseFocus } end
 UIErrorsFrame = { AddMessage = function(_, msg) uiErrors[#uiErrors + 1] = msg end }
 local hubOpen, hubPages, entered, editBack = false, {}, 0, nil
+local escapes = {}
 local ns = {
 	app = {}, char = {},
 	Place = function() return { point = "CENTER", x = 0, y = 0 } end,
@@ -217,6 +218,7 @@ local ns = {
 	AddQuick = function(entry) if quickN >= 3 then return false end quickN = quickN + 1 quickList[quickN] = entry return quickN end,
 	RemoveQuick = function(i) removedQuick[#removedQuick + 1] = i table.remove(quickList, i) quickN = quickN - 1 return true end,
 	Rect = function() end,
+	BindEscape = function(owner, target) escapes[owner] = target end,
 }
 local function fire(e, ...) for _, fn in ipairs(listeners[e] or {}) do fn(...) end end
 ns.Fire = fire
@@ -324,6 +326,11 @@ eq(p[1], "TOPLEFT") eq(p[2], UIParent) eq(p[3], "TOPLEFT") near(p[4], 20 / (0.8 
 assert(-p[5] * 0.8 * DP - 16 * 0.8 * DP >= 20 + 4 * DP - 1e-9, "the whole crest on screen, 4 dp clear")
 near(bookFrame.h, (768 - topY - 20) / (0.8 * DP), "crest-clear top to the bottom safe inset")
 eq(Book.Active(), true) eq(Book.Frame(), bookFrame)
+-- The app's Back is Escape: while the book shows it closes the book, not the game menu behind it.
+eq(escapes[bookFrame], "ForeverGoBookEscape", "Escape is bound while the book shows")
+frames.ForeverGoBookEscape.scripts.OnClick()
+eq(bookFrame.shown, false, "Escape closes the book") eq(escapes[bookFrame], nil, "Escape goes back to the game")
+Book.Open()
 -- The dock edge for the beacon: the book's right edge plus its side tabs, in UIParent units; 0 when it is not shown.
 bookFrame.GetRight = function() return 410 end
 near(Book.Right(), (410 + 40) * 0.8 * DP)
