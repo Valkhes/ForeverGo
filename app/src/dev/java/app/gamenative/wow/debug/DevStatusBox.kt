@@ -30,7 +30,7 @@ import app.gamenative.wow.ui.theme.Fw
  * The box with the traffic light over every screen of a Dev build, from [DevStatus]. A plain view on each activity's
  * window, so the game screen needs no change. The text and the step before it wrap onto as many lines as they need, so
  * the box grows with them. Between two statuses it draws once a minute, for the age. The square on its right is [DevTest]'s play/pause; every other touch goes
- * through to the screen below, as before.
+ * through to the screen below, as before. The launcher moves its content below the box ([DevScreens.statusBoxBottom]); the game stays under it.
  */
 @SuppressLint("ViewConstructor")
 internal class DevStatusBox(context: Context) : View(context) {
@@ -75,6 +75,7 @@ internal class DevStatusBox(context: Context) : View(context) {
         test = DevTest.load(context)
         status = test.shown(DevStatus.load(context))
         visibility = if (status == null) GONE else VISIBLE
+        if (status == null) DevScreens.statusBoxBottom = 0
         val now = System.currentTimeMillis()
         contentDescription = status?.let { if (isStale(it, now)) STALE else "${it.light.name.lowercase()}: ${it.text}" }
         val action = if (test.isRunning) "Pause tests" else "Play tests"
@@ -90,8 +91,13 @@ internal class DevStatusBox(context: Context) : View(context) {
         ViewCompat.requestApplyInsets(this)
     }
 
+    override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) {
+        DevScreens.statusBoxBottom = bottom + (GAP * dp).toInt()
+    }
+
     override fun onDetachedFromWindow() {
         removeCallbacks(tick)
+        DevScreens.statusBoxBottom = 0
         super.onDetachedFromWindow()
     }
 
