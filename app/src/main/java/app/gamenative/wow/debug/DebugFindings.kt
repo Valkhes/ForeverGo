@@ -73,7 +73,7 @@ internal object DebugFindings {
         }
         add("black", picture { "picture is black" in it.text && !opening(lines, pictures, it) }) { "The picture went black" }
         add("frozen", picture { "hasn't changed" in it.text }) { "The picture froze while the game kept running" }
-        add("no_frames", picture { it.text.startsWith("no frame") && !quitting(lines, it) && !loggingOut(lines, it) }) { "The game stopped drawing: ${it.text}" }
+        add("no_frames", picture { it.text.startsWith("no frame") && !quitting(lines, it) && !loggingOut(lines, it) && !changingScreen(lines, it) }) { "The game stopped drawing: ${it.text}" }
         add("heat", first { line -> line.part == "phone" && HOT.any { "thermal $it" in line.text } }) { "The phone got too hot and slowed down" }
         add("low_memory", first { it.part == "phone" && ("(LOW)" in it.text || "out of memory" in it.text) }) { "The phone ran low on memory" }
         add("network", first { it.part == "phone" && it.text.startsWith("network lost") }) { "The network connection was lost" }
@@ -136,6 +136,18 @@ internal object DebugFindings {
         val back = later.firstOrNull { it.text.startsWith("frames again") }?.time?.boot ?: return false
         val next = later.firstOrNull { it.time.boot > back && SILENT.containsMatchIn(it.text) } ?: return false
         return back <= lastFrame + QUIT_MS && world(lines, next.time.boot)?.text == LEFT
+    }
+
+    /**
+     * After the world was left, the player pressed as the picture stopped and it came back: the character screen went to the
+     * login screen or the world. The addon isn't loaded there, so that press is all that tells it from a hang.
+     */
+    private fun changingScreen(lines: List<DebugLine>, silent: DebugLine): Boolean {
+        val lastFrame = lastFrame(silent) ?: return false
+        if (world(lines, silent.time.boot)?.text != LEFT || !askedToQuit(lines, lastFrame, null)) return false
+
+        val back = lines.firstOrNull { it.part == "frames" && it.time.boot >= silent.time.boot && it.text.startsWith("frames again") } ?: return false
+        return back.time.boot <= lastFrame + QUIT_MS
     }
 
     /** [silent] began as the world was left: the way to the character screen. */

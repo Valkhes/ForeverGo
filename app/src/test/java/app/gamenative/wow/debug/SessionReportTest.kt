@@ -207,6 +207,23 @@ class SessionReportTest {
         assertEquals("black in the world", listOf("black"), found(frames(150_000, "the picture is black"), frames(151_000, "the picture is back")))
     }
 
+    /** A real session (Dev 199 on an S26 Ultra): logout, Back on the character screen to the login screen, quit there. Times in ms since the game started. */
+    @Test fun theWayFromTheCharacterScreenToTheLoginScreenIsNoFinding() {
+        fun frames(at: Long, text: String) = line(at, "frames", text)
+        fun tap(at: Long) = line(at, "input", "finger 0 down at 509,1367, 0 ms after the first")
+        val logout = listOf(line(0, "session", "game start"), frames(20, "first frame, 1472x652, stride 1472"), line(1_386_422, "addon", "state: world left"),
+            frames(1_390_391, "no frame from the game for 3400 ms"), frames(1_396_201, "frames again after 9210 ms"), frames(1_396_201, "the picture is black"), frames(1_397_217, "the picture is back"))
+        val stop = frames(1_410_627, "no frame from the game for 2693 ms")
+        fun quit(at: Long) = listOf(tap(at), frames(at + 3_855, "no frame from the game for 3797 ms"), ended(at + 6_351, 0))
+        var n = 0
+        fun found(vararg lines: String, quitAt: Long = 1_424_967) = report(session("20260101-000005-%03d".format(n++), *(logout + lines + quit(quitAt)).sorted().toTypedArray())).findings.map { it.id }
+
+        assertEquals(emptyList<String>(), found(tap(1_407_887), stop, frames(1_413_362, "frames again after 5428 ms")))
+        assertEquals("nobody pressed", listOf("no_frames"), found(stop, frames(1_413_362, "frames again after 5428 ms")))
+        assertEquals("pressed on a picture that had stopped", listOf("no_frames"), found(tap(1_410_000), stop, frames(1_413_362, "frames again after 5428 ms")))
+        assertEquals("back too late", listOf("no_frames"), found(tap(1_407_887), stop, frames(1_450_000, "frames again after 42066 ms"), quitAt = 1_460_000))
+    }
+
     /** Left the world at 20 s, the character screen drew from 24 s and stopped at 90 s, the app was asked to close at 105 s. */
     @Test fun aHangOnTheCharacterScreenIsListedThoughThePlayerThenQuit() {
         fun frames(at: Long, text: String) = line(at, "frames", text)
