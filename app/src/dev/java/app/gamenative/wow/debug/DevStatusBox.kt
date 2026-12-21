@@ -6,10 +6,12 @@ import android.app.Application
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
+import android.graphics.Path
 import android.os.Bundle
 import android.text.TextPaint
 import android.text.TextUtils
 import android.view.Gravity
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
@@ -18,6 +20,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.core.content.res.ResourcesCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat
 import androidx.core.view.updateLayoutParams
 import app.gamenative.R
 import app.gamenative.wow.debug.DevStatus.Light
@@ -26,7 +29,8 @@ import app.gamenative.wow.ui.theme.Fw
 /**
  * The box with the traffic light over every screen of a Dev build, from [DevStatus]. A plain view on each activity's
  * window, so the game screen needs no change. Its size never changes: a new status only draws it again, and between two
- * statuses it draws once a minute, for the age.
+ * statuses it draws once a minute, for the age. The square on its right is [DevTest]'s play/pause; every other touch goes
+ * through to the screen below, as before.
  */
 @SuppressLint("ViewConstructor")
 internal class DevStatusBox(context: Context) : View(context) {
@@ -44,7 +48,9 @@ internal class DevStatusBox(context: Context) : View(context) {
         fontFeatureSettings = "tnum"
     }
     private val tick = Runnable(::refresh)
+    private val glyph = Path()
     private var status: DevStatus? = null
+    private var test = DevTest(DevTest.State.RUNNING)
 
     init {
         isFocusable = false
@@ -58,12 +64,15 @@ internal class DevStatusBox(context: Context) : View(context) {
 
     fun refresh() {
         removeCallbacks(tick)
-        status = DevStatus.load(context)
+        test = DevTest.load(context)
+        status = test.shown(DevStatus.load(context))
         visibility = if (status == null) GONE else VISIBLE
         val now = System.currentTimeMillis()
-        contentDescription = status?.let { if (it.isStale(now)) STALE else "${it.light.name.lowercase()}: ${it.text}" }
+        contentDescription = status?.let { if (isStale(it, now)) STALE else "${it.light.name.lowercase()}: ${it.text}" }
+        val action = if (test.isRunning) "Pause tests" else "Play tests"
+        ViewCompat.replaceAccessibilityAction(this, AccessibilityActionCompat.ACTION_CLICK, action) { _, _ -> performClick() }
         invalidate()
-        status?.takeUnless { it.isStale(now) }?.let { postDelayed(tick, 60_000 - (now - it.atMs).coerceAtLeast(0) % 60_000) }
+        status?.takeUnless { isStale(it, now) }?.let { postDelayed(tick, 60_000 - (now - it.atMs).coerceAtLeast(0) % 60_000) }
     }
 
     override fun onAttachedToWindow() {
@@ -77,8 +86,31 @@ internal class DevStatusBox(context: Context) : View(context) {
         super.onDetachedFromWindow()
     }
 
+    /** The owner's pause or a wait for their go is never stale. */
+    private fun isStale(status: DevStatus, nowMs: Long) = test.isRunning && status.isStale(nowMs)
+
+    override fun onTouchEvent(event: MotionEvent): Boolean {
+        val inButton = event.x >= width - BUTTON * dp && event.y <= BUTTON * dp
+        return when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> inButton
+            MotionEvent.ACTION_UP -> true.also { if (inButton) performClick() }
+            else -> true
+        }
+    }
+
+    override fun performClick(): Boolean {
+        super.performClick()
+        val test = DevTest.press(context, System.currentTimeMillis())
+        // Scripts read this to tell the owner's one allowed touch from the owner taking the phone.
+        val line = "Status box ${if (test.isRunning) "▶" else "⏸"} pressed by the owner, tests ${test.state.key}"
+        DevLog.session(line)
+        DebugParts.session.log { line }
+        refreshAll()
+        return true
+    }
+
     override fun onMeasure(widthSpec: Int, heightSpec: Int) {
-        val width = (WIDTH * dp).toInt().coerceAtMost(MeasureSpec.getSize(widthSpec))
+        val width = ((WIDTH + GAP + BUTTON) * dp).toInt().coerceAtMost(MeasureSpec.getSize(widthSpec))
         setMeasuredDimension(width, (2 * ROW * dp + BAR * dp).toInt())
     }
 
@@ -86,14 +118,16 @@ internal class DevStatusBox(context: Context) : View(context) {
         val status = status ?: return
         val (light, text, _, step, steps) = status
         val now = System.currentTimeMillis()
-        val stale = status.isStale(now)
+        val stale = isStale(status, now)
+        val width = width - (GAP + BUTTON) * dp
+        button(canvas, width + GAP * dp)
         val before = status.before?.takeUnless { stale || light == Light.GREEN }
         val bar = steps > 0 && !stale
         val rows = (if (before == null) ROW else ROW * 1.8f) * dp
         val height = rows + if (bar) BAR * dp else 0f
 
         fill.color = Fw.Ground.copy(alpha = 0.8f).toArgb()
-        canvas.drawRoundRect(0f, 0f, width.toFloat(), height, 8 * dp, 8 * dp, fill)
+        canvas.drawRoundRect(0f, 0f, width, height, 8 * dp, 8 * dp, fill)
         edge.strokeWidth = dp
         canvas.drawRoundRect(dp / 2, dp / 2, width - dp / 2, height - dp / 2, 8 * dp, 8 * dp, edge)
 
@@ -114,6 +148,30 @@ internal class DevStatusBox(context: Context) : View(context) {
         canvas.drawRoundRect(10 * dp, rows - dp, width - 10 * dp, rows + dp, dp, dp, fill)
         fill.color = light.colour.toArgb()
         canvas.drawRoundRect(10 * dp, rows - dp, 10 * dp + (width - 20 * dp) * step / steps, rows + dp, dp, dp, fill)
+    }
+
+    /** ⏸ while a test runs, ▶ while it waits for the owner. */
+    private fun button(canvas: Canvas, left: Float) {
+        val size = BUTTON * dp
+        fill.color = Fw.Ground.copy(alpha = 0.8f).toArgb()
+        canvas.drawRoundRect(left, 0f, left + size, size, 8 * dp, 8 * dp, fill)
+        edge.strokeWidth = dp
+        canvas.drawRoundRect(left + dp / 2, dp / 2, left + size - dp / 2, size - dp / 2, 8 * dp, 8 * dp, edge)
+        fill.color = (if (test.isRunning) Fw.Bone else Fw.Warn).toArgb()
+        val x = left + size / 2
+        val y = size / 2
+        val r = 9 * dp
+        glyph.reset()
+        if (test.isRunning) {
+            glyph.addRect(x - r * 0.8f, y - r, x - r * 0.25f, y + r, Path.Direction.CW)
+            glyph.addRect(x + r * 0.25f, y - r, x + r * 0.8f, y + r, Path.Direction.CW)
+        } else {
+            glyph.moveTo(x - r * 0.7f, y - r)
+            glyph.lineTo(x + r, y)
+            glyph.lineTo(x - r * 0.7f, y + r)
+            glyph.close()
+        }
+        canvas.drawPath(glyph, fill)
     }
 
     private fun line(canvas: Canvas, text: String, start: Float, end: Float, middleDp: Float, colour: Color) {
@@ -141,6 +199,8 @@ internal class DevStatusBox(context: Context) : View(context) {
 
     companion object {
         private const val WIDTH = 340
+        private const val GAP = 4
+        private const val BUTTON = 48
         private const val ROW = 24f
         private const val BAR = 5f
         private const val MAX_TEXT = 40
