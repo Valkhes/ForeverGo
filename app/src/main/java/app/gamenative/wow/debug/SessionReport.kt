@@ -49,6 +49,7 @@ internal class SessionReport(val session: DebugSession, val lines: List<DebugLin
         private val CHUNK = Regex("""\[string ".*"]""")
         private val PLACE = Regex("""^(\[string]:\d+|[^:\n]*?\.(?:lua|xml):\d+): (.*)$""")
         private val RUNTIME = Regex("""^(?:attempt to |bad argument #|table index is |stack overflow|invalid key to 'next'|'for' )[\w #'(),.:?<>-]*$""")
+        private val GAME_ERROR = Regex("""(Lua Error: )([^\r\n]*)""")
         private val STACK_FRAME = Regex("""^(?:\[C]|\(tail call\)|[^"]*?:\d+): (?:in [^"]*|\?)$|^\.\.\.$""")
 
         /** Newest first: the last games, and the app's own last runs. */
@@ -76,20 +77,30 @@ internal class SessionReport(val session: DebugSession, val lines: List<DebugLin
          */
         internal fun withoutFreeText(line: DebugLine): DebugLine {
             val (head, rest) = ADDON_ERROR.find(line.text)?.destructured?.takeIf { line.part == DebugParts.addon.name } ?: return line
-            val pieces = rest.split(" < ").map { CHUNK.replace(CHUNK_FILE.replace(it, "$1"), "[string]") }
+            val pieces = rest.split(" < ").map(::chunkless)
             val frames = pieces.drop(1).filter(STACK_FRAME::matches)
             if (head == "blocked: ") return line.copy(text = (listOf(head + pieces.first()) + frames).joinToString(" < "))
 
-            var message = pieces.first()
+            return line.copy(text = (listOf(head + errorText(pieces.first())) + frames).joinToString(" < "))
+        }
+
+        /** One of the game's own logs, the same way: its Lua errors keep their places, and no chunk keeps its name. */
+        internal fun gameLog(text: String) = chunkless(GAME_ERROR.replace(text) { it.groupValues[1] + errorText(it.groupValues[2]) })
+
+        /** A Lua error's places, then its message only when the Lua runtime wrote it. */
+        private fun errorText(error: String): String {
+            var message = chunkless(error)
             var places = ""
             while (true) {
                 val (place, after) = PLACE.find(message)?.destructured ?: break
                 places += "$place: "
                 message = after
             }
-            val text = places + if (message.length <= 160 && RUNTIME.matches(message)) message else "(text left out)"
-            return line.copy(text = (listOf(head + text) + frames).joinToString(" < "))
+            return places + if (message.length <= 160 && RUNTIME.matches(message)) message else "(text left out)"
         }
+
+        /** A chunk named after a typed command can hold chat; one loaded from a file keeps the file's name. */
+        private fun chunkless(text: String) = CHUNK.replace(CHUNK_FILE.replace(text, "$1"), "[string]")
 
         /** The addon's own copy of its log, for what never came through the picture: combat, and lines lost in a gap. */
         private fun missing(session: DebugSession, timeline: List<DebugLine>, saved: List<Pair<Long, DebugLine>>): List<DebugLine> {

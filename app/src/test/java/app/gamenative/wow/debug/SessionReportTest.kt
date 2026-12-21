@@ -270,6 +270,7 @@ class SessionReportTest {
         gameFile("WTF/Account/126809765#1/Sample Realm/Samplechar/AddOns.txt", "")
         gameFile("WTF/Account/126809765#1/SavedVariables/ForeverGo.lua", "ForeverGoDebug = {\n\"~${WALL / 1000 + 1} 1000\",\n\"1100 test I $SAVED_PLANT\",\n}\n")
         gameFile("Logs/Client.log", planted)
+        gameFile("Logs/General.log", "12/21 06:06:30.078  [E][Lua] Lua Error: [string \"error(\"Zandrel whispers\")\"]:1: Zandrel whispers\r\n[C]: in function 'RunScript'\r\n[string \"/w Zandrel hi\"]:1: in main chunk\r\n")
         gameFile("Logs/WoWChatLog.txt", "Friend says: hello")
         gameFile("Logs/WoWCombatLog.txt", "Friend hits")
         gameFile("Logs/$CHAT.txt", CHAT)
@@ -293,7 +294,8 @@ class SessionReportTest {
             assertFalse("$secret in the name $name", name.contains(secret, ignoreCase = true))
         }
         for (name in listOf("summary.txt", "summary.json", "timeline.log", "wine.log", "logcat.log", "vulkan_phone.json", "marks/1/state.txt", "parts/addon.log", "game/Logs/Client.log", "game/Errors/1.txt")) assertTrue("$name in ${files.keys}", name in files)
-        assertEquals("no pictures, only the logs we know", emptyList<String>(), files.keys.filter { it.endsWith(".jpg") || it.startsWith("game/Logs/") && it != "game/Logs/Client.log" })
+        assertEquals("no pictures, only the logs we know", emptyList<String>(), files.keys.filter { it.endsWith(".jpg") || it.startsWith("game/Logs/") && it !in setOf("game/Logs/Client.log", "game/Logs/General.log") })
+        assertEquals("12/21 06:06:30.078  [E][Lua] Lua Error: [string]:1: (text left out)\r\n[C]: in function 'RunScript'\r\n[string]:1: in main chunk\r\n", String(files.getValue("game/Logs/General.log")))
         assertTrue(String(files.getValue("timeline.log")).contains("[battletag]"))
         val json = JSONObject(String(files.getValue("summary.json")))
         assertEquals(1, json.getInt("version"))

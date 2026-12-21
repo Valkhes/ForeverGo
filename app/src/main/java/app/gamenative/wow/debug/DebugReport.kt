@@ -100,8 +100,8 @@ object DebugReport {
             otherwise
         }
         fun put(name: String, read: () -> String) = part(name, "", read).let { if (it.isNotEmpty()) files[name] = it }
-        fun putFile(name: String, file: File) {
-            if (file.isFile) put(name) { tail(file) }
+        fun putFile(name: String, file: File, clean: (String) -> String = { it }) {
+            if (file.isFile) put(name) { clean(tail(file)) }
         }
 
         val sessions = part("sessions", emptyList()) { SessionReport.all(context, gameFolder) }
@@ -150,9 +150,9 @@ object DebugReport {
         putFile("wine_debug.log.1", File(wineLogs, WineFlightRecorder.DEBUG_PREVIOUS))
         newest(File(external, "crash_logs"), 5) { CRASH_LOG.matches(it.name) }.forEach { putFile("crash_logs/${it.name}", it) }
         gameFolder?.let { game ->
-            gameLogs(game).forEach { (name, file) -> putFile("game/Logs/$name", file) }
+            gameLogs(game).forEach { (name, file) -> putFile("game/Logs/$name", file, SessionReport::gameLog) }
             // A crash report's name is the player's to change; its number is the order, newest first.
-            newest(File(game, "Errors"), 5) { it.extension.lowercase() == "txt" }.forEachIndexed { index, file -> putFile("game/Errors/${index + 1}.txt", file) }
+            newest(File(game, "Errors"), 5) { it.extension.lowercase() == "txt" }.forEachIndexed { index, file -> putFile("game/Errors/${index + 1}.txt", file, SessionReport::gameLog) }
         }
         if (broken.isNotEmpty()) files["summary_missing.txt"] = broken.toString()
 
