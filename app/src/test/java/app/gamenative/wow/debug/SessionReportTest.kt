@@ -182,6 +182,21 @@ class SessionReportTest {
         assertEquals("away for too long", listOf("no_frames"), found(start + logout + again(706_000) + frames(709_000, "no frame from the game for 2926 ms") + ended(720_000, 0)))
     }
 
+    /** A real session (Dev 199 on an S26 Ultra): logout, the character screen's first picture black for a second, quit there. Times in ms since the game started. */
+    @Test fun aBlackFirstPictureOnTheCharacterScreenIsNoFinding() {
+        fun frames(at: Long, text: String) = line(at, "frames", text)
+        val world = listOf(line(0, "session", "game start"), frames(14_074, "first frame, 1472x652, stride 1472"), line(64_541, "addon", "state: world entered (login), zone nil, map 1414, instance none , difficulty 0"))
+        val logout = listOf(line(219_218, "addon", "state: world left"), frames(222_751, "no frame from the game for 3680 ms"), frames(227_587, "frames again after 8516 ms"))
+        val quit = listOf(frames(261_025, "no frame from the game for 2646 ms"), ended(269_546, 0), line(269_732, "app", "Closing the game: FINISHED after 11326 ms"))
+        var n = 0
+        fun found(vararg lines: String) = report(session("20260101-000004-%03d".format(n++), *(world + logout + lines + quit).sorted().toTypedArray())).findings.map { it.id }
+
+        assertEquals(emptyList<String>(), found(frames(227_587, "the picture is black"), frames(228_600, "the picture is back")))
+        assertEquals("black for longer", listOf("black"), found(frames(227_587, "the picture is black"), frames(234_000, "the picture is back")))
+        assertEquals("black later on the character screen", listOf("black"), found(frames(240_000, "the picture is black"), frames(241_000, "the picture is back")))
+        assertEquals("black in the world", listOf("black"), found(frames(150_000, "the picture is black"), frames(151_000, "the picture is back")))
+    }
+
     /** Left the world at 20 s, the character screen drew from 24 s and stopped at 90 s, the app was asked to close at 105 s. */
     @Test fun aHangOnTheCharacterScreenIsListedThoughThePlayerThenQuit() {
         fun frames(at: Long, text: String) = line(at, "frames", text)
