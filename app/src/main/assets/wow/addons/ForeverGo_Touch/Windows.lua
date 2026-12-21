@@ -33,6 +33,8 @@ local MAPS = { WorldMapFrame = true, QuestLogFrame = true, PlayerTalentFrame = t
 local TALENT_HOSTS = { PlayerSpellsFrame = true }
 local TALENTS = { PlayerSpellsFrame = true, PlayerTalentFrame = true, TalentFrame = true, ClassTalentFrame = true }
 local AREAS = { left = true, doublewide = true, center = true, centerOrLeft = true }
+-- The window that moves to the right edge while ns.bagsLeft is set, and off the screen while ns.gearOpen is (Bags.lua).
+local BESIDE_BAGS = "ProfessionsFrame"
 local CHILDREN = { MailFrame = "OpenMailFrame" }
 -- Icon pickers that open beside their window and inherit its scale: the equipment set's and the bank tabs'.
 local POPUPS = {
@@ -336,6 +338,8 @@ local function leftInset()
 	return math.max(left, to + ns.Dp(KEYS_GAP_DP))
 end
 
+ns.LeftInset = leftInset
+
 -- Phone grid, UIParent units. T and B are the 10 dp sheet insets.
 local function sheetInsets()
 	return leftInset(), ns.Dp(10), ns.Dp(10)
@@ -421,10 +425,18 @@ local function dockPanel(name)
 	if math.abs(frame:GetScale() - s) > 0.001 then frame:SetScale(s) end
 	setChildScale(name, s)
 	frame:ClearAllPoints()
-	frame:SetPoint("TOPLEFT", UIParent, "TOPLEFT", left / s, -top / s)
-	entry.applied, rights[name] = true, left + union * s
+	local beside = name == BESIDE_BAGS and ns.bagsLeft
+	-- Off the screen, not hidden: hiding it closes the trade skill, and its enchant may still wait for an item.
+	local away = name == BESIDE_BAGS and ns.gearOpen
+	local x = away and W or beside and math.max(left, W - ns.Grid().R - union * s) or left
+	frame:SetPoint("TOPLEFT", UIParent, "TOPLEFT", x / s, -top / s)
+	entry.applied, rights[name] = true, not away and x + union * s or nil
 	closeTargets(name, ns.On("bigClose"))
 	syncHits(name)
+	if not beside or ns.panelLeft == x then return end
+
+	ns.panelLeft = x
+	ns.Fire("FWT_DOCK_CHANGED")
 end
 
 local function note(name, what)
@@ -455,7 +467,8 @@ local function apply(name, force)
 
 	if entry.kind == "panel" then
 		local first = lead()
-		if first and first ~= frame and UIPanelWindows and UIPanelWindows[name] then
+		local forGear = ns.gearOpen and name == "CharacterFrame"
+		if first and first ~= frame and not forGear and UIPanelWindows and UIPanelWindows[name] then
 			note(name, "left alone, another window leads")
 			return restore(name)
 		end
@@ -507,6 +520,20 @@ local function syncSheet(open)
 
 	sheetOpen = open
 	if ns.Fire then ns.Fire("FWT_SHEET", open) end
+end
+
+-- The highest strata an open window of the game's is in, or nil when none is open. Read by ours (ns.Layer), to cover them.
+function ns.WindowStrata()
+	local best = 0
+	local function add(frame)
+		if not (frame and frame:IsShown()) then return end
+
+		local strata = frame:GetFrameStrata()
+		for i = best + 1, #STRATA do if STRATA[i] == strata then best = i end end
+	end
+	for _, window in pairs(info) do if window.kind == "panel" then add(window.frame) end end
+
+	return STRATA[best]
 end
 
 -- Our frame only. Mouse stays off so a tap passes through the dim to the world.
@@ -604,11 +631,12 @@ local function signature(name)
 	local frame = info[name].frame
 	if not frame:IsShown() then return "" end
 
+	local beside = name == BESIDE_BAGS and ns.bagsLeft
 	local w, h = num(frame:GetWidth()), num(frame:GetHeight())
 	local _, _, _, x, y = frame:GetPoint(1)
 	x, y = num(x), num(y)
 	-- The anchor too: Blizzard re-places a panel when another one opens, and that must re-dock it.
-	return ("%s:%s:%s:%s:%s:%s:%s:%s:%s:%s"):format(tostring(isMap(name)), tostring(w), tostring(h), tostring(w and unionWidth(name, w)), tostring(h and unionHeight(name, h)), tostring(letterWidth(name)), tostring(popupWidth(name)), tostring(x and math.floor(x + 0.5)), tostring(y and math.floor(y + 0.5)), tostring(frame:GetScale()))
+	return ("%s:%s:%s:%s:%s:%s:%s:%s:%s:%s:%s:%s"):format(tostring(beside), tostring(ns.gearOpen), tostring(isMap(name)), tostring(w), tostring(h), tostring(w and unionWidth(name, w)), tostring(h and unionHeight(name, h)), tostring(letterWidth(name)), tostring(popupWidth(name)), tostring(x and math.floor(x + 0.5)), tostring(y and math.floor(y + 0.5)), tostring(frame:GetScale()))
 end
 
 local function scan()

@@ -384,7 +384,7 @@
     <string name="fw_debugging_on">Fehlersuche an</string>
     <string name="fw_debugging_hint">Einschalten, spielen, bis der Fehler auftritt, dann den Bericht teilen.</string>
     <string name="fw_debug_report_contents">Der Bericht enthält Protokolle und Angaben zu Handy und Spiel. Anmeldedaten, Chat und Namen werden entfernt.</string>
-    <string name="fw_debug_pictures">Bilder können Chat und Namen zeigen. Entferne den Haken bei Bildern, die nicht mitsollen.</string>
+    <string name="fw_debug_pictures">Bilder bleiben auf deinem Handy. Sie sind nicht im Bericht.</string>
     <string name="fw_debug_picture">Problem %1$d</string>
     <string name="fw_debug_delete_title">Protokolle löschen?</string>
     <string name="fw_debug_delete_text">Teile zuerst den Bericht, falls du ihn noch brauchst.</string>
@@ -459,6 +459,8 @@
     <string name="fw_game_session_channel">Spiel läuft</string>
     <string name="fw_game_session_channel_description">Wird angezeigt, solange World of Warcraft läuft, damit es beim Wechseln der Apps weiterläuft.</string>
     <string name="fw_game_session_text">Spiel läuft noch</string>
+    <string name="fw_closing_forced">Vor dem Ende des Speicherns geschlossen. Letzte Änderungen können verloren sein.</string>
+    <string name="fw_closing_unprotected">Android kann das Spiel beenden, bevor es gespeichert hat.</string>
     <string name="fw_game_session_exit">Spiel beenden</string>
     <string name="fw_game_up_to_date">Spiel ist aktuell</string>
     <string name="fw_game_update_1_s_available">Spiel-Update %1$s verfügbar</string>
@@ -910,10 +912,12 @@
     <string name="fw_gpu_warning_title">Ungeprüfte GPU</string>
     <string name="fw_gpu_unverified">%1$s · Das Spiel kann auf dieser GPU abstürzen oder Grafikfehler anzeigen.</string>
     <string name="fw_mali_unsupported">%1$s · Automatisch verwendet den Systemtreiber. PanVK benötigt Android 12 oder neuer sowie ein kompatibles Mali-Modell.</string>
-    <string name="fw_mali_driver">PanVK ist experimentell und kann dein Gerät neu starten. Frame-Generierung ist auf Mali aus.</string>
+    <string name="fw_mali_driver">PanVK ist experimentell und kann dein Gerät neu starten.</string>
     <string name="fw_panvk_experimental">%1$s · Experimentell</string>
     <string name="fw_experimental_driver_title">Experimentelles %1$s aktivieren?</string>
     <string name="fw_experimental_driver_warning">Dieser Treiber kann das Spiel zum Absturz bringen, dein Gerät einfrieren oder neu starten. Öffne in diesem Fall wieder Einstellungen → Grafik und setze Wrapper und Treiber auf Automatisch zurück.</string>
+    <string name="fw_added_driver_title">%1$s verwenden?</string>
+    <string name="fw_added_driver_warning">Dieser Treiber läuft als Code auf deinem Handy, mit den Rechten von ForeverGo. Nutze ihn nur aus einer Quelle, der du vertraust.</string>
     <string name="fw_enable_driver">Treiber aktivieren</string>
     <string name="fw_panvk_check">PanVK wird geprüft…</string>
     <string name="fw_panvk_fallback">PanVK konnte nicht starten. Für diesen Start wird der Systemtreiber versucht.</string>

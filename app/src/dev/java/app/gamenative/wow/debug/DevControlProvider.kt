@@ -36,6 +36,9 @@ import timber.log.Timber
  *
  * `--method status --arg 'red|Comparing ZeroFG|3/8'` shows the owner what is going on ([DevStatusBox]): red, yellow or green,
  * a text without `|`, and how far it is if that is known. `--arg off` hides it.
+ *
+ * `--method test_state` answers `running`, `paused` or `ready` ([DevTest], the box's play/pause), also as the bundle's own
+ * `test_state`. `--arg ready` asks the owner for a go, `--arg running` starts without one. Every answer carries it.
  */
 class DevControlProvider : ContentProvider() {
     override fun onCreate(): Boolean {
@@ -45,6 +48,7 @@ class DevControlProvider : ContentProvider() {
 
     override fun call(method: String, arg: String?, extras: Bundle?): Bundle {
         requireAdb()
+        if (method == TEST_STATE) return testState(arg)
         val answer = JSONObject()
         val error = try {
             when (method) {
@@ -53,7 +57,7 @@ class DevControlProvider : ContentProvider() {
                 "status" -> showStatus(arg.orEmpty())
                 "mark" -> answer.put("mark", mark())
                 "report" -> answer.put("report", report().path)
-                else -> refuse("unknown method '$method', use get, set, status, mark or report")
+                else -> refuse("unknown method '$method', use get, set, status, test_state, mark or report")
             }
             null
         } catch (e: Refused) {
@@ -63,7 +67,15 @@ class DevControlProvider : ContentProvider() {
             "failed, the settings may have changed: $e"
         }
         DevLog.session("adb control $method ${arg.orEmpty()}: ${error ?: "ok"}")
-        return Bundle().apply { putString("json", state(answer).put("ok", error == null).putOpt("error", error).toString()) }
+        return answer(state(answer).put("ok", error == null).putOpt("error", error))
+    }
+
+    private fun answer(json: JSONObject): Bundle {
+        val test = DevTest.load(context!!).state.key
+        return Bundle().apply {
+            putString(TEST_STATE, test)
+            putString("json", json.put(TEST_STATE, test).toString())
+        }
     }
 
     // The manifest permission can also be granted to an app with `pm grant`, so the UID has to be ADB's as well.
@@ -115,6 +127,21 @@ class DevControlProvider : ContentProvider() {
         onMain(DevStatusBox::refreshAll)
     }
 
+    /** Read before every input a script sends, so it answers only this and logs only a change. */
+    private fun testState(arg: String?): Bundle {
+        val error = arg?.let {
+            try {
+                DevTest.save(context!!, DevTest.forScript(it, System.currentTimeMillis()))
+                onMain(DevStatusBox::refreshAll)
+                null
+            } catch (e: IllegalArgumentException) {
+                e.message
+            }
+        }
+        if (arg != null) DevLog.session("adb control $TEST_STATE $arg: ${error ?: "ok"}")
+        return answer(JSONObject().put("ok", error == null).putOpt("error", error))
+    }
+
     private fun parse(arg: String?): Map<String, String> {
         val wanted = arg.orEmpty().split(',').associate { it.substringBefore('=').trim() to it.substringAfter('=', "").trim() }
         wanted.forEach { (name, value) ->
@@ -159,6 +186,7 @@ class DevControlProvider : ContentProvider() {
 
     /** The screens' own functions expect the main thread. */
     private fun onMain(block: () -> Unit) {
+        if (Looper.myLooper() == Looper.getMainLooper()) return block()
         val task = FutureTask(block, Unit)
         Handler(Looper.getMainLooper()).post(task)
         task.get(10, TimeUnit.SECONDS)
@@ -186,6 +214,7 @@ class DevControlProvider : ContentProvider() {
         const val FG_SPACING = "fg_spacing"
         const val DEBUG_LOG = "debug_log"
         const val REPORTS = "dev-report"
+        const val TEST_STATE = "test_state"
         val ALLOWED = mapOf(
             FRAME_GENERATION to listOf("on", "off"),
             FG_ENGINE to FrameGenEngine.entries.map { it.key },

@@ -436,7 +436,7 @@
     <string name="fw_debugging_on">Debugowanie włączone</string>
     <string name="fw_debugging_hint">Włącz, graj, aż pojawi się problem, a potem udostępnij raport.</string>
     <string name="fw_debug_report_contents">Raport zawiera logi oraz dane telefonu i gry. Dane logowania, czat i nazwy są usuwane.</string>
-    <string name="fw_debug_pictures">Na zdjęciach może być widać czat i nazwy. Odznacz te, których nie chcesz dołączać.</string>
+    <string name="fw_debug_pictures">Zdjęcia zostają na telefonie. Nie ma ich w raporcie.</string>
     <string name="fw_debug_picture">Problem %1$d</string>
     <string name="fw_debug_delete_title">Usunąć logi debugowania?</string>
     <string name="fw_debug_delete_text">Najpierw udostępnij raport, jeśli jeszcze go potrzebujesz.</string>
@@ -511,6 +511,8 @@
     <string name="fw_game_session_channel">Gra działa</string>
     <string name="fw_game_session_channel_description">Wyświetlane, gdy World of Warcraft jest uruchomiony, aby gra działała nadal po przełączeniu aplikacji.</string>
     <string name="fw_game_session_text">Gra nadal działa</string>
+    <string name="fw_closing_forced">Zamknięto przed końcem zapisu. Ostatnie zmiany mogą zostać utracone.</string>
+    <string name="fw_closing_unprotected">Android może zamknąć grę, zanim ją zapisze.</string>
     <string name="fw_game_session_exit">Zakończ grę</string>
     <string name="fw_game_up_to_date">Gra jest aktualna</string>
     <string name="fw_game_update_1_s_available">Dostępna aktualizacja gry %1$s</string>
@@ -962,10 +964,12 @@
     <string name="fw_gpu_warning_title">Niezweryfikowane GPU</string>
     <string name="fw_gpu_unverified">%1$s · Na tym GPU gra może ulegać awarii lub wyświetlać grafikę nieprawidłowo.</string>
     <string name="fw_mali_unsupported">%1$s · Automatycznie używa sterownika systemowego. PanVK wymaga systemu Android 12 lub nowszego oraz zgodnego modelu Mali.</string>
-    <string name="fw_mali_driver">PanVK jest eksperymentalny i może zrestartować urządzenie. Generowanie klatek jest wyłączone na Mali.</string>
+    <string name="fw_mali_driver">PanVK jest eksperymentalny i może zrestartować urządzenie.</string>
     <string name="fw_panvk_experimental">%1$s · Eksperymentalny</string>
     <string name="fw_experimental_driver_title">Włączyć eksperymentalny %1$s?</string>
     <string name="fw_experimental_driver_warning">Ten sterownik może powodować awarie gry, zawieszanie się urządzenia lub jego restart. Jeśli tak się stanie, otwórz ponownie Ustawienia → Grafika i zresetuj wrapper oraz sterownik do Automatycznie.</string>
+    <string name="fw_added_driver_title">Użyć %1$s?</string>
+    <string name="fw_added_driver_warning">Ten sterownik działa jako kod na telefonie, z uprawnieniami ForeverGo. Używaj go tylko, jeśli pochodzi z zaufanego źródła.</string>
     <string name="fw_enable_driver">Włącz sterownik</string>
     <string name="fw_panvk_check">Sprawdzanie PanVK…</string>
     <string name="fw_panvk_fallback">Nie udało się uruchomić PanVK. Próba użycia sterownika systemowego w tym uruchomieniu.</string>

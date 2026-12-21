@@ -51,6 +51,16 @@ class AddonManager(
     private val http: OkHttpClient,
     private val target: AddonTarget = AddonTarget.FOREVER,
 ) {
+    private companion object {
+        const val DOWNLOAD_PREFIX = ".forevergo-download-"
+
+        /** createTempFile names, whose number can be negative on Android, and the System.nanoTime() names of older builds. */
+        val downloadName = Regex("""\.forevergo-download--?\d+\.zip""")
+
+        /** File names of the downloads that run, of every manager in the app, so a clean-up leaves them alone. */
+        val downloading = mutableSetOf<String>()
+    }
+
     private val lock = Mutex()
     private val linker = AddonLinker(addonsDir, providers, target)
 
@@ -81,6 +91,7 @@ class AddonManager(
 
     /** Every installed addon (database plus anything found on disk, linked where possible), with update state. */
     suspend fun installed(): List<AddonListing> {
+        withContext(Dispatchers.IO) { deleteLeftDownloads() }
         val records = link(lock.withLock { syncDb() })
         val remotes = fetchRemotes(records)
         return records.map { record ->
@@ -402,44 +413,54 @@ class AddonManager(
      * while holding [lock], so two addons never write the folder or the database at once.
      */
     private suspend fun downloadThenUnpack(url: String, onStep: (Step) -> Unit, record: (List<String>) -> InstalledAddon): InstalledAddon {
-        val zip = download(url, onStep)
+        // Set inside the IO block, so a cancel that drops withContext's result still finds the zip here.
+        var zip: File? = null
         try {
+            withContext(Dispatchers.IO) { download(url, onStep, newDownload().also { zip = it }) }
             onStep(Step.Unpacking)
             return lock.withLock {
-                val folders = withContext(Dispatchers.IO) { AddonArchive.install(zip, addonsDir) }
+                val folders = withContext(Dispatchers.IO) { AddonArchive.install(zip!!, addonsDir) }
                 record(folders)
             }
         } finally {
-            zip.delete()
+            zip?.let(::discard)
         }
     }
 
-    private suspend fun download(url: String, onStep: (Step) -> Unit): File = withContext(Dispatchers.IO) {
-        val parent = addonsDir.absoluteFile.parentFile ?: addonsDir
-        parent.mkdirs()
-        val tmp = File(parent, ".forevergo-download-${System.nanoTime()}.zip")
-        try {
-            http.newCall(Request.Builder().url(url).headers(downloadHeaders(url)).build()).execute().use { response ->
-                if (!response.isSuccessful) throw IOException("download failed: HTTP ${response.code}")
-                val total = response.body.contentLength().takeIf { it > 0 }
-                onStep(Step.Downloading(0, total))
-                tmp.outputStream().use { out ->
-                    val input = response.body.byteStream()
-                    val buffer = ByteArray(64 * 1024)
-                    var bytes = 0L
-                    while (true) {
-                        val read = input.read(buffer)
-                        if (read < 0) break
-                        out.write(buffer, 0, read)
-                        bytes += read
-                        onStep(Step.Downloading(bytes, total))
-                    }
+    private val downloadFolder get() = addonsDir.absoluteFile.parentFile ?: addonsDir
+
+    private fun discard(zip: File) {
+        zip.delete()
+        synchronized(downloading) { downloading -= zip.name }
+    }
+
+    /** Zips of downloads that never finished because the app was killed. */
+    private fun deleteLeftDownloads() = synchronized(downloading) {
+        downloadFolder.listFiles { file -> downloadName.matches(file.name) && file.name !in downloading && file.isFile }?.forEach { it.delete() }
+    }
+
+    private fun newDownload(): File = synchronized(downloading) {
+        downloadFolder.mkdirs()
+        File.createTempFile(DOWNLOAD_PREFIX, ".zip", downloadFolder).also { downloading += it.name }
+    }
+
+    private fun download(url: String, onStep: (Step) -> Unit, tmp: File) {
+        http.newCall(Request.Builder().url(url).headers(downloadHeaders(url)).build()).execute().use { response ->
+            if (!response.isSuccessful) throw IOException("download failed: HTTP ${response.code}")
+            val total = response.body.contentLength().takeIf { it > 0 }
+            onStep(Step.Downloading(0, total))
+            tmp.outputStream().use { out ->
+                val input = response.body.byteStream()
+                val buffer = ByteArray(64 * 1024)
+                var bytes = 0L
+                while (true) {
+                    val read = input.read(buffer)
+                    if (read < 0) break
+                    out.write(buffer, 0, read)
+                    bytes += read
+                    onStep(Step.Downloading(bytes, total))
                 }
             }
-            tmp
-        } catch (e: Throwable) {
-            tmp.delete()
-            throw e
         }
     }
 

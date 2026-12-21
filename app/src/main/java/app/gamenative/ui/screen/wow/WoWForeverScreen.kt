@@ -2,7 +2,6 @@ package app.gamenative.ui.screen.wow
 
 import android.app.ActivityManager
 import android.content.Context
-import app.gamenative.ui.screen.wow.auth.BattleNetBrowserLogin
 import android.os.Build
 import android.os.Environment
 import android.view.WindowManager
@@ -142,7 +141,7 @@ internal fun Throwable.isPermissionDenied() =
 internal const val DEFAULT_DRIVER = "Turnip-WoW-26.3.2-kgsl"
 internal const val ADRENO_8XX_DRIVER = "Turnip-V32-kgsl-RP6sched"
 
-private const val PROTON_VERSION = "proton-11.0-90624-arm64ec"
+private const val PROTON_VERSION = "proton-11.0-3-arm64ec"
 
 /** The DXVK for Turnip and PanVK, see [resolveDxvk][app.gamenative.wow.resolveDxvk]. */
 internal const val DXVK_STANDARD = "2.4.1-wow-aarch64-test"
@@ -401,12 +400,12 @@ internal suspend fun prepareLaunch(
     WrapperSettings.clearUnconfirmedDriver(context, gpu)
     val selectedDriver = GraphicsDrivers.chosen(context)
     val requested = resolveGraphics(context, gpu, selectedDriver, wrapper)
-    val plan = if (requested.driver == GraphicsDrivers.PANVK) {
+    val plan = if (requested.kind == DriverKind.PANVK) {
         onStatus(context.getString(R.string.fw_panvk_check))
-        val installed = PanVk.install(dir) { context.assets.open("bundled_components/${PanVk.ASSET}") }
-        val renderer = if (installed) probePanVk(context) else null
+        val installed = requested.driver != GraphicsDrivers.PANVK || PanVk.install(dir) { context.assets.open("bundled_components/${PanVk.ASSET}") }
+        val renderer = if (installed) probePanVk(context, requested.driver) else null
         val verified = requested.afterPanVkProbe(context, gpu, wrapper, renderer)
-        val probeLog = "PanVK probe: installed=$installed renderer=$renderer game=${verified.driver} host=System"
+        val probeLog = "PanVK probe: driver=${requested.driver} installed=$installed renderer=$renderer game=${verified.driver} host=System"
         Timber.i(probeLog)
         if (BuildConfig.DEV) app.gamenative.wow.debug.DevLog.launch(probeLog)
         if (verified.driver == GraphicsDrivers.SYSTEM) {
@@ -435,15 +434,6 @@ internal suspend fun prepareLaunch(
     }
 
     val arm64Exe = File(gameRoot, "${product.flavorDir}/${product.armExe}")
-    if (BattleNetBrowserLogin.enabled(context)) {
-        // Even an empty login.txt can select the password path instead of the launcher session.
-        BattleNetSignIn.removeLoginFile(gameRoot)
-    } else {
-        BattleNetSignIn.load(context)?.let { login ->
-            BattleNetSignIn.writeLoginFile(gameRoot, product, login)
-            BattleNetSignIn.startLoginWatcher(gameRoot, product)
-        }
-    }
     if (!arm64Exe.exists()) {
         try {
             WowClientDownloader.download(context, gameRoot, product, onProgress)
@@ -493,7 +483,7 @@ internal suspend fun prepareLaunch(
             engine = engine.fullName.takeIf { frameGeneration },
         ),
     )
-    app.gamenative.wow.debug.DriverEvidence.start(context, plan.driver, gpu.isAdreno)
+    app.gamenative.wow.debug.DriverEvidence.start(context, plan.driver, gpu.isAdreno, plan.kind)
     app.gamenative.wow.debug.GameLog.starting(
         context, File(gameRoot, product.flavorDir),
         mapOf(
@@ -553,6 +543,9 @@ internal fun graphicsEnvironment(
         "MESA_SHADER_CACHE_DISABLE=${noShaderCache && kind != DriverKind.OTHER} MESA_SHADER_CACHE_MAX_SIZE=512MB mesa_glthread=true WINEESYNC=0"
     val flags = buildString {
         if (!gpu.isMali) append(" MESA_VK_WSI_PRESENT_MODE=mailbox")
+        // Proprietary/System Mali drivers lack implicit cross-process sync on AHB swapchain buffers,
+        // so VulkanRenderer can sample an AHB before Mali finishes rendering it (1–2 frame rollbacks).
+        if (gpu.isMali && kind == DriverKind.OTHER) append(" MESA_VK_WSI_DEBUG=forcesync")
         // GameNative's wrapper then shows DXVK Imagination's driver ID, which turns on its tiler path. Standard was never run with it.
         if (gpu.isPowerVr && resolveDxvk(gpu, options[GraphicsOption.DXVK], kind) == DXVK_PATCHED) append(" WRAPPER_DXVK_IMAGINATION_TILER=1")
         // Proprietary/System Vulkan drivers don't use Mesa's disk shader cache under Wine; persist DXVK's VkPipelineCache instead.
@@ -654,6 +647,8 @@ private fun configDefaults(product: WowProduct, locale: String, portal: String) 
     "textLocale" to "\"${gameTextLocale(locale)}\"",
     "audioLocale" to "\"$locale\"",
     "gxMaximize" to "\"1\"",
+    // Stop WoW's first-boot AutoDetect from seeing 8–16 GB RAM and overwriting handheld defaults with Quality 3.
+    "hwDetect" to "\"0\"",
     "graphicsQuality" to "\"0\"",
     "ResampleQuality" to "\"0\"",
     "RenderScale" to "\"1\"",
@@ -662,6 +657,7 @@ private fun configDefaults(product: WowProduct, locale: String, portal: String) 
     "RAIDfarclip" to "\"1200\"",
     "RAIDhorizonClip" to "\"1200\"",
     "shadowMode" to "\"0\"",
+    "RAIDshadowMode" to "\"0\"",
     "graphicsShadowQuality" to "\"0\"",
     "raidGraphicsShadowQuality" to "\"0\"",
     "worldBaseMip" to "\"0\"",
@@ -823,13 +819,20 @@ private fun installBundledComponents(context: Context, gpu: GpuProfile, onStatus
         if (gpu.driver == ADRENO_8XX_DRIVER) installDriver(context, GraphicsDrivers.V32_FGFIX, "turnip-gen8-fgfix.zip", onStatus)
     }
 
-    val protonDir = File(ImageFs.getSharedProtonDir(context), PROTON_VERSION)
+    val sharedProtonDir = ImageFs.getSharedProtonDir(context)
+    val protonDir = File(sharedProtonDir, PROTON_VERSION)
     if (!File(protonDir, "profile.json").exists() || !File(protonDir, "bin/wine").exists()) {
         onStatus(context.getString(R.string.fw_extracting_proton))
         check(extractBundledWcp(context, "$PROTON_VERSION.wcp", protonDir)) { "Failed to extract Proton or graphics components." }
         File(protonDir, "bin").listFiles()?.forEach {
             it.setExecutable(true, false)
             it.setReadable(true, false)
+        }
+        // Reclaim ~150 MB from previous bundled Proton builds after upgrading.
+        sharedProtonDir.listFiles()?.forEach { dir ->
+            if (dir.isDirectory && dir.name != PROTON_VERSION && dir.name.startsWith("proton-")) {
+                dir.deleteRecursively()
+            }
         }
     }
 

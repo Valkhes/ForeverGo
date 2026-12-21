@@ -435,7 +435,7 @@
     <string name="fw_debugging_on">Depanare activă</string>
     <string name="fw_debugging_hint">Activeaz-o, joacă până apare problema, apoi trimite raportul.</string>
     <string name="fw_debug_report_contents">Raportul conține jurnale și detalii despre telefon și joc. Datele de conectare, chatul și numele sunt eliminate.</string>
-    <string name="fw_debug_pictures">Imaginile pot arăta chatul și nume. Debifează-le pe cele pe care nu vrei să le incluzi.</string>
+    <string name="fw_debug_pictures">Imaginile rămân pe telefon. Nu sunt în raport.</string>
     <string name="fw_debug_picture">Problema %1$d</string>
     <string name="fw_debug_delete_title">Ștergi jurnalele de depanare?</string>
     <string name="fw_debug_delete_text">Trimite mai întâi raportul, dacă mai ai nevoie de el.</string>
@@ -510,6 +510,8 @@
     <string name="fw_game_session_channel">Joc în rulare</string>
     <string name="fw_game_session_channel_description">Afișat cât timp rulează World of Warcraft, ca să rămână pornit când schimbi aplicația.</string>
     <string name="fw_game_session_text">Jocul încă rulează</string>
+    <string name="fw_closing_forced">Închis înainte de finalizarea salvării. Modificările recente se pot pierde.</string>
+    <string name="fw_closing_unprotected">Android poate închide jocul înainte să salveze.</string>
     <string name="fw_game_session_exit">Ieși din joc</string>
     <string name="fw_game_up_to_date">Jocul este actualizat</string>
     <string name="fw_game_update_1_s_available">Actualizare de joc %1$s disponibilă</string>
@@ -961,10 +963,12 @@
     <string name="fw_gpu_warning_title">GPU neverificat</string>
     <string name="fw_gpu_unverified">%1$s · Jocul se poate bloca sau poate afișa grafica incorect pe acest GPU.</string>
     <string name="fw_mali_unsupported">%1$s · Modul Automat folosește driverul de sistem. PanVK necesită Android 12 sau o versiune ulterioară și un model Mali compatibil.</string>
-    <string name="fw_mali_driver">PanVK este experimental și îți poate reporni dispozitivul. Generarea de cadre este dezactivată pe Mali.</string>
+    <string name="fw_mali_driver">PanVK este experimental și îți poate reporni dispozitivul.</string>
     <string name="fw_panvk_experimental">%1$s · Experimental</string>
     <string name="fw_experimental_driver_title">Activezi %1$s experimental?</string>
     <string name="fw_experimental_driver_warning">Acest driver poate bloca jocul, îngheța dispozitivul sau îl poate face să repornească. Dacă se întâmplă asta, redeschide Setări → Grafică și resetează wrapperul și driverul la Automat.</string>
+    <string name="fw_added_driver_title">Folosești %1$s?</string>
+    <string name="fw_added_driver_warning">Acest driver rulează ca cod pe telefon, cu accesul ForeverGo. Folosește-l doar dacă provine dintr-o sursă de încredere.</string>
     <string name="fw_enable_driver">Activează driverul</string>
     <string name="fw_panvk_check">Se verifică PanVK…</string>
     <string name="fw_panvk_fallback">PanVK nu a putut porni. Se încearcă driverul de sistem pentru această pornire.</string>

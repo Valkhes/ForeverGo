@@ -4,7 +4,6 @@ import app.gamenative.ui.screen.wow.GpuProfile
 import java.io.File
 import java.io.InputStream
 import java.security.MessageDigest
-import org.json.JSONObject
 import timber.log.Timber
 
 internal object PanVk {
@@ -30,10 +29,9 @@ internal object PanVk {
         return GpuProfile(driver, "", "1280x720", name, name, isMali = true, supported = driver == GraphicsDrivers.PANVK)
     }
 
-    // r10 reports "PanVK-..." instead of "Mali-...". A successful system-driver fallback
+    // PanVK reports "PanVK-..." instead of "Mali-...". A successful system-driver fallback
     // inside AdrenoTools must not count as successful PanVK initialization.
-    fun verifiedDriver(renderer: String?): String =
-        if (renderer?.startsWith("PanVK-") == true) GraphicsDrivers.PANVK else GraphicsDrivers.SYSTEM
+    fun verified(renderer: String?) = renderer?.startsWith("PanVK-") == true
 
     fun install(dir: File, openAsset: () -> InputStream): Boolean {
         val target = File(dir, GraphicsDrivers.PANVK)
@@ -58,7 +56,7 @@ internal object PanVk {
     }
 
     fun valid(dir: File): Boolean = runCatching {
-        val meta = JSONObject(File(dir, "meta.json").readText())
+        val meta = GraphicsDrivers.meta(dir) ?: return false
         if (meta.getString("libraryName") != LIBRARY || meta.getInt("minApi") != MIN_API ||
             meta.getInt("schemaVersion") != 1 || !File(dir, "NOTICE.txt").isFile) return false
         val digest = MessageDigest.getInstance("SHA-256")

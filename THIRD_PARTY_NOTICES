@@ -580,6 +580,15 @@ set (used on proprietary/System Vulkan drivers that do not use Mesa's disk shade
 Vulkan binary VkPipelineCache alongside the DXVK state cache. Turnip and PanVK keep using
 dxvk-2.4.1-wow-aarch64-test.wcp, which doesn't have this change.
 
+## Proton Wine 11.0-3 (arm64ec)
+
+proton-11.0-3-arm64ec.wcp is GameNative's Proton Wine 11.0-3 arm64ec build
+(https://github.com/GameNative/proton-wine/releases/tag/proton-11.0-3-20261221, commit
+d81f43c64726517f7e2b062f3b7cd646757310e8), based on Valve's Proton/Wine (LGPL-2.1+) with
+userspace ntsync-android v0.2.0 (https://github.com/GameNative/ntsync-android) and ARM64 WoW Forever
+fixes (GameNative/proton-wine#122). The release build strips unused 32-bit Windows (i386) files via
+tools/trim_proton_i386.py.
+
 ## Optional driver downloads
 
 Settings can download more Turnip builds when the player asks for one. They are not part of the APK. They come from

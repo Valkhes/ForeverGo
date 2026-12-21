@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import app.gamenative.ui.screen.wow.ADRENO_8XX_DRIVER
 import app.gamenative.ui.screen.wow.DEFAULT_DRIVER
+import app.gamenative.wow.DriverKind
 import app.gamenative.wow.GraphicsDrivers
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -69,6 +70,19 @@ class DriverEvidenceTest {
             launchOn(false, GraphicsDrivers.PANVK, turnip),
         )
         assertEquals("unverified (DXVK listed an unrecognized driver)", launch("", "info:    Driver : Wrapper driver player@example.com"))
+    }
+
+    /** An added PanVK r11 on a Xiaomi 14T Pro, 2026-12-20; the launch had checked it. */
+    @Test
+    fun namesAnAddedPanVkBehindTheWrapper() {
+        fun launch(adapter: String, version: String): String {
+            DriverEvidence.start(context, "PanVK Mali (Mesa 27.0.0-devel)", false, DriverKind.PANVK)
+            repeat(2) { listOf("info:  Wrapper($adapter):", "info:    Driver : Wrapper driver $version").forEach(DriverEvidence::observe) }
+            return DriverEvidence.summary(context).removePrefix("Vulkan driver in the last launch: ")
+        }
+        assertEquals("Mesa PanVK 26.99.99, as reported by DXVK (as expected)", launch("PanVK-G720-Immortalis MC12", "26.99.99"))
+        assertEquals("Mesa PanVK 26.99.99", DriverEvidence.observed(context))
+        assertEquals("unverified (DXVK listed an unrecognized driver 44.1.0), expected Mesa PanVK", launch("Mali-G720-Immortalis MC12", "44.1.0"))
     }
 
     @Test

@@ -28,7 +28,7 @@ function GetCVar(k) return cvars[k] end
 function SetCVar(k, v) cvars[k] = tostring(v) end
 function ClearOverrideBindings(o) clears[o] = true; binds[o] = {} end
 function SetOverrideBinding(o, _, key, action) binds[o][key] = action end
-function SetOverrideBindingClick(o, _, key, btn, cmd) binds[o][key] = btn .. ":" .. cmd end
+function SetOverrideBindingClick(o, _, key, btn, cmd) binds[o][key] = btn .. ":" .. tostring(cmd) end
 function GetBindingAction(key) return nil end
 Enum = { InputDeviceInterfaceType = { Mkb = 0, Gamepad = 1 } }
 SlashCmdList = {}
@@ -219,4 +219,16 @@ assert(writes == 0 and ns.Session() and ns.SessionKind() == "touch" and ns.Secur
 
 writes = bootSession({ session = { v = "pad", at = 3000 } }, { v = "desktop", at = 3000 }, "0")
 assert(writes == 0 and not ns.Session() and ns.SessionKind() == "desktop", "a tie goes to the launch mode")
+-- Escape bindings wait out a fight per owner: the book shown and the hub hidden in one fight both land after it.
+local book, hub = newFrame("book"), newFrame("hub")
+binds[hub] = { ESCAPE = "ForeverGoHubEscape:nil" }
+lockdown = true
+ns.BindEscape(book, "ForeverGoBookEscape")
+ns.BindEscape(hub)
+assert(binds[book] == nil and binds[hub].ESCAPE, "nothing changes in the fight")
+lockdown = false
+ns.Fire("PLAYER_REGEN_ENABLED")
+assert(binds[book] and binds[book].ESCAPE == "ForeverGoBookEscape:nil", "the book's Escape is bound after the fight")
+assert(next(binds[hub]) == nil, "the hub's Escape is let go after the fight")
+
 io.write("control_spec ok\n")

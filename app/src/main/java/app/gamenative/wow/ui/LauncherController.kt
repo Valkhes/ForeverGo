@@ -211,7 +211,7 @@ class LauncherController(
         errorMessage = null
         scope.launch {
             try {
-                withContext(Dispatchers.IO) { GameTransfer.discard(folder) }
+                withContext(Dispatchers.IO) { GameTransfer.discard(folder, GameTransfer.ledger(context)) }
                 registry.remove(root)
             } catch (e: Exception) {
                 Timber.e(e, "Error deleting a game copy")
@@ -384,14 +384,16 @@ class LauncherController(
         errorMessage = null
         statusText = context.getString(R.string.fw_preparing_components)
         onPreparation(statusText, -1f)
+        val gameRoot = File(gamePath)
         launchJob = scope.launch {
             val preparationJob = coroutineContext.job
+            var launched = false
             try {
                 loginWipe?.join()
                 val screenSize = fitScreenSizeToWindow(context, gpu.screenSize)
                 val (containerId, setup) = withContext(Dispatchers.IO) {
                     launchPreparationLock.withLock {
-                        val id = prepareLaunch(context, File(gamePath), product, gpu, screenSize) { message, fraction ->
+                        val id = prepareLaunch(context, gameRoot, product, gpu, screenSize) { message, fraction ->
                             preparationJob.ensureActive()
                             scope.launch(Dispatchers.Main) {
                                 if (preparationJob.isActive) {
@@ -404,8 +406,10 @@ class LauncherController(
                     }
                 }
                 statusText = context.getString(R.string.fw_booting_game)
+                withContext(Dispatchers.IO) { BattleNetSignIn.stageLogin(context, gameRoot, product) }
                 GraphicsRecovery.handOff(setup)
                 onLaunch(containerId)
+                launched = true
             } catch (e: CancellationException) {
                 throw e
             } catch (_: StorageAccessDeniedException) {
@@ -417,6 +421,8 @@ class LauncherController(
                 statusText = context.getString(R.string.fw_launch_failed)
                 isLaunching = false
             } finally {
+                // Once handed over, the game screen wipes it when the game ends or fails to start.
+                if (!launched) wipeLoginFile()
                 if (preparationJob.isActive) onPreparation(null, -1f)
             }
         }
@@ -688,6 +694,8 @@ class LauncherController(
         if (GraphicsDrivers.chosen(context) != null) WrapperSettings.clearUnconfirmedDriver(context, gpu)
         graphicsRecovery = GraphicsRecovery.review(context) { gpu }
         checkFiles()
+        // A login.txt a killed process left. A launch waits for this.
+        if (PluviaApp.xEnvironment == null) wipeLoginFile()
         scope.launch { GameTransferController.state.collect(::onTransfer) }
     }
 
@@ -731,8 +739,7 @@ class LauncherController(
     fun debugSecrets(): List<String> = BattleNetSignIn.load(context)?.let { listOf(it.email, it.password) }.orEmpty()
 
     /** The zip of Share debug report. Not for the main thread. */
-    internal fun debugReport(withoutPictures: Set<File> = emptySet()) =
-        app.gamenative.wow.debug.DebugReport.build(context, debugSummary(), gameFolder(), debugSecrets(), withoutPictures)
+    internal fun debugReport() = app.gamenative.wow.debug.DebugReport.build(context, debugSummary(), gameFolder(), debugSecrets())
 
     private companion object {
         const val READY = "Ready to launch"

@@ -44,6 +44,13 @@ internal class SessionReport(val session: DebugSession, val lines: List<DebugLin
         private val WINE_NOTABLE = Regex("""(?i)\berr:|^err:|^warn:|swap ?chain|present mode|buffer size|image (?:count|format)|VK_ERROR|device lost|GPLAsync|^info: +(?:DXVK|Driver|Vulkan|Game)|unhandled|fatal""")
         private val SAVED = Regex("""^\s*(?:\[\d+] = )?"((?:[^"\\]|\\.)*)",?(?:\s*--.*)?$""")
         private const val PARTS_FROM = 2
+        private val ADDON_ERROR = Regex("""^(lua: error(?: again, \d+ times)?: (?:\[[^\]]*] )?|blocked: )(.*)$""")
+        private val CHUNK_FILE = Regex("""\[string "@([^"]*)"]""")
+        private val CHUNK = Regex("""\[string ".*"]""")
+        private val PLACE = Regex("""^(\[string]:\d+|[^:\n]*?\.(?:lua|xml):\d+): (.*)$""")
+        private val RUNTIME = Regex("""^(?:attempt to |bad argument #|table index is |stack overflow|invalid key to 'next'|'for' )[\w #'(),.:?<>-]*$""")
+        private val GAME_ERROR = Regex("""(Lua Error: )([^\r\n]*)""")
+        private val STACK_FRAME = Regex("""^(?:\[C]|\(tail call\)|[^"]*?:\d+): (?:in [^"]*|\?)$|^\.\.\.$""")
 
         /** Newest first: the last games, and the app's own last runs. */
         fun all(context: Context, game: File?): List<SessionReport> {
@@ -57,12 +64,43 @@ internal class SessionReport(val session: DebugSession, val lines: List<DebugLin
         }
 
         fun of(session: DebugSession, exit: ProcessExit?, running: Boolean, saved: List<Pair<Long, DebugLine>> = emptyList()): SessionReport {
-            val timeline = SessionFiles.read(session.dir, DebugStream.TIMELINE)
+            val timeline = SessionFiles.read(session.dir, DebugStream.TIMELINE).map(::withoutFreeText)
             val logcat = SessionFiles.read(session.dir, DebugStream.LOGCAT).filter { OWN_TAGS.containsMatchIn(it.text) || SERIOUS.containsMatchIn(it.text) }
             val wine = SessionFiles.read(session.dir, DebugStream.WINE).filter { WINE_NOTABLE.containsMatchIn(it.text) }
-            val lines = (timeline + logcat + wine + SignalLog.read(session) + missing(session, timeline, saved)).sortedBy { it.time.boot }
+            val lines = (timeline + logcat + wine + SignalLog.read(session) + missing(session, timeline, saved.map { (wall, line) -> wall to withoutFreeText(line) })).sortedBy { it.time.boot }
             return SessionReport(session, lines, DebugFindings.of(lines, exit, running))
         }
+
+        /**
+         * An addon's error as Debug.lua writes it since Beta 4.4, also for lines an earlier one wrote: its places and stack, and its
+         * message only when the Lua runtime wrote it. An addon's own message, or a chunk named after a typed command, can hold chat or a name.
+         */
+        internal fun withoutFreeText(line: DebugLine): DebugLine {
+            val (head, rest) = ADDON_ERROR.find(line.text)?.destructured?.takeIf { line.part == DebugParts.addon.name } ?: return line
+            val pieces = rest.split(" < ").map(::chunkless)
+            val frames = pieces.drop(1).filter(STACK_FRAME::matches)
+            if (head == "blocked: ") return line.copy(text = (listOf(head + pieces.first()) + frames).joinToString(" < "))
+
+            return line.copy(text = (listOf(head + errorText(pieces.first())) + frames).joinToString(" < "))
+        }
+
+        /** One of the game's own logs, the same way: its Lua errors keep their places, and no chunk keeps its name. */
+        internal fun gameLog(text: String) = chunkless(GAME_ERROR.replace(text) { it.groupValues[1] + errorText(it.groupValues[2]) })
+
+        /** A Lua error's places, then its message only when the Lua runtime wrote it. */
+        private fun errorText(error: String): String {
+            var message = chunkless(error)
+            var places = ""
+            while (true) {
+                val (place, after) = PLACE.find(message)?.destructured ?: break
+                places += "$place: "
+                message = after
+            }
+            return places + if (message.length <= 160 && RUNTIME.matches(message)) message else "(text left out)"
+        }
+
+        /** A chunk named after a typed command can hold chat; one loaded from a file keeps the file's name. */
+        private fun chunkless(text: String) = CHUNK.replace(CHUNK_FILE.replace(text, "$1"), "[string]")
 
         /** The addon's own copy of its log, for what never came through the picture: combat, and lines lost in a gap. */
         private fun missing(session: DebugSession, timeline: List<DebugLine>, saved: List<Pair<Long, DebugLine>>): List<DebugLine> {
@@ -92,7 +130,8 @@ internal class SessionReport(val session: DebugSession, val lines: List<DebugLin
                 }
                 val (time, part, level, rest) = text.split(' ', limit = 4).takeIf { it.size == 4 } ?: return@mapNotNull null
                 val wall = (time.toLongOrNull() ?: return@mapNotNull null) + (offset ?: return@mapNotNull null)
-                wall to DebugLine(DebugTime(0, wall), DebugParts.addon.name, level[0], "$part: ${rest.replace('\u0001', '\n')}")
+                // As the timeline writes its own lines, so the same line from both is seen as one.
+                wall to DebugLine(DebugTime(0, wall), DebugParts.addon.name, level[0], "$part: ${rest.replace('\u0001', '\n').trimEnd()}")
             }
         }
 

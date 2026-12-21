@@ -85,7 +85,7 @@ end
 
 -- Escape clicks the button named [target] until a call without one. The owner frame never takes the keyboard itself.
 function ns.BindEscape(owner, target)
-	if InCombatLockdown() then return ns.AfterCombat("escape-bind", function() ns.BindEscape(owner, target) end) end
+	if InCombatLockdown() then return ns.AfterCombat("escape-bind:" .. tostring(owner), function() ns.BindEscape(owner, target) end) end
 
 	ClearOverrideBindings(owner)
 	if target then SetOverrideBindingClick(owner, true, "ESCAPE", target) end

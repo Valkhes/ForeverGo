@@ -106,7 +106,7 @@ class FullDownloader(
             builder.commit()
         }
         report()
-        if (work.skipped.get() > 0) Timber.w("Full download skipped ${work.skipped.get()} files the game will stream instead")
+        if (work.skipped.get() > 0) Timber.w("Full download: the CDN has no copy of ${work.skipped.get()} files")
 
         onProgress(InstallProgress(InstallProgress.Phase.FINALIZING, work.totalBytes, work.totalBytes, null, detail = "Writing the game's index files"))
         val live = File(data, "data")
@@ -116,7 +116,7 @@ class FullDownloader(
             delay(gamePollMs)
         }
         swap(data)
-        File(req.root, MARKER).writeText(buildKey)
+        File(req.root, MARKER).writeText(identity(buildKey, req))
         onProgress(InstallProgress(InstallProgress.Phase.DONE, work.totalBytes, work.totalBytes, null))
     }
 
@@ -169,12 +169,9 @@ class FullDownloader(
         }
         val last = task.entries.last()
         val start = work.offset(first)
+        // Its index came from the CDN, so the archive is there: a miss is the CDN's, and the task is tried again.
         val stream = cdn.open("data", archives[task.archive], start until work.offset(last) + work.length(last))
-        if (stream == null) {
-            task.entries.forEach(work::skip)
-            task.finished = task.entries.size
-            return
-        }
+            ?: throw IOException("Blizzard's CDN didn't send archive ${archives[task.archive]}")
         stream.use {
             var position = start
             for (j in task.entries) {
@@ -186,8 +183,10 @@ class FullDownloader(
         }
     }
 
+    /** Data that doesn't match its key came damaged and is tried again, like a broken connection. */
     private fun store(work: Work, j: Int, size: Int, input: InputStream, segmentFor: (Int) -> StorageBuilder.Segment, cancelled: () -> Boolean) {
-        if (segmentFor(size).append(work.key(j), size, input, cancelled)) work.markDone(j) else work.skip(j)
+        if (!segmentFor(size).append(work.key(j), size, input, cancelled)) throw IOException("A downloaded file was damaged")
+        work.markDone(j)
     }
 
     private fun skipFully(input: InputStream, count: Long) {
@@ -321,7 +320,7 @@ class FullDownloader(
             doneCount.incrementAndGet()
         }
 
-        /** A file that couldn't be stored counts as handled: the game streams it if it ever needs it. */
+        /** A file the CDN doesn't have counts as handled: the game can't stream it from there either. */
         fun skip(j: Int) {
             skipped.incrementAndGet()
             markDone(j)
@@ -392,10 +391,16 @@ class FullDownloader(
 
         internal fun spotPosition(spot: Long) = (spot and 0x7FFFFFFF).toInt()
 
-        /** Whether everything for the installed build is downloaded. A game update brings new files to stream. */
+        /**
+         * Whether everything for the installed build, language and region is downloaded. A game update, or another
+         * language or region in Settings, brings new files to stream. A marker of an older app holds the build alone.
+         */
         fun isComplete(root: File, product: WowProduct): Boolean {
             val build = BuildInfo.read(root)?.active(product)?.get("Build Key") ?: return false
-            return runCatching { File(root, MARKER).readText().trim() == build }.getOrDefault(false)
+            val marker = runCatching { File(root, MARKER).readText().trim() }.getOrNull()
+            return marker == build || marker == identity(build, InstallRequest(root, product).keepingInstallRegion())
         }
+
+        private fun identity(build: String, req: InstallRequest) = "$build ${req.locale} ${req.region}"
     }
 }

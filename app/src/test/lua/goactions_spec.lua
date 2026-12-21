@@ -131,8 +131,9 @@ eq(entryOf("ExtraAction").entry[3], "/click ExtraActionButton1 LeftButton 1\n/cl
 eq(entryOf("MarkNext").entry[3], "/click ForeverGoMarkNext")
 eq(entryOf("EatDrink").entry[3], "/click ForeverGoEatDrink\n/click ForeverGoEatDrink2")
 for _, row in ipairs(api.CATALOG) do
-	if (row.button or ""):find("^ForeverGo") then assert(entryOf(row[2]), row[2] .. ": our button exists, offered") end
+	if (row.button or ""):find("^ForeverGo") and row[2] ~= "GameMenu" then assert(entryOf(row[2]), row[2] .. ": our button exists, offered") end
 end
+eq(entryOf("GameMenu"), nil, "its button comes from Buttons.lua (gamemenu_spec)")
 eq(#api.List(), #LABELS - 13 + 1, "the 13 window buttons not made in the spec are left out; Character is")
 
 -- Random favorite mount: a usable favorite; none: any usable mount; none: the game refuses one and says why. Mounted: off it.

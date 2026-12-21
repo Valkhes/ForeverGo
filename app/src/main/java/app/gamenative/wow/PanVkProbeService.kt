@@ -11,6 +11,7 @@ import android.os.IBinder
 import android.os.Looper
 import android.os.Message
 import android.os.Messenger
+import android.os.Process
 import com.winlator.core.GPUInformation
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.withTimeoutOrNull
@@ -23,7 +24,7 @@ class PanVkProbeService : Service() {
     override fun onBind(intent: Intent): IBinder {
         worker.start()
         return Messenger(Handler(worker.looper) { request ->
-            val renderer = runCatching { GPUInformation.getRenderer(GraphicsDrivers.PANVK, this) }.getOrNull()
+            val renderer = runCatching { GPUInformation.getRenderer(request.data.getString("driver"), this) }.getOrNull()
             val response = Message.obtain().apply { data.putString("renderer", renderer) }
             runCatching { request.replyTo.send(response) }
             true
@@ -31,12 +32,13 @@ class PanVkProbeService : Service() {
     }
 
     override fun onDestroy() {
-        worker.quit()
         super.onDestroy()
+        // A driver can stay loaded after its check, so the next one needs a new process.
+        Process.killProcess(Process.myPid())
     }
 }
 
-internal suspend fun probePanVk(context: Context): String? {
+internal suspend fun probePanVk(context: Context, driver: String): String? {
     val app = context.applicationContext
     val result = CompletableDeferred<String?>()
     val reply = Messenger(Handler(Looper.getMainLooper()) {
@@ -46,7 +48,7 @@ internal suspend fun probePanVk(context: Context): String? {
     val connection = object : ServiceConnection {
         override fun onServiceConnected(name: ComponentName, binder: IBinder) {
             if (!result.isActive) return
-            runCatching { Messenger(binder).send(Message.obtain().apply { replyTo = reply }) }
+            runCatching { Messenger(binder).send(Message.obtain().apply { replyTo = reply; data.putString("driver", driver) }) }
                 .onFailure { result.complete(null) }
         }
 

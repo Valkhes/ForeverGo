@@ -61,7 +61,7 @@ local CATALOG = {
 	{ "Windows", "Journal", "Adventure guide", "INV_Misc_Book_11", button = "EJMicroButton" },
 	{ "Windows", "Calendar", "Calendar", "INV_Misc_Note_01", button = "GameTimeFrame" },
 	{ "Windows", "Shop", "Shop", "INV_Misc_Coin_01", button = "StoreMicroButton" },
-	{ "Windows", "GameMenu", "Game menu", "INV_Misc_Gear_01", button = "MainMenuMicroButton" },
+	{ "Windows", "GameMenu", "Game menu", "INV_Misc_Gear_01", button = "ForeverGoGameMenu" },
 
 	{ "Misc", "RandomMount", "Random favorite mount", "Ability_Mount_WhiteTiger", button = "ForeverGoRandomMount" },
 	{ "Misc", "Dismount", "Dismount", "Ability_Mount_RidingHorse", text = "/dismount" },
@@ -129,6 +129,18 @@ function api.Pickup(entry, icon)
 	if name and PickupMacro then PickupMacro(name) end
 
 	return name
+end
+
+-- A Game menu macro made by 0.5.2 or earlier clicks MainMenuMicroButton, which ignores it (Buttons.lua, ForeverGoGameMenu).
+-- Only that exact body: one the player edited is theirs.
+local function mendGameMenu()
+	local index = GetMacroIndexByName and GetMacroIndexByName(api.MacroName("GameMenu")) or 0
+	if index == 0 or (select(3, GetMacroInfo(index)) or ""):match("^(.-)%s*$") ~= "/click MainMenuMicroButton" then return end
+
+	EditMacro(index, nil, nil, "/click ForeverGoGameMenu")
+end
+for _, event in ipairs({ "UPDATE_MACROS", "PLAYER_ENTERING_WORLD" }) do
+	ns.Listen(event, function() ns.AfterCombat("goactions:gamemenu", mendGameMenu) end)
 end
 
 -- The macro body: its text, else a /click of its button while that button exists (nil: not offered).

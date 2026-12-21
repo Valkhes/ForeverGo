@@ -1,43 +1,61 @@
-The FrameGen update adds two free frame generation engines to ForeverGo, World of Warcraft: Forever with touch controls on Android. It also fixes windows that ran off the screen and makes it easier to send us what we need when something goes wrong.
+Beta 4.4 updates Proton, fixes controllers, makes closing the game safer, and adds a few touch controls. ForeverGo plays World of Warcraft: Forever with touch controls on Android.
 
-## Frame generation without Lossless Scaling
+## Proton, sound and graphics
 
-You can now choose between three engines in **Settings → Graphics → Frame generation**:
+- **Proton 11.0-3:** ForeverGo now runs the game on GameNative's Proton 11.0-3 build. It keeps the fixes for WoW on ARM64 from the old build and adds a faster way for Wine to wait on threads on Android. The first start after the update takes longer: ForeverGo unpacks the new Proton, deletes the old one and sets up Wine again. Your game files, settings and addons stay. The app download is about 13 MB larger. On a Pixel 7 Pro, Valkhes measured 10 to 22% more FPS. [Valkhes](https://github.com/Valkhes) made this in [#37](https://github.com/racha/ForeverGo/pull/37).
+- **Graphics presets:** WoW's own hardware check no longer replaces the preset you picked on the first start of the game. **Minimum** now also lowers the raid settings. [Valkhes](https://github.com/Valkhes) made this in [#34](https://github.com/racha/ForeverGo/pull/34).
+- **Sound:** the audio runs at your phone's own sample rate and no longer asks Android for low-latency audio. On a Pixel 7 Pro, Valkhes measured about a fifth of the CPU time for audio. [Valkhes](https://github.com/Valkhes) made this in [#35](https://github.com/racha/ForeverGo/pull/35).
+- **Mali with the System driver:** frames no longer jump back by one or two, for example on the loading bar. [Valkhes](https://github.com/Valkhes) made this in [#36](https://github.com/racha/ForeverGo/pull/36).
 
-- **LSFG** is the one ForeverGo has always used. It needs your own Lossless.dll from Lossless Scaling, and it stays selected if you already use it.
-- **ZeroFG** is free and needs no extra file.
-- **WFG** is free and needs no extra file. It pauses when the game drops below 20 FPS.
+## Touch controls
 
-All three go up to 4x. If you start the game with frame generation on, you can switch between them while you play, in the Quick Menu's **Frame gen** tab (it was called LSFG before). Switching to LSFG on the **Legacy** backend waits for the next start. We tried 2x and 3x with each of them on a Galaxy S26 Ultra.
+- Hold the menu button to open the game menu. A tap still opens the list, and **Game Menu** is now first in it.
+- The **Game menu** action on a button works. Before, it did nothing. Buttons you already set up are fixed when you start the game.
+- When a spell or item needs a piece of gear (an enchant, Disenchant, sharpening stones, oils, poisons, armor kits, lures), your bags and the character screen open side by side. Pick Lock and Feed Pet open the bags only. They close again afterwards, unless you had them open already. Nothing changes in combat.
+- Enchanting from the spell wheel opens your bags on the left and moves the Enchanting window to the right.
+- Quick buttons move only after a hold. A quick tap or a short slide no longer moves them.
+- **Back** closes the ForeverGo spellbook instead of opening the game menu behind it.
+- A game window you open while the ForeverGo settings or spellbook is open now comes up in front of it.
+- The pet frame sits under the player frame again when your Edit Mode layout had moved it.
+- The **Buttons** page lists each quick button once. It listed every one twice since Beta 1.
 
-**Pixel, MediaTek and Exynos phones:** you can try it, but we have only tested frame generation on Snapdragon. ForeverGo asks your graphics driver before the game starts. If it can't run the engine, the game starts without frame generation and a message says so. If you try it, tell us your phone, the engine and how it looks.
+## Controllers
 
-Generated frames add a little input delay, and text that moves fast can smear.
+- L2 and R2 on a Nintendo Pro Controller, or any pad that sends them only as buttons, stay held while you move a stick. They also work after you used a pad with analog triggers.
+- Pads that send L2 and R2 both as a trigger and as a button no longer let go of a key bound to them in the middle of a pull.
+- Opening the Quick Menu, or switching away from the game, lets go of every stick, trigger and button you were holding. Before, the game could keep a stick or a key held.
 
-## Windows that ran off the screen
+## Closing and starting the game
 
-- The tabs at the bottom of the mailbox, merchant, friends and auction house windows should now fit on the screen.
-- The character window gets smaller while you pick an icon for an equipment set, so **Okay** and **Cancel** stay on the screen. The bank windows do the same for a tab icon. The enlarged spellbook should fit too.
-- Windows open to the right of the Shift, Ctrl and Alt keys instead of under them.
-- **Window scale** now works. It goes from 70% to 100%, and 100% is the largest size that fits. If you changed it before, it starts at 100%.
+- The game is only stopped once it has finished saving. If it is still writing after 5 minutes, it is stopped and you are told that recent changes may be lost.
+- Wine processes left from an earlier game are ended. One of them could keep a processor core busy during the next game.
+- ForeverGo only stops its own processes when the game starts, pauses or ends.
+- A game start you cancelled can no longer interfere with the next one.
+- The password sign-in file is written right before the game starts and removed if the start fails.
 
-We checked the character, friends, map and bag windows in the game. The mailbox, merchant, auction house, bank and spellbook are only checked by calculation, so please tell us if a tab or button is still cut off.
+## Downloads, addons and drivers
 
-## When something goes wrong
+- The full game download no longer says it is complete while files are missing. If some keep failing, it stops and **Try again** in Settings fetches only what is missing.
+- Updating several addons at once no longer skips one. A cut-off or damaged addon zip never replaces a working addon, and half-downloaded zips are cleaned up.
+- **Add a driver** accepts newer PanVK builds such as r11, on the same Mali phones as the built-in one, and checks them the same way before the game starts.
+- Choosing a driver you added or downloaded now asks first. A driver runs as code with ForeverGo's access, so only add one from a source you trust.
+- Storage only deletes copy folders that ForeverGo made itself. Before, a folder of yours with a similar name could be deleted.
+- Frame generation is no longer described as off on Mali phones.
 
-- **Debugging:** turn it on in **Settings → Troubleshooting**, play until it goes wrong, then tap **Share debug report**. It now records the game side as well: addon errors, windows, graphics, frame times, memory, heat and network. Logins, chat and names are taken out of the text.
-- **Mark problem:** while Debugging is on, the Quick Menu has this button. Tap it when you see the problem, and the report gets a picture of that moment. Pictures can show chat and names. You can leave them out before you share.
-- **Crash report:** if ForeverGo crashes, a small screen now shows the report, so you can copy or share it. [Valkhes](https://github.com/Valkhes) made this in [#24](https://github.com/racha/ForeverGo/pull/24).
+## Frame generation
 
-## Also changed
+- The frame generation renderer now waits for each frame to be shown before it reuses or frees it. This affects switching engines, turning frame generation off, resizing and coming back from the background.
 
-- Names that were cut off in Settings and the Quick Menu now fit in seven languages.
+## Debug reports
 
-Everything in the last update is in the [Beta 4.2 release notes](https://github.com/racha/ForeverGo/releases/tag/v0.0.1-beta.4.2%2B402).
+- Fewer false findings: leaving the world, logging out, going back to the login screen, quitting from the login screen and a black first picture on the character screen are no longer reported as problems.
+- The report no longer includes pictures from **Mark problem**, since they can show chat and names. They stay on the phone. The report also leaves out the text of addon errors.
+
+Everything in the last update is in the [Beta 4.3 release notes](https://github.com/racha/ForeverGo/releases/tag/v0.0.1-beta.4.3%2B403).
 
 ## Thanks
 
-Thanks to Valkhes for the crash screen, to [ZeroFG](https://github.com/ZeroFGLabs/ZeroFG) and [WinNative](https://github.com/WinNative-Emu/WinNative) for the two new engines, and to the players on Discord who reported the windows.
+Thanks to Valkhes for the Proton update, the preset, sound and Mali fixes, and to [supermush-dif](https://github.com/supermush-dif) for reporting the controller problem in [#30](https://github.com/racha/ForeverGo/issues/30).
 
 ## Known problems
 
@@ -47,14 +65,13 @@ Thanks to Valkhes for the crash screen, to [ZeroFG](https://github.com/ZeroFGLab
 - The **Legacy** frame generation backend added no frames when we tried it on a Galaxy S26 Ultra. Use **Native**, which is the default.
 - With frame generation at 2x or more on the **Legacy** backend, the FPS limiter, battery saver and Thermal protection have no effect.
 - With frame generation at 2x and a low FPS limit, movement can look uneven. We saw this at 20 FPS.
-- If you open another window while the ForeverGo settings window is open in the game, it opens behind it.
 
 If the game crashes or looks wrong after you change a graphics setting, use **Settings → Graphics → Reset all graphics options**.
 
 ## Files
 
-- `ForeverGo-v0.0.1-beta.4.3+403.apk`: the app. Check it against `ForeverGo-v0.0.1-beta.4.3+403.apk.sha256`.
-- `ForeverGo-addon-v0.0.1-beta.4.3+403.zip`: the touch UI addon on its own. The app installs it for you; you only need this to install it by hand.
+- `ForeverGo-v0.0.1-beta.4.4+404.apk`: the app. Check it against `ForeverGo-v0.0.1-beta.4.4+404.apk.sha256`.
+- `ForeverGo-addon-v0.0.1-beta.4.4+404.zip`: the touch UI addon on its own. The app installs it for you; you only need this to install it by hand.
 - `WoW-Foreverywhere.apk`: the same APK under the name beta 1's updater looks for. You don't need to download it.
 
 ## Update

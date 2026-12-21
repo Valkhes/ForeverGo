@@ -114,32 +114,12 @@ class PhysicalControllerHandler(
     }
 
     fun setProfile(profile: ControlsProfile?) {
-        releaseActiveBindings(activeButtonBindings)
-        releaseActiveBindings(activeTriggerBindings, fromMotion = true)
-        releaseActiveAxes()
-        cancelActiveSequences()
-        clearMouseMoveContributions()
-        clearScrollRepeats()
-        activeSequenceTriggerBindings.clear()
-        sendGamepadState()
+        releaseHeld()
         this.profile = profile
         Log.d(TAG, "PhysicalControllerHandler: Profile set to ${profile?.name}")
     }
 
-    /**
-     * Clean up resources when handler is destroyed
-     */
-    fun cleanup() {
-        releaseActiveBindings(activeButtonBindings)
-        releaseActiveBindings(activeTriggerBindings, fromMotion = true)
-        releaseActiveAxes()
-        cancelActiveSequences()
-        clearMouseMoveContributions()
-        clearScrollRepeats()
-        activeSequenceTriggerBindings.clear()
-        showKeyboardPressed = false
-        sendGamepadState()
-    }
+    fun cleanup() = releaseHeld()
 
     fun onInputDeviceRemoved(deviceId: Int) {
         cancelActiveSequences()
@@ -163,26 +143,16 @@ class PhysicalControllerHandler(
                 val controllerBinding = controller.getControllerBinding(keyCode)
                 if (controllerBinding != null) {
                     // Some controllers emit BOTH a digital KeyEvent for L2/R2 and an analog axis value in MotionEvent.
-                    // Once this trigger has sent analog values, ignore its KeyEvent so a press isn't a "full press"
-                    // spike. Controllers that list trigger axes but only ever send the button (#44) keep using it.
-                    if ((keyCode == KeyEvent.KEYCODE_BUTTON_L2 || keyCode == KeyEvent.KEYCODE_BUTTON_R2) &&
-                        controllerBinding.bindingCombo.bindings.any { it == Binding.GAMEPAD_BUTTON_L2 || it == Binding.GAMEPAD_BUTTON_R2 } &&
-                        controller.hasAnalogTrigger(keyCode)
-                    ) {
-                        return true
-                    }
+                    // Once this trigger has sent analog values its axis owns it: the switch's edges would press it as a
+                    // "full press" spike or let go of a key mid-pull. Controllers that only send the button (#44) keep it.
+                    val isTrigger = keyCode == KeyEvent.KEYCODE_BUTTON_L2 || keyCode == KeyEvent.KEYCODE_BUTTON_R2
+                    if (isTrigger && controller.hasAnalogTrigger(keyCode, event.deviceId)) return true
                     val isActionDown = event.action == KeyEvent.ACTION_DOWN
                     val source = PhysicalInputSource(event.deviceId, keyCode)
-                    val bindingCombo = if (!controllerBinding.bindingCombo.isSequence) {
-                        if (isActionDown) {
-                            activeButtonBindings[source] = controllerBinding.bindingCombo
-                            controllerBinding.bindingCombo
-                        } else {
-                            activeButtonBindings.remove(source) ?: controllerBinding.bindingCombo
-                        }
-                    } else {
-                        controllerBinding.bindingCombo
-                    }
+                    // A key-up without its press here (pressed in a menu, or let go when one opened) lets go of nothing.
+                    val bindingCombo = if (isActionDown) controllerBinding.bindingCombo else activeButtonBindings.remove(source)
+                    if (bindingCombo == null) return true
+                    if (isActionDown) activeButtonBindings[source] = bindingCombo
                     val offset = if (isActionDown &&
                         bindingCombo.bindings.any { it == Binding.GAMEPAD_BUTTON_L2 || it == Binding.GAMEPAD_BUTTON_R2 }
                     ) 1f else 0f
@@ -203,6 +173,26 @@ class PhysicalControllerHandler(
         return false
     }
 
+    /** Lets go of a held button while a menu takes the controller's events; a button not held here is ignored. */
+    fun releaseHeldButton(event: KeyEvent) {
+        val source = PhysicalInputSource(event.deviceId, JoyConSupport.remapKeyCode(event.device, event))
+        if (event.action == KeyEvent.ACTION_UP && source in activeButtonBindings) onKeyEvent(event)
+    }
+
+    /** Lets go of everything held, e.g. when a menu takes the controller's events. A stick or trigger still held acts on its next event. */
+    fun releaseHeld() {
+        releaseActiveBindings(activeButtonBindings)
+        releaseActiveBindings(activeTriggerBindings, fromMotion = true)
+        releaseActiveAxes()
+        cancelActiveSequences()
+        clearMouseMoveContributions()
+        clearScrollRepeats()
+        activeSequenceTriggerBindings.clear()
+        showKeyboardPressed = false
+        profile?.controllers?.forEach { it.releaseAxes() }
+        sendGamepadState()
+    }
+
     /**
      * Handle physical controller analog stick and trigger events.
      * Extracted from InputControlsView.onGenericMotionEvent()
@@ -211,9 +201,9 @@ class PhysicalControllerHandler(
         if (profile != null) {
             val controller = profile?.getController(event.deviceId)
             if (controller != null && controller.updateStateFromMotionEvent(event)) {
-                // Process trigger buttons (L2/R2)
+                // Process trigger buttons (L2/R2). The state is shared by every pad, so only one that moved its own axis may use it.
                 var controllerBinding = controller.getControllerBinding(KeyEvent.KEYCODE_BUTTON_L2)
-                if (controllerBinding != null) {
+                if (controllerBinding != null && controller.hasAnalogTrigger(KeyEvent.KEYCODE_BUTTON_L2, event.deviceId)) {
                     handleTriggerBinding(
                         KeyEvent.KEYCODE_BUTTON_L2,
                         controllerBinding.binding,
@@ -228,7 +218,7 @@ class PhysicalControllerHandler(
                 }
 
                 controllerBinding = controller.getControllerBinding(KeyEvent.KEYCODE_BUTTON_R2)
-                if (controllerBinding != null) {
+                if (controllerBinding != null && controller.hasAnalogTrigger(KeyEvent.KEYCODE_BUTTON_R2, event.deviceId)) {
                     handleTriggerBinding(
                         KeyEvent.KEYCODE_BUTTON_R2,
                         controllerBinding.binding,
@@ -489,9 +479,11 @@ class PhysicalControllerHandler(
         sourceController: ExternalController? = null,
     ) {
         val triggerSource = physicalInputSource(sourceDeviceId, keyCode, sourceController)
+        // Pressed by its switch before the axis first moved: the axis takes that press over, and lets go of it.
+        val pressedByButton = isPressed && activeButtonBindings.remove(triggerSource) != null
         if (bindingCombo.isSequence) {
             if (isPressed) {
-                if (activeSequenceTriggerBindings.add(triggerSource)) {
+                if (activeSequenceTriggerBindings.add(triggerSource) && !pressedByButton) {
                     handleInputEvent(
                         bindingCombo,
                         true,
@@ -511,7 +503,9 @@ class PhysicalControllerHandler(
                 activeTriggerBindings[triggerSource] = resolvedBindingCombo
                 resolvedBindingCombo
             } else {
-                activeTriggerBindings.remove(triggerSource) ?: resolvedBindingCombo
+                // Every stick movement lands here with the axis at 0. Only this device's own axis press is the axis's to
+                // release: a trigger held by its button (Nintendo Pro, #30) has no axis and is released by its key event.
+                activeTriggerBindings.remove(triggerSource) ?: return
             }
             handleInputEvent(
                 dispatchedBindingCombo,

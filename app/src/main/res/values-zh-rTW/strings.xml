@@ -345,7 +345,7 @@
     <string name="fw_debugging_on">除錯已開啟</string>
     <string name="fw_debugging_hint">開啟後玩到問題出現，然後分享報告。</string>
     <string name="fw_debug_report_contents">報告包含日誌以及手機和遊戲的資訊。登入資訊、聊天和名字會被移除。</string>
-    <string name="fw_debug_pictures">圖片可能顯示聊天和名字。取消勾選不想包含的圖片。</string>
+    <string name="fw_debug_pictures">圖片只留在手機上，不在報告裡。</string>
     <string name="fw_debug_picture">問題 %1$d</string>
     <string name="fw_debug_delete_title">刪除除錯日誌？</string>
     <string name="fw_debug_delete_text">如果還需要報告，請先分享。</string>
@@ -614,6 +614,8 @@
     <string name="fw_game_session_channel">遊戲執行中</string>
     <string name="fw_game_session_channel_description">《魔獸世界》執行時顯示此通知，讓遊戲在切換應用程式後繼續執行。</string>
     <string name="fw_game_session_text">遊戲仍在執行中</string>
+    <string name="fw_closing_forced">在儲存完成前已關閉。最近的變更可能會遺失。</string>
+    <string name="fw_closing_unprotected">Android 可能會在遊戲儲存前將其關閉。</string>
     <string name="fw_game_session_exit">結束遊戲</string>
     <string name="fw_graphics_driver">圖形驅動程式</string>
     <string name="fw_graphics_driver_add">新增驅動程式（ZIP）</string>
@@ -966,10 +968,12 @@
     <string name="fw_gpu_warning_title">未驗證的 GPU</string>
     <string name="fw_gpu_unverified">%1$s · 遊戲在此 GPU 上可能會當機或出現畫面顯示異常。</string>
     <string name="fw_mali_unsupported">%1$s · 自動模式使用系統驅動程式。PanVK 需要 Android 12 或以上版本，以及相容的 Mali 型號。</string>
-    <string name="fw_mali_driver">PanVK 處於實驗階段，可能會導致裝置重新啟動。Mali 上已關閉影格生成。</string>
+    <string name="fw_mali_driver">PanVK 處於實驗階段，可能會導致裝置重新啟動。</string>
     <string name="fw_panvk_experimental">%1$s · 實驗性</string>
     <string name="fw_experimental_driver_title">啟用實驗性 %1$s？</string>
     <string name="fw_experimental_driver_warning">此驅動程式可能會導致遊戲當機、裝置凍結或重新啟動。如果發生這種情況，請重新開啟「設定 → 畫面」，並將封裝層與驅動程式重設為自動。</string>
+    <string name="fw_added_driver_title">使用 %1$s？</string>
+    <string name="fw_added_driver_warning">此驅動程式會以程式碼形式在你的手機上執行，擁有與 ForeverGo 相同的權限。請只使用來自可信來源的驅動程式。</string>
     <string name="fw_enable_driver">啟用驅動程式</string>
     <string name="fw_panvk_check">正在檢查 PanVK…</string>
     <string name="fw_panvk_fallback">PanVK 無法啟動。本次啟動將嘗試使用系統驅動程式。</string>

@@ -91,7 +91,6 @@ import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 
 import app.gamenative.R
-import app.gamenative.wow.ui.components.FwCheckbox
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.foundation.Image
@@ -815,7 +814,6 @@ private fun TroubleshootingSection(launcher: LauncherController, onOpenControlle
     var logging by remember { mutableStateOf(DebugLog.isEnabled(context)) }
     var deleting by remember { mutableStateOf(false) }
     var marks by remember { mutableStateOf(emptyList<File>()) }
-    var leftOut by remember { mutableStateOf(emptySet<File>()) }
     var building by remember { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
     var copied by remember { mutableStateOf(false) }
@@ -833,7 +831,7 @@ private fun TroubleshootingSection(launcher: LauncherController, onOpenControlle
             })
         }
 
-        if (marks.isNotEmpty()) MarkedPictures(marks, leftOut) { mark, include -> leftOut = if (include) leftOut - mark else leftOut + mark }
+        if (marks.isNotEmpty()) MarkedPictures(marks)
 
         Text(stringResource(R.string.fw_debug_report_contents), style = Fw.Secondary)
         FwButton(if (building) stringResource(R.string.fw_preparing_report) else stringResource(R.string.fw_share_debug_report), {
@@ -841,7 +839,7 @@ private fun TroubleshootingSection(launcher: LauncherController, onOpenControlle
             failed = false
             scope.launch {
                 val zip = withContext(Dispatchers.IO) {
-                    runCatching { launcher.debugReport(leftOut) }.onFailure { Timber.w(it, "Report failed") }.getOrNull()
+                    runCatching { launcher.debugReport() }.onFailure { Timber.w(it, "Report failed") }.getOrNull()
                 }
                 building = false
                 if (zip != null) DebugReport.share(context, zip) else failed = true
@@ -874,9 +872,9 @@ private fun TroubleshootingSection(launcher: LauncherController, onOpenControlle
     )
 }
 
-/** The pictures of the marked problems, so the player sees what a report would show and can leave one out. */
+/** The pictures of the marked problems. They stay on the phone, for the player to show what went wrong. */
 @Composable
-private fun MarkedPictures(marks: List<File>, leftOut: Set<File>, onInclude: (File, Boolean) -> Unit) {
+private fun MarkedPictures(marks: List<File>) {
     Text(stringResource(R.string.fw_debug_pictures), style = Fw.Secondary)
 
     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -885,7 +883,7 @@ private fun MarkedPictures(marks: List<File>, leftOut: Set<File>, onInclude: (Fi
             Column(Modifier.width(168.dp)) {
                 picture?.let { Image(it.asImageBitmap(), contentDescription = null, Modifier.fillMaxWidth().height(78.dp), contentScale = ContentScale.Crop) }
 
-                FwCheckbox(stringResource(R.string.fw_debug_picture, index + 1), mark !in leftOut, { onInclude(mark, it) })
+                Text(stringResource(R.string.fw_debug_picture, index + 1), style = Fw.Secondary)
             }
         }
     }
@@ -1747,8 +1745,13 @@ private fun WrapperAndDriverSection(launcher: LauncherController) {
 
     LaunchedEffect(cacheKey) { refreshDrivers() }
 
+    // An added driver runs as native code with the app's access, so picking one always asks first.
+    // By name, so the warning also shows when the dialog comes back before the list is read again.
+    fun isAdded(name: String?) = name != null && name !in GraphicsDrivers.BUILT_IN
+
     fun requestDriver(name: String?, confirmed: Boolean = false) {
         message = null
+        if (!confirmed && isAdded(name)) return run { pendingDriver = name }
         if (WrapperSettings.chooseDriver(context, gpu, name, confirmed)) {
             savedDriver = name
         } else {
@@ -1826,9 +1829,14 @@ private fun WrapperAndDriverSection(launcher: LauncherController) {
     }
 
     pendingDriver?.let { name ->
+        val experimental = WrapperSettings.needsWarning(gpu, name)
+        val warnings = listOfNotNull(
+            stringResource(R.string.fw_added_driver_warning).takeIf { isAdded(name) },
+            stringResource(R.string.fw_experimental_driver_warning).takeIf { experimental },
+        )
         FwDialog(
-            title = stringResource(R.string.fw_experimental_driver_title, name),
-            message = stringResource(R.string.fw_experimental_driver_warning),
+            title = stringResource(if (experimental) R.string.fw_experimental_driver_title else R.string.fw_added_driver_title, name),
+            message = warnings.joinToString("\n\n"),
             confirm = stringResource(R.string.fw_enable_driver),
             onConfirm = {
                 pendingDriver = null
@@ -1940,12 +1948,13 @@ private fun WrapperAndDriverSection(launcher: LauncherController) {
                 )
             }
         }
+        // Above the button: below it, the last line of the section can be off the screen.
+        message?.let { Text(it, style = Fw.Secondary) }
         FwButton(
             stringResource(R.string.fw_graphics_driver_add),
             { picker.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream")) },
             kind = FwButtonKind.Ghost, enabled = installing == null,
         )
-        message?.let { Text(it, style = Fw.Secondary) }
     }
 
     AdvancedGraphicsSection(gpu, current, wrapper)

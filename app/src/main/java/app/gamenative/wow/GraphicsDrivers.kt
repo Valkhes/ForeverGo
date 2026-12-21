@@ -39,7 +39,13 @@ object GraphicsDrivers {
     /** Real driver zips are 10 to 60 MB unpacked; anything far bigger isn't one. */
     internal const val MAX_UNPACKED_BYTES = 512L * 1024 * 1024
     private const val MAX_ENTRIES = 256
-    private val SAFE_NAME = Regex("""[A-Za-z0-9][A-Za-z0-9._+\- ]{0,79}""")
+
+    /** Real meta.json files are under 1 KB; checked when unpacking and before every parse. */
+    private const val MAX_META_BYTES = 64L * 1024
+
+    /** Folders above a file. Real zips use at most three. */
+    private const val MAX_DEPTH = 8
+    private val SAFE_NAME = Regex("""[A-Za-z0-9][A-Za-z0-9._+()\- ]{0,79}""")
 
     fun driversDir(context: Context) = File(context.filesDir, "contents/adrenotools")
 
@@ -63,8 +69,9 @@ object GraphicsDrivers {
             name == DEFAULT_DRIVER -> gpu.driver == DEFAULT_DRIVER
             name == ADRENO_8XX_DRIVER || name == V32_FGFIX -> gpu.driver == ADRENO_8XX_DRIVER
             !TurnipCatalog.matchesProfile(declared, gpu) -> false
-            library == PanVk.LIBRARY -> gpu.isMali
-            library.contains("freedreno", true) || name.contains("turnip", true) -> canUseTurnip(gpu)
+            library == PanVk.LIBRARY -> canUsePanVk(gpu)
+            // PanVK's Wayland build, made for another launcher, names its library like Turnip's.
+            library.contains("freedreno", true) || name.contains("turnip", true) -> canUseTurnip(gpu) && !declared.contains("panvk", true)
             else -> true
         }
     }
@@ -211,37 +218,50 @@ object GraphicsDrivers {
         return file.takeIf { it.isFile && runCatching { it.canonicalFile.parentFile == driver.canonicalFile }.getOrDefault(false) }
     }
 
-    private fun meta(driver: File): JSONObject? =
-        runCatching { JSONObject(File(driver, "meta.json").readText()) }.getOrNull()
+    internal fun meta(driver: File): JSONObject? = runCatching {
+        val file = File(driver, "meta.json")
+        if (file.length() > MAX_META_BYTES) return null
+        JSONObject(file.readText())
+    }.getOrNull()
 
-    /** True when unpacked, false when an entry escapes [into], null when it's too big. */
+    /**
+     * True when unpacked, false when an entry escapes [into], repeats a path, nests too deep or is a folder with data,
+     * null when it's too big.
+     */
     internal fun unpack(input: InputStream, into: File): Boolean? {
         val base = into.canonicalPath + File.separator
+        val deepest = base.count { it == File.separatorChar } + MAX_DEPTH
+        val seen = HashSet<String>()
+        val buffer = ByteArray(64 * 1024)
         var total = 0L
-        var entries = 0
         ZipInputStream(input).use { zip ->
             while (true) {
                 val entry = zip.nextEntry ?: break
-                if (++entries > MAX_ENTRIES) return null
+                if (seen.size >= MAX_ENTRIES) return null
                 val out = File(into, entry.name)
-                if (!out.canonicalPath.startsWith(base)) return false
+                val path = out.canonicalPath
+                if (!path.startsWith(base) || !seen.add(path) || path.count { it == File.separatorChar } > deepest) return false
+                // Reading a folder's data here keeps ZipInputStream from inflating it uncounted on the next entry.
                 if (entry.isDirectory) {
+                    if (zip.read(buffer) >= 0) return false
                     out.mkdirs()
                     continue
                 }
+                val limit = if (out.name == "meta.json") MAX_META_BYTES else MAX_UNPACKED_BYTES
+                var size = 0L
                 out.parentFile?.mkdirs()
                 out.outputStream().use { sink ->
-                    val buffer = ByteArray(64 * 1024)
                     while (true) {
                         val read = zip.read(buffer)
                         if (read < 0) break
+                        size += read
                         total += read
-                        if (total > MAX_UNPACKED_BYTES) return null
+                        if (size > limit || total > MAX_UNPACKED_BYTES) return null
                         sink.write(buffer, 0, read)
                     }
                 }
             }
         }
-        return entries > 0
+        return seen.isNotEmpty()
     }
 }

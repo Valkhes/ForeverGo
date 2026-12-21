@@ -437,7 +437,7 @@
     <string name="fw_debugging_on">Depuración activada</string>
     <string name="fw_debugging_hint">Actívala, juega hasta que ocurra el fallo y comparte el informe.</string>
     <string name="fw_debug_report_contents">El informe incluye registros y datos del teléfono y del juego. Se quitan los inicios de sesión, el chat y los nombres.</string>
-    <string name="fw_debug_pictures">Las imágenes pueden mostrar el chat y nombres. Desmarca las que no quieras incluir.</string>
+    <string name="fw_debug_pictures">Las imágenes se quedan en tu teléfono. No van en el informe.</string>
     <string name="fw_debug_picture">Problema %1$d</string>
     <string name="fw_debug_delete_title">¿Borrar los registros de depuración?</string>
     <string name="fw_debug_delete_text">Comparte antes el informe si aún lo necesitas.</string>
@@ -512,6 +512,8 @@
     <string name="fw_game_session_channel">Juego en ejecución</string>
     <string name="fw_game_session_channel_description">Se muestra mientras World of Warcraft está en ejecución, para que siga funcionando al cambiar de app.</string>
     <string name="fw_game_session_text">El juego sigue en ejecución</string>
+    <string name="fw_closing_forced">Se cerró antes de terminar de guardar. Los cambios recientes pueden perderse.</string>
+    <string name="fw_closing_unprotected">Android puede cerrar el juego antes de que guarde.</string>
     <string name="fw_game_session_exit">Salir del juego</string>
     <string name="fw_game_up_to_date">Juego actualizado</string>
     <string name="fw_game_update_1_s_available">Actualización del juego %1$s disponible</string>
@@ -963,10 +965,12 @@
     <string name="fw_gpu_warning_title">GPU no verificada</string>
     <string name="fw_gpu_unverified">%1$s · El juego puede fallar o mostrar gráficos incorrectos en esta GPU.</string>
     <string name="fw_mali_unsupported">%1$s · Automático usa el controlador del sistema. PanVK requiere Android 12 o posterior y un modelo Mali compatible.</string>
-    <string name="fw_mali_driver">PanVK es experimental y puede reiniciar tu dispositivo. La generación de fotogramas está desactivada en Mali.</string>
+    <string name="fw_mali_driver">PanVK es experimental y puede reiniciar tu dispositivo.</string>
     <string name="fw_panvk_experimental">%1$s · Experimental</string>
     <string name="fw_experimental_driver_title">¿Activar %1$s experimental?</string>
     <string name="fw_experimental_driver_warning">Este controlador puede cerrar el juego, congelar tu dispositivo o hacer que se reinicie. Si ocurre, vuelve a abrir Ajustes → Gráficos y restablece el wrapper y el controlador a Automático.</string>
+    <string name="fw_added_driver_title">¿Usar %1$s?</string>
+    <string name="fw_added_driver_warning">Este controlador se ejecuta como código en tu teléfono con el acceso de ForeverGo. Úsalo solo si viene de una fuente de confianza.</string>
     <string name="fw_enable_driver">Activar controlador</string>
     <string name="fw_panvk_check">Comprobando PanVK…</string>
     <string name="fw_panvk_fallback">PanVK no pudo iniciarse. Probando con el controlador del sistema en este inicio.</string>

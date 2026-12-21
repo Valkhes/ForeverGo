@@ -65,6 +65,8 @@ public class InputControlsView extends View {
     private boolean readyToDraw = false;
     private boolean moveCursor = false;
     private final Set<BindingCombo> activeSequenceCombos = Collections.newSetFromMap(new IdentityHashMap<>());
+    // What each controller button or trigger axis ("deviceId:keyCode") pressed: only that source lets go of it.
+    private final Map<String, BindingCombo> heldBindings = new java.util.HashMap<>();
     private final Map<Binding, Integer> activeSequenceBindings = new EnumMap<>(Binding.class);
     private int sequenceGeneration = 0;
     private int snappingSize;
@@ -1199,17 +1201,41 @@ public class InputControlsView extends View {
 
     // ========== End Shooter Mode Methods ==========
 
+    /** An axis only releases a trigger it pressed, so stick movement can't let go of one held by its button (#30). */
+    private void handleTriggerMotion(ExternalController controller, int deviceId, int keyCode, int buttonIdx) {
+        ExternalControllerBinding controllerBinding = controller.getControllerBinding(keyCode);
+        if (controllerBinding == null || !controller.hasAnalogTrigger(keyCode, deviceId)) return;
+
+        boolean pressed = controller.state.isPressed(buttonIdx);
+        String source = deviceId + ":" + keyCode;
+        // The same source as its button's: a press the button made before the axis first moved is the axis's to let go of.
+        if (pressed) heldBindings.put(source, controllerBinding.getBindingCombo());
+        else if (heldBindings.remove(source) == null) return;
+
+        handleInputEvent(controllerBinding.getBindingCombo(), pressed);
+    }
+
+    /** Lets go of what controllers hold through this view, e.g. when a menu takes their events. A held stick acts on its next event. */
+    public void releaseHeld() {
+        for (BindingCombo combo : heldBindings.values()) handleInputEvent(combo, false);
+        heldBindings.clear();
+        cancelBindingSequences();
+        if (profile != null) {
+            for (ExternalController controller : profile.getControllers()) {
+                controller.releaseAxes();
+                processJoystickInput(controller);
+            }
+        }
+        commitGamepadState();
+    }
+
     @Override
     public boolean onGenericMotionEvent(MotionEvent event) {
         if (!editMode && profile != null) {
             ExternalController controller = profile.getController(event.getDeviceId());
             if (controller != null && controller.updateStateFromMotionEvent(event)) {
-                ExternalControllerBinding controllerBinding;
-                controllerBinding = controller.getControllerBinding(KeyEvent.KEYCODE_BUTTON_L2);
-                if (controllerBinding != null) handleInputEvent(controllerBinding.getBindingCombo(), controller.state.isPressed(ExternalController.IDX_BUTTON_L2));
-
-                controllerBinding = controller.getControllerBinding(KeyEvent.KEYCODE_BUTTON_R2);
-                if (controllerBinding != null) handleInputEvent(controllerBinding.getBindingCombo(), controller.state.isPressed(ExternalController.IDX_BUTTON_R2));
+                handleTriggerMotion(controller, event.getDeviceId(), KeyEvent.KEYCODE_BUTTON_L2, ExternalController.IDX_BUTTON_L2);
+                handleTriggerMotion(controller, event.getDeviceId(), KeyEvent.KEYCODE_BUTTON_R2, ExternalController.IDX_BUTTON_R2);
 
                 processJoystickInput(controller);
                 return true;
@@ -1402,14 +1428,21 @@ public class InputControlsView extends View {
         if (profile != null && event.getRepeatCount() == 0) {
             ExternalController controller = profile.getController(event.getDeviceId());
             if (controller != null) {
-                ExternalControllerBinding controllerBinding = controller.getControllerBinding(event.getKeyCode());
+                int keyCode = event.getKeyCode();
+                ExternalControllerBinding controllerBinding = controller.getControllerBinding(keyCode);
                 if (controllerBinding != null) {
+                    // A trigger whose axis has moved is the axis's: its switch would press it again or let go of it mid-pull.
+                    if (controller.hasAnalogTrigger(keyCode, event.getDeviceId())) return true;
+                    String source = event.getDeviceId() + ":" + keyCode;
                     int action = event.getAction();
                     if (action == KeyEvent.ACTION_DOWN) {
+                        heldBindings.put(source, controllerBinding.getBindingCombo());
                         handleInputEvent(controllerBinding.getBindingCombo(), true);
                     }
                     else if (action == KeyEvent.ACTION_UP) {
-                        handleInputEvent(controllerBinding.getBindingCombo(), false);
+                        // A key-up without its press here (pressed in a menu, or let go when one opened) lets go of nothing.
+                        BindingCombo combo = heldBindings.remove(source);
+                        if (combo != null) handleInputEvent(combo, false);
                     }
                     return true;
                 }

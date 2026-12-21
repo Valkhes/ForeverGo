@@ -36,7 +36,23 @@ end
 local lockdown, cvars, shown = false, { combinedBags = "0" }, {}
 UIParent = newFrame(1664, 768)
 local created = {}
-function CreateFrame() local f = newFrame(0, 0) created[#created + 1] = f return f end
+local named = {}
+function CreateFrame(_, name, _, template)
+	local f = newFrame(0, 0)
+	created[#created + 1] = f
+	if name then named[name] = f end
+	if template == "SecureActionButtonTemplate" then
+		f.attrs, f.hooks = {}, {}
+		function f:GetAttribute(k) return self.attrs[k] end
+		function f:SetAttribute(k, v) assert(not lockdown, "attribute set in combat") self.attrs[k] = v end
+		function f:HookScript(k, fn) self.hooks[k] = fn end
+		function f:SetPoint(...) assert(not lockdown and select(2, ...) == UIParent, "anchored to UIParent, out of combat") self.points[#self.points + 1] = { ... } end
+		function f:SetShown(on) assert(not lockdown, "shown in combat") self.visible = on end
+	end
+	return f
+end
+local drivers = {}
+function RegisterStateDriver(f, state, rule) drivers[f] = state .. " " .. rule end
 local cursorX, cursorY, now = 0, 0, 100
 function GetCursorPosition() return cursorX, cursorY end
 function GetTime() return now end
@@ -61,6 +77,48 @@ local function load(name) assert(loadfile((name == "Settings.lua" and "app/src/t
 load("Settings.lua")
 load("Core.lua")
 load("TouchCore.lua")
+
+-- Two wheel buttons and a quick button, as Slotless.lua makes them (its own PreClick clears "type" for a tap that fills the slot).
+local function slotButton(index, entry)
+	local f = newFrame(40, 40)
+	f.fwtIndex, f.fgEntry, f.attrs, f.hooks = index, entry, { type = "spell", spell = entry.id }, {}
+	function f:GetAttribute(k) return self.attrs[k] end
+	function f:SetAttribute(k, v) assert(not lockdown, "attribute set in combat") self.attrs[k] = v end
+	function f:HookScript(k, fn) self.hooks[k] = fn end
+	return f
+end
+-- Any rank has the profession's name, in the client's language: here not English, and not the base spell's ID.
+local NAMES = { [7411] = "Verzauberkunst", [7412] = "Verzauberkunst", [3908] = "Schneiderei", [13262] = "Entzaubern", [1804] = "Schloss knacken", [6991] = "Tier füttern" }
+-- The hand: the spell that waits for an item (nil: none), and whether the client calls it an enchant.
+local hand, usable, casting, count = nil, true, nil, 1
+C_Spell = {
+	GetSpellName = function(id) return NAMES[id] end, IsSpellUsable = function() return usable end,
+	TargetSpellIsEnchanting = function() return hand == "enchant" end, GetTargetSpellID = function() return tonumber(hand) or 0 end,
+}
+C_Item = { GetItemCount = function() return count end }
+function SpellIsTargeting() return hand ~= nil end
+function SpellCanTargetItem() return hand ~= nil and hand ~= "unit" end
+function UnitCastingInfo() return casting end
+Enum = { TradeskillRecipeType = { Enchant = 3 } }
+local enchant = slotButton(1, { kind = "spell", id = 7412, name = "Enchanting" })
+local tailor = slotButton(2, { kind = "spell", id = 3908, name = "Schneiderei" })
+local quick = slotButton(nil, { kind = "spell", id = 7411, name = "Verzauberkunst" })
+local disenchant = slotButton(3, { kind = "spell", id = 13262 })
+local pickLock, feedPet = slotButton(4, { kind = "spell", id = 1804 }), slotButton(nil, { kind = "spell", id = 6991 })
+local function itemButton(index, id)
+	local f = slotButton(index, { kind = "item", id = id })
+	f.attrs = { type = "item", item = "item:" .. id }
+	return f
+end
+local stone, poison, unknown, potion = itemButton(5, 2862), itemButton(nil, 6947), itemButton(6, 99999), itemButton(7, 118)
+local ownMacro = slotButton(8, { kind = "macro", id = "Stone" })
+ownMacro.attrs = { type = "macro", macro = "Stone" }
+ns.Slotless = { buttons = { enchant, tailor, quick, disenchant, pickLock, feedPet, stone, poison, unknown, potion, ownMacro }, Release = function() end }
+ns.Buttons = { BAGS_MACRO = "/click AllBags LeftButton 1" }
+ns.LeftInset = function() return 150 end
+local slots, line = {}, 0
+function GetUIPanel(key) return slots[key] end
+C_TradeSkillUI = { GetBaseProfessionInfo = function() return { professionID = line } end }
 load("Bags.lua")
 ForeverGoDB = nil
 ns.Fire("ADDON_LOADED", "ForeverGo")
@@ -244,6 +302,316 @@ for _, wh in ipairs({ { 1472, 652 }, { 1734, 768 } }) do
 	leftEdge = assertRight(b, label .. " beside")
 	near(leftEdge, panelRight + ns.Dp(16), label .. " gap")
 end
+
+-- Enchanting from the spell wheel ------------------------------------------------------------------------------------------------
+UIParent.w, UIParent.h = 1706, 768
+ns.SetPanelRight(nil)
+ns.Set("bags", true)
+ProfessionsFrame = newFrame(673, 594)
+ProfessionsFrame.visible = false
+for i = #shown, 1, -1 do shown[i] = nil end
+local theBags, casts, secureHides, cantOpen = { newFrame(430, 430) }, {}, 0, false
+theBags[1].combined = true
+local function setBags(on)
+	for i, f in ipairs(theBags) do f.visible, shown[i] = on, f end
+	if on then hook() end
+end
+setBags(false)
+local charMoves = 0
+-- SecureHandlers: the only way the addon may hide a bag frame, and only out of combat.
+local ref
+ns.Secure.SetFrameRef = function(_, label, f) assert(not lockdown, "frame ref in combat") ref = f end
+ns.Secure.Execute = function(_, body)
+	assert(not lockdown, "snippet in combat")
+	local show = body:find("Show(true)", 1, true)
+	assert(show or body:find("Hide(true)", 1, true), "no attribute written on the window")
+	ref.visible = not not show
+	if ref == CharacterFrame then charMoves = charMoves + 1 elseif not show then secureHides = secureHides + 1 end
+end
+local function bagsUp() return #ns.BagsShown() > 0 end
+local function poll(seconds) now = now + (seconds or 0.1) poller.scripts.OnUpdate(poller, 1) end
+-- Blizzard's ToggleCharacter("PaperDollFrame"), through the panel manager.
+local function pressCharacter()
+	if CharacterFrame.visible and PaperDollFrame.visible then CharacterFrame.visible, slots.left = false, nil return end
+	CharacterFrame.visible, PaperDollFrame.visible, slots.left = true, true, CharacterFrame
+end
+-- A tap: PreClick, the secure action, PostClick.
+local function tap(button)
+	if button.hooks.PreClick then button.hooks.PreClick(button, "LeftButton") end
+	local attrs = button.attrs
+	if attrs.type == "macro" and attrs.macrotext then
+		for text in attrs.macrotext:gmatch("[^\n]+") do
+			if text == ns.Buttons.BAGS_MACRO then if not cantOpen then setBags(not bagsUp()) end
+			elseif text == "/click CharacterMicroButton" then pressCharacter()
+			elseif text == "/click ForeverGoEnchantPress" then created.clicked = named.ForeverGoEnchantPress.attrs.clickbutton
+			else casts[#casts + 1] = text end
+		end
+	elseif attrs.type == "spell" then
+		casts[#casts + 1] = attrs.spell
+	end
+	if button.hooks.PostClick then button.hooks.PostClick(button, "LeftButton") end
+end
+local function openWindow(skill) line, ProfessionsFrame.visible, slots.left = skill or 333, true, ProfessionsFrame poll() end
+local function closeWindow() line, ProfessionsFrame.visible, slots.left = 0, false, nil poll() end
+local function boxes()
+	local s = theBags[1].scale
+	return s, theBags[1].points[1]
+end
+
+-- The tap casts by name and presses the Bags button; the slot is a plain spell again after it.
+tap(enchant)
+assert(casts[1] == "/cast Verzauberkunst", "casts the profession in the client's language")
+assert(bagsUp(), "the bags open with it")
+assert(enchant.attrs.type == "spell" and enchant.attrs.spell == 7412 and enchant.attrs.macrotext == nil, "the slot is a spell again")
+local s, point = boxes()
+assert(point[1] == "TOPLEFT" and point[3] == "TOPLEFT", "bags on the left")
+near(point[4] * s, 150, "right of the Shift/Ctrl/Alt keys")
+-- The window comes (Windows.lua puts it right and says where it starts): the bags end before it.
+openWindow()
+assert(ns.bagsLeft, "still beside the window")
+ns.panelLeft = 750
+ns.SetPanelRight(1676)
+s, point = boxes()
+near(point[4] * s, 150, "still on the left")
+assert(150 + 430 * s <= 750 - ns.Dp(16) + 0.01, "clear of the window")
+-- A drag would overwrite the player's own spot.
+cursorX, cursorY = 500, 400
+h = handle()
+h.scripts.OnMouseDown(h) cursorX = 700 if h.scripts.OnUpdate then h.scripts.OnUpdate(h, 0.016) end h.scripts.OnMouseUp(h)
+assert(ns.char.bagPos == nil, "no drag while beside the window")
+now = now + 5
+-- A second tap: the window is open, so it only casts, as before.
+tap(enchant) assert(casts[2] == 7412 and bagsUp(), "a tap with the window open is the plain spell")
+closeWindow()
+assert(not bagsUp() and secureHides == 1, "closing the window closes the bags it opened")
+assert(ns.bagsLeft == nil and ns.panelLeft == nil, "side given back")
+ns.SetPanelRight(nil)
+setBags(true) assert(select(2, boxes())[1] == "TOPRIGHT", "the usual place again") setBags(false)
+
+-- The player's own spot is ignored meanwhile and comes back.
+ns.char.bagPos = { right = 300, top = 90 }
+tap(enchant) openWindow() assert(select(2, boxes())[1] == "TOPLEFT", "left, not the saved spot") closeWindow()
+setBags(true) s, point = boxes() near(point[4] * s, -300, "the saved spot is back") setBags(false)
+ns.char.bagPos = nil
+
+-- Bags the player opened stay open and where they are.
+setBags(true)
+tap(enchant) openWindow()
+assert(bagsUp() and select(2, boxes())[1] == "TOPRIGHT" and not ns.bagsLeft, "already open: left alone")
+closeWindow() assert(bagsUp(), "and they stay open") setBags(false)
+-- Closed and opened again by the player while the window is open: theirs now.
+tap(enchant) openWindow() setBags(false) poll() setBags(true) poll() closeWindow()
+assert(bagsUp() and not ns.bagsLeft and select(2, boxes())[1] == "TOPRIGHT", "reopened by the player: stay, usual place") setBags(false)
+
+-- Another profession, a quick button, a slot that is being filled, controller mode: the plain spell.
+local n = #casts
+tap(tailor) assert(casts[n + 1] == 3908 and not bagsUp(), "Tailoring opens no bags")
+tap(quick) assert(casts[n + 2] == 7411 and not bagsUp(), "only the wheel")
+enchant.attrs.type = nil tap(enchant) assert(#casts == n + 2 and not bagsUp(), "a tap that fills the slot") enchant.attrs.type = "spell"
+ns.SetSessionOff(true) tap(enchant) assert(casts[n + 3] == 7412 and not bagsUp(), "touch mode only") ns.SetSessionOff(false)
+
+-- Tailoring's window is open: the tap switches it to Enchanting, with the bags.
+openWindow(197) tap(enchant) assert(bagsUp(), "another profession's window is open") line = 333 poll() closeWindow() assert(not bagsUp())
+
+-- The window never comes (the cast failed): the bags close again.
+tap(enchant) poll(1) assert(bagsUp(), "still waiting") poll(3) assert(not bagsUp() and not ns.bagsLeft, "given up")
+
+-- Combat: the tap is the plain spell, and nothing is closed until it ends.
+n = #casts
+lockdown = true tap(enchant) assert(casts[n + 1] == 7412 and not bagsUp(), "in combat: only the spell") lockdown = false
+tap(enchant) openWindow() lockdown = true closeWindow() poll() assert(bagsUp(), "not closed in combat")
+lockdown = false poll() assert(not bagsUp(), "closed after it")
+
+-- Another window: usual places. One that is open when Enchanting closes may need the bags (merchant, trade).
+slots.center = newFrame(300, 400)
+tap(enchant) assert(bagsUp() and not ns.bagsLeft, "another window may be on the left") slots.center = nil
+openWindow() assert(ns.bagsLeft, "it closed: side by side")
+slots.center = newFrame(300, 400) poll() assert(not ns.bagsLeft and select(2, boxes())[1] == "TOPRIGHT", "it opened: usual place")
+closeWindow() assert(bagsUp(), "left open for it") slots.center = nil setBags(false)
+
+-- Docking off: the bags open, where they always do.
+ns.Set("dockLeft", false) tap(enchant) openWindow() assert(bagsUp() and not ns.bagsLeft) closeWindow() assert(not bagsUp()) ns.Set("dockLeft", true)
+-- The Bags button does nothing (its window rules): no error, nothing to close.
+cantOpen = true local before = secureHides tap(enchant) openWindow() closeWindow() assert(secureHides == before) cantOpen = false
+
+-- Separate bags: columns grow to the right and all of them stay between the keys and the window, on every width.
+theBags = { newFrame(190, 260), newFrame(190, 260), newFrame(190, 340), newFrame(190, 260), newFrame(190, 340) }
+for i = #shown, 1, -1 do shown[i] = nil end
+for _, edge in ipairs({ 500, 750, 1000 }) do
+	tap(enchant) openWindow()
+	ns.panelLeft = edge ns.Fire("FWT_DOCK_CHANGED")
+	local at = {}
+	for i, f in ipairs(theBags) do
+		local p = f.points[1]
+		local x, y = 150 / f.scale, ns.Dp(10) / f.scale
+		if i > 1 then x, y = at[p[2]].x + (p[3] == "TOPRIGHT" and p[2].w + p[4] or 0), at[p[2]].y + (p[3] == "BOTTOMRIGHT" and p[2].h + 4 or 0) end
+		at[f] = { x = x, y = y }
+		assert((x + f.w) * f.scale <= edge - ns.Dp(16) + 0.05, "bag " .. i .. " clear of the window at " .. edge)
+		assert((y + f.h) * f.scale <= 768 + 0.05, "bag " .. i .. " on the screen at " .. edge)
+	end
+	closeWindow() assert(not bagsUp(), "every bag frame closed")
+end
+ns.SetPanelRight(nil)
+for i = #shown, 1, -1 do shown[i] = nil end
+
+-- Gear for a spell or item ---------------------------------------------------------------------------------------------------------
+theBags = { newFrame(430, 430) }
+theBags[1].combined = true
+setBags(false)
+CharacterFrame, PaperDollFrame, StaticPopup1 = newFrame(540, 600), newFrame(540, 600), newFrame(300, 100)
+CharacterFrame.visible, StaticPopup1.visible = false, false
+function CharacterFrame:IsMouseOver() return self.touched end
+theBags[1].IsMouseOver = CharacterFrame.IsMouseOver
+local function charUp() return CharacterFrame.visible end
+local function both(label) assert(bagsUp() and charUp(), label .. ": bags and character screen open") end
+local function none(label) assert(not bagsUp() and not charUp(), label .. ": both closed") end
+local function closeChar() CharacterFrame.visible, slots.left = false, nil end
+-- A tap whose cast brings the hand, as the client does inside the click.
+local function tapHand(button, what)
+	local post = button.hooks.PostClick
+	button.hooks.PostClick = function(...) hand = what if post then post(...) end end
+	tap(button)
+	button.hooks.PostClick = post
+	poll()
+end
+local function settle() hand, casting = nil, nil poll() poll(2) end
+
+-- Disenchant: both windows, then the cast, by name; the slot is the plain spell again.
+n = #casts
+tapHand(disenchant, 13262)
+both("Disenchant")
+assert(casts[n + 1] == "/cast Entzaubern" and #casts == n + 1 and disenchant.attrs.type == "spell" and disenchant.attrs.macrotext == nil)
+assert(select(2, boxes())[1] == "TOPRIGHT" and not ns.bagsLeft, "bags on the right")
+-- It waits as long as the player does, and through the cast.
+poll(60) both("still waiting")
+hand, casting = nil, "Entzaubern" poll() poll(3) both("casting")
+casting = nil poll() poll(1) both("a moment longer")
+-- The next one before they close: the plain spell, nothing opens or closes.
+local moves, hides = charMoves, secureHides
+tapHand(disenchant, 13262) both("the next item")
+assert(casts[#casts] == 13262 and charMoves == moves and secureHides == hides, "no flicker")
+settle() none("done")
+
+-- Cancelled at once, or the cast never came.
+tapHand(disenchant, 13262) settle() none("cancelled")
+tap(disenchant) poll() both("no hand yet") poll(1.1) none("no hand came")
+
+-- Items, on the wheel and on a quick button. One that is used up, one that targets nothing.
+tapHand(stone, "enchant") both("sharpening stone") assert(casts[#casts] == "/use item:2862" and stone.attrs.type == "item" and stone.attrs.item == "item:2862") settle() none("stone")
+tapHand(poison, "enchant") both("poison on a quick button") settle() none("poison")
+count = 0 tap(stone) none("none left") count = 1
+usable = false tap(disenchant) none("not usable") usable = true
+tap(potion) poll() none("a potion") assert(casts[#casts] ~= "/use item:118")
+
+-- An item that is not on the list: the hand shows the character screen, and from then on a tap opens both.
+tapHand(unknown, "enchant") assert(charUp() and not bagsUp(), "the first time without the bags") settle() none("unknown")
+tapHand(unknown, "enchant") both("known now") settle()
+-- The player's own macro keeps its tap.
+tapHand(ownMacro, "enchant") assert(ownMacro.attrs.macro == "Stone" and charUp() and not bagsUp(), "macro") settle() none("macro")
+
+-- Pick Lock and Feed Pet: the bags only. A key or a spell for a unit: nothing.
+tapHand(pickLock, 1804) poll(5) assert(bagsUp() and not charUp(), "Pick Lock") settle() none("Pick Lock")
+tapHand(feedPet, 6991) poll(5) assert(bagsUp() and not charUp(), "Feed Pet") settle() none("Feed Pet")
+hand = "key" poll() none("key") hand = "unit" poll() none("unit") settle()
+
+-- What the player had open stays; only the other one is ours.
+setBags(true) poll() tapHand(disenchant, 13262) both("bags were open") settle() assert(bagsUp() and not charUp(), "the player's bags stay") setBags(false)
+pressCharacter() poll() tapHand(disenchant, 13262) both("character screen was open") settle() assert(charUp() and not bagsUp(), "the player's character screen stays") closeChar()
+-- Its reputation page was open: the gear page comes up, the window stays.
+pressCharacter() PaperDollFrame.visible = false poll() tapHand(disenchant, 13262) assert(PaperDollFrame.visible) settle() assert(charUp(), "stays") closeChar() poll()
+-- An item used from the bags: the game opens the character screen itself, with the hand.
+setBags(true) poll() pressCharacter() hand = "enchant" poll() settle() assert(bagsUp() and not charUp(), "opened for the pick, closed after it") setBags(false)
+-- Closed by the player while it waits: not opened again. Reopened: theirs.
+tapHand(disenchant, 13262) closeChar() poll() poll() assert(not charUp(), "stays closed") pressCharacter() settle() assert(charUp() and not bagsUp(), "reopened by the player") closeChar() poll()
+-- Touched after the pick: theirs. The pick itself, or an answer to the game's question, is no such touch.
+tapHand(disenchant, 13262) theBags[1].touched = true ns.Fire("GLOBAL_MOUSE_DOWN") settle() none("the pick")
+tapHand(disenchant, 13262) hand = nil StaticPopup1.visible = true poll() ns.Fire("GLOBAL_MOUSE_DOWN") poll(9) both("a question is open") StaticPopup1.visible = false settle() none("answered")
+tapHand(disenchant, 13262) hand = nil poll() ns.Fire("GLOBAL_MOUSE_DOWN") poll(2) both("used meanwhile") theBags[1].touched = nil setBags(false) closeChar() poll()
+
+-- Combat: the plain tap, nothing opens, nothing closes until it ends.
+n = #casts
+lockdown = true tapHand(disenchant, 13262) assert(casts[n + 1] == 13262) poll(5) none("in combat") settle() lockdown = false
+tapHand(disenchant, 13262) lockdown = true settle() both("combat started") lockdown = false poll() none("after it")
+tapHand(disenchant, 13262) lockdown, hand = true, nil theBags[1].touched = true ns.Fire("GLOBAL_MOUSE_DOWN") theBags[1].touched = nil lockdown = false poll(3) both("used in combat") setBags(false) closeChar() poll()
+-- Closed in a fight and opened again by the player's keys: theirs, nothing closes after it.
+tapHand(disenchant, 13262) lockdown = true setBags(false) closeChar() poll() setBags(true) pressCharacter() poll() lockdown = false settle()
+both("reopened in combat") setBags(false) closeChar() poll()
+lockdown = true pressCharacter() hand = "enchant" poll() lockdown = false poll() settle() assert(charUp(), "opened by the player in combat, a hand waiting") closeChar() poll()
+
+-- Another window: the tap is the plain one. One that opens meanwhile keeps the bags.
+for _, slot in ipairs({ "left", "center", "doublewide" }) do
+	slots[slot] = newFrame(300, 400) tapHand(disenchant, 13262) none("beside another window") settle() slots[slot] = nil
+end
+tapHand(disenchant, 13262) slots.center = newFrame(300, 400) poll() assert(bagsUp() and not charUp(), "a merchant opened") slots.center = nil settle() setBags(false)
+-- The loot of the item is no such window. A slot still holding a hidden window is free.
+LootFrame = newFrame(200, 200)
+tapHand(disenchant, 13262) hand, casting, slots.right = nil, "x", LootFrame poll() both("loot") slots.right = nil settle() none("loot")
+slots.left = CharacterFrame tapHand(disenchant, 13262) both("hidden window in a slot") settle() none("hidden window in a slot")
+ns.Book = { Right = function() return 500 end } tapHand(disenchant, 13262) none("our spellbook") settle() ns.Book = nil
+ns.Hub = { IsOpen = function() return true end } tapHand(disenchant, 13262) none("the hub") settle() ns.Hub = nil
+disenchant.attrs.type = nil tap(disenchant) poll() none("Edit Mode") disenchant.attrs.type = "spell"
+ns.SetSessionOff(true) tapHand(disenchant, 13262) none("touch mode only") settle() ns.SetSessionOff(false)
+-- Docked windows off: the press still opens both, in Blizzard's places; the snippet shows nothing it could not place.
+ns.Set("dockLeft", false) tapHand(disenchant, 13262) both("docking off") settle() none("docking off") hand = "enchant" poll() none("no place") settle() ns.Set("dockLeft", true)
+ns.Set("bags", false) tapHand(disenchant, 13262) both("bags layout off") settle() none("bags layout off") ns.Set("bags", true)
+-- A saved bag position is used and kept.
+ns.char.bagPos = { right = 300, top = 90 } tapHand(disenchant, 13262) s, point = boxes() near(point[4] * s, -300, "the saved spot") settle() assert(ns.char.bagPos.right == 300) ns.char.bagPos = nil
+
+-- The Enchanting window, opened from the wheel with the bags on the left: the hand puts the character screen there and the bags back on
+-- the right, the window (moved away by Windows.lua) comes back after it, the bags beside it again.
+tap(enchant) openWindow() assert(ns.bagsLeft)
+hand = "enchant" poll() both("an enchant waits") assert(ProfessionsFrame.visible and slots.left == ProfessionsFrame, "never hidden, its slot kept")
+assert(ns.gearOpen and not ns.bagsLeft and select(2, boxes())[1] == "TOPRIGHT", "character screen left, bags right")
+poll(30) both("still waiting")
+hand, casting = nil, "enchant" poll() poll(1.6) assert(bagsUp() and not charUp() and not ns.gearOpen and ns.bagsLeft, "back in the window while it casts") casting = nil
+moves = charMoves hand = "enchant" poll() both("the next enchant") settle() assert(charMoves == moves + 2)
+hand = "enchant" poll() lockdown = true poll() assert(ns.gearOpen) CharacterFrame.visible = false poll() assert(not ns.gearOpen, "closed in combat: the window is back") lockdown = false settle()
+closeWindow() none("the window closed")
+
+-- A slot still holding the character screen we hid is no other window: the bags go beside the Enchanting window as ever.
+slots.center = CharacterFrame tap(enchant) openWindow() assert(ns.bagsLeft, "a hidden window in a slot") closeWindow() none("closed with it") slots.center = nil
+
+-- Opened any other way, with the bags closed: our button over its Enchant button presses that one and the bags.
+local cover
+for _, f in ipairs(created) do if f.attrs and f.attrs.type == "macro" then cover = f end end
+local create, transaction = newFrame(80, 22), { type = 3 }
+function create:IsVisible() return self.visible end
+function create:IsEnabled() return not self.off end
+function create:GetLeft() return self.left or 600 end
+function create:GetBottom() return 40 end
+-- Where the finger is, as the client measures it: the button's own rectangle, whatever lies over it.
+function create:IsMouseOver()
+	local x, y = GetCursorPosition()
+	local left, bottom = self:GetLeft(), self:GetBottom()
+	return x >= left and x <= left + self.w and y >= bottom and y <= bottom + self.h
+end
+function transaction:IsRecipeType(t) return self.type == t end
+function transaction:GetEnchantAllocation() return self.item end
+ProfessionsFrame.CraftingPage = { CreateButton = create, IsVisible = function() return true end, SchematicForm = { GetTransaction = function() return transaction end } }
+poll() assert(not cover.visible, "no window")
+openWindow() assert(cover.visible and cover.w == 80 and cover.h == 22 and cover.points[1][4] == 600 and cover.points[1][5] == 40, "over the button")
+local combatParent = false
+for _, rule in pairs(drivers) do combatParent = combatParent or rule == "visibility [combat] hide; show" end
+assert(combatParent, "combat hides it")
+local function tapCover(what) cursorX, cursorY, created.clicked = cover.points[1][4] + 40, cover.points[1][5] + 11, nil tapHand(cover, what) end
+tapCover("enchant") assert(created.clicked == create, "presses Blizzard's button") both("enchant from the window") assert(not cover.visible, "gone while it waits")
+settle() none("enchant from the window") assert(not ns.gearOpen and ProfessionsFrame.visible) poll() assert(cover.visible, "ready for the next one")
+for _, case in ipairs({ { transaction, "type", 1 }, { transaction, "item", {} }, { create, "off", true }, { create, "visible", false } }) do
+	local t, key, value = case[1], case[2], case[3]
+	local old = t[key]
+	t[key] = value poll() assert(not cover.visible, "not for " .. key) t[key] = old poll() assert(cover.visible)
+end
+setBags(true) poll() assert(not cover.visible, "bags open: Blizzard's own button") setBags(false)
+-- Changed since the last look: a tap checks again. What lies under the finger is pressed, open bags are never closed by it.
+poll() transaction.type = 1 tapCover() assert(created.clicked == create and not bagsUp(), "another recipe: its own Create, no bags") transaction.type = 3 settle()
+poll() setBags(true) tapCover("enchant") assert(created.clicked == create and bagsUp(), "bags opened meanwhile stay open") settle() assert(bagsUp() and not charUp()) setBags(false)
+poll() create.left = 900 tapCover() assert(not created.clicked and not bagsUp(), "the window moved: nothing") create.left = nil
+poll() lockdown = true tapCover() assert(not created.clicked and not bagsUp(), "a fight began: nothing until it is gone") lockdown = false settle() assert(cover.visible)
+-- The window closes while it waits, or after the hand was cancelled: both go, the window is not called back.
+poll() tapCover("enchant") closeWindow() assert(not charUp() and not ns.gearOpen) none("window closed while it waits") settle() none("and after")
+openWindow() tapCover("enchant") hand = nil poll() closeWindow() settle() none("cancelled, then the window closed")
+openWindow() tapCover("enchant") slots.center = newFrame(300, 400) closeWindow() assert(bagsUp() and not charUp(), "a merchant keeps the bags")
+slots.center = nil settle() setBags(false) openWindow() poll()
 
 -- The list itself: the combined bag first, hidden frames left out, and Blizzard's own cache never written.
 ContainerFrameCombinedBags = newFrame(430, 330)

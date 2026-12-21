@@ -83,7 +83,7 @@ class DebugReportTest {
                 val texts = z.entries().toList().associate { it.name to z.getInputStream(it).reader().readText() }
                 for ((file, text) in texts) for (name in names) assertFalse("$name in $file", text.contains(name, ignoreCase = true))
                 assertTrue(texts.getValue("game/Logs/Connection.log").contains("name=\"WoW1\""))
-                assertTrue(texts.getValue("game/Errors/Crash.txt").contains("WoW1"))
+                assertTrue(texts.getValue("game/Errors/1.txt").contains("WoW1"))
                 assertTrue(texts.getValue("app.log").contains("app saw [name]"))
             }
             val copied = DebugReport.diagnostics(context) + DeviceTestReport.of(context).forDiscord("Works", "Cool", names.joinToString())

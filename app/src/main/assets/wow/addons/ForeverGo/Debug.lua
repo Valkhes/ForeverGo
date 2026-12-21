@@ -220,7 +220,38 @@ end
 
 local function addonOf(text) return text:match("AddOns[\\/]([^\\/]+)[\\/]") end
 
-local function stack(level) return debugstack and (debugstack(level, 8, 0) or ""):gsub("Interface[\\/]AddOns[\\/]", "") or "" end
+-- A chunk run from typed text, /run or a macro, is named after that text. Per line, so one name can't swallow the next frame.
+local function chunks(text)
+	return (text:gsub("[^\n]+", function(line) return (line:gsub('%[string "@([^"]*)"%]', "%1"):gsub('%[string ".*"%]', "[string]")) end))
+end
+
+local function short(text) return (text:gsub("Interface[\\/]AddOns[\\/]", "")) end
+
+local function stack(level) return debugstack and short(chunks(debugstack(level, 8, 0) or "")) or "" end
+
+-- The Lua runtime's own messages name only code. Any other message is the addon's own text and can carry chat, a name or a command.
+local RUNTIME = { "^attempt to ", "^bad argument #", "^table index is ", "^stack overflow", "^invalid key to 'next'", "^'for' " }
+local function known(message)
+	if #message > 160 or message:find("[^%w_ #'(),.:?<>%-]") then return false end
+
+	for _, prefix in ipairs(RUNTIME) do if message:find(prefix) then return true end end
+	return false
+end
+
+-- Where the error came from, file by file, its addon, and its message only when the runtime wrote it.
+local function errorText(message)
+	local text, where, addon = chunks(message), ""
+	while true do
+		local at, rest = text:match("^(%[string%]:%d+): (.*)$")
+		if not at then at, rest = text:match("^([^:\n]-%.[lx][um][al]:%d+): (.*)$") end
+		if not at then break end
+
+		if where == "" then addon = addonOf(at) end
+		where, text = where .. at .. ": ", rest
+	end
+
+	return short(where) .. (known(text) and text or "(text left out)"), addon
+end
 
 local errors, reported = {}, 0
 
@@ -228,7 +259,7 @@ local errors, reported = {}, 0
 local function onError(message, level)
 	if secret(message) then return log("lua", "error: secret", "E") end
 
-	local text = tostring(message)
+	local text, addon = errorText(tostring(message))
 	errors[text] = (errors[text] or 0) + 1
 	if errors[text] > 1 then
 		if errors[text] % 100 == 0 then log("lua", ("error again, %d times: %s"):format(errors[text], text:sub(1, 120)), "W") end
@@ -237,7 +268,9 @@ local function onError(message, level)
 	reported = reported + 1
 	if reported > 200 then return end
 
-	log("lua", ("error: [%s] %s < %s"):format(addonOf(text) or "Blizzard", text:gsub("Interface[\\/]AddOns[\\/]", ""), stack(level)), "E")
+	local version = addon and call(C_AddOns and C_AddOns.GetAddOnMetadata or GetAddOnMetadata, addon, "Version")
+	local who = addon and version and not secret(version) and ("%s %s"):format(addon, tostring(version):gsub("[^%w%.%-_]", ""):sub(1, 20)) or addon or "Blizzard"
+	log("lua", ("error: [%s] %s < %s"):format(who, text, stack(level)), "E")
 end
 ns.DebugError = quiet(function(message) onError(message, 6) end)
 

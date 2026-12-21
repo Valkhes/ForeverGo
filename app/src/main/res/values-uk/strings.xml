@@ -436,7 +436,7 @@
     <string name="fw_debugging_on">Налагодження увімкнено</string>
     <string name="fw_debugging_hint">Увімкніть, грайте до появи проблеми, потім надішліть звіт.</string>
     <string name="fw_debug_report_contents">У звіті журнали й дані про телефон і гру. Дані для входу, чат та імена вилучаються.</string>
-    <string name="fw_debug_pictures">На знімках можуть бути видні чат та імена. Зніміть позначку з тих, які не потрібні.</string>
+    <string name="fw_debug_pictures">Знімки залишаються на телефоні. До звіту вони не входять.</string>
     <string name="fw_debug_picture">Проблема %1$d</string>
     <string name="fw_debug_delete_title">Видалити журнали налагодження?</string>
     <string name="fw_debug_delete_text">Якщо звіт ще потрібен, спершу надішліть його.</string>
@@ -511,6 +511,8 @@
     <string name="fw_game_session_channel">Гру запущено</string>
     <string name="fw_game_session_channel_description">Показується, поки запущено World of Warcraft, щоб гра продовжувала працювати під час перемикання між застосунками.</string>
     <string name="fw_game_session_text">Гра все ще запущена</string>
+    <string name="fw_closing_forced">Закрито до завершення збереження. Останні зміни можуть бути втрачені.</string>
+    <string name="fw_closing_unprotected">Android може закрити гру до збереження.</string>
     <string name="fw_game_session_exit">Вийти з гри</string>
     <string name="fw_game_up_to_date">Гру оновлено</string>
     <string name="fw_game_update_1_s_available">Доступне оновлення гри %1$s</string>
@@ -962,10 +964,12 @@
     <string name="fw_gpu_warning_title">Неперевірений GPU</string>
     <string name="fw_gpu_unverified">%1$s · На цьому GPU гра може вилітати або відображати графіку неправильно.</string>
     <string name="fw_mali_unsupported">%1$s · «Автоматично» використовує системний драйвер. Для PanVK потрібен Android 12 або новіший і сумісна модель Mali.</string>
-    <string name="fw_mali_driver">PanVK є експериментальним і може перезавантажити пристрій. Генерація кадрів на Mali вимкнена.</string>
+    <string name="fw_mali_driver">PanVK є експериментальним і може перезавантажити пристрій.</string>
     <string name="fw_panvk_experimental">%1$s · Експериментальний</string>
     <string name="fw_experimental_driver_title">Увімкнути експериментальний %1$s?</string>
     <string name="fw_experimental_driver_warning">Цей драйвер може призвести до збою гри, зависання або перезавантаження пристрою. Якщо це станеться, знову відкрийте «Налаштування → Графіка» та скиньте обгортку й драйвер до «Автоматично».</string>
+    <string name="fw_added_driver_title">Використати %1$s?</string>
+    <string name="fw_added_driver_warning">Цей драйвер виконується як код на телефоні з правами ForeverGo. Використовуйте його, лише якщо він із джерела, якому ви довіряєте.</string>
     <string name="fw_enable_driver">Увімкнути драйвер</string>
     <string name="fw_panvk_check">Перевірка PanVK…</string>
     <string name="fw_panvk_fallback">Не вдалося запустити PanVK. Для цього запуску використовується системний драйвер.</string>

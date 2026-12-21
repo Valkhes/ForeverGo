@@ -225,7 +225,7 @@ end
 
 -- Frames ---------------------------------------------------------------------------------------------------------------------
 
-local book, scroll, grid, tool, banner, pill, ghost, hot, spot
+local book, layer, scroll, grid, tool, banner, pill, ghost, hot, spot
 local cells, headers, tabs = {}, {}, {}
 local all, pages, sections, offsets, total = {}, {}, {}, {}, 0
 -- The open page's id and each page's scroll while the book is open (reset by Open and by a new search).
@@ -835,7 +835,7 @@ local function trackScroll(dt)
 		fling = nil
 		local from = hover or { x = x, y = y }
 		hover = nil
-		if not scroll:IsMouseOver() then return end
+		if not (scroll:IsMouseOver() and layer.touched()) then return end
 
 		press = { x = from.x, y = from.y, from = scroll:GetVerticalScroll() or 0, last = from.y, v = 0, held = heldCell ~= nil }
 	end
@@ -857,7 +857,10 @@ end
 function Book.Tick(dt)
 	dt = dt or 0
 	if drag then return trackDrag(dt) end
-	if book and book:IsShown() then trackScroll(dt) end
+	if not (book and book:IsShown()) then return end
+
+	layer.settle()
+	trackScroll(dt)
 end
 
 -- The red remove pill ---------------------------------------------------------------------------------------------------------
@@ -987,7 +990,7 @@ local function build()
 	if book then return end
 
 	book = CreateFrame("Frame", "ForeverGoBook", UIParent, "SettingsFrameTemplate")
-	book:SetFrameStrata("DIALOG")
+	layer = ns.Layer(book)
 	book:SetFrameLevel(120)
 	book:EnableMouse(true)
 	book:Hide()
@@ -1083,13 +1086,18 @@ local function build()
 	banner.text:SetText(T.combat)
 	banner:Hide()
 
+	-- The app's Back is Escape: through a binding, or the game takes it and opens its menu.
+	CreateFrame("Button", "ForeverGoBookEscape", book):SetScript("OnClick", function() Book.Close(true) end)
 	book:SetScript("OnShow", function()
+		ns.BindEscape(book, "ForeverGoBookEscape")
+		layer.front()
 		paintTitle()
 		paintCombat()
 		Book.Reload()
 		ns.Fire("FWT_SPELLBOOK")
 	end)
 	book:SetScript("OnHide", function()
+		ns.BindEscape(book)
 		cancelChoice()
 		press, hover, fling, heldCell = nil, nil, nil, nil
 		hideTip()
@@ -1143,15 +1151,25 @@ end
 
 -- Quick buttons and wheel lifts ---------------------------------------------------------------------------------------------
 
--- A quick button dragged outside Edit Mode and out of combat, or a wheel action lifted (hold then drag by default): nothing
+-- A quick button held then dragged outside Edit Mode and out of combat, or a wheel action lifted (hold then drag by default): nothing
 -- goes on the cursor. The quick wrapper on its OnDragStart only marks "lift" with its number, the wheel's fires FWT_LIFT
 -- with its button's; the drag is ours, carrying the entry (Buttons.QuickEntry, Wheel.Entry). The release (Book.LiftTick): on
 -- the Remove pill it goes; on a wheel slot of our own set it goes there and what the slot held comes back to where the lift
 -- started (a swap; a quick button with nothing to take goes); anywhere else a quick button moves there, saved
 -- (EditMode.MoveTo), and a wheel action stays. Empty quick buttons drag the same way, as the empty disc. With lockButtons on
 -- ("lock" 1) a drag does nothing; the pickup modifier still lifts.
+-- Only after a hold, as the wheel's hold-to-move (Wheel.PRESS_SNIPPET): the app turns a still finger held 450 ms into a right
+-- click (TouchSpec.HOLD_RIGHT_CLICK_MS), then sends a left down at the same point when it moves on. A drag without that hold,
+-- a swipe past the slop before 450 ms, does nothing, so a tap or a slipping press never moves the button. Quick buttons take
+-- left releases only (Slotless.Release; the hold is the tooltip, never a click) and SecureHandlers can't wrap OnMouseDown, so
+-- a plain hook on the hold's right down arms: the header's "armed" attribute takes the button's number, out of combat as
+-- "lock" and "editing" do (the drag is out of combat too). Leaving the button (released after a hold) or a hide clears it.
+Book.QUICK_DISARM = [[owner:SetAttribute("armed", nil)]]
 Book.QUICK_DRAG = [[
+local held = owner:GetAttribute("armed") == self:GetAttribute("fgquick")
+owner:SetAttribute("armed", nil)
 if owner:GetAttribute("editing") == 1 or PlayerInCombat() then return false end
+if not held and not IsModifiedClick("PICKUPACTION") then return false end
 if owner:GetAttribute("lock") == 1 and not IsModifiedClick("PICKUPACTION") then return false end
 owner:SetAttribute("lift", self:GetAttribute("fgquick"))
 return false
@@ -1273,11 +1291,17 @@ ns.Listen("FWT_LIFT", function(i)
 end)
 
 if quickHeader and quickHeader.WrapScript and ns.Buttons then
+	local function armQuick(self, mouse)
+		if mouse == "RightButton" and not InCombatLockdown() then quickHeader:SetAttribute("armed", self:GetAttribute("fgquick")) end
+	end
 	for i = 1, ns.Buttons.MAX_QUICK or 0 do
 		local button = _G["ForeverywhereTouchQuick" .. i]
 		if button then
 			button:SetAttribute("fgquick", i)
 			quickHeader:WrapScript(button, "OnDragStart", Book.QUICK_DRAG)
+			button:HookScript("OnMouseDown", armQuick)
+			-- The secure OnLeave wrapper runs only after a wrapped OnEnter.
+			for _, script in ipairs({ "OnEnter", "OnLeave", "OnHide" }) do quickHeader:WrapScript(button, script, Book.QUICK_DISARM) end
 		end
 	end
 	quickHeader:HookScript("OnAttributeChanged", function(_, name, value)
@@ -1363,6 +1387,7 @@ ns.Listen("PLAYER_REGEN_DISABLED", function()
 	if book then paintCombat() end
 end)
 ns.Listen("PLAYER_REGEN_ENABLED", function() if book then paintCombat() end end)
+ns.Listen("GLOBAL_MOUSE_DOWN", function() if Book.IsOpen() and layer.touched() then layer.front() end end)
 ns.Listen("FWT_PICK", function() if book then paintTitle() end end)
 -- A quick button added, removed or renumbered.
 ns.Listen("FWT_LAYOUT", function(id) if Book.IsOpen() and tostring(id):find("^quick:") then Book.Paint() end end)

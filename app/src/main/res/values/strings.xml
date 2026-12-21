@@ -346,7 +346,7 @@
     <string name="fw_debugging_on">Debugging on</string>
     <string name="fw_debugging_hint">Turn it on, play until it goes wrong, then share the report.</string>
     <string name="fw_debug_report_contents">The report has logs and details of your phone and game. Logins, chat and names are taken out.</string>
-    <string name="fw_debug_pictures">Pictures can show chat and names. Untick the ones to leave out.</string>
+    <string name="fw_debug_pictures">Pictures stay on your phone. They are not in the report.</string>
     <string name="fw_debug_picture">Problem %1$d</string>
     <string name="fw_debug_delete_title">Delete the debug logs?</string>
     <string name="fw_debug_delete_text">Share the report first if you still need it.</string>
@@ -414,10 +414,12 @@
     <string name="fw_gpu_warning_title">Unverified GPU</string>
     <string name="fw_gpu_unverified">%1$s · The game may crash or display graphics incorrectly on this GPU.</string>
     <string name="fw_mali_unsupported">%1$s · Automatic uses the System driver. PanVK requires Android 12 or later and a compatible Mali model.</string>
-    <string name="fw_mali_driver">PanVK is experimental and may restart your device. Frame generation is off on Mali.</string>
+    <string name="fw_mali_driver">PanVK is experimental and may restart your device.</string>
     <string name="fw_panvk_experimental">%1$s · Experimental</string>
     <string name="fw_experimental_driver_title">Enable experimental %1$s?</string>
     <string name="fw_experimental_driver_warning">This driver may crash the game, freeze your device or cause it to restart. If that happens, reopen Settings → Graphics and reset the wrapper and driver to Automatic.</string>
+    <string name="fw_added_driver_title">Use %1$s?</string>
+    <string name="fw_added_driver_warning">This driver runs as code on your phone with ForeverGo\'s access. Use it only if it came from a source you trust.</string>
     <string name="fw_enable_driver">Enable driver</string>
     <string name="fw_panvk_check">Checking PanVK…</string>
     <string name="fw_panvk_fallback">PanVK could not start. Trying the system driver for this launch.</string>
@@ -689,6 +691,8 @@
     <string name="fw_closing_now">Close now</string>
     <string name="fw_closing_notification_title">Safely exiting…</string>
     <string name="fw_closing_notification_text">Saving your game, about 15 seconds</string>
+    <string name="fw_closing_forced">Closed before saving finished. Recent changes may be lost.</string>
+    <string name="fw_closing_unprotected">Android may end the game before it saves.</string>
     <string name="fw_sign_in_method">Sign-in method</string>
     <string name="fw_sign_in_with">Sign in with</string>
     <string name="fw_sign_in_battlenet">Battle.net</string>

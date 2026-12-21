@@ -2,6 +2,9 @@ package app.gamenative.wow.debug
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
 import app.gamenative.ui.component.LsfgQuickMenuState
 import app.gamenative.wow.ui.LauncherController
 import com.winlator.container.Container
@@ -19,6 +22,9 @@ internal object DevScreens {
     /** The last launcher, kept while the game has the screen: a report needs what it knows. */
     @Volatile
     var launcher: LauncherController? = null
+
+    /** Window px from the top to just under the status box; 0 without one. The launcher keeps its content below it. */
+    var statusBoxBottom by mutableIntStateOf(0)
 }
 
 @Composable

@@ -52,7 +52,7 @@ local PLACEHOLDERS = {
 	{ "party", "Party" }, { "feel", "Feel" }, { "whatsnew", "What's new" }, { "app", "App link" },
 }
 
-local pages, hub, scroll, column, offer = {}, nil, nil, nil, nil
+local pages, hub, layer, scroll, column, offer = {}, nil, nil, nil, nil, nil
 local current, resume, soon = nil, nil, false
 local tabs = {}
 
@@ -413,7 +413,7 @@ local function build()
 	if hub then return end
 
 	hub = CreateFrame("Frame", "ForeverGoHub", UIParent, "SettingsFrameTemplate")
-	hub:SetFrameStrata("DIALOG")
+	layer = ns.Layer(hub)
 	hub:SetFrameLevel(150)
 	hub:EnableMouse(true)
 	hub:Hide()
@@ -457,8 +457,9 @@ local function build()
 	scroll:EnableMouseWheel(true)
 	scroll:SetScript("OnMouseWheel", function(_, delta) scrollTo((scroll:GetVerticalScroll() or 0) - delta * ROW) end)
 	scroll:SetScript("OnUpdate", function()
+		layer.settle()
 		local _, y = GetCursorPosition()
-		Hub.Track(IsMouseButtonDown and IsMouseButtonDown("LeftButton") and true or false, scroll:IsMouseOver(), y / UIParent:GetEffectiveScale())
+		Hub.Track(IsMouseButtonDown and IsMouseButtonDown("LeftButton") and true or false, scroll:IsMouseOver() and layer.touched(), y / UIParent:GetEffectiveScale())
 	end)
 	-- A thin gold thumb in the padding right of the rows, visual only (as the rail's).
 	local strip = CreateFrame("Frame", nil, inset)
@@ -584,6 +585,7 @@ function Hub.Open(id)
 	local last = pages[ns.db.hub.page or ""]
 	local page = pages[id or ""] or (last and not last.spec.hidden and last) or sorted()[1]
 	hub:Show()
+	layer.front()
 	place()
 	showPage(page)
 
@@ -704,6 +706,7 @@ ns.Listen("PLAYER_REGEN_ENABLED", function()
 	showOffer()
 end)
 
+ns.Listen("GLOBAL_MOUSE_DOWN", function() if Hub.IsOpen() and not InCombatLockdown() and layer.touched() then layer.front() end end)
 ns.Listen("FWT_ENABLED", function(on) if not on then Hub.Close() end end)
 ns.Listen("FWT_SCREEN", function() if Hub.IsOpen() then place() end end)
 

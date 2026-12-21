@@ -15,6 +15,8 @@ local SCREEN_W, SCREEN_H, DP = 1664, 768, 2
 
 local noop = function() end
 local frames = {}
+-- Raise and Lower order the frames of one strata; the last raised is in front.
+local raised = 0
 local function frame(kind, template)
 	local f = { kind = kind, template = template, shown = false, scripts = {}, points = {}, alpha = 1, scale = 1, w = 0, h = 0, attrs = {} }
 	setmetatable(f, { __index = function(_, k) if type(k) == "string" and k:match("^%u") then return noop end end })
@@ -43,6 +45,11 @@ local function frame(kind, template)
 	function f:IsVisible() return self.shown end
 	function f:IsMouseOver() return self.over end
 	function f:SetFrameStrata(v) self.strata = v end
+	function f:GetFrameStrata() return self.strata end
+	function f:SetToplevel(v) self.toplevel = v end
+	function f:Raise() raised = raised + 1 self.order = raised end
+	function f:Lower() self.order = -raised end
+	function f:GetParent() return self.parent end
 	function f:GetFrameLevel() return 1 end
 	function f:SetVerticalScroll(v) self.vscroll = v end
 	function f:GetVerticalScroll() return self.vscroll or 0 end
@@ -167,16 +174,29 @@ local wheelHeader = frame("Frame")
 local quickN, removedQuick, movedQuick, uiErrors, quickList = 0, {}, {}, {}, {}
 local quickHeader = frame("Frame")
 quickHeader.wraps, quickHeader.hooks = {}, {}
-function quickHeader:WrapScript(button, script, body) self.wraps[#self.wraps + 1] = { button = button, script = script, body = body } end
+-- The scripts SecureHandlers.lua can wrap (LOCAL_Wrap_Handlers); the client errors on any other.
+local WRAPPABLE = {}
+for _, s in ipairs({ "OnClick", "OnDoubleClick", "PreClick", "PostClick", "OnEnter", "OnLeave", "OnShow", "OnHide", "OnDragStart", "OnReceiveDrag", "OnMouseWheel", "OnAttributeChanged" }) do WRAPPABLE[s] = true end
+function quickHeader:WrapScript(button, script, body)
+	if not WRAPPABLE[script] then error("Unsupported script type '" .. script .. "'", 2) end
+	self.wraps[#self.wraps + 1] = { button = button, script = script, body = body }
+end
 function quickHeader:HookScript(k, fn) self.hooks[k] = fn end
 function quickHeader:SetAttribute(k, v) self.attrs[k] = v if self.hooks.OnAttributeChanged then self.hooks.OnAttributeChanged(self, k, v) end end
 ForeverywhereTouchQuick = quickHeader
-for i = 1, 3 do _G["ForeverywhereTouchQuick" .. i] = frame("CheckButton") end
+for i = 1, 3 do
+	local q = frame("CheckButton")
+	q.hooks = {}
+	function q:HookScript(k, fn) self.hooks[k] = fn end
+	function q:GetAttribute(k) return self.attrs[k] end
+	_G["ForeverywhereTouchQuick" .. i] = q
+end
 WorldFrame = frame("Frame")
 local mouseFocus = UIParent
 GetMouseFoci = function() return { mouseFocus } end
 UIErrorsFrame = { AddMessage = function(_, msg) uiErrors[#uiErrors + 1] = msg end }
 local hubOpen, hubPages, entered, editBack = false, {}, 0, nil
+local escapes = {}
 local ns = {
 	app = {}, char = {},
 	Place = function() return { point = "CENTER", x = 0, y = 0 } end,
@@ -210,6 +230,7 @@ local ns = {
 	AddQuick = function(entry) if quickN >= 3 then return false end quickN = quickN + 1 quickList[quickN] = entry return quickN end,
 	RemoveQuick = function(i) removedQuick[#removedQuick + 1] = i table.remove(quickList, i) quickN = quickN - 1 return true end,
 	Rect = function() end,
+	BindEscape = function(owner, target) escapes[owner] = target end,
 }
 local function fire(e, ...) for _, fn in ipairs(listeners[e] or {}) do fn(...) end end
 ns.Fire = fire
@@ -231,6 +252,15 @@ function W.SetEntry(set, i, entry, partner)
 	return true
 end
 function W.CanUndo() return false end
+-- ns.Layer is TouchCore.lua's own; the rest of that file is stubbed above. No other window is open until the layering checks.
+do
+	local core = setmetatable({ app = {} }, { __index = function() return noop end })
+	ForeverGoUI = core
+	assert(loadfile("app/src/main/assets/wow/addons/ForeverGo_Touch/TouchCore.lua"))("ForeverGo", core)
+	ns.Layer = core.Layer
+	core.WindowStrata = function() return ns.WindowStrata() end
+	ns.WindowStrata = noop
+end
 ForeverGoUI = ns
 assert(loadfile("app/src/main/assets/wow/addons/ForeverGo_Touch/Slotless.lua"))("ForeverGo", ns)
 for i, b in ipairs(wheelButtons) do
@@ -308,13 +338,18 @@ eq(p[1], "TOPLEFT") eq(p[2], UIParent) eq(p[3], "TOPLEFT") near(p[4], 20 / (0.8 
 assert(-p[5] * 0.8 * DP - 16 * 0.8 * DP >= 20 + 4 * DP - 1e-9, "the whole crest on screen, 4 dp clear")
 near(bookFrame.h, (768 - topY - 20) / (0.8 * DP), "crest-clear top to the bottom safe inset")
 eq(Book.Active(), true) eq(Book.Frame(), bookFrame)
+-- The app's Back is Escape: while the book shows it closes the book, not the game menu behind it.
+eq(escapes[bookFrame], "ForeverGoBookEscape", "Escape is bound while the book shows")
+frames.ForeverGoBookEscape.scripts.OnClick()
+eq(bookFrame.shown, false, "Escape closes the book") eq(escapes[bookFrame], nil, "Escape goes back to the game")
+Book.Open()
 -- The dock edge for the beacon: the book's right edge plus its side tabs, in UIParent units; 0 when it is not shown.
 bookFrame.GetRight = function() return 410 end
 near(Book.Right(), (410 + 40) * 0.8 * DP)
--- Fully opaque under everything: a black underlay at full alpha, on DIALOG strata (above the unit frames' LOW / MEDIUM).
+-- Fully opaque under everything: a black underlay at full alpha. MEDIUM and toplevel as the game's windows, raised over the unit frames.
 local opaque
 for _, t in ipairs(bookFrame.textures) do if t.layer == "BACKGROUND" and t.sub == -8 and t.color and t.color[4] == 1 then opaque = t end end
-assert(opaque, "an opaque underlay") eq(bookFrame.strata, "DIALOG")
+assert(opaque, "an opaque underlay") eq(bookFrame.strata, "MEDIUM") eq(bookFrame.toplevel, true)
 eq(bookFrame.title.text, "Spellbook")
 eq(#f.tabs, 4) eq(Book.Page(), "spellbook", "Spellbook is the default page") eq(f.tabs[1].checked, true) eq(f.tabs[2].checked, false)
 eq(f.tabs[1].icon.texture, [[Interface\Icons\INV_Misc_Book_09]]) eq(f.tabs[2].icon.texture, 1, "the General tab has Attack's icon")
@@ -494,7 +529,7 @@ eq(Book.Dragging(), false) eq(cursor, nil) eq(cleared, before + 1) eq(f.ghost.sh
 
 -- A vertical move from an icon scrolls and picks nothing up, even though the down only came past the app's slop (the
 -- origin is where the finger landed); the tap after it is swallowed.
-f.scroll.vscroll = 0 f.scroll.h = 100
+f.scroll.vscroll = 0 f.scroll.h = 100 mouseFocus = bookFrame
 down, cursorX, cursorY = false, 400, 300 f.scroll.over = true Book.Tick(0.01)
 down, cursorX, cursorY = true, 402, 300 + 12 * DP Book.Tick(0.01)
 eq(f.scroll.vscroll, 12 / 0.8, "past the slop: the page already follows from the landing point")
@@ -556,6 +591,7 @@ hs1.scripts.OnDragStart(hs1)
 eq(Book.Dragging(), true, "long press then a vertical move drags") eq(f.scroll.vscroll, held, "no scroll")
 down = false Book.Tick(0.01) Book.Tick(0.01)
 now = now + 1
+mouseFocus = UIParent
 
 -- A page dot held 0.5 s mid-drag turns the wheel.
 press(hs1, 30, 0)
@@ -776,7 +812,7 @@ ns.char.quick = { n = 1 }
 
 -- Quick button drag ---------------------------------------------------------------------------------------------------------
 -- Slot-free: OnDragStart only marks "lift" with the button's number; nothing goes on the cursor. Not in Edit Mode or combat.
-eq(#quickHeader.wraps, 3) eq(quickHeader.wraps[1].script, "OnDragStart") assert(quickHeader.wraps[1].body:find("PlayerInCombat", 1, true))
+eq(#quickHeader.wraps, 12) eq(quickHeader.wraps[1].script, "OnDragStart") assert(quickHeader.wraps[1].body:find("PlayerInCombat", 1, true))
 assert(quickHeader.wraps[1].body:find('GetAttribute("editing") == 1', 1, true), "no drag in Edit Mode")
 assert(Book.QUICK_DRAG:find('GetAttribute("lock") == 1 and not IsModifiedClick("PICKUPACTION")', 1, true), "QUICK_DRAG honours lock")
 assert(not quickHeader.wraps[1].body:find("action", 1, true), "no action slot in the drag") eq(_G.ForeverywhereTouchQuick2.attrs.fgquick, 2)
@@ -788,6 +824,35 @@ lockButtons = false
 fire("FWT_SETTING", "lockButtons")
 eq(quickHeader.attrs.lock, 0, "lockButtons off clears lock")
 fire("FWT_EDIT", true) eq(quickHeader.attrs.editing, 1) fire("FWT_EDIT", false) eq(quickHeader.attrs.editing, 0)
+-- Moves only after a hold: the app's 450 ms right click (a right down on the button's hook arms the header), then the left
+-- down when the finger moves on and the drag. The owner is the header; "lift" stays here so no lift starts.
+do
+	local scripts = {}
+	for _, w in ipairs(quickHeader.wraps) do if w.button == _G.ForeverywhereTouchQuick1 then scripts[w.script] = w.body end end
+	local owner = {}
+	function owner:GetAttribute(k) if k == "lift" then return self.lift end return quickHeader.attrs[k] end
+	function owner:SetAttribute(k, v) if k == "lift" then self.lift = v else quickHeader.attrs[k] = v end end
+	local env = setmetatable({ owner = owner, PlayerInCombat = function() return combat end, IsModifiedClick = function() return false end }, { __index = _G })
+	local function run(script, b) return assert(load("local self = ...\n" .. scripts[script], script, "t", env))({ GetAttribute = function() return b end }) end
+	local function press(b, mouse) local q = _G["ForeverywhereTouchQuick" .. b] q.hooks.OnMouseDown(q, mouse) end
+	local function drag(b) owner.lift = nil press(b, "LeftButton") run("OnDragStart", b) return owner.lift end
+	eq(drag(1), nil, "a drag without a hold does not move")
+	press(1, "RightButton")
+	eq(quickHeader.attrs.armed, 1, "the hold arms its own button")
+	eq(drag(1), 1, "held, then dragged: it moves")
+	eq(drag(1), nil, "a hold counts once")
+	press(1, "RightButton") run("OnLeave", 1)
+	eq(drag(1), nil, "a hold let go (the leave) does not arm the next drag")
+	press(1, "RightButton") run("OnHide", 1)
+	eq(drag(1), nil, "a hidden button's hold does not arm the next drag")
+	press(2, "RightButton")
+	eq(drag(1), nil, "another button's hold does not move this one")
+	quickHeader.attrs.lock = 1 press(1, "RightButton") eq(drag(1), nil, "lockButtons: a hold does not move it either") quickHeader.attrs.lock = 0
+	quickHeader.attrs.editing = 1 press(1, "RightButton") eq(drag(1), nil, "no move in Edit Mode") quickHeader.attrs.editing = 0
+	combat = true press(1, "RightButton") eq(quickHeader.attrs.armed, nil, "no arm in combat") combat = false
+	press(1, "RightButton") combat = true eq(drag(1), nil, "no move in combat") combat = false
+	eq(quickHeader.attrs.armed, nil, "a refused drag still spends the hold")
+end
 slotCalls = 0
 PickupAction = function(...) slotCalls = slotCalls + 1 return realPick(...) end
 PlaceAction = function(...) slotCalls = slotCalls + 1 return realPlace(...) end
@@ -906,6 +971,34 @@ do
 	wheelButtons[2].scripts.OnReceiveDrag(wheelButtons[2]) Book.Tick(0.01) wheelButtons[2].over = false
 	eq(W.Entry(1, 2).index, 1, "a drag") eq(W.Entry(1, 1).index, 2) eq(marks(), "true,true,false")
 	now = now + 1
+end
+
+-- Layering, with the client's rules: a higher strata covers a lower one, in one strata the window raised last is in front. A game
+-- window opened over the book covers it, and a swipe there does not scroll the book.
+do
+	local RANK = { MEDIUM = 1, HIGH = 2, DIALOG = 3 }
+	local character, options = frame("Frame"), frame("Frame")
+	character.strata, options.strata = "MEDIUM", "HIGH"
+	ns.WindowStrata = function() return options.shown and "HIGH" or character.shown and "MEDIUM" or nil end
+	local function inFront(a, b)
+		if a.strata ~= b.strata then return RANK[a.strata] > RANK[b.strata] end
+		return a.order > b.order
+	end
+	local function open(window) window:Show() window:Raise() Book.Tick(0.01) end
+	local function tap(target) mouseFocus = target fire("GLOBAL_MOUSE_DOWN", "LeftButton") end
+	Book.Close() open(character) Book.Open()
+	assert(inFront(bookFrame, character), "the book opens in front")
+	open(character) assert(inFront(character, bookFrame), "a window opened after the book is in front of it")
+	tap(character) assert(inFront(character, bookFrame), "a tap on it leaves it there")
+	f.scroll.vscroll, f.scroll.over, cursorX, cursorY = 0, true, 300, 300
+	Book.Tick(0.01) down = true cursorY = 400 Book.Tick(0.01) eq(f.scroll.vscroll, 0, "a swipe on the window in front")
+	down = false Book.Tick(0.01)
+	tap(f.cells[1]) assert(inFront(bookFrame, character), "a tap on the book brings it back")
+	open(options) assert(inFront(options, bookFrame))
+	tap(bookFrame) assert(inFront(bookFrame, options), "Options and Collections are a strata up: the book follows")
+	options:Hide() open(character)
+	assert(inFront(character, bookFrame), "with Options gone a new window is in front again")
+	character:Hide() ns.WindowStrata, mouseFocus = noop, UIParent
 end
 
 -- Toggle.

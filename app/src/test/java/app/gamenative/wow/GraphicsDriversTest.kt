@@ -120,6 +120,31 @@ class GraphicsDriversTest {
     }
 
     @Test
+    fun boundsWhatAnArchiveCanMakeTheImporterReadOrWrite() {
+        val padded = """{"name":"Big","libraryName":"libvulkan_freedreno.so","pad":"${"x".repeat(100_000)}"}"""
+        val big = zip("meta.json" to padded, "libvulkan_freedreno.so" to elf())
+        assertEquals(GraphicsDrivers.ImportResult.TOO_LARGE, GraphicsDrivers.import(dir, big).first)
+        // A folder entry carrying data, a second entry for the same path, and a very deep path.
+        val into = File(dir, "unpacked")
+        listOf(
+            zip("pack/" to ByteArray(1000), "meta.json" to meta("Dir"), "libvulkan_freedreno.so" to elf()),
+            zip("meta.json" to meta("First"), "./meta.json" to meta("Second"), "libvulkan_freedreno.so" to elf()),
+            zip("meta.json" to meta("Deep"), "libvulkan_freedreno.so" to elf(), "${"d/".repeat(20)}x" to "x"),
+        ).forEach {
+            into.deleteRecursively()
+            assertEquals(false, GraphicsDrivers.unpack(it, into.apply { mkdirs() }))
+        }
+    }
+
+    @Test
+    fun anInstalledDriverWithHugeMetadataIsNotRead() {
+        File(dir, "Huge").mkdirs()
+        File(dir, "Huge/meta.json").writeText("""{"name":"Huge","libraryName":"lib.so","pad":"${"x".repeat(100_000)}"}""")
+        File(dir, "Huge/lib.so").writeBytes(elf())
+        assertTrue(GraphicsDrivers.list(dir).none { it.name == "Huge" })
+    }
+
+    @Test
     fun keepsBuiltInDriversFromBeingReplacedOrRemoved() {
         val builtIn = GraphicsDrivers.BUILT_IN.first()
         assertEquals(
@@ -243,5 +268,48 @@ class GraphicsDriversTest {
         assertTrue(GraphicsDrivers.unusable(dir, GpuProfile.ADRENO_8XX).isEmpty())
         assertEquals(listOf("Turnip Gen8 V41"), GraphicsDrivers.unusable(dir, GpuProfile.ADRENO_740).map { it.name })
         assertTrue(File(dir, "Turnip Gen8 V41/meta.json").isFile)
+    }
+
+    /** Shaped like mali-panvk-27.0.0-devel-r11.zip. */
+    private fun newerPanVk(library: ByteArray = elf("r11"), minApi: Int = 31) = zip(
+        "meta.json" to """{"schemaVersion":1,"name":"$NEWER_PANVK","packageVersion":"14","vendor":"Mesa",""" +
+            """"driverVersion":"Vulkan 1.3.370","minApi":$minApi,"libraryName":"${PanVk.LIBRARY}"}""",
+        PanVk.LIBRARY to library,
+        "NOTICE.txt" to "notice",
+    )
+
+    @Test fun addsANewerPanVkUnderItsOwnName() {
+        val gpu = GpuProfile.forRenderer("Immortalis-G720", 34)
+        val phone = DriverDevice(api = 34, pageSize = 4096)
+        assertEquals(GraphicsDrivers.ImportResult.OK to NEWER_PANVK, GraphicsDrivers.import(dir, newerPanVk(), gpu, phone))
+        assertArrayEquals(elf("r11"), File(dir, "$NEWER_PANVK/${PanVk.LIBRARY}").readBytes())
+        assertEquals(listOf(NEWER_PANVK), GraphicsDrivers.list(dir).filter { it.added }.map { it.name })
+        assertEquals(NEWER_PANVK, GraphicsDrivers.applyTo(dir, gpu, NEWER_PANVK).driver)
+        assertEquals(GraphicsDrivers.SYSTEM, GraphicsDrivers.applyTo(dir, gpu, null).driver)
+        assertEquals(GraphicsDrivers.ImportResult.OK to NEWER_PANVK, GraphicsDrivers.import(dir, newerPanVk(), gpu, phone))
+        assertTrue(GraphicsDrivers.remove(dir, NEWER_PANVK))
+    }
+
+    @Test fun refusesANewerPanVkThatDoesNotFitAndSaysWhy() {
+        val gpu = GpuProfile.forRenderer("Immortalis-G720", 34)
+        val phone = DriverDevice(api = 34, pageSize = 16384)
+        fun add(input: ByteArrayInputStream, on: GpuProfile = gpu) = GraphicsDrivers.import(dir, input, on, phone).first
+        assertEquals(GraphicsDrivers.ImportResult.NEEDS_NEWER_ANDROID, add(newerPanVk(minApi = 35)))
+        assertEquals(GraphicsDrivers.ImportResult.WRONG_ARCHITECTURE, add(newerPanVk(fakeLibrary(machine = 62))))
+        assertEquals(GraphicsDrivers.ImportResult.WRONG_PAGE_SIZE, add(newerPanVk(fakeLibrary(alignment = 4096))))
+        assertEquals(GraphicsDrivers.ImportResult.NOT_A_DRIVER, add(newerPanVk("elf".toByteArray())))
+        // The same models as the bundled PanVK.
+        for (renderer in listOf("Mali-T880", "Mali-G2-Ultra", "Xclipse 940", "Adreno (TM) 740")) {
+            assertEquals(renderer, GraphicsDrivers.ImportResult.INCOMPATIBLE, add(newerPanVk(), GpuProfile.forRenderer(renderer, 34)))
+        }
+        // Upstream's Wayland build for another launcher, whose library is named like Turnip's.
+        fun wayland() = zip("meta.json" to meta("PanVK Mali Wayland (Mesa 27.0.0-devel-f434375)", "libvulkan_freedreno_radv.so"),
+            "libvulkan_freedreno_radv.so" to elf())
+        for (profile in listOf(gpu, GpuProfile.ADRENO_740)) assertEquals(GraphicsDrivers.ImportResult.INCOMPATIBLE, add(wayland(), profile))
+        assertTrue(dir.listFiles().orEmpty().isEmpty())
+    }
+
+    private companion object {
+        const val NEWER_PANVK = "PanVK Mali Bifrost and Valhall (kbase) (Mesa 27.0.0-devel-f434375)"
     }
 }

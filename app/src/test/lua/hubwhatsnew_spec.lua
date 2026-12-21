@@ -66,7 +66,7 @@ function ClearOverrideBindings() end
 function SetOverrideBindingClick() end
 function GetCVar() end
 
-local ns = {}
+local ns = { WindowStrata = function() end }
 -- Core files from ForeverGo/, touch files from ForeverGo_Touch/.
 local function load(name) assert(loadfile((name == "Settings.lua" and "app/src/test/lua/" or io.open(TOUCH .. name) and TOUCH or DIR) .. name))("ForeverGo", ns) end
 for _, name in ipairs({ "Settings.lua", "Core.lua", "TouchCore.lua", "Control.lua", "Options.lua", "Hub.lua", "HubWhatsNew.lua" }) do load(name) end
@@ -78,10 +78,10 @@ local function shown(text) for _, fs in ipairs(texts) do if fs.text == text then
 
 -- The shipped notes: the newest version has items, so it starts out new.
 local newest = News.NEWS[1].version
-assert(newest == "0.5.2" and #News.NEWS[1].items > 0, "0.5.2 notes")
+assert(newest == "0.5.3" and #News.NEWS[1].items > 0, "0.5.3 notes")
 -- Someone who read the last notes sees the marker again.
-ns.db.whatsNewSeen = "0.5.1"
-assert(News.IsNew() == true, "0.5.2 is new after 0.5.1")
+ns.db.whatsNewSeen = "0.5.2"
+assert(News.IsNew() == true, "0.5.3 is new after 0.5.2")
 ns.db.whatsNewSeen = nil
 for _, name in ipairs({ "ForeverGo", "ForeverGo_Touch", "ForeverGo_Controller" }) do
 	local toc = assert(io.open(DIR .. "../" .. name .. "/" .. name .. ".toc")):read("*a")

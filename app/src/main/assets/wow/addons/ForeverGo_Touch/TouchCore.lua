@@ -45,6 +45,39 @@ function ns.MoveBlizz(frame, point, x, y, scale)
 	return true
 end
 
+-- Puts one of our windows among the game's: MEDIUM and toplevel as they are, so the one opened or touched last is in front.
+-- Blizzard keeps a few (Options, Collections) in a higher strata, where ours has to follow to cover them.
+function ns.Layer(window)
+	window:SetFrameStrata("MEDIUM")
+	window:SetToplevel(true)
+	local layer = {}
+
+	-- On opening it and on a press on it. Never in combat for a window that is protected then (the hub).
+	function layer.front()
+		window:SetFrameStrata(ns.WindowStrata() or "MEDIUM")
+		window:Raise()
+	end
+
+	-- Every frame. The higher window is gone: back to MEDIUM, behind the window that took its place.
+	function layer.settle()
+		local strata = ns.WindowStrata()
+		if window:GetFrameStrata() == "MEDIUM" or (strata and strata ~= "MEDIUM") then return end
+
+		window:SetFrameStrata("MEDIUM")
+		if strata then window:Lower() else window:Raise() end
+	end
+
+	-- Whether the pointer is on it, not on a window in front of it.
+	function layer.touched()
+		local frame = (GetMouseFoci() or {})[1]
+		while frame and frame ~= window and not (frame.IsForbidden and frame:IsForbidden()) do frame = frame:GetParent() end
+
+		return frame == window
+	end
+
+	return layer
+end
+
 local WHEEL_RESERVE_DP = 262
 local elements, byId = {}, {}
 

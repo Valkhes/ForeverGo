@@ -114,12 +114,16 @@ class FullDownloaderTest {
         writeBuildInfo("enUS", cdnKey)
     }
 
-    private fun writeBuildInfo(locale: String, cdnKey: String = BuildInfo.read(root)!!.active(WowProduct.FOREVER)!!.getValue("CDN Key")) {
+    private fun writeBuildInfo(
+        locale: String,
+        cdnKey: String = BuildInfo.read(root)!!.active(WowProduct.FOREVER)!!.getValue("CDN Key"),
+        branch: String = "us",
+    ) {
         val info = BuildInfo(
             GameInstaller.BUILD_INFO_HEADER,
             listOf(
                 mapOf(
-                    "Branch" to "us", "Active" to "1", "Build Key" to buildKey, "CDN Key" to cdnKey, "CDN Path" to "tpr/wow",
+                    "Branch" to branch, "Active" to "1", "Build Key" to buildKey, "CDN Key" to cdnKey, "CDN Path" to "tpr/wow",
                     "CDN Hosts" to "${server.hostName}:${server.port}",
                     "Tags" to "Windows arm64 US? $locale speech?:Windows arm64 US? $locale text?",
                     "Version" to "1.60.1.70707", "Product" to WowProduct.FOREVER.code,
@@ -204,6 +208,7 @@ class FullDownloaderTest {
             assertEquals(locale, 5, keys.size)
             assertFalse(locale, blte.getValue("german").first.substring(0, 18) in keys)
             assertEquals("the install stays in the player's language", before, File(root, BuildInfo.FILE_NAME).readText())
+            assertTrue(locale, FullDownloader.isComplete(root, WowProduct.FOREVER))
         }
     }
 
@@ -239,6 +244,56 @@ class FullDownloaderTest {
         val keys = stored(1)
         assertEquals("the five selected files and the German one already there", 6, keys.size)
         for ((key, bytes) in blte.values) assertArrayEquals(bytes, keys[key.substring(0, 18)])
+        assertTrue(FullDownloader.isComplete(root, WowProduct.FOREVER))
+    }
+
+    @Test
+    fun aFileThatFailsItsCheckIsNotLeftOutAsDone() = runBlocking {
+        val (key, bytes) = blte.getValue("loose")
+        files[cdnPath("data", key)] = bytes.copyOf().apply { this[30] = (this[30] + 1).toByte() }
+        try {
+            downloader().run(req) {}
+            throw AssertionError("expected failure")
+        } catch (_: IOException) {
+        }
+        assertFalse(FullDownloader.isComplete(root, WowProduct.FOREVER))
+        assertNull("the game's storage is untouched until the end", File(root, "Data/data").list())
+
+        // Try again in Settings: only the file that failed is fetched.
+        files[cdnPath("data", key)] = bytes
+        requested.clear()
+        downloader().run(req) {}
+        assertTrue(requested.contains(cdnPath("data", key)))
+        assertFalse(requested.any { it == cdnPath("data", archive1) || it == cdnPath("data", archive2) })
+        assertArrayEquals(bytes, stored(1)[key.substring(0, 18)])
+        assertTrue(FullDownloader.isComplete(root, WowProduct.FOREVER))
+    }
+
+    @Test
+    fun anArchiveTheCdnLostIsNotLeftOutAsDone() = runBlocking {
+        val archive = files.remove(cdnPath("data", archive2))!!
+        try {
+            downloader().run(req) {}
+            throw AssertionError("expected failure")
+        } catch (_: IOException) {
+        }
+        assertFalse(FullDownloader.isComplete(root, WowProduct.FOREVER))
+
+        files[cdnPath("data", archive2)] = archive
+        downloader().run(req) {}
+        assertEquals(5, stored(1).size)
+        assertTrue(FullDownloader.isComplete(root, WowProduct.FOREVER))
+    }
+
+    @Test
+    fun anotherLanguageOrRegionIsNotComplete() = runBlocking {
+        downloader().run(req) {}
+        assertTrue(FullDownloader.isComplete(root, WowProduct.FOREVER))
+        writeBuildInfo("deDE")
+        assertFalse("language", FullDownloader.isComplete(root, WowProduct.FOREVER))
+        writeBuildInfo("enUS", branch = "eu")
+        assertFalse("region", FullDownloader.isComplete(root, WowProduct.FOREVER))
+        writeBuildInfo("enUS")
         assertTrue(FullDownloader.isComplete(root, WowProduct.FOREVER))
     }
 
