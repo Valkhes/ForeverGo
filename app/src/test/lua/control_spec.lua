@@ -147,6 +147,20 @@ C_CVar, SetCVar = nil, realSet
 -- Every one of those was a live write after FWT_READY: the gamepad UI needs a fresh load.
 assert(ns.styleWritten == true and ns.reloadWanted == true, "a live style write asks for a reload")
 
+-- The camera style only ever goes in as a temp value: a saved one reaches the player's PC. Without SetTempCVar it is left alone.
+cvars.cameraSmoothStyle, cvars.cameraSmoothTrackingStyle = "4", "4"
+click(nil, "SESSION_PAD")
+assert(cvars.cameraSmoothStyle == "4" and cvars.cameraSmoothTrackingStyle == "4", "no plain camera write")
+local follow = {}
+SetCVar = function(k, v) assert(not k:find("^cameraSmooth"), "saved camera write") realSet(k, v) end
+C_CVar = { SetTempCVar = function(k, v) follow[k] = v; cvars[k] = tostring(v) end }
+click(nil, "SESSION_TOUCH")
+assert(follow.cameraSmoothStyle == "0" and follow.cameraSmoothTrackingStyle == "0", "touch: never follow, temp")
+click(nil, "SESSION_PAD")
+assert(follow.cameraSmoothStyle == "1", "controller: smart follow, temp")
+click(nil, "SESSION_TOUCH")
+C_CVar, SetCVar = nil, realSet
+
 -- The client closing gives the player's own CVars back (false = the client default); a /reload keeps the touch values.
 function GetCVarDefault(k) return ({ SoftTargetIconEnemy = "0" })[k] end
 cvars.SoftTargetEnemy, cvars.SoftTargetIconEnemy, cvars.autoLootDefault = "3", "1", "1"

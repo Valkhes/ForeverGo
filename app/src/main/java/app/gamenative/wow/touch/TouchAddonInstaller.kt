@@ -162,7 +162,6 @@ object TouchCVars {
             "SoftTargetIconGameObject" to "1", "SoftTargetNameplateEnemy" to "1", "SoftTargetNameplateInteract" to "1",
             "deselectOnClick" to "0", "interactOnLeftClick" to "1", "autoSelfCast" to "1",
         ),
-        TouchOption.FEEL_CAMERA to mapOf("cameraSmoothStyle" to "0", "cameraSmoothTrackingStyle" to "0"),
         TouchOption.AUTO_LOOT to mapOf("autoLootDefault" to "1"),
         TouchOption.CAST_ON_DOWN to mapOf("ActionButtonUseKeyDown" to "1"),
         TouchOption.BIG_NAMEPLATES to mapOf("nameplateShowEnemies" to "1", "nameplateSize" to "3"),
@@ -176,8 +175,13 @@ object TouchCVars {
      */
     private val NAMEPLATE_DEFAULTS = mapOf("nameplateSize" to "2", "nameplateSelectedScale" to "1.2", "nameplateMinScale" to "0.8", "nameplateMaxScale" to "1")
 
-    /** Written with touch on or off: a backgrounded game (the container never suspends) drops to 8 FPS. maxFPS stays the player's. */
-    val BACKGROUND = mapOf("maxFPSBk" to "8")
+    /**
+     * Written with touch on or off. A backgrounded game (the container never suspends) drops to 8 FPS; maxFPS stays the player's.
+     * synchronizeConfig 0: the client keeps account and character CVars on this phone instead of saving them to the server, from where
+     * the player's PC loads them. The logout restore cannot do that job: it knows no PC value newer than the last phone session, and a
+     * killed game never runs it. Key bindings, macros, chat and Edit Mode are not part of it and still sync.
+     */
+    val ALWAYS = mapOf("maxFPSBk" to "8", "synchronizeConfig" to "0")
 
     /**
      * [mode] is the session this launch starts in. The interface style is written here too: the glue screens run before the addon
@@ -188,7 +192,7 @@ object TouchCVars {
         val out = linkedMapOf("GamePadEnable" to "1", "lockActionBars" to "1")
         val pad = mode == SessionMode.PAD
         if (on(if (pad) TouchOption.PAD_STYLE else TouchOption.TOUCH_STYLE)) out["InputDeviceInterfaceStyle"] = if (pad) "1" else "0"
-        out.putAll(BACKGROUND)
+        out.putAll(ALWAYS)
         out.putAll(NAMEPLATE_DEFAULTS)
         GROUPS.forEach { (option, cvars) -> if (on(option)) out.putAll(cvars) }
         if (on(TouchOption.BAGS) && on(TouchOption.COMBINED_BAGS)) out["combinedBags"] = "1"
@@ -212,8 +216,8 @@ object TouchCVars {
     // The server-synced cache loads after Config.wtf, so a cached combinedBags or SoftTarget* "0" would win over ours.
     private fun cached(name: String) = listOf("nameplate", "SoftTarget").any { name.startsWith(it, ignoreCase = true) } || name.equals("combinedBags", ignoreCase = true)
 
-    /** Never given back: the pad and locked bars are this app's own, and the background cap applies with touch off too. */
-    private val KEEP = setOf("GamePadEnable", "lockActionBars") + BACKGROUND.keys
+    /** Never given back: the pad and locked bars are this app's own, and [ALWAYS] applies with touch off too. */
+    private val KEEP = setOf("GamePadEnable", "lockActionBars") + ALWAYS.keys
 
     const val CONFIG = "Config.wtf"
     private const val PREFS = "wow_settings"
@@ -268,12 +272,12 @@ object TouchCVars {
         }.toMap()
     }
 
-    /** Puts the player's values back in every file. Config.wtf keeps the background cap. The snapshot stays for the next launch. */
+    /** Puts the player's values back in every file. Config.wtf keeps [ALWAYS]. The snapshot stays for the next launch. */
     fun restore(wtf: File, snap: Snapshot) = files(wtf).forEach { (key, file) ->
         runCatching {
             val lines = file.readLines()
             val back = putBack(lines, snap[key].orEmpty(), key == CONFIG)
-            write(file, lines, if (key == CONFIG) TouchCVars.apply(back, BACKGROUND).trimEnd('\n').lines() else back)
+            write(file, lines, if (key == CONFIG) TouchCVars.apply(back, ALWAYS).trimEnd('\n').lines() else back)
         }.onFailure { Timber.w(it, "CVar restore failed: ${file.path}") }
     }
 

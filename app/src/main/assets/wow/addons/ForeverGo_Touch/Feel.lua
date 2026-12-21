@@ -1,7 +1,7 @@
 local ns = ForeverGoUI
 if not (ns and ns.app) then return end
 
--- Touch-friendly CVars (soft targeting, camera, auto loot, nameplates, tutorials) are written into Config.wtf by the app
+-- Touch-friendly CVars (soft targeting, auto loot, nameplates, tutorials) are written into Config.wtf by the app
 -- before launch (TouchCVars), never set here: a CVar set from addon Lua taints every Blizzard read of it.
 
 -- No HelpTip calls from here either: HelpTip:ForceHideAll() run from addon code taints the HelpTip pool, and

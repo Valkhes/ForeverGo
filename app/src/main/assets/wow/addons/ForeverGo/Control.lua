@@ -91,26 +91,23 @@ function ns.BindEscape(owner, target)
 	if target then SetOverrideBindingClick(owner, true, "ESCAPE", target) end
 end
 
--- Runtime values go in as temp CVars where the client has C_CVar.SetTempCVar (looked up at the call, not by version): the
--- client never saves a temp value, so a crash cannot leave one in Config.wtf (Touchbars, MIT, Straw Dynamics / rollarz).
--- Without it, or when it refuses, the plain SetCVar as before.
-local function setRuntime(name, value)
-	if ns.debugOn then ns.DebugCVar(name) end
-	local temp = C_CVar and C_CVar.SetTempCVar
-	if temp and pcall(temp, name, value) then return end
+-- Temp CVars only (C_CVar.SetTempCVar): the client never saves a temp value, so it reaches neither Config.wtf nor the account copy
+-- the player's PC loads. No plain SetCVar when it is missing or refuses: that would change the PC's camera.
+local function setTemp(name, want)
+	if tostring(GetCVar(name)) == want then return end
 
-	pcall(SetCVar, name, value)
+	if ns.debugOn then ns.DebugCVar(name) end
+	pcall(C_CVar.SetTempCVar, name, want)
 end
 
 -- Runtime pad/touch handoff. Set only when the value differs. pcall: an unknown CVar must not break the session switch.
--- Camera Following Style: the touch feel writes "never" (Config.wtf, feelCamera) so the camera only turns on a drag; with a pad
--- the left stick should swing it in behind the character like Blizzard's controller default ("smart": only while moving).
+-- Camera Following Style: touch wants "never" so the camera only turns on a drag; with a pad the left stick should swing it in
+-- behind the character like Blizzard's controller default ("smart": only while moving). Click-to-move has a style of its own.
 local function setFollow()
-	if not GetCVar or not ns.Get("feelCamera") then return end
+	if not (GetCVar and C_CVar and C_CVar.SetTempCVar and ns.Get("feelCamera")) then return end
 
-	local want = mkb() and "0" or "1"
-	local have = GetCVar("cameraSmoothStyle")
-	if tostring(have) ~= want then setRuntime("cameraSmoothStyle", want) end
+	setTemp("cameraSmoothStyle", mkb() and "0" or "1")
+	setTemp("cameraSmoothTrackingStyle", "0")
 end
 
 -- A style written after FWT_READY leaves this load's UI built for the other style (the gamepad UI comes up tainted), so it asks
@@ -161,9 +158,10 @@ ns.Listen("FWT_READY", function()
 	ns.AfterCombat("follow", setFollow)
 end)
 
--- The client is closing: the player's own CVars go back, so the account copy it uploads holds theirs, not the touch feel the app wrote
--- into Config.wtf. Not PLAYER_LOGOUT: a /reload fires that too and then plays on with these values. closingClient is false on /reload
--- and on logout to character select. The UI is torn down by now, so no Blizzard code reads them tainted. false = the client default.
+-- The client is closing: the player's own CVars go back into the phone's saved copy, for a later launch with touch off. The PC is kept
+-- safe by synchronizeConfig 0 (TouchCVars), not by this. Not PLAYER_LOGOUT: a /reload fires that too and then plays on with these
+-- values. closingClient is false on /reload and on logout to character select. The UI is torn down by now, so no Blizzard code reads
+-- them tainted. false = the client default.
 ns.Listen("ADDONS_UNLOADING", function(closingClient)
 	if not closingClient then return end
 
