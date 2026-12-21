@@ -60,7 +60,7 @@ jobs:
       - name: Remove 32-bit Windows files from Proton
         run: |
           command -v zstd > /dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq zstd > /dev/null; }
-          python3 tools/trim_proton_i386.py app/src/main/assets/bundled_components/proton-11.0-90624-arm64ec.wcp
+          python3 tools/trim_proton_i386.py app/src/main/assets/bundled_components/proton-11.0-3-arm64ec.wcp
 
       # The browser-login helper ships only as built here from the reviewed source, never as a committed binary.
       - name: Build the browser-login helper
