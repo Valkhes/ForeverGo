@@ -670,6 +670,28 @@ xpPlaced("unit frames off")
 ns.flags.hudUnitFrames = true
 fire("FWT_SETTING", "hudUnitFrames")
 assert(math.abs(TargetFrame.points[1][4] * TargetFrame.scale - ns.HudRects().target.l) < 1e-3, "unit frames scale then re-anchor when the option is on")
+
+-- PetFrame in its default spot is in PlayerFrame's bottom container: only its scale changes. Moved in the active layout
+-- (the account's "Desktop" has it at BOTTOM -160, 256) Blizzard puts it on UIParent: it goes under the player frame too.
+PlayerFrame, PetFrame = systemFrame(232, 100), systemFrame(120, 49)
+local petHome = true
+PetFrame.isManagedFrame, PetFrame.IsInDefaultPosition = true, function() return petHome end
+fire("FWT_SCREEN")
+local petRect = ns.HudRects().pet
+near(PetFrame.scale, petRect.scale, "default pet: the container scale")
+assert(PetFrame.points[1][1] == "CENTER", "default pet: its container places it")
+petHome = false
+PetFrame.points, PetFrame.scale = { { "BOTTOM", UIParent, "BOTTOM", -160, 256 } }, 1
+fire("FWT_SCREEN")
+near(PetFrame.scale, petRect.w / PetFrame.w, "moved pet: the rect's width")
+assert(#PetFrame.points == 1 and PetFrame.points[1][1] == "TOPLEFT", "moved pet: anchored by its top left")
+near(PetFrame.points[1][4] * PetFrame.scale, petRect.l, "moved pet: under the player frame, x")
+near(PetFrame.points[1][5] * PetFrame.scale, -petRect.t, "moved pet: under the player frame, y")
+ns.flags.hudUnitFrames = false
+fire("FWT_SETTING", "hudUnitFrames")
+ns.flags.hudUnitFrames = true
+fire("FWT_SETTING", "hudUnitFrames")
+PlayerFrame, PetFrame = nil, nil
 ns.flags.hudMinimap = false
 fire("FWT_SETTING", "hudMinimap")
 assert(math.abs(MinimapCluster.scale - 1) < 1e-9, "minimap scale restores when hudMinimap is off")
