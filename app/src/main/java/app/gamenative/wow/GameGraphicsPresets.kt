@@ -18,6 +18,7 @@ enum class GraphicsPreset(
     MINIMUM(
         key = "minimum",
         cvars = linkedMapOf(
+            "hwDetect" to "\"0\"",
             "graphicsQuality" to "\"0\"",
             "RAIDgraphicsQuality" to "\"0\"",
             "ResampleQuality" to "\"0\"",
@@ -27,9 +28,13 @@ enum class GraphicsPreset(
             "RAIDfarclip" to "\"600\"",
             "RAIDhorizonClip" to "\"600\"",
             "graphicsViewDistance" to "\"0\"",
+            "raidGraphicsViewDistance" to "\"0\"",
             "graphicsEnvironmentDetail" to "\"0\"",
+            "raidGraphicsEnvironmentDetail" to "\"0\"",
             "graphicsGroundClutter" to "\"0\"",
+            "raidGraphicsGroundClutter" to "\"0\"",
             "shadowMode" to "\"0\"",
+            "RAIDshadowMode" to "\"0\"",
             "graphicsShadowQuality" to "\"0\"",
             "raidGraphicsShadowQuality" to "\"0\"",
             "entityShadowFadeScale" to "\"0\"",
@@ -43,8 +48,10 @@ enum class GraphicsPreset(
             "graphicsSpellDensity" to "\"0\"",
             "graphicsSSAO" to "\"0\"",
             "graphicsLiquidDetail" to "\"0\"",
+            "raidGraphicsLiquidDetail" to "\"0\"",
             "graphicsDepthEffects" to "\"0\"",
             "graphicsComputeEffects" to "\"0\"",
+            "raidGraphicsComputeEffects" to "\"0\"",
             "graphicsOutlineMode" to "\"0\"",
             "refraction" to "\"0\"",
             "groundEffectDensity" to "\"16\"",
@@ -53,6 +60,7 @@ enum class GraphicsPreset(
     LOW(
         key = "low",
         cvars = linkedMapOf(
+            "hwDetect" to "\"0\"",
             "graphicsQuality" to "\"0\"",
             "ResampleQuality" to "\"0\"",
             "RenderScale" to "\"1\"",
@@ -61,6 +69,7 @@ enum class GraphicsPreset(
             "RAIDfarclip" to "\"1200\"",
             "RAIDhorizonClip" to "\"1200\"",
             "shadowMode" to "\"0\"",
+            "RAIDshadowMode" to "\"0\"",
             "graphicsShadowQuality" to "\"0\"",
             "raidGraphicsShadowQuality" to "\"0\"",
             "entityShadowFadeScale" to "\"0\"",
@@ -77,6 +86,7 @@ enum class GraphicsPreset(
     MEDIUM(
         key = "medium",
         cvars = linkedMapOf(
+            "hwDetect" to "\"0\"",
             "graphicsQuality" to "\"3\"",
             "RAIDgraphicsQuality" to "\"2\"",
             "ResampleQuality" to "\"0\"",
@@ -86,6 +96,7 @@ enum class GraphicsPreset(
             "RAIDfarclip" to "\"1400\"",
             "RAIDhorizonClip" to "\"1400\"",
             "shadowMode" to "\"1\"",
+            "RAIDshadowMode" to "\"0\"",
             "graphicsShadowQuality" to "\"1\"",
             "raidGraphicsShadowQuality" to "\"0\"",
             "entityShadowFadeScale" to "\"0.5\"",

@@ -200,6 +200,27 @@ class GameGraphicsPresetsTest {
     fun lowIsTheFirstBootConfig() {
         val firstBoot = buildConfigWtf(null, WowProduct.FOREVER, "1280x720")!!
         assertEquals(firstBoot.sorted(), GameGraphicsPresets.applyToConfigLines(firstBoot, GraphicsPreset.LOW).sorted())
+        assertTrue("SET hwDetect \"0\"" in firstBoot)
+    }
+
+    @Test
+    fun disablesFirstBootAutoDetectAndClearsRaidOverrides() {
+        GraphicsPreset.entries.forEach { preset ->
+            val lines = GameGraphicsPresets.applyToConfigLines(emptyList(), preset)
+            assertTrue("${preset.key} must set hwDetect 0", "SET hwDetect \"0\"" in lines)
+            assertTrue("${preset.key} must set RAIDshadowMode 0", "SET RAIDshadowMode \"0\"" in lines)
+        }
+        val autoDetected = listOf(
+            "SET hwDetect \"1\"",
+            "SET RAIDshadowMode \"2\"",
+            "SET raidGraphicsComputeEffects \"1\"",
+            "SET raidGraphicsViewDistance \"2\"",
+        )
+        val afterMin = GameGraphicsPresets.applyToConfigLines(autoDetected, GraphicsPreset.MINIMUM)
+        assertTrue("SET hwDetect \"0\"" in afterMin)
+        assertTrue("SET RAIDshadowMode \"0\"" in afterMin)
+        assertTrue("SET raidGraphicsComputeEffects \"0\"" in afterMin)
+        assertTrue("SET raidGraphicsViewDistance \"0\"" in afterMin)
     }
 
     @Test
