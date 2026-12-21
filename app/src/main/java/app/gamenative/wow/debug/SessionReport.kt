@@ -130,7 +130,8 @@ internal class SessionReport(val session: DebugSession, val lines: List<DebugLin
                 }
                 val (time, part, level, rest) = text.split(' ', limit = 4).takeIf { it.size == 4 } ?: return@mapNotNull null
                 val wall = (time.toLongOrNull() ?: return@mapNotNull null) + (offset ?: return@mapNotNull null)
-                wall to DebugLine(DebugTime(0, wall), DebugParts.addon.name, level[0], "$part: ${rest.replace('\u0001', '\n')}")
+                // As the timeline writes its own lines, so the same line from both is seen as one.
+                wall to DebugLine(DebugTime(0, wall), DebugParts.addon.name, level[0], "$part: ${rest.replace('\u0001', '\n').trimEnd()}")
             }
         }
 

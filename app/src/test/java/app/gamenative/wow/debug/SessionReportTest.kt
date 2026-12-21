@@ -58,6 +58,16 @@ class SessionReportTest {
         assertEquals(setOf("session", "logcat", "addon", "wine", "process", "frames"), SessionReport.parts(text).keys)
     }
 
+    /** Dev 199: the stack ends in a line break, which the addon writes as " < "; the timeline drops the space, the saved copy kept it. */
+    @Test fun anErrorInTheTimelineAndTheSavedCopyIsListedOnce() {
+        val error = "error: [Blizzard] [string]:1: (text left out) < [C]: in function 'RunScript' < [X.lua]:451: in function <...X.lua:451> < "
+        val dir = session(lines = arrayOf(line(0, "session", "game start"), line(2_500, "addon", "lua: $error", DebugLevel.ERROR)))
+        val saved = SessionReport.saved(listOf("ForeverGoDebug = {", "\"~${(WALL + 10_000) / 1000} 60000\",", "\"52000 lua E $error\",", "}"))
+        val report = report(dir, saved = saved)
+        assertEquals(1, report.lines.count { it.text.startsWith("lua: error") })
+        assertEquals(1, report.findings.count { it.id == "lua_error" })
+    }
+
     @Test fun theSavedCopyOfAPhoneOnForWeeks() {
         val saved = SessionReport.saved(listOf("ForeverGoDebug = {", "\"~${WALL / 1000} 2195256758\",", "\"2195256258 state I before\",", "}"))
         assertEquals(listOf(WALL / 1000 * 1000 - 500), saved.map { it.first })
