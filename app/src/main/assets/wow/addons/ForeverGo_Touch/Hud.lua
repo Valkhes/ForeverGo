@@ -1091,10 +1091,12 @@ applyChrome = function()
 		placeWidth(_G.PlayerFrame, rects.player)
 		placeWidth(_G.TargetFrame, rects.target)
 		placeWidth(_G.FocusFrame, rects.focus)
-		local petFrame = _G.PetFrame
-		if rects.pet.scale and petFrame and ns.CanTouch(petFrame) then
+		local petFrame, pet = _G.PetFrame, rects.pet
+		if pet.scale and petFrame and ns.CanTouch(petFrame) then
 			captureChrome(petFrame)
-			ns.Raw(petFrame, "SetScale", rects.pet.scale)
+			-- Moved in the active layout, it is on UIParent and a scale alone shrinks its offsets toward that anchor: placed
+			-- in the rect under the player instead. In its default spot only the scale changes.
+			if not ns.MoveBlizz(petFrame, "TOPLEFT", pet.l, -pet.t, pet.w / petFrame:GetWidth()) then ns.Raw(petFrame, "SetScale", pet.scale) end
 		end
 		-- A fixed scale: the live height is 0 or a sliver solo and grows per member (and is stale on GROUP_ROSTER_UPDATE).
 		local party = rects.party
