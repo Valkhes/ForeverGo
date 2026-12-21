@@ -159,13 +159,14 @@ local function registerQuick(i)
 		quickDefs[i] = def
 	end
 
+	ns.Element(def)
 	-- Core keeps one entry per id and never removes one, so a button removed earlier is put back in the list here.
 	local list, listed = ns.Elements(), false
 	for k = 1, #list do if list[k] == def then listed = true end end
 	if not listed then list[#list + 1] = def end
 	quickRegistered[i] = true
 
-	return ns.Element(def)
+	return def
 end
 
 local function refreshQuick()

@@ -330,7 +330,7 @@ local quickBtn = function(i) return _G["ForeverywhereTouchQuick" .. i] end
 
 -- elements registered: quick 1-2, pet, menu, bags, stance and the keys. No chat button, no top shortcut row, no Game Menu button.
 local ids = {}
-for _, d in ipairs(elements) do ids[d.id] = true end
+for _, d in ipairs(elements) do assert(not ids[d.id], d.id .. " listed once") ids[d.id] = true end
 assert(ids["quick:1"] and ids["quick:2"] and not ids["quick:3"], "quick elements by count")
 assert(ids.pet and ids.menu and ids.bags and ids.stance and not ids.gear, "standing elements; Settings lives in the menu sheet")
 for _, id in ipairs({ "chat", "character", "spellbook", "talents", "map", "quest", "social", "lfg", "gamemenu" }) do
