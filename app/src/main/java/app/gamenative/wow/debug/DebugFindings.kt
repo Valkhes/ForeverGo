@@ -139,12 +139,13 @@ internal object DebugFindings {
     }
 
     /**
-     * After the world was left, the player pressed as the picture stopped and it came back: the character screen went to the
-     * login screen or the world. The addon isn't loaded there, so that press is all that tells it from a hang.
+     * Out of the world, the player pressed as the picture stopped and it came back: the character screen went to the login screen
+     * or the world. The addon isn't loaded there, so that press is all that tells it from a hang.
      */
     private fun changingScreen(lines: List<DebugLine>, silent: DebugLine): Boolean {
         val lastFrame = lastFrame(silent) ?: return false
-        if (world(lines, silent.time.boot)?.text != LEFT || !askedToQuit(lines, lastFrame, null)) return false
+        val world = world(lines, silent.time.boot)
+        if (world != null && world.text != LEFT || !askedToQuit(lines, lastFrame, null)) return false
 
         val back = lines.firstOrNull { it.part == "frames" && it.time.boot >= silent.time.boot && it.text.startsWith("frames again") } ?: return false
         return back.time.boot <= lastFrame + QUIT_MS

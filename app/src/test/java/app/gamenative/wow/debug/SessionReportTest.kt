@@ -7,6 +7,7 @@ import app.gamenative.wow.ProcessExit
 import java.io.File
 import java.util.Random
 import java.util.zip.ZipFile
+import kotlin.math.roundToLong
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -33,8 +34,15 @@ class SessionReportTest {
         File(this, "game").createNewFile()
     }
 
-    private fun report(dir: File, exit: ProcessExit? = null, saved: List<Pair<Long, DebugLine>> = emptyList()) =
-        SessionReport.of(DebugSessions.list(root).first { it.dir == dir }, exit, running = false, saved)
+    private fun report(dir: File, exit: ProcessExit? = null, saved: List<Pair<Long, DebugLine>> = emptyList(), running: Boolean = false) =
+        SessionReport.of(DebugSessions.list(root).first { it.dir == dir }, exit, running, saved)
+
+    /** Lines copied as a report's timeline.log shows them: clock, seconds since the start, part, level, text. */
+    private fun real(vararg lines: String) = lines.map { line ->
+        val (_, since, part, level, text) = line.split(' ', limit = 5)
+        val at = (since.toDouble() * 1000).roundToLong()
+        "${1_000 + at} ${WALL + at} $part $level $text\n"
+    }
 
     private fun exit(reason: Int, status: Int = 0) = ProcessExit(7, "app", reason, status, WALL + 9_000, 100, 0, 0)
 
@@ -168,7 +176,7 @@ class SessionReportTest {
         assertTrue("never ended", listed(tap(104_000)))
         assertTrue("killed by the app", listed(tap(104_000), line(134_000, "app", "Closing the game: KILL after 30000 ms"), line(134_010, "session", "game ended: quick_menu")))
         assertTrue("crashed or killed", listed(tap(104_000), ended(121_026, 137)))
-        assertTrue("draws again", listed(tap(104_000), line(111_000, "frames", "frames again after 6431 ms"), ended))
+        assertTrue("draws again too late", listed(tap(104_000), line(140_000, "frames", "frames again after 35431 ms"), ended(150_000, 0)))
     }
 
     /** A real session (Dev 197 on a Xiaomi 14T Pro): black first picture, logout to the character screen, quit there. Times in ms since the game started. */
@@ -222,6 +230,37 @@ class SessionReportTest {
         assertEquals("nobody pressed", listOf("no_frames"), found(stop, frames(1_413_362, "frames again after 5428 ms")))
         assertEquals("pressed on a picture that had stopped", listOf("no_frames"), found(tap(1_410_000), stop, frames(1_413_362, "frames again after 5428 ms")))
         assertEquals("back too late", listOf("no_frames"), found(tap(1_407_887), stop, frames(1_450_000, "frames again after 42066 ms"), quitAt = 1_460_000))
+    }
+
+    /** Dev 203 on an S26 Ultra, lines from its report: no world this time, Back on the character screen to the login screen, quit there. */
+    @Test fun theCharacterScreenToTheLoginScreenWithoutAWorldIsNoFinding() {
+        val start = real("07:48:27.553 +13.005 session I game start", "07:48:41.817 +27.270 frames I first frame, 1472x652, stride 1472")
+        val back = real(
+            "07:49:07.243 +52.696 input I finger 0 down at 507,1368, 0 ms after the first",
+            "07:49:07.245 +52.697 input I finger 0 up at 507,1368, 0 ms after the first",
+            "07:49:07.245 +52.698 input I LEFT down",
+            "07:49:07.282 +52.735 input I LEFT up",
+        )
+        val stop = real("07:49:10.396 +55.848 frames W no frame from the game for 3122 ms")
+        val again = real("07:49:11.991 +57.444 frames W long frame: 4718 ms (usually 29), 0 garbage collections in the app since the one before", "07:49:11.991 +57.444 frames I frames again after 4718 ms")
+        val quit = real(
+            "07:49:25.236 +70.688 input I finger 0 down at 2571,1295, 0 ms after the first",
+            "07:49:25.237 +70.689 input I finger 0 up at 2571,1295, 0 ms after the first",
+            "07:49:25.237 +70.689 input I LEFT down",
+            "07:49:25.275 +70.728 input I LEFT up",
+            "07:49:28.617 +74.070 frames W no frame from the game for 3339 ms",
+            "07:49:30.239 +75.692 session E game ended: guest_exit_0",
+            "07:49:30.242 +75.695 session E game ended: guest_terminated",
+        )
+        var n = 0
+        fun found(vararg parts: List<String>) = report(session("20260101-000006-%03d".format(n++), *parts.flatMap { it }.sorted().toTypedArray())).findings.map { it.id }
+
+        assertEquals(emptyList<String>(), found(start, back, stop, again, quit))
+        assertEquals("nobody pressed", listOf("no_frames"), found(start, stop, again, quit))
+        assertEquals("back too late", listOf("no_frames"), found(start, back, stop, real("07:49:42.000 +87.452 frames I frames again after 34726 ms", "07:49:50.000 +95.452 session E game ended: guest_exit_0")))
+        val hang = real("07:49:20.000 +65.452 frames W no frame from the game for 3000 ms", "07:49:22.548 +68.000 frames I frames again after 5548 ms")
+        assertEquals("a hang on the login screen after it", listOf("no_frames"), found(start, back, stop, again, hang, quit))
+        assertEquals("a hang in the world", listOf("no_frames"), found(start, real("07:49:00.000 +45.452 addon I state: world entered (login), zone nil, map 1415, instance none , difficulty 0"), back, stop, again, quit))
     }
 
     /** Left the world at 20 s, the character screen drew from 24 s and stopped at 90 s, the app was asked to close at 105 s. */
