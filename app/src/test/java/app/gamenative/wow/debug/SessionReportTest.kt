@@ -288,10 +288,44 @@ class SessionReportTest {
         fun found(vararg parts: List<String>) = report(session("20260101-000007-%03d".format(n++), *parts.flatMap { it }.sorted().toTypedArray()), running = true).findings.map { it.id }
 
         assertEquals(emptyList<String>(), found(world, left, stop, back))
-        assertEquals("never back", listOf("no_frames"), found(world, left, stop))
+        assertEquals("never back", listOf("no_frames"), found(world, left, stop, real("07:59:21.000 +559.622 phone I cpu 53% of one core")))
         assertEquals("back too late", listOf("no_frames"), found(world, left, stop, real("07:59:25.000 +563.622 frames I frames again after 35804 ms")))
         assertEquals("stopped before the world was left", listOf("no_frames"), found(world, real("07:58:40.000 +518.622 frames W no frame from the game for 3000 ms"), left, stop, back))
         assertEquals("a hang on the character screen after it", listOf("no_frames"), found(world, left, stop, back, real("07:59:10.000 +548.622 frames W no frame from the game for 3000 ms")))
+    }
+
+    /** Dev 205 on an S26 Ultra, lines from its report: made 6 s after Log Out, before the character screen's first picture. */
+    @Test fun aLogOutIsNoSilenceInAReportMadeBeforeThePictureIsBack() {
+        val world = real(
+            "21:13:27.006 +0.001 session I game start",
+            "21:13:43.125 +16.120 frames I first frame, 1472x652, stride 1472",
+            "21:14:21.198 +54.193 addon I state: world entered (login), zone nil, map 1415, instance none , difficulty 0",
+            "21:14:23.391 +56.386 addon I state: loading screen off",
+            "21:14:23.524 +56.519 frames I the picture is back",
+            "21:16:38.475 +191.470 input I finger 0 down at 1560,894, 0 ms after the first",
+            "21:16:38.510 +191.505 addon I input: LeftButton down on GameMenuFrame.ac848660",
+        )
+        val left = real("21:16:59.000 +211.995 addon I state: world left")
+        val stop = real("21:16:59.941 +212.936 frames I game 19.0 FPS, frame times p50 28 p95 34 p99 35 max 39 ms, on screen 38.1 FPS", "21:17:01.948 +214.943 frames W no frame from the game for 2975 ms")
+        val reported = real(
+            "21:17:03.792 +216.787 process I EXIT status=0 (0x0) pid=703 ppid=1 pgrp=703 name=(WowVoiceProxy.e) cmd=[wine ./Utils/WowVoiceProxy.exe]",
+            "21:17:05.955 +218.950 phone I cpu 68% of one core (Wow-arm64.exe 58%, linker64 7%, reverytouch.dev 1%, linker64 1%), clocks 1113/1862, gpu 0 % 222 MHz, pages from storage 3758",
+        )
+        val black = real("21:17:07.317 +220.312 frames I frames again after 8344 ms", "21:17:07.317 +220.312 frames W the picture is black")
+        val back = real("21:17:08.318 +221.313 frames I the picture is back")
+        fun later(since: String) = real("21:17:30.000 +$since phone I cpu 53% of one core")
+        var n = 0
+        fun found(vararg parts: List<String>, running: Boolean = true) = report(session("20260101-000009-%03d".format(n++), *parts.flatMap { it }.sorted().toTypedArray()), running = running).findings.map { it.id }
+
+        assertEquals("the gap is open", emptyList<String>(), found(world, left, stop, reported))
+        assertEquals("the first picture is still black", emptyList<String>(), found(world, left, stop, reported, black))
+        assertEquals("the character screen is there", emptyList<String>(), found(world, left, stop, reported, black, back))
+
+        assertEquals("frozen in the world, no logout", listOf("no_frames"), found(world, stop, reported))
+        assertEquals("open for over 30 s", listOf("no_frames"), found(world, left, stop, reported, later("242.500")))
+        assertEquals("black for longer", listOf("black"), found(world, left, stop, reported, black, later("226.000")))
+        assertEquals("the game was killed in the gap", listOf("no_frames"), found(world, left, stop, reported, real("21:17:06.500 +219.495 session E game ended: guest_exit_137")))
+        assertEquals("the app is gone, no ending", listOf("no_ending", "no_frames"), found(world, left, stop, reported, running = false))
     }
 
     /** Dev 203 on an S26 Ultra, lines from its report: Exit Game in the world; the character screen stays black until the game ends. */

@@ -71,9 +71,9 @@ internal object DebugFindings {
             val over = loading.firstOrNull { line.time.boot in it }?.let { it.last + AFTER_LOADING_MS }
             match(line) && (over == null || lines.last().time.boot > over && pictures.none { PICTURE_OVER.containsMatchIn(it.text) && it.time.boot in line.time.boot..over })
         }
-        add("black", picture { "picture is black" in it.text && !opening(lines, pictures, it) }) { "The picture went black" }
+        add("black", picture { "picture is black" in it.text && !opening(lines, pictures, it, running) }) { "The picture went black" }
         add("frozen", picture { "hasn't changed" in it.text }) { "The picture froze while the game kept running" }
-        add("no_frames", picture { it.text.startsWith("no frame") && !quitting(lines, it) && !changingScreen(lines, it) }) { "The game stopped drawing: ${it.text}" }
+        add("no_frames", picture { it.text.startsWith("no frame") && !quitting(lines, it) && !changingScreen(lines, it, running) }) { "The game stopped drawing: ${it.text}" }
         add("heat", first { line -> line.part == "phone" && HOT.any { "thermal $it" in line.text } }) { "The phone got too hot and slowed down" }
         add("low_memory", first { it.part == "phone" && ("(LOW)" in it.text || "out of memory" in it.text) }) { "The phone ran low on memory" }
         add("network", first { it.part == "phone" && it.text.startsWith("network lost") }) { "The network connection was lost" }
@@ -127,16 +127,21 @@ internal object DebugFindings {
     /**
      * Out of the world, the picture stopped as the world was left or as the player pressed, and came back within 30 s: the way to
      * the character screen, the login screen or the world. The addon isn't loaded there, so that press is all that tells it from a hang.
+     * In a report made before it came back, the 30 s count to the report.
      */
-    private fun changingScreen(lines: List<DebugLine>, silent: DebugLine): Boolean {
+    private fun changingScreen(lines: List<DebugLine>, silent: DebugLine, running: Boolean): Boolean {
         val lastFrame = lastFrame(silent) ?: return false
         val world = world(lines, silent.time.boot)
         if (world != null && world.text != LEFT) return false
         if (!leftWorld(lines, silent) && !askedToQuit(lines, lastFrame, null)) return false
 
-        val back = lines.firstOrNull { it.part == "frames" && it.time.boot >= silent.time.boot && it.text.startsWith("frames again") } ?: return false
+        val back = lines.firstOrNull { it.part == "frames" && it.time.boot >= silent.time.boot && it.text.startsWith("frames again") } ?: reportedAt(lines, silent, running) ?: return false
         return back.time.boot <= lastFrame + QUIT_MS
     }
+
+    /** The report's last line, when the game was still open then: what [since] began may yet end well. */
+    private fun reportedAt(lines: List<DebugLine>, since: DebugLine, running: Boolean) =
+        lines.last().takeIf { running && lines.none { it.part == "session" && it.text.startsWith("game ended") && it.time.boot >= since.time.boot } }
 
     /** [silent] began as the world was left: the way to the character screen. */
     private fun leftWorld(lines: List<DebugLine>, silent: DebugLine): Boolean {
@@ -151,13 +156,15 @@ internal object DebugFindings {
      * [black] is the game's very first picture, or the first after a change of screen, and the next one came soon, or the game
      * stopped drawing soon to quit: Exit Game leaves the world and the character screen stays black until the game ends.
      */
-    private fun opening(lines: List<DebugLine>, pictures: List<DebugLine>, black: DebugLine): Boolean {
+    private fun opening(lines: List<DebugLine>, pictures: List<DebugLine>, black: DebugLine, running: Boolean): Boolean {
         val at = black.time.boot
         val start = pictures.lastOrNull { it.time.boot in at - 1_000..at && (it.text.startsWith("first frame") || it.text.startsWith("frames again")) } ?: return false
         val silent = pictures.lastOrNull { it.time.boot <= start.time.boot && SILENT.containsMatchIn(it.text) }
-        if (start.text.startsWith("frames again") && (silent == null || !changingScreen(lines, silent))) return false
+        if (start.text.startsWith("frames again") && (silent == null || !changingScreen(lines, silent, running))) return false
 
-        val over = pictures.firstOrNull { it.time.boot >= at && (it.text == "the picture is back" || SILENT.containsMatchIn(it.text)) } ?: return false
+        val over = pictures.firstOrNull { it.time.boot >= at && (it.text == "the picture is back" || SILENT.containsMatchIn(it.text)) }
+        if (over == null) return reportedAt(lines, black, running)?.let { it.time.boot <= at + OPENING_BLACK_MS } ?: false
+
         return (lastFrame(over) ?: over.time.boot) <= at + OPENING_BLACK_MS && (over.text == "the picture is back" || quitting(lines, over))
     }
 
