@@ -543,6 +543,9 @@ internal fun graphicsEnvironment(
         "MESA_SHADER_CACHE_DISABLE=${noShaderCache && kind != DriverKind.OTHER} MESA_SHADER_CACHE_MAX_SIZE=512MB mesa_glthread=true WINEESYNC=0"
     val flags = buildString {
         if (!gpu.isMali) append(" MESA_VK_WSI_PRESENT_MODE=mailbox")
+        // Proprietary/System Mali drivers lack implicit cross-process sync on AHB swapchain buffers,
+        // so VulkanRenderer can sample an AHB before Mali finishes rendering it (1–2 frame rollbacks).
+        if (gpu.isMali && kind == DriverKind.OTHER) append(" MESA_VK_WSI_DEBUG=forcesync")
         // GameNative's wrapper then shows DXVK Imagination's driver ID, which turns on its tiler path. Standard was never run with it.
         if (gpu.isPowerVr && resolveDxvk(gpu, options[GraphicsOption.DXVK], kind) == DXVK_PATCHED) append(" WRAPPER_DXVK_IMAGINATION_TILER=1")
         // Proprietary/System Vulkan drivers don't use Mesa's disk shader cache under Wine; persist DXVK's VkPipelineCache instead.
