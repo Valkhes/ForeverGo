@@ -141,7 +141,7 @@ internal fun Throwable.isPermissionDenied() =
 internal const val DEFAULT_DRIVER = "Turnip-WoW-26.3.2-kgsl"
 internal const val ADRENO_8XX_DRIVER = "Turnip-V32-kgsl-RP6sched"
 
-private const val PROTON_VERSION = "proton-11.0-90624-arm64ec"
+private const val PROTON_VERSION = "proton-11.0-3-arm64ec"
 
 /** The DXVK for Turnip and PanVK, see [resolveDxvk][app.gamenative.wow.resolveDxvk]. */
 internal const val DXVK_STANDARD = "2.4.1-wow-aarch64-test"
@@ -819,13 +819,20 @@ private fun installBundledComponents(context: Context, gpu: GpuProfile, onStatus
         if (gpu.driver == ADRENO_8XX_DRIVER) installDriver(context, GraphicsDrivers.V32_FGFIX, "turnip-gen8-fgfix.zip", onStatus)
     }
 
-    val protonDir = File(ImageFs.getSharedProtonDir(context), PROTON_VERSION)
+    val sharedProtonDir = ImageFs.getSharedProtonDir(context)
+    val protonDir = File(sharedProtonDir, PROTON_VERSION)
     if (!File(protonDir, "profile.json").exists() || !File(protonDir, "bin/wine").exists()) {
         onStatus(context.getString(R.string.fw_extracting_proton))
         check(extractBundledWcp(context, "$PROTON_VERSION.wcp", protonDir)) { "Failed to extract Proton or graphics components." }
         File(protonDir, "bin").listFiles()?.forEach {
             it.setExecutable(true, false)
             it.setReadable(true, false)
+        }
+        // Reclaim ~150 MB from previous bundled Proton builds after upgrading.
+        sharedProtonDir.listFiles()?.forEach { dir ->
+            if (dir.isDirectory && dir.name != PROTON_VERSION && dir.name.startsWith("proton-")) {
+                dir.deleteRecursively()
+            }
         }
     }
 
