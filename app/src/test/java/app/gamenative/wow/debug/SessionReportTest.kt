@@ -263,6 +263,37 @@ class SessionReportTest {
         assertEquals("a hang in the world", listOf("no_frames"), found(start, real("07:49:00.000 +45.452 addon I state: world entered (login), zone nil, map 1415, instance none , difficulty 0"), back, stop, again, quit))
     }
 
+    /** Dev 203 on an S26 Ultra, lines from its report: Log Out from the game menu to the character screen, the report made there. */
+    @Test fun aLogOutIsNoSilenceInAReportMadeRightAfter() {
+        val world = real(
+            "07:50:01.380 +0.002 session I game start",
+            "07:50:15.589 +14.211 frames I first frame, 1472x652, stride 1472",
+            "07:51:17.791 +76.413 addon I state: world entered (login), zone nil, map 1415, instance none , difficulty 0",
+            "07:51:20.841 +79.462 frames I the picture is back",
+            "07:51:20.840 +79.462 addon I state: loading screen off",
+            "07:58:29.257 +507.879 input I LEFT down",
+            "07:58:29.296 +507.918 input I LEFT up",
+            "07:58:29.327 +507.949 addon I input: LeftButton down on GameMenuFrame.685576e0",
+        )
+        val left = real("07:58:49.000 +527.621 addon I state: world left")
+        val stop = real("07:58:52.062 +530.684 frames W no frame from the game for 2244 ms")
+        val back = real(
+            "07:58:57.810 +536.432 frames W long frame: 7992 ms (usually 28), 0 garbage collections in the app since the one before",
+            "07:58:57.810 +536.432 frames I frames again after 7992 ms",
+            "07:58:57.810 +536.432 frames W the picture is black",
+            "07:58:58.169 +536.791 frames W long frame: 162 ms (usually 27), 0 garbage collections in the app since the one before",
+            "07:58:58.845 +537.467 frames I the picture is back",
+        )
+        var n = 0
+        fun found(vararg parts: List<String>) = report(session("20260101-000007-%03d".format(n++), *parts.flatMap { it }.sorted().toTypedArray()), running = true).findings.map { it.id }
+
+        assertEquals(emptyList<String>(), found(world, left, stop, back))
+        assertEquals("never back", listOf("no_frames"), found(world, left, stop))
+        assertEquals("back too late", listOf("no_frames"), found(world, left, stop, real("07:59:25.000 +563.622 frames I frames again after 35804 ms")))
+        assertEquals("stopped before the world was left", listOf("no_frames"), found(world, real("07:58:40.000 +518.622 frames W no frame from the game for 3000 ms"), left, stop, back))
+        assertEquals("a hang on the character screen after it", listOf("no_frames"), found(world, left, stop, back, real("07:59:10.000 +548.622 frames W no frame from the game for 3000 ms")))
+    }
+
     /** Left the world at 20 s, the character screen drew from 24 s and stopped at 90 s, the app was asked to close at 105 s. */
     @Test fun aHangOnTheCharacterScreenIsListedThoughThePlayerThenQuit() {
         fun frames(at: Long, text: String) = line(at, "frames", text)
@@ -287,7 +318,7 @@ class SessionReportTest {
         assertTrue("while quitting, ended late", silence("20260101-000000-004", entered + left + silent + ended(160_000, 0)))
         assertTrue("crashed or killed", silence("20260101-000000-005", entered + left + silent + ended(121_026, 137)))
         assertTrue("told to stop", silence("20260101-000000-006", entered + left + silent + line(110_000, "process", "SIGNAL got SIGINT(2) si_code=0 (SI_USER, kill) si_pid=1 si_uid=0 sender: pid=1 receiver: pid=9") + ended(121_026, 0)))
-        assertTrue("draws again", silence("20260101-000000-007", entered + left + silent + line(111_000, "frames", "frames again after 6431 ms") + ended(121_026, 0)))
+        assertTrue("draws again too late", silence("20260101-000000-007", entered + left + silent + line(140_000, "frames", "frames again after 35431 ms") + ended(150_000, 0)))
     }
 
     @Test fun aCrashDumpNamesTheProgramAndThePlace() {
