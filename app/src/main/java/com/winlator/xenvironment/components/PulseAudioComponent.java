@@ -1,6 +1,7 @@
 package com.winlator.xenvironment.components;
 
 import android.content.Context;
+import android.media.AudioManager;
 import android.os.Process;
 import android.system.ErrnoException;
 import android.system.Os;
@@ -54,8 +55,14 @@ public class PulseAudioComponent extends EnvironmentComponent {
     private static final String PIPE_SOURCE_MODULE = "module-pipe-source.so";
     private static final String MIC_FIFO_NAME = "mic.fifo";
 
+    /** module-aaudio-sink performance_mode values: 0 = NONE, 1 = LOW_LATENCY, 2 = POWER_SAVING. */
+    static final int PERFORMANCE_MODE_NONE = 0;
+    static final int PERFORMANCE_MODE_LOW_LATENCY = 1;
+    static final int DEFAULT_SAMPLE_RATE = 48000;
+    private static final int ALTERNATE_SAMPLE_RATE = 44100;
+
     private float volume = 1.0f;
-    private byte performanceMode = 1;
+    private Integer explicitPerformanceMode = null;
     private final AtomicBoolean isPauseResumeRunning = new AtomicBoolean(false);
     private final AtomicBoolean isPaused = new AtomicBoolean(false);
     private boolean lowLatency = false;
@@ -200,7 +207,48 @@ public class PulseAudioComponent extends EnvironmentComponent {
     }
 
     public void setPerformanceMode(int performanceMode) {
-        this.performanceMode = (byte) performanceMode;
+        this.explicitPerformanceMode = performanceMode;
+    }
+
+    /**
+     * Resolves module-aaudio-sink's {@code performance_mode}: only requests AAudio LOW_LATENCY (1)
+     * when low-latency mode is explicitly enabled, avoiding high-frequency realtime callbacks otherwise.
+     */
+    static int resolvePerformanceMode(boolean lowLatency, Integer explicitPerformanceMode) {
+        if (explicitPerformanceMode != null) return explicitPerformanceMode;
+        return lowLatency ? PERFORMANCE_MODE_LOW_LATENCY : PERFORMANCE_MODE_NONE;
+    }
+
+    /** Parses Android's native output sample rate, defaulting to 48 kHz to match Android/Windows mixers. */
+    static int resolveSampleRate(String propertyOutputSampleRate) {
+        if (propertyOutputSampleRate != null) {
+            try {
+                int parsed = Integer.parseInt(propertyOutputSampleRate.trim());
+                if (parsed == ALTERNATE_SAMPLE_RATE || parsed == DEFAULT_SAMPLE_RATE) return parsed;
+            } catch (NumberFormatException ignored) {
+            }
+        }
+        return DEFAULT_SAMPLE_RATE;
+    }
+
+    static String buildSinkModuleLine(float volume, int performanceMode, boolean lowLatency, int sampleRate) {
+        String sinkParams = "volume=" + volume + " performance_mode=" + performanceMode + " rate=" + sampleRate;
+        if (lowLatency) {
+            sinkParams += " low_latency=true";
+        }
+        return "load-module module-aaudio-sink " + sinkParams;
+    }
+
+    static String buildDaemonConf(int sampleRate) {
+        int alt = sampleRate == DEFAULT_SAMPLE_RATE ? ALTERNATE_SAMPLE_RATE : DEFAULT_SAMPLE_RATE;
+        return "default-sample-rate = " + sampleRate + "\n"
+            + "alternate-sample-rate = " + alt + "\n";
+    }
+
+    private int detectNativeSampleRate(Context context) {
+        AudioManager audioManager = (AudioManager) context.getSystemService(Context.AUDIO_SERVICE);
+        String prop = audioManager != null ? audioManager.getProperty(AudioManager.PROPERTY_OUTPUT_SAMPLE_RATE) : null;
+        return resolveSampleRate(prop);
     }
 
     private void startPulseAudio() {
@@ -219,6 +267,11 @@ public class PulseAudioComponent extends EnvironmentComponent {
             FileUtils.delete(configDir);
         }
 
+        int sampleRate = detectNativeSampleRate(context);
+        File pulseConfigDir = new File(configDir, "pulse");
+        pulseConfigDir.mkdirs();
+        FileUtils.writeString(new File(pulseConfigDir, "daemon.conf"), buildDaemonConf(sampleRate));
+
         File configFile = new File(workingDir, "default.pa");
 
         List<String> configLines = new ArrayList<>();
@@ -231,13 +284,8 @@ public class PulseAudioComponent extends EnvironmentComponent {
 
         // Add config for audio output
         if (enableAudioOutput) {
-            String sinkParams = "volume=" + this.volume + " performance_mode=" + ((int) this.performanceMode);
-
-            if (lowLatency) {
-                sinkParams += " low_latency=true";
-            }
-
-            configLines.add("load-module module-aaudio-sink " + sinkParams);
+            int mode = resolvePerformanceMode(lowLatency, explicitPerformanceMode);
+            configLines.add(buildSinkModuleLine(this.volume, mode, lowLatency, sampleRate));
         }
 
         FileUtils.writeString(configFile, String.join("\n", configLines));
