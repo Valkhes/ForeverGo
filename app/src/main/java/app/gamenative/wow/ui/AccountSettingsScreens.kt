@@ -50,6 +50,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.withFrameNanos
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Column
@@ -1620,12 +1621,30 @@ internal fun GraphicsPresetDialog(
     }
 }
 
+/** Reads the game's own value again after every change, so a preset or a pick inside the game shows too; any other scale selects none. */
+@Composable
+private fun RenderScaleRow(launcher: LauncherController, changes: Int, onDone: (GameGraphicsPresets.Result) -> Unit) {
+    val context = LocalContext.current
+    val root = launcher.gamePath.takeIf { it.isNotBlank() }?.let(::File) ?: return
+    val product = launcher.files.product ?: return
+    val scale by produceState<Float?>(null, root, product, changes) { value = withContext(Dispatchers.IO) { GameGraphicsPresets.renderScale(context, root, product) } }
+
+    Text(stringResource(R.string.fw_render_scale), style = Fw.Text.copy(fontWeight = FontWeight(500)))
+    FwSegmented(
+        options = GameGraphicsPresets.RENDER_SCALES.map { "${(it * 100).roundToInt()}%" },
+        selected = GameGraphicsPresets.RENDER_SCALES.indexOf(scale),
+        onSelect = { launcher.applyRenderScale(GameGraphicsPresets.RENDER_SCALES[it], onDone) },
+        modifier = Modifier.fillMaxWidth(),
+    )
+}
+
 @Composable
 private fun GamePresetSection(launcher: LauncherController) {
     val context = LocalContext.current
     var showDialog by remember { mutableStateOf(false) }
     var appliedPreset by remember { mutableStateOf(GameGraphicsPresets.lastApplied(context)) }
     var result by remember { mutableStateOf<GameGraphicsPresets.Result?>(null) }
+    var changes by remember { mutableIntStateOf(0) }
 
     FwSection(stringResource(R.string.fw_preset_section)) {
         FwSettingRow(
@@ -1638,6 +1657,12 @@ private fun GamePresetSection(launcher: LauncherController) {
                 Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = Fw.Ash)
             }
         }
+
+        RenderScaleRow(launcher, changes) {
+            result = it
+            changes++
+        }
+
         when (result) {
             null -> Unit
             GameGraphicsPresets.Result.FAILED -> Text(stringResource(R.string.fw_preset_failed), style = Fw.Secondary.copy(color = Fw.Warn))
@@ -1655,6 +1680,7 @@ private fun GamePresetSection(launcher: LauncherController) {
                 showDialog = false
                 launcher.applyGraphicsPreset(preset) {
                     result = it
+                    changes++
                     appliedPreset = GameGraphicsPresets.lastApplied(context)
                 }
             },

@@ -905,6 +905,7 @@
     <string name="fw_preset_apply">Apply</string>
     <string name="fw_preset_apply_and_play">Apply &amp; Play</string>
     <string name="fw_preset_skip">Skip</string>
+    <string name="fw_render_scale">Render scale</string>
     <string name="fw_preset_applied">Preset applied. It takes effect on the next launch.</string>
     <string name="fw_preset_failed">Couldn\'t save the preset. Your game settings haven\'t changed.</string>
     <string name="fw_low_ram_warning_title">Low memory</string>

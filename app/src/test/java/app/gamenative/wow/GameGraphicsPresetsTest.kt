@@ -190,6 +190,36 @@ class GameGraphicsPresetsTest {
     }
 
     @Test
+    fun aRenderScaleChangesOnlyThatLineAndWaitsForARunningGame() = withConfig("SET portal \"EU\"\nSET farclip \"900\"\n") { app, root, config ->
+        val product = WowProduct.FOREVER
+        fun pick(scale: Float, gameRunning: Boolean = false) = GameGraphicsPresets.applyScale(app, root, product, scale, gameRunning)
+        fun shown() = GameGraphicsPresets.renderScale(app, root, product)
+        assertEquals("the game's default", 1f, shown())
+
+        assertEquals(GameGraphicsPresets.Result.APPLIED, pick(0.85f))
+        assertEquals("SET portal \"EU\"\nSET farclip \"900\"\nSET RenderScale \"0.85\"\n", config.readText())
+        assertEquals(0.85f, shown())
+
+        assertEquals(GameGraphicsPresets.Result.QUEUED, pick(0.75f, gameRunning = true))
+        assertEquals(0.75f, shown())
+        assertTrue(config.readText().endsWith("SET RenderScale \"0.85\"\n"))
+        assertEquals(GameGraphicsPresets.Result.APPLIED, GameGraphicsPresets.applyPendingIfAny(app, root, product))
+        assertTrue(config.readText().endsWith("SET RenderScale \"0.75\"\n"))
+        assertNull(GameGraphicsPresets.applyPendingIfAny(app, root, product))
+
+        // A pick stands on top of a queued preset, and a later preset takes it back.
+        GameGraphicsPresets.apply(app, root, product, GraphicsPreset.LOW, gameRunning = true)
+        assertEquals(1f, shown())
+        pick(0.85f, gameRunning = true)
+        GameGraphicsPresets.applyPendingIfAny(app, root, product)
+        assertEquals(listOf("SET RenderScale \"0.85\""), config.readLines().filter { it.startsWith("SET RenderScale") })
+        assertTrue("SET farclip \"1200\"" in config.readLines())
+        pick(0.75f, gameRunning = true)
+        GameGraphicsPresets.apply(app, root, product, GraphicsPreset.LOW)
+        assertEquals(1f, shown())
+    }
+
+    @Test
     fun retailIsNeitherAskedNorChanged() {
         val app = RuntimeEnvironment.getApplication()
         assertFalse(GameGraphicsPresets.shouldPromptOnLaunch(app, File("missing"), WowProduct.RETAIL))

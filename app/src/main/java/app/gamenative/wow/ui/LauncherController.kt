@@ -336,6 +336,13 @@ class LauncherController(
         }
     }
 
+    fun applyRenderScale(scale: Float, onDone: (GameGraphicsPresets.Result) -> Unit) {
+        val root = gamePath.takeIf { it.isNotBlank() }?.let(::File) ?: return
+        val product = files.product ?: return
+        val gameRunning = isLaunching || PluviaApp.xEnvironment != null || GameCloser.closing
+        scope.launch { onDone(withContext(Dispatchers.IO) { GameGraphicsPresets.applyScale(context, root, product, scale, gameRunning) }) }
+    }
+
     fun skipGraphicsPresetAndLaunch() {
         GameGraphicsPresets.markPromptSeen(context)
         launchGame(confirmedUnsupported = true, confirmedLowRam = true, confirmedPreset = true)

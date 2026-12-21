@@ -119,6 +119,12 @@ object GameGraphicsPresets {
     private const val KEY_LAST_PRESET = "graphics_preset_last"
     private const val KEY_PENDING_PRESET = "graphics_preset_pending"
     private const val KEY_PENDING_ROOT = "graphics_preset_pending_root"
+    private const val KEY_PENDING_SCALE = "render_scale_pending"
+    private const val KEY_PENDING_SCALE_ROOT = "render_scale_pending_root"
+    private const val SCALE_LINE = "SET RenderScale "
+
+    /** What a player can pick for the world's own resolution. The interface stays sharp. */
+    val RENDER_SCALES = listOf(1f, 0.85f, 0.75f)
 
     /** [QUEUED] is a success too: the next start of the game writes the preset. */
     enum class Result { APPLIED, QUEUED, FAILED }
@@ -198,22 +204,63 @@ object GameGraphicsPresets {
             .putString(KEY_LAST_PRESET, preset.key)
             .putString(KEY_PENDING_PRESET, preset.key.takeIf { queue })
             .putString(KEY_PENDING_ROOT, gameRoot?.path?.takeIf { queue })
+            // The preset brings its own.
+            .remove(KEY_PENDING_SCALE).remove(KEY_PENDING_SCALE_ROOT)
             .apply()
         return if (queue) Result.QUEUED else Result.APPLIED
     }
 
+    private fun withScale(lines: List<String>, scale: Float) =
+        lines.filterNot { it.trim().startsWith(SCALE_LINE, ignoreCase = true) } + "$SCALE_LINE\"${scale.toString().removeSuffix(".0")}\""
+
+    /** Writes only RenderScale, once and at the player's wish, like [apply]. A preset picked later replaces it. */
+    fun applyScale(context: Context, gameRoot: File, product: WowProduct, scale: Float, gameRunning: Boolean): Result {
+        val configWtf = File(gameRoot, "${product.flavorDir}/WTF/Config.wtf")
+        // A preset still waiting would undo it.
+        val queue = gameRunning || !configWtf.isFile || pendingPreset(context, gameRoot) != null
+        if (!queue && !rewrite(configWtf) { withScale(it, scale) }) return Result.FAILED
+
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().apply {
+            if (queue) putFloat(KEY_PENDING_SCALE, scale).putString(KEY_PENDING_SCALE_ROOT, gameRoot.path) else remove(KEY_PENDING_SCALE).remove(KEY_PENDING_SCALE_ROOT)
+        }.apply()
+        return if (queue) Result.QUEUED else Result.APPLIED
+    }
+
+    /** What the next start uses: a queued pick, a queued preset's, or what the game has saved. */
+    fun renderScale(context: Context, gameRoot: File, product: WowProduct): Float {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        if (prefs.getString(KEY_PENDING_SCALE_ROOT, null) == gameRoot.path) return prefs.getFloat(KEY_PENDING_SCALE, 1f)
+        val queued = pendingPreset(context, gameRoot)?.cvars?.get("RenderScale")
+        val saved = { File(gameRoot, "${product.flavorDir}/WTF/Config.wtf").readLines().lastOrNull { it.trim().startsWith(SCALE_LINE, ignoreCase = true) }?.substringAfter('"') }
+        return (queued ?: runCatching(saved).getOrNull())?.trim('"', ' ')?.toFloatOrNull() ?: 1f
+    }
+
+    private fun pendingPreset(context: Context, gameRoot: File): GraphicsPreset? {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        if (prefs.getString(KEY_PENDING_ROOT, null).let { it != null && it != gameRoot.path }) return null
+        return prefs.getString(KEY_PENDING_PRESET, null)?.let { key -> GraphicsPreset.entries.firstOrNull { it.key == key } }
+    }
+
     /**
-     * Applies a queued preset once `WTF/Config.wtf` is there during launch, then forgets it, so in-game edits stay.
+     * Applies a queued preset, then a queued render scale, once `WTF/Config.wtf` is there during launch, then forgets it, so in-game edits stay.
      * Only for the install it was queued for, and kept for the next start when the write fails. Null means nothing to write.
      */
     fun applyPendingIfAny(context: Context, gameRoot: File, product: WowProduct): Result? {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        val preset = prefs.getString(KEY_PENDING_PRESET, null)?.let { key -> GraphicsPreset.entries.firstOrNull { it.key == key } } ?: return null
-        if (product == WowProduct.RETAIL || prefs.getString(KEY_PENDING_ROOT, null).let { it != null && it != gameRoot.path }) return null
+        if (product == WowProduct.RETAIL) return null
+        val preset = pendingPreset(context, gameRoot)
+        val scale = if (prefs.getString(KEY_PENDING_SCALE_ROOT, null) == gameRoot.path) prefs.getFloat(KEY_PENDING_SCALE, 1f) else null
+        if (preset == null && scale == null) return null
         val configWtf = File(gameRoot, "${product.flavorDir}/WTF/Config.wtf")
-        if (!configWtf.isFile || !writePresetToFile(configWtf, preset)) return Result.FAILED
-
-        prefs.edit().remove(KEY_PENDING_PRESET).remove(KEY_PENDING_ROOT).apply()
+        if (!configWtf.isFile) return Result.FAILED
+        if (preset != null) {
+            if (!writePresetToFile(configWtf, preset)) return Result.FAILED
+            prefs.edit().remove(KEY_PENDING_PRESET).remove(KEY_PENDING_ROOT).apply()
+        }
+        if (scale != null) {
+            if (!rewrite(configWtf) { withScale(it, scale) }) return Result.FAILED
+            prefs.edit().remove(KEY_PENDING_SCALE).remove(KEY_PENDING_SCALE_ROOT).apply()
+        }
         return Result.APPLIED
     }
 
@@ -231,14 +278,16 @@ object GameGraphicsPresets {
         }
     }
 
+    private fun writePresetToFile(configWtf: File, preset: GraphicsPreset) = rewrite(configWtf) { applyToConfigLines(it, preset) }
+
     /** Through a second file, so a full disk can't leave the player with half a Config.wtf. */
-    private fun writePresetToFile(configWtf: File, preset: GraphicsPreset): Boolean {
+    private fun rewrite(configWtf: File, change: (List<String>) -> List<String>): Boolean {
         val temp = File(configWtf.parentFile, "Config.wtf.preset")
         return runCatching {
-            temp.writeText(applyToConfigLines(configWtf.readLines(), preset).joinToString("\n") + "\n")
+            temp.writeText(change(configWtf.readLines()).joinToString("\n") + "\n")
             check(temp.renameTo(configWtf)) { "Couldn't replace ${configWtf.path}" }
         }.onFailure {
-            Timber.w(it, "Graphics preset not written")
+            Timber.w(it, "Config.wtf graphics not written")
             temp.delete()
         }.isSuccess
     }
