@@ -1,4 +1,11 @@
-Beta 4.4 fixes controllers, makes closing the game safer, and adds a few touch controls. ForeverGo plays World of Warcraft: Forever with touch controls on Android.
+Beta 4.4 updates Proton, fixes controllers, makes closing the game safer, and adds a few touch controls. ForeverGo plays World of Warcraft: Forever with touch controls on Android.
+
+## Proton, sound and graphics
+
+- **Proton 11.0-3:** ForeverGo now runs the game on GameNative's Proton 11.0-3 build. It keeps the fixes for WoW on ARM64 from the old build and adds a faster way for Wine to wait on threads on Android. The first start after the update takes longer: ForeverGo unpacks the new Proton, deletes the old one and sets up Wine again. Your game files, settings and addons stay. The app download is about 13 MB larger. On a Pixel 7 Pro, Valkhes measured 10 to 22% more FPS. [Valkhes](https://github.com/Valkhes) made this in [#37](https://github.com/racha/ForeverGo/pull/37).
+- **Graphics presets:** WoW's own hardware check no longer replaces the preset you picked on the first start of the game. **Minimum** now also lowers the raid settings. [Valkhes](https://github.com/Valkhes) made this in [#34](https://github.com/racha/ForeverGo/pull/34).
+- **Sound:** the audio runs at your phone's own sample rate and no longer asks Android for low-latency audio. On a Pixel 7 Pro, Valkhes measured about a fifth of the CPU time for audio. [Valkhes](https://github.com/Valkhes) made this in [#35](https://github.com/racha/ForeverGo/pull/35).
+- **Mali with the System driver:** frames no longer jump back by one or two, for example on the loading bar. [Valkhes](https://github.com/Valkhes) made this in [#36](https://github.com/racha/ForeverGo/pull/36).
 
 ## Touch controls
 
@@ -35,7 +42,7 @@ Beta 4.4 fixes controllers, makes closing the game safer, and adds a few touch c
 - Storage only deletes copy folders that ForeverGo made itself. Before, a folder of yours with a similar name could be deleted.
 - Frame generation is no longer described as off on Mali phones.
 
-## Graphics
+## Frame generation
 
 - The frame generation renderer now waits for each frame to be shown before it reuses or frees it. This affects switching engines, turning frame generation off, resizing and coming back from the background.
 
@@ -48,7 +55,7 @@ Everything in the last update is in the [Beta 4.3 release notes](https://github.
 
 ## Thanks
 
-Thanks to [supermush-dif](https://github.com/supermush-dif) for reporting the controller problem in [#30](https://github.com/racha/ForeverGo/issues/30).
+Thanks to Valkhes for the Proton update, the preset, sound and Mali fixes, and to [supermush-dif](https://github.com/supermush-dif) for reporting the controller problem in [#30](https://github.com/racha/ForeverGo/issues/30).
 
 ## Known problems
 
