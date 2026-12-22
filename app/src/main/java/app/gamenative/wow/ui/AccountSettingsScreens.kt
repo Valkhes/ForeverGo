@@ -1645,6 +1645,7 @@ private fun GamePresetSection(launcher: LauncherController) {
     var appliedPreset by remember { mutableStateOf(GameGraphicsPresets.lastApplied(context)) }
     var result by remember { mutableStateOf<GameGraphicsPresets.Result?>(null) }
     var changes by remember { mutableIntStateOf(0) }
+    var appliedText by remember { mutableIntStateOf(R.string.fw_preset_applied) }
 
     FwSection(stringResource(R.string.fw_preset_section)) {
         FwSettingRow(
@@ -1660,13 +1661,14 @@ private fun GamePresetSection(launcher: LauncherController) {
 
         RenderScaleRow(launcher, changes) {
             result = it
+            appliedText = R.string.fw_render_scale_applied
             changes++
         }
 
         when (result) {
             null -> Unit
             GameGraphicsPresets.Result.FAILED -> Text(stringResource(R.string.fw_preset_failed), style = Fw.Secondary.copy(color = Fw.Warn))
-            else -> Text(stringResource(R.string.fw_preset_applied), style = Fw.Secondary.copy(color = Fw.Brass))
+            else -> Text(stringResource(appliedText), style = Fw.Secondary.copy(color = Fw.Brass))
         }
     }
 
@@ -1680,6 +1682,7 @@ private fun GamePresetSection(launcher: LauncherController) {
                 showDialog = false
                 launcher.applyGraphicsPreset(preset) {
                     result = it
+                    appliedText = R.string.fw_preset_applied
                     changes++
                     appliedPreset = GameGraphicsPresets.lastApplied(context)
                 }
