@@ -34,10 +34,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.foundation.text.modifiers.TextAutoSizeLayoutScope
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
@@ -88,8 +88,11 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.unit.offset
@@ -433,11 +436,17 @@ fun FwCheckbox(label: String, checked: Boolean, onCheckedChange: (Boolean) -> Un
     }
 }
 
-/** One choice of a few. A [selected] of -1 picks none. */
+/** From [max] down to 11 sp before a line ellipsises. With an ellipsis, StepBased of Compose 1.8.0-beta01 stops one step above its minimum, room or not. */
+private data class ShrinkToFit(val max: TextUnit) : TextAutoSize {
+    override fun TextAutoSizeLayoutScope.getFontSize(constraints: Constraints, text: AnnotatedString) =
+        (max.value.toInt() downTo 11).firstOrNull { !performLayout(constraints, text, it.sp).hasVisualOverflow }?.sp ?: 11.sp
+}
+
+/** One choice of a few. A [selected] of -1 picks none. Without [track] it draws no background, for use inside a card. */
 @Composable
-fun FwSegmented(options: List<String>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
+fun FwSegmented(options: List<String>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier, track: Boolean = true) {
     Row(
-        modifier.selectableGroup().background(Fw.Raised, RoundedCornerShape(10.dp)).padding(horizontal = 3.dp),
+        modifier.selectableGroup().background(if (track) Fw.Raised else Color.Transparent, RoundedCornerShape(10.dp)).padding(horizontal = 3.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         options.forEachIndexed { index, option ->
@@ -461,7 +470,7 @@ fun FwSegmented(options: List<String>, selected: Int, onSelect: (Int) -> Unit, m
                         style = Fw.Heading.copy(fontSize = 13.sp, lineHeight = 16.sp, color = if (on) Fw.BrassInk else Fw.Bone),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        autoSize = TextAutoSize.StepBased(minFontSize = 11.sp, maxFontSize = 13.sp, stepSize = 1.sp),
+                        autoSize = ShrinkToFit(13.sp),
                     )
                 }
             }
@@ -495,25 +504,48 @@ fun FwTile(label: String, icon: ImageVector, onClick: () -> Unit, modifier: Modi
     }
 }
 
-/** One card of a choice. The check takes the place of [icon] on the picked one. Put the cards in a `selectableGroup()`. */
+/**
+ * One card of a choice; put the cards in a `selectableGroup()`. The low card has its text at the start and a check in place of
+ * [icon] when picked. The [tall] one is centred, keeps its [icon] above the title and has no room for a [tag].
+ */
 @Composable
-fun FwPickCard(title: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, tag: String? = null, icon: ImageVector? = null) {
+fun FwPickCard(
+    title: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    tag: String? = null,
+    icon: ImageVector? = null,
+    line: String? = null,
+    tall: Boolean = false,
+    titleSize: TextUnit = 14.sp,
+) {
     val interaction = remember { MutableInteractionSource() }
     val ink = if (selected) Fw.BrassInk else Fw.Bone
-    val sign = if (selected) Icons.Filled.Check else icon
-    Row(
-        modifier
-            .heightIn(min = 48.dp)
-            .fwFocus(interaction, Fw.RowShape, lift = false)
-            .background(if (selected) Fw.Brass else Fw.Dialog, Fw.RowShape)
-            .selectable(selected = selected, interactionSource = interaction, indication = null, role = Role.RadioButton, onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
+    val titleStyle = Fw.Heading.copy(fontSize = titleSize, lineHeight = titleSize * 1.3f, color = ink)
+    val small = Fw.Heading.copy(fontSize = 12.sp, lineHeight = 16.sp, color = ink)
+    val card = modifier
+        .heightIn(min = if (tall) 56.dp else 48.dp)
+        .fwFocus(interaction, Fw.RowShape, lift = false)
+        .background(if (selected) Fw.Brass else Fw.Dialog, Fw.RowShape)
+        .selectable(selected = selected, interactionSource = interaction, indication = null, role = Role.RadioButton, onClick = onClick)
+        .padding(horizontal = if (tall) 4.dp else 12.dp, vertical = 4.dp)
+    if (tall) {
+        Column(card, verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically), horizontalAlignment = Alignment.CenterHorizontally) {
+            icon?.let { Icon(it, contentDescription = null, tint = ink, modifier = Modifier.padding(bottom = 4.dp).size(26.dp)) }
+            BasicText(title, style = titleStyle, maxLines = 1, overflow = TextOverflow.Ellipsis, autoSize = ShrinkToFit(titleSize))
+            line?.let { Text(it, style = small, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis) }
+        }
+        return
+    }
+    val sign = if (selected) FwIcons.Check else icon
+    Row(card, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         sign?.let { Icon(it, contentDescription = null, tint = ink, modifier = Modifier.size(20.dp)) }
-        Text(title, style = Fw.Heading.copy(fontSize = 14.sp, lineHeight = 18.sp, color = ink), modifier = Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis)
-        tag?.let { Text(it, style = Fw.Heading.copy(fontSize = 12.sp, lineHeight = 16.sp, color = ink), maxLines = 1) }
+        Column(Modifier.weight(1f)) {
+            Text(title, style = titleStyle, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            line?.let { Text(it, style = if (selected) small else small.copy(color = Fw.Ash), maxLines = 2, overflow = TextOverflow.Ellipsis) }
+        }
+        tag?.let { Text(it, style = small, maxLines = 1) }
     }
 }
 
@@ -713,7 +745,7 @@ fun FwNavRow(title: String, onClick: () -> Unit, modifier: Modifier = Modifier, 
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = Fw.Bone, modifier = Modifier.size(20.dp))
+        Icon(FwIcons.Next, contentDescription = null, tint = Fw.Bone, modifier = Modifier.size(18.dp))
     }
 }
 

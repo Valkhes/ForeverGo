@@ -1,6 +1,8 @@
 package app.gamenative.wow.ui.components
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Keyboard
 import androidx.compose.runtime.CompositionLocalProvider
@@ -8,6 +10,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -28,7 +31,9 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
+import androidx.compose.ui.unit.sp
 import app.gamenative.wow.ui.theme.ForeverGoTheme
+import app.gamenative.wow.ui.theme.Fw
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -122,5 +127,34 @@ class FwComponentsTest {
         var picked by mutableStateOf(false)
         rule.setContent { ForeverGoTheme { FwPickCard("Balanced", picked, { picked = true }, tag = "Best for you") } }
         rule.onNodeWithText("Balanced").assertIsNotSelected().assert(role(Role.RadioButton)).assertHeightIsAtLeast(48.dp).performClick().assertIsSelected()
+    }
+
+    @Test
+    fun aTallCardIsARadioButton() {
+        var picked by mutableStateOf(false)
+        rule.setContent { ForeverGoTheme { FwPickCard("EU", picked, { picked = true }, line = "Europe", tall = true, titleSize = 18.sp) } }
+        val card = rule.onNodeWithText("EU").assertIsNotSelected().assert(role(Role.RadioButton)).assertHeightIsAtLeast(56.dp)
+        card.performClick().assertIsSelected()
+        rule.onNodeWithText("Europe").assertIsSelected()
+    }
+
+    @Test
+    fun segmentTextShrinksOnlyWhenItMust() {
+        val style = Fw.Heading.copy(lineHeight = 16.sp)
+        rule.setContent {
+            ForeverGoTheme {
+                Column {
+                    FwSegmented(listOf("Auto", "Touch"), 0, {}, Modifier.width(300.dp))
+                    FwSegmented(listOf("Gamepad-Steuerung", "x"), 0, {}, Modifier.width(150.dp))
+                    BasicText("Size 13", style = style.copy(fontSize = 13.sp))
+                    BasicText("Size 11", style = style.copy(fontSize = 11.sp))
+                }
+            }
+        }
+        // The semantics of an auto-sized text report its style from before sizing, so this compares what was laid out.
+        fun height(text: String) = rule.onNodeWithText(text, useUnmergedTree = true).getUnclippedBoundsInRoot().height
+        assertTrue(height("Size 13") > height("Size 11"))
+        assertEquals(height("Size 13"), height("Auto"))
+        assertEquals(height("Size 11"), height("Gamepad-Steuerung"))
     }
 }
