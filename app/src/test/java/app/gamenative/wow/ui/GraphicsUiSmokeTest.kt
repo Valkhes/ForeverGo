@@ -55,12 +55,12 @@ class GraphicsUiSmokeTest {
         ShadowBuild.setManufacturer("samsung")
         val adreno = GpuProfile.ADRENO_830
         checkSettings(
-            adreno, driver = null, driverTitle = R.string.fw_selector_turnip_v32,
+            adreno, driver = null, driverTitle = R.string.fw_driver_v32,
             shown = listOf(R.string.fw_tuning_lrz, R.string.fw_tuning_ubwc, R.string.fw_tuning_shader_cache),
             hidden = listOf(R.string.fw_tuning_render, R.string.fw_tuning_texture_cache),
         )
         checkSettings(
-            adreno, GraphicsDrivers.SYSTEM, R.string.fw_graphics_driver_system,
+            adreno, GraphicsDrivers.SYSTEM, R.string.fw_driver_phone,
             shown = listOf(R.string.fw_tuning_bcn, R.string.fw_tuning_shader_cache, R.string.fw_tuning_shader_hud),
             hidden = listOf(R.string.fw_tuning_lrz, R.string.fw_tuning_ubwc),
         )
@@ -70,7 +70,7 @@ class GraphicsUiSmokeTest {
             hidden = listOf(R.string.fw_tuning_lrz, R.string.fw_tuning_ubwc),
         )
         checkSettings(
-            GpuProfile.forRenderer("PowerVR C-Series CXTP-48-1536 MC1", 37), driver = null, driverTitle = R.string.fw_graphics_driver_system,
+            GpuProfile.forRenderer("PowerVR C-Series CXTP-48-1536 MC1", 37), driver = null, driverTitle = R.string.fw_driver_phone,
             shown = listOf(R.string.fw_tuning_dxvk_choice, R.string.fw_tuning_dxvk_patched, R.string.fw_tuning_texture_cache, R.string.fw_tuning_shader_cache),
             hidden = listOf(R.string.fw_tuning_lrz, R.string.fw_tuning_ubwc),
             memory = R.string.fw_tuning_memory_1536 to "1536",
@@ -99,22 +99,22 @@ class GraphicsUiSmokeTest {
             assertEquals(800, screen.width)
             // The argument only matters to the PanVK title, which holds the driver name.
             assertShown(activity.getString(driverTitle, driver))
-            assertShown(activity.getString(R.string.fw_tuning_automatic))
+            assertShown(activity.getString(R.string.fw_wrapper_automatic))
             assertShown(activity.getString(R.string.fw_tuning_memory), expected = false)
 
-            screen.click(activity.getString(R.string.fw_tuning_title))
+            screen.click(activity.getString(R.string.fw_fine_tuning))
             (shown + R.string.fw_tuning_memory).forEach { assertShown(activity.getString(it)) }
             assertShown(activity.getString(R.string.fw_tuning_dxvk_patched), expected = gpu.isPowerVr)
             hidden.forEach { assertShown(activity.getString(it), expected = false) }
 
             screen.click(activity.getString(memory.first))
             assertEquals(mapOf(GraphicsOption.MEMORY to memory.second), GraphicsTuning.load(activity))
-            assertShown(activity.getString(R.string.fw_tuning_changed, 1))
+            assertShown(activity.getString(R.string.fw_fine_tuning_changed, 1))
 
-            // What the Reset button below this section does.
+            // What Reset all does to this section.
             GraphicsTuning.reset(activity)
             idle()
-            assertShown(activity.getString(R.string.fw_tuning_automatic))
+            assertShown(activity.getString(R.string.fw_fine_tuning_changed, 1), expected = false)
             assertShown(activity.getString(R.string.fw_tuning_memory))
         }
     }

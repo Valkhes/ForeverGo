@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="fw_preset_fast">Fast</string>
+    <string name="fw_preset_balanced">Balanced</string>
+    <string name="fw_preset_detailed">Detailed</string>
+    <string name="fw_preset_best">Best for you</string>
+    <string name="fw_preset_fast_tip">Smoothest</string>
+    <string name="fw_preset_balanced_tip">No shadows</string>
+    <string name="fw_preset_detailed_tip">Farther view</string>
+
+    <string name="fw_resolution_native">Native</string>
+    <string name="fw_render_scale_tip">Lower runs smoother</string>
+
+    <string name="fw_frame_gen_card_tip">Smoother motion</string>
+    <string name="fw_frame_gen_lsfg_help">LSFG adds frames for smoother motion, with a little input delay. It needs Lossless.dll from your own copy of Lossless Scaling on Steam. On your PC it\'s in Steam/steamapps/common/Lossless Scaling. Copy it to this device and choose it here.</string>
+
+    <string name="fw_cool_down">Cool down when hot</string>
+    <string name="fw_cool_down_tip">Slows a hot phone</string>
+    <string name="fw_idle_saver">Save when idle</string>
+    <string name="fw_idle_saver_tip">Touch wakes it up</string>
+
+    <string name="fw_driver_tip">For crashes or glitches</string>
+    <string name="fw_driver_reset_all">Reset all</string>
+    <string name="fw_driver_phone">Phone\'s own driver</string>
+    <string name="fw_driver_turnip" translatable="false">Turnip 26.3.2</string>
+    <string name="fw_driver_v32" translatable="false">Turnip V32</string>
+    <string name="fw_driver_v32_first">Turnip V32 original</string>
+    <string name="fw_driver_v32_patched">Turnip V32 patched</string>
+    <string name="fw_driver_v38" translatable="false">Turnip V38</string>
+    <string name="fw_driver_v41" translatable="false">Turnip V41</string>
+    <string name="fw_driver_note_tuned">Tuned for WoW</string>
+    <string name="fw_driver_note_patched">Fewer crashes</string>
+    <string name="fw_driver_note_first">The first V32 build</string>
+    <string name="fw_driver_note_phone">If colors look wrong</string>
+    <string name="fw_driver_note_added">Added by you</string>
+    <string name="fw_driver_note_newer">Newer</string>
+    <string name="fw_driver_note_newest">Newest</string>
+
+    <string name="fw_wrapper_tip">Links game and driver</string>
+    <string name="fw_fine_tuning">Fine tuning</string>
+    <string name="fw_fine_tuning_changed">%1$d changed</string>
+</resources>

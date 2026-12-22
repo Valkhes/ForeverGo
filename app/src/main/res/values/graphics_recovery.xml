@@ -7,6 +7,6 @@
     <string name="fw_recovery_setup">%1$s wrapper · %2$s · %3$s</string>
     <string name="fw_recovery_restore">Restore last working</string>
     <string name="fw_recovery_automatic">Use Automatic</string>
-    <string name="fw_recovery_system">Use System driver</string>
+    <string name="fw_recovery_system">Use the phone\'s own driver</string>
     <string name="fw_recovery_keep">Keep current</string>
 </resources>
