@@ -31,6 +31,18 @@ The game runs as Blizzard's own Windows ARM64 client under Wine with DXVK. Adren
 
 Setup guide: [racha.github.io/ForeverGo](https://racha.github.io/ForeverGo).
 
+### Check where a download came from
+
+This works for releases after Beta 4.5. On a computer, install the [GitHub CLI](https://cli.github.com), sign in with `gh auth login`, and run this in the folder with the APK, using your file's name:
+
+```bash
+gh attestation verify "ForeverGo-<version>.apk" --repo racha/ForeverGo --signer-workflow racha/ForeverGo/.github/workflows/release.yml
+```
+
+It also works for `WoW-Foreverywhere.apk` and the addon zip. If the check passes, our release workflow on GitHub built that exact file from the commit behind the tag shown in the result. If it finds no attestation or can't verify the file, and the release is newer than Beta 4.5, don't install it.
+
+The check does not prove that the code is safe. Some parts, such as Proton and the graphics drivers, are downloaded ready-made during the build.
+
 ## Help test a device
 
 [Phone checklist and report template](CONTRIBUTING.md) · [Website guide](https://racha.github.io/ForeverGo/testing.html) · [AI agent guide](https://racha.github.io/ForeverGo/agent.html) · [Brief for ChatGPT, Codex or Claude Code](https://raw.githubusercontent.com/racha/ForeverGo/main/DEVICE-AGENT.md)

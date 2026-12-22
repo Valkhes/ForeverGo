@@ -4,6 +4,9 @@ name: Release
 # as a GitHub release, which is also where the app's built-in updater looks.
 # Betas publish as normal (latest) releases: releases/latest, which the updater and the site's Download button use, skips
 # pre-releases.
+# A published release is final (immutable releases lock its files and tag), so this only ever fills a draft and publishes
+# it last. After a failed run, run it again: it reuses the draft. If the tag moved in between, delete the draft first,
+# because the draft keeps its old notes.
 on:
   push:
     tags:
@@ -11,11 +14,14 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Existing tag to build and publish (for example v0.2.0)"
+        description: "Existing tag to build and publish (for example v0.2.0); pick the same tag under Use workflow from"
         required: true
 
 permissions:
   contents: write
+  # Both are for the attestation: a signing certificate, and storing the result.
+  id-token: write
+  attestations: write
 
 concurrency:
   group: release-${{ github.event.inputs.tag || github.ref_name }}
@@ -31,6 +37,25 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ env.TAG }}
+
+      # The attestation names the ref and commit that started the run, not the one checked out above.
+      - name: Check the run was started from the tag
+        run: |
+          if [ "$GITHUB_REF" != "refs/tags/$TAG" ] || [ "$(git rev-parse HEAD)" != "$GITHUB_SHA" ]; then
+            echo "::error::Started from $GITHUB_REF at $GITHUB_SHA, but $TAG is $(git rev-parse HEAD). Start a new run from the tag: gh workflow run release.yml --ref '$TAG' -f tag='$TAG'"
+            exit 1
+          fi
+
+      # This endpoint finds published releases only, so a draft left by a failed run passes.
+      - name: Check the tag is not published yet
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" --silent 2> "$RUNNER_TEMP/release-check"; then
+            echo "::error::$TAG is already published and its files must not change. Publish a new version instead."
+            exit 1
+          fi
+          grep -q "HTTP 404" "$RUNNER_TEMP/release-check" || { cat "$RUNNER_TEMP/release-check"; exit 1; }
 
       - name: Check the version matches the tag
         run: |
@@ -123,6 +148,14 @@ jobs:
           cp "dist/$APK" dist/WoW-Foreverywhere.apk
           (cd app/src/main/assets/wow/addons && zip -qr "$GITHUB_WORKSPACE/dist/ForeverGo-addon-$TAG.zip" ForeverGo ForeverGo_Touch ForeverGo_Controller)
 
+      - name: Attest the downloads
+        uses: actions/attest@v4
+        with:
+          subject-path: |
+            dist/ForeverGo-${{ env.TAG }}.apk
+            dist/WoW-Foreverywhere.apk
+            dist/ForeverGo-addon-${{ env.TAG }}.zip
+
       - name: Include the Discord testing link in beta notes
         if: contains(env.TAG, '-beta')
         run: |
@@ -131,6 +164,7 @@ jobs:
             printf '\nPlease report your test results in the [ForeverGo Discord](https://discord.gg/CZVhmYg8qa). Include your phone model, GPU and Android version.\n' >> "$notes"
           fi
 
+      # Creates a draft, uploads every file, then publishes. Setting prerelease: true would publish before the upload.
       - name: Publish the release
         uses: softprops/action-gh-release@v2
         with:
@@ -138,6 +172,7 @@ jobs:
           name: ForeverGo ${{ env.TAG }}
           body_path: .github/release-notes.md
           make_latest: true
+          fail_on_unmatched_files: true
           files: |
             dist/ForeverGo-${{ env.TAG }}.apk
             dist/ForeverGo-${{ env.TAG }}.apk.sha256
