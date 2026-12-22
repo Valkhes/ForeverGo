@@ -54,11 +54,18 @@ object Fw {
     val Disabled = Color(0xFF6F7A80)
     val Selected = Color(0xFF0E3442)
     val SelectedLine = Color(0xFF016787)
+    val Switch = Color(0xFF2AA5CC)
+    val SwitchThumb = Color(0xFF06222C)
+    val SwitchOff = Color(0xFF6B8494)
+    val SwitchOffThumb = Color(0xFFA9BCC8)
+    val DangerText = Color(0xFFF0988A)
+    val DangerLine = Color(0xFF7A3A34)
 
     val Shape = RoundedCornerShape(4.dp)
     val CardShape = RoundedCornerShape(8.dp)
     val TileShape = RoundedCornerShape(8.dp)
     val SheetShape = RoundedCornerShape(12.dp)
+    val RowShape = RoundedCornerShape(12.dp)
     val Pill = RoundedCornerShape(50)
 
     @OptIn(ExperimentalTextApi::class)

@@ -1,6 +1,6 @@
 package app.gamenative.wow.ui.components
 
-import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -27,12 +27,17 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
@@ -42,6 +47,7 @@ import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key as groupKey
 import androidx.compose.runtime.remember
@@ -70,6 +76,7 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -84,6 +91,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.unit.offset
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.DialogProperties
@@ -367,10 +375,10 @@ fun FwSwitch(
     enabled: Boolean = true,
 ) {
     val interaction = remember { MutableInteractionSource() }
-    val thumbX by animateDpAsState(if (checked) 19.dp else 3.dp, label = "switch")
+    val at by animateFloatAsState(if (checked) 1f else 0f, label = "switch")
     Box(
         modifier
-            .size(width = 44.dp, height = 44.dp)
+            .size(48.dp)
             .toggleable(
                 value = checked,
                 enabled = enabled,
@@ -383,15 +391,16 @@ fun FwSwitch(
     ) {
         Box(
             Modifier
-                .size(40.dp, 24.dp)
+                .size(48.dp, 28.dp)
                 .fwFocus(interaction, Fw.Pill, lift = false)
-                .background(if (checked) Fw.Action else Fw.Control, RoundedCornerShape(12.dp)),
+                .then(if (checked) Modifier.background(Fw.Switch, Fw.Pill) else Modifier.border(2.dp, Fw.SwitchOff, Fw.Pill)),
+            contentAlignment = Alignment.CenterStart,
         ) {
             Box(
                 Modifier
-                    .offset(x = thumbX, y = 3.dp)
-                    .size(18.dp)
-                    .background(if (checked) Fw.Bone else SoftIvory, CircleShape),
+                    .offset(x = lerp(6.dp, 24.dp, at))
+                    .size(lerp(16.dp, 20.dp, at))
+                    .background(if (checked) Fw.SwitchThumb else Fw.SwitchOffThumb, CircleShape),
             )
         }
     }
@@ -424,42 +433,87 @@ fun FwCheckbox(label: String, checked: Boolean, onCheckedChange: (Boolean) -> Un
     }
 }
 
+/** One choice of a few. A [selected] of -1 picks none. */
 @Composable
 fun FwSegmented(options: List<String>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
     Row(
-        modifier.background(Fw.Raised, RoundedCornerShape(6.dp)).padding(3.dp),
-        horizontalArrangement = Arrangement.spacedBy(2.dp),
+        modifier.selectableGroup().background(Fw.Raised, RoundedCornerShape(10.dp)).padding(horizontal = 3.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         options.forEachIndexed { index, option ->
             groupKey(index) {
                 val interaction = remember { MutableInteractionSource() }
                 val on = index == selected
+                // The cell takes the touch over the full height; its fill leaves 3 dp of the track.
                 Box(
                     Modifier
                         .weight(1f)
-                        .heightIn(min = 44.dp)
-                        .fwFocus(interaction, RoundedCornerShape(4.dp), lift = false)
-                        .clickable(interactionSource = interaction, indication = null) { onSelect(index) },
+                        .height(44.dp)
+                        .selectable(selected = on, interactionSource = interaction, indication = null, role = Role.RadioButton) { onSelect(index) }
+                        .padding(vertical = 3.dp)
+                        .fwFocus(interaction, Fw.CardShape, lift = false)
+                        .background(if (on) Fw.Brass else Color.Transparent, Fw.CardShape)
+                        .padding(horizontal = 4.dp),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Box(
-                        Modifier
-                            .fillMaxWidth()
-                            .height(32.dp)
-                            .background(if (on) Color(0xFF33495A) else Color.Transparent, RoundedCornerShape(4.dp)),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            option,
-                            style = Fw.Heading.copy(fontSize = 13.sp, lineHeight = 16.sp, color = if (on) Fw.Bone else Fw.Ash),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
+                    BasicText(
+                        option,
+                        style = Fw.Heading.copy(fontSize = 13.sp, lineHeight = 16.sp, color = if (on) Fw.BrassInk else Fw.Bone),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        autoSize = TextAutoSize.StepBased(minFontSize = 11.sp, maxFontSize = 13.sp, stepSize = 1.sp),
+                    )
                 }
             }
         }
+    }
+}
+
+/** A square of a quick grid. [on] makes it a switch; null makes it a button. */
+@Composable
+fun FwTile(label: String, icon: ImageVector, onClick: () -> Unit, modifier: Modifier = Modifier, on: Boolean? = null, enabled: Boolean = true) {
+    val interaction = remember { MutableInteractionSource() }
+    val ink = if (on == true) Fw.BrassInk else Fw.Bone
+    val activate = if (on == null) {
+        Modifier.clickable(enabled = enabled, interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick)
+    } else {
+        Modifier.toggleable(value = on, enabled = enabled, role = Role.Switch, interactionSource = interaction, indication = null) { onClick() }
+    }
+    Column(
+        modifier
+            .height(62.dp)
+            .then(if (enabled) Modifier else Modifier.alpha(0.4f))
+            .fwFocus(interaction, Fw.RowShape, lift = false)
+            .background(if (on == true) Fw.Brass else Fw.Stone2, Fw.RowShape)
+            .then(activate)
+            .padding(horizontal = 4.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Icon(icon, contentDescription = null, tint = ink, modifier = Modifier.size(22.dp))
+        Text(label, style = Fw.Heading.copy(fontSize = 12.sp, lineHeight = 16.sp, color = ink), maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/** One card of a choice. The check takes the place of [icon] on the picked one. Put the cards in a `selectableGroup()`. */
+@Composable
+fun FwPickCard(title: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, tag: String? = null, icon: ImageVector? = null) {
+    val interaction = remember { MutableInteractionSource() }
+    val ink = if (selected) Fw.BrassInk else Fw.Bone
+    val sign = if (selected) Icons.Filled.Check else icon
+    Row(
+        modifier
+            .heightIn(min = 48.dp)
+            .fwFocus(interaction, Fw.RowShape, lift = false)
+            .background(if (selected) Fw.Brass else Fw.Dialog, Fw.RowShape)
+            .selectable(selected = selected, interactionSource = interaction, indication = null, role = Role.RadioButton, onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        sign?.let { Icon(it, contentDescription = null, tint = ink, modifier = Modifier.size(20.dp)) }
+        Text(title, style = Fw.Heading.copy(fontSize = 14.sp, lineHeight = 18.sp, color = ink), modifier = Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis)
+        tag?.let { Text(it, style = Fw.Heading.copy(fontSize = 12.sp, lineHeight = 16.sp, color = ink), maxLines = 1) }
     }
 }
 
@@ -561,6 +615,9 @@ fun FwBadge(text: String, modifier: Modifier = Modifier) {
     }
 }
 
+/** Whether rows show their `tip`. The "?" of Settings turns it on. */
+val LocalTips = compositionLocalOf { false }
+
 @Composable
 fun FwSettingRow(
     title: String,
@@ -568,6 +625,11 @@ fun FwSettingRow(
     subtitle: String? = null,
     enabled: Boolean = true,
     onClick: (() -> Unit)? = null,
+    /** One short line under the title, shown while [LocalTips] is on. The row keeps its place for it. */
+    tip: String? = null,
+    icon: ImageVector? = null,
+    /** A filled card instead of a line under the row. */
+    card: Boolean = false,
     trailing: @Composable RowScope.() -> Unit = {},
 ) {
     val interaction = remember { MutableInteractionSource() }
@@ -576,29 +638,82 @@ fun FwSettingRow(
         Modifier
     } else {
         Modifier
-            .fwFocus(interaction, Fw.Shape, lift = false)
-            .clickable(enabled = enabled, interactionSource = interaction, indication = null) { click() }
+            .fwFocus(interaction, if (card) Fw.RowShape else Fw.Shape, lift = false)
+            .clickable(enabled = enabled, interactionSource = interaction, indication = null, role = if (card) Role.Button else null) { click() }
+    }
+    val look = if (card) {
+        Modifier.background(Fw.Dialog, Fw.RowShape)
+    } else {
+        Modifier.drawBehind {
+            val stroke = 1.dp.toPx()
+            val y = size.height - stroke / 2f
+            drawLine(Fw.Rule, Offset(0f, y), Offset(size.width, y), stroke)
+        }
     }
     Row(
         modifier
             .fillMaxWidth()
             .heightIn(min = 48.dp)
             .then(if (enabled) Modifier else Modifier.alpha(0.4f))
-            .drawBehind {
-                val stroke = 1.dp.toPx()
-                val y = size.height - stroke / 2f
-                drawLine(Fw.Rule, Offset(0f, y), Offset(size.width, y), stroke)
-            }
+            .then(look)
             .then(activate)
-            .padding(vertical = 8.dp),
+            .then(if (card) Modifier.padding(horizontal = 12.dp) else Modifier.padding(vertical = 8.dp)),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Column(Modifier.weight(1f)) {
-            Text(title, style = Fw.Text.copy(fontWeight = FontWeight(500)))
-            if (subtitle != null) Text(subtitle, style = Fw.Secondary)
-        }
+        icon?.let { Icon(it, contentDescription = null, tint = Fw.Bone, modifier = Modifier.size(22.dp)) }
+        // In a card only the text is padded, so a 48 dp switch fits a 48 dp row.
+        SettingText(title, subtitle, tip, card, Modifier.weight(1f).then(if (card) Modifier.padding(vertical = 4.dp) else Modifier))
         trailing()
+    }
+}
+
+/** The title over its tip. The tip always takes its height, so turning tips on moves no row; without tips the title is centred in it. */
+@Composable
+private fun SettingText(title: String, subtitle: String?, tip: String?, card: Boolean, modifier: Modifier) {
+    val tips = LocalTips.current
+    Layout(
+        content = {
+            Column {
+                Text(title, style = if (card) Fw.Heading.copy(fontSize = 14.sp, lineHeight = 18.sp) else Fw.Text.copy(fontWeight = FontWeight(500)))
+                if (subtitle != null) Text(subtitle, style = Fw.Secondary)
+            }
+            if (tip != null) {
+                Text(
+                    tip,
+                    style = Fw.Secondary.copy(fontSize = 12.sp, lineHeight = 16.sp),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = if (tips) Modifier else Modifier.alpha(0f).clearAndSetSemantics {},
+                )
+            }
+        },
+        modifier = modifier,
+    ) { measurables, constraints ->
+        val lines = measurables.map { it.measure(constraints.copy(minWidth = 0, minHeight = 0)) }
+        val height = lines.sumOf { it.height }
+        layout(lines.maxOf { it.width }.coerceAtLeast(constraints.minWidth), height) {
+            val head = lines.first()
+            head.place(0, if (tips) 0 else (height - head.height) / 2)
+            lines.getOrNull(1)?.place(0, head.height)
+        }
+    }
+}
+
+/** A row that opens a page, with what is set there now. */
+@Composable
+fun FwNavRow(title: String, onClick: () -> Unit, modifier: Modifier = Modifier, value: String? = null, tip: String? = null, icon: ImageVector? = null) {
+    FwSettingRow(title, modifier, onClick = onClick, tip = tip, icon = icon, card = true) {
+        value?.let {
+            Text(
+                it,
+                style = Fw.Data.copy(fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight(600)),
+                modifier = Modifier.widthIn(max = 160.dp),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = Fw.Bone, modifier = Modifier.size(20.dp))
     }
 }
 
