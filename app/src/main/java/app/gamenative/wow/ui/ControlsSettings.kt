@@ -2,88 +2,237 @@ package app.gamenative.wow.ui
 
 import java.util.Locale
 import kotlin.math.roundToInt
-import android.content.Context
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.Modifier
 import androidx.annotation.StringRes
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.alpha
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Size
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.border
 import androidx.compose.ui.graphics.Color
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.material.icons.Icons
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.ui.res.stringResource
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.height
+import androidx.compose.ui.graphics.vector.toPath
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.graphics.vector.addPathNodes
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.foundation.selection.selectableGroup
 
 import app.gamenative.R
+import app.gamenative.wow.touch.UiMode
+import app.gamenative.wow.ui.theme.Fw
+import app.gamenative.wow.touch.TouchSpec
+import app.gamenative.wow.touch.TouchOption
+import app.gamenative.wow.touch.TouchSettings
 import app.gamenative.wow.input.ControllerPaddles
 import app.gamenative.wow.input.KeyboardAppTyping
-import app.gamenative.wow.ui.theme.Fw
-import app.gamenative.wow.touch.TouchSide
-import app.gamenative.wow.touch.TouchOption
-import app.gamenative.ui.component.UiModeLabels
-import app.gamenative.wow.touch.UiMode
-import app.gamenative.wow.touch.TouchSettings
-import app.gamenative.wow.touch.TouchSpec
-import app.gamenative.wow.ui.components.FwRow
 import app.gamenative.wow.touch.TouchLayoutStore
+import app.gamenative.ui.component.UiModeLabels
+import app.gamenative.wow.ui.components.FwIcons
+import app.gamenative.wow.ui.components.FwNavRow
 import app.gamenative.wow.ui.components.FwSlider
 import app.gamenative.wow.ui.components.FwSwitch
-import app.gamenative.wow.ui.components.FwSegmented
+import app.gamenative.wow.ui.components.LocalTips
+import app.gamenative.wow.ui.components.FwPickCard
 import app.gamenative.wow.ui.components.FwSettingRow
+import com.winlator.inputcontrols.ControllerManager
 
-/** Settings, Physical keyboard: type Korean, Japanese or Chinese on a Bluetooth or USB keyboard (#101). */
+/** Settings, Controls. */
 @Composable
-internal fun PhysicalKeyboardSection() {
+internal fun ControlsPane(onOpen: (SettingsPage) -> Unit) {
     val context = LocalContext.current
-    var enabled by remember { mutableStateOf(KeyboardAppTyping.isEnabled(context)) }
-    FwSection(stringResource(R.string.fw_physical_keyboard)) {
-        Text(stringResource(R.string.fw_physical_keyboard_through_keyboard_app), style = Fw.Text)
-        Text(stringResource(R.string.fw_physical_keyboard_through_keyboard_app_explanation), style = Fw.Secondary)
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            listOf(true to stringResource(R.string.fw_on), false to stringResource(R.string.fw_off)).forEach { (value, label) ->
-                FwRow(selected = enabled == value, onClick = {
-                    KeyboardAppTyping.setEnabled(context, value)
-                    enabled = value
-                }) {
-                    Text(label, style = Fw.Text, modifier = Modifier.weight(1f))
-                    if (enabled == value) Text(stringResource(R.string.fw_selected), style = Fw.Data.copy(color = Fw.Brass))
-                }
-            }
+    var mode by remember { mutableStateOf(TouchSettings.uiMode(context)) }
+    var vibration by remember { mutableStateOf(TouchSettings.bool(context, TouchOption.HAPTICS)) }
+    val gestures = remember { GESTURES.count { TouchSettings.bool(context, it) } }
+
+    SettingsHeading(stringResource(R.string.fw_set_play_with), stringResource(R.string.fw_set_play_with_tip))
+
+    // The same UI mode as the in-game Quick Menu.
+    Row(Modifier.padding(bottom = 6.dp).selectableGroup(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        UiMode.entries.forEach { choice ->
+            FwPickCard(
+                title = stringResource(UiModeLabels.getValue(choice)),
+                selected = choice == mode,
+                onClick = {
+                    mode = choice
+                    TouchSettings.setUiMode(context, choice)
+                },
+                modifier = Modifier.weight(1f).heightIn(min = 100.dp),
+                icon = UI_MODE_ICONS.getValue(choice),
+                tall = true,
+            )
+        }
+    }
+
+    SettingsPair(
+        { FwNavRow(stringResource(R.string.fw_touch_controls), { onOpen(SettingsPage.TOUCH) }, tip = stringResource(R.string.fw_set_touch_controls_tip), icon = FwIcons.Layout) },
+        {
+            FwNavRow(
+                stringResource(R.string.fw_set_gestures),
+                { onOpen(SettingsPage.GESTURES) },
+                value = stringResource(R.string.fw_set_gestures_on, gestures),
+                tip = stringResource(R.string.fw_set_gestures_tip),
+                icon = FwIcons.Touch,
+            )
+        },
+    )
+
+    SettingsPair(
+        {
+            FwNavRow(
+                stringResource(R.string.fw_qm_ui_mode_pad),
+                { onOpen(SettingsPage.CONTROLLER) },
+                value = connectedController() ?: stringResource(R.string.fw_set_not_connected),
+                tip = stringResource(R.string.fw_set_controller_tip),
+                icon = FwIcons.Controller,
+            )
+        },
+        { FwNavRow(stringResource(R.string.keyboard), { onOpen(SettingsPage.KEYBOARD) }, tip = stringResource(R.string.fw_set_keyboard_tip), icon = FwIcons.Keyboard) },
+    )
+
+    SettingsPair(
+        { MicrophoneSection() },
+        {
+            SettingsSwitchCard(
+                stringResource(R.string.fw_set_vibration),
+                vibration,
+                {
+                    vibration = it
+                    TouchSettings.set(context, TouchOption.HAPTICS, it)
+                },
+                tip = stringResource(R.string.fw_set_vibration_tip),
+                icon = FwIcons.Vibration,
+            )
+        },
+    )
+}
+
+private val UI_MODE_ICONS = mapOf(UiMode.AUTO to FwIcons.Auto, UiMode.TOUCH to FwIcons.Touch, UiMode.PAD to FwIcons.Controller, UiMode.DESKTOP to FwIcons.Desktop)
+
+/** The first connected controller's name, kept up to date while it's shown. */
+@Composable
+private fun connectedController(): String? {
+    val manager = remember { ControllerManager.getInstance() }
+    var name by remember { mutableStateOf(manager.detectedDevices.firstOrNull()?.name) }
+    DisposableEffect(manager) {
+        val listener = ControllerManager.OnSlotsChangedListener { name = manager.detectedDevices.firstOrNull()?.name }
+        manager.addOnSlotsChangedListener(listener)
+        onDispose { manager.removeOnSlotsChangedListener(listener) }
+    }
+    return name
+}
+
+private val GESTURES = listOf(TouchOption.TWO_FINGER_TURN, TouchOption.KB_SWIPE, TouchOption.STICK_AUTORUN)
+
+/** Settings, Controls, Gestures: the same saved options as in Touch controls, with a drawing of each. */
+@Composable
+internal fun GesturesPage(onBack: () -> Unit) {
+    val context = LocalContext.current
+    val on = remember { mutableStateMapOf<TouchOption, Boolean>().apply { GESTURES.forEach { put(it, TouchSettings.bool(context, it)) } } }
+    val card: @Composable (TouchOption, Int, Int, @Composable () -> Unit) -> Unit = { option, title, tip, art ->
+        SettingsSwitchCard(
+            stringResource(title),
+            on[option] == true,
+            {
+                on[option] = it
+                TouchSettings.set(context, option, it)
+            },
+            Modifier.fillMaxWidth().heightIn(min = 148.dp),
+            tip = stringResource(tip),
+            art = art,
+        )
+    }
+    SettingsPageHeader(stringResource(R.string.fw_set_gestures), onBack) {
+        if (LocalTips.current) Text(stringResource(R.string.fw_set_gestures_when), style = Fw.Data)
+    }
+
+    SettingsPair(
+        { card(TouchOption.TWO_FINGER_TURN, R.string.fw_set_turn, R.string.fw_set_turn_tip) { GestureArt(Modifier.fillMaxWidth()) { drawTurn() } } },
+        { card(TouchOption.STICK_AUTORUN, R.string.fw_set_auto_run, R.string.fw_set_auto_run_tip) { GestureArt(Modifier.fillMaxWidth()) { drawAutoRun() } } },
+    )
+
+    card(TouchOption.KB_SWIPE, R.string.fw_set_tap, R.string.fw_set_tap_tip) {
+        Row {
+            FingerTap(R.string.fw_set_tap_three, THREE_FINGERS, Modifier.weight(1f))
+
+            FingerTap(R.string.fw_set_tap_four, FOUR_FINGERS, Modifier.weight(1f))
         }
     }
 }
 
-/** Settings, Controls: back paddles on a handheld copy a pad button (#102). */
 @Composable
-internal fun PaddlesSection() {
+private fun FingerTap(@StringRes label: Int, fingers: List<Offset>, modifier: Modifier) {
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        GestureArt { drawTap(fingers) }
+
+        Text(stringResource(label), style = Fw.Data, textAlign = TextAlign.Center)
+    }
+}
+
+/** A drawing on the board's 184 by 88 grid. */
+@Composable
+private fun GestureArt(modifier: Modifier = Modifier, draw: DrawScope.() -> Unit) {
+    Box(modifier.padding(top = 8.dp), contentAlignment = Alignment.Center) { Canvas(Modifier.size(184.dp, 88.dp)) { scale(density, Offset.Zero, draw) } }
+}
+
+private val THREE_FINGERS = listOf(Offset(64f, 44f), Offset(92f, 38f), Offset(120f, 44f))
+private val FOUR_FINGERS = listOf(Offset(50f, 44f), Offset(78f, 38f), Offset(106f, 38f), Offset(134f, 44f))
+private val ART_LINE = Stroke(3f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+private val TURN_ARROWS = addPathNodes("M52 44H26m8-8-8 8 8 8M132 44h26m-8-8 8 8-8 8M92 26V10m-6 6 6-6 6 6M92 62v16m-6-6 6 6 6-6").toPath()
+private val AUTO_RUN_ARROW = addPathNodes("M130 40V14m-8 8 8-8 8 8").toPath()
+
+private fun DrawScope.drawTurn() {
+    drawPath(TURN_ARROWS, SettingsGlow, style = ART_LINE)
+    drawCircle(Fw.Brass, 10f, Offset(78f, 44f))
+    drawCircle(Fw.Brass, 10f, Offset(106f, 44f))
+}
+
+private fun DrawScope.drawTap(fingers: List<Offset>) = fingers.forEach {
+    drawCircle(Fw.Brass, 10f, it)
+    drawCircle(Fw.Brass, 15f, it, alpha = 0.5f, style = Stroke(2f))
+}
+
+private fun DrawScope.drawAutoRun() {
+    drawCircle(Fw.SwitchOff, 34f, Offset(92f, 50f), style = Stroke(3f))
+    drawCircle(Fw.Brass, 15f, Offset(92f, 26f))
+    drawPath(AUTO_RUN_ARROW, SettingsGlow, style = ART_LINE)
+}
+
+/** Settings, Controls, Controller: the test, and back paddles on a handheld that copy a pad button (#102). */
+@Composable
+internal fun ControllerPage(onOpenControllerTest: () -> Unit, onBack: () -> Unit) {
     val context = LocalContext.current
     var left by remember { mutableStateOf(ControllerPaddles.get(context, false)) }
     var right by remember { mutableStateOf(ControllerPaddles.get(context, true)) }
@@ -95,35 +244,45 @@ internal fun PaddlesSection() {
         ControllerPaddles.set(context, rightPaddle, next)
         return next
     }
-    FwSection(stringResource(R.string.fw_paddles)) {
-        Text(stringResource(R.string.fw_paddles_explanation), style = Fw.Secondary)
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            FwRow(selected = false, onClick = { left = cycle(false, left) }) {
-                Text(stringResource(R.string.fw_paddle_left), style = Fw.Text, modifier = Modifier.weight(1f))
-                Text(labels[choices.indexOf(left).coerceAtLeast(0)], style = Fw.Data)
-            }
-            FwRow(selected = false, onClick = { right = cycle(true, right) }) {
-                Text(stringResource(R.string.fw_paddle_right), style = Fw.Text, modifier = Modifier.weight(1f))
-                Text(labels[choices.indexOf(right).coerceAtLeast(0)], style = Fw.Data)
-            }
+    val paddle: @Composable (Int, Int, () -> Unit) -> Unit = { title, button, onClick ->
+        FwSettingRow(stringResource(title), onClick = onClick, tip = stringResource(R.string.fw_set_paddle_tip), card = true) {
+            Text(labels[choices.indexOf(button).coerceAtLeast(0)], style = Fw.Data.copy(fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight(600)))
         }
     }
+    SettingsPageHeader(stringResource(R.string.fw_qm_ui_mode_pad), onBack)
+
+    FwNavRow(stringResource(R.string.fw_set_test_controller), onOpenControllerTest, tip = stringResource(R.string.fw_set_test_controller_hint), icon = FwIcons.Controller)
+
+    SettingsHeading(stringResource(R.string.fw_paddles))
+
+    SettingsPair(
+        { paddle(R.string.fw_paddle_left, left) { left = cycle(false, left) } },
+        { paddle(R.string.fw_paddle_right, right) { right = cycle(true, right) } },
+    )
+
+    SettingsNote(stringResource(R.string.fw_paddles_explanation))
 }
 
-/** Settings, Controls: the same UI mode as the in-game quick menu. */
+/** Settings, Controls, Keyboard: type Korean, Japanese or Chinese on a Bluetooth or USB keyboard (#101). */
 @Composable
-internal fun ControlsSection() {
+internal fun KeyboardPage(onBack: () -> Unit) {
     val context = LocalContext.current
-    var mode by remember { mutableStateOf(TouchSettings.uiMode(context)) }
-    FwSection(stringResource(R.string.fw_controls)) {
-        Text(stringResource(R.string.fw_controls_hint), style = Fw.Secondary)
-        FwSegmented(
-            options = UiMode.entries.map { stringResource(UiModeLabels.getValue(it)) },
-            selected = UiMode.entries.indexOf(mode),
-            onSelect = { index -> mode = UiMode.entries[index].also { TouchSettings.setUiMode(context, it) } },
-            modifier = Modifier.fillMaxWidth(),
-        )
-    }
+    var enabled by remember { mutableStateOf(KeyboardAppTyping.isEnabled(context)) }
+    SettingsPageHeader(stringResource(R.string.keyboard), onBack)
+
+    SettingsHeading(stringResource(R.string.fw_physical_keyboard))
+
+    SettingsSwitchCard(
+        stringResource(R.string.fw_physical_keyboard_through_keyboard_app),
+        enabled,
+        {
+            KeyboardAppTyping.setEnabled(context, it)
+            enabled = it
+        },
+        icon = FwIcons.Keyboard,
+    )
+
+    SettingsNote(stringResource(R.string.fw_physical_keyboard_through_keyboard_app_explanation))
 }
 
 private class TouchRow(val option: TouchOption, @StringRes val label: Int, val parent: TouchOption? = null)
@@ -141,70 +300,18 @@ private val APP_TOUCH_ROWS = listOf(
     TouchRow(TouchOption.PAD_HANDOFF, R.string.fw_touch_pad_handoff),
 )
 
-// Owned or shared by the in-game hub: listed read-only, with the value the app read back from the game.
-private val ADDON_TOUCH_ROWS = listOf(
-    TouchRow(TouchOption.WHEEL, R.string.fw_touch_wheel),
-    TouchRow(TouchOption.WHEEL_FOLD, R.string.fw_touch_wheel_fold, TouchOption.WHEEL),
-    TouchRow(TouchOption.WHEEL_ROW3_HIDE, R.string.fw_touch_wheel_row3_hide, TouchOption.WHEEL),
-    TouchRow(TouchOption.WHEEL_EMPTY_FADE, R.string.fw_touch_wheel_empty_fade, TouchOption.WHEEL),
-    TouchRow(TouchOption.QUICK_BUTTONS, R.string.fw_touch_quick_buttons),
-    TouchRow(TouchOption.PET_CLUSTER, R.string.fw_touch_pet_cluster),
-    TouchRow(TouchOption.CAST_ON_DOWN, R.string.fw_touch_cast_on_down),
-    TouchRow(TouchOption.DOCK_LEFT, R.string.fw_touch_dock_left),
-    TouchRow(TouchOption.ONE_WINDOW, R.string.fw_touch_one_window, TouchOption.DOCK_LEFT),
-    TouchRow(TouchOption.WINDOW_SCALE, R.string.fw_touch_window_scale, TouchOption.DOCK_LEFT),
-    TouchRow(TouchOption.DIM, R.string.fw_touch_dim, TouchOption.DOCK_LEFT),
-    TouchRow(TouchOption.DIM_ALPHA, R.string.fw_touch_dim_alpha, TouchOption.DIM),
-    TouchRow(TouchOption.BIG_CLOSE, R.string.fw_touch_big_close, TouchOption.DOCK_LEFT),
-    TouchRow(TouchOption.WIN_CHARACTER, R.string.fw_touch_win_character, TouchOption.DOCK_LEFT),
-    TouchRow(TouchOption.WIN_SPELLS, R.string.fw_touch_win_spells, TouchOption.DOCK_LEFT),
-    TouchRow(TouchOption.WIN_MAP, R.string.fw_touch_win_map, TouchOption.DOCK_LEFT),
-    TouchRow(TouchOption.WIN_SOCIAL, R.string.fw_touch_win_social, TouchOption.DOCK_LEFT),
-    TouchRow(TouchOption.WIN_GROUP, R.string.fw_touch_win_group, TouchOption.DOCK_LEFT),
-    TouchRow(TouchOption.WIN_COLLECTIONS, R.string.fw_touch_win_collections, TouchOption.DOCK_LEFT),
-    TouchRow(TouchOption.WIN_NPC, R.string.fw_touch_win_npc, TouchOption.DOCK_LEFT),
-    TouchRow(TouchOption.WIN_BANK, R.string.fw_touch_win_bank, TouchOption.DOCK_LEFT),
-    TouchRow(TouchOption.WIN_MENUS, R.string.fw_touch_win_menus, TouchOption.DOCK_LEFT),
-    TouchRow(TouchOption.WIN_OTHER, R.string.fw_touch_win_other, TouchOption.DOCK_LEFT),
-    TouchRow(TouchOption.WIN_SIDE_FIT, R.string.fw_touch_win_side_fit, TouchOption.DOCK_LEFT),
-    TouchRow(TouchOption.ITEM_MENU, R.string.fw_touch_item_menu),
-    TouchRow(TouchOption.BAGS, R.string.fw_touch_bags),
-    TouchRow(TouchOption.COMBINED_BAGS, R.string.fw_touch_combined_bags, TouchOption.BAGS),
-    TouchRow(TouchOption.BAG_SCALE, R.string.fw_touch_bag_scale, TouchOption.BAGS),
-    TouchRow(TouchOption.HUD, R.string.fw_touch_hud),
-    TouchRow(TouchOption.HUD_TRACKER, R.string.fw_touch_hud_tracker, TouchOption.HUD),
-    TouchRow(TouchOption.QUEST_BOX, R.string.fw_touch_quest_box, TouchOption.HUD_TRACKER),
-    TouchRow(TouchOption.HUD_MINIMAP, R.string.fw_touch_hud_minimap, TouchOption.HUD),
-    TouchRow(TouchOption.HUD_BUFFS, R.string.fw_touch_hud_buffs, TouchOption.HUD),
-    TouchRow(TouchOption.HUD_CHAT, R.string.fw_touch_hud_chat, TouchOption.HUD),
-    TouchRow(TouchOption.HUD_MICRO_MENU, R.string.fw_touch_hud_micro_menu, TouchOption.HUD),
-    TouchRow(TouchOption.HUD_HIDE_BARS, R.string.fw_touch_hud_hide_bars),
-    TouchRow(TouchOption.HUD_UNIT_FRAMES, R.string.fw_touch_hud_unit_frames),
-    TouchRow(TouchOption.CHAT_PREVIEW, R.string.fw_touch_chat_preview),
-    TouchRow(TouchOption.CHAT_PREVIEW_LINES, R.string.fw_touch_chat_preview_lines, TouchOption.CHAT_PREVIEW),
-    TouchRow(TouchOption.TOUCH_STYLE, R.string.fw_touch_touch_style),
-    TouchRow(TouchOption.PAD_STYLE, R.string.fw_touch_pad_style),
-    TouchRow(TouchOption.FEEL_TARGETING, R.string.fw_touch_feel_targeting),
-    TouchRow(TouchOption.FEEL_CAMERA, R.string.fw_touch_feel_camera),
-    TouchRow(TouchOption.AUTO_LOOT, R.string.fw_touch_auto_loot),
-    TouchRow(TouchOption.BIG_NAMEPLATES, R.string.fw_touch_big_nameplates),
-    TouchRow(TouchOption.HIDE_TUTORIALS, R.string.fw_touch_hide_tutorials),
-    TouchRow(TouchOption.BEACON, R.string.fw_touch_beacon),
-)
-
-private val TOUCH_PARENTS = (APP_TOUCH_ROWS + ADDON_TOUCH_ROWS).associate { it.option to it.parent }
+private val TOUCH_PARENTS = APP_TOUCH_ROWS.associate { it.option to it.parent }
 
 @Composable
 internal fun TouchControlsPage(onClose: () -> Unit) {
     val context = LocalContext.current
-    val values = remember { mutableStateMapOf<TouchOption, Any>().apply { TouchOption.entries.forEach { put(it, readTouch(context, it)) } } }
+    val values = remember { mutableStateMapOf<TouchOption, Boolean>().apply { (APP_TOUCH_ROWS.map { it.option } + TouchOption.ADDON_UI).forEach { put(it, TouchSettings.bool(context, it)) } } }
     fun on(option: TouchOption) = values[option] == true
-    fun active(option: TouchOption): Boolean = (option.side == TouchSide.OVERLAY || on(TouchOption.ADDON_UI)) && (TOUCH_PARENTS[option]?.let { on(it) && active(it) } ?: true)
-    fun change(option: TouchOption, value: Any) {
+    fun active(option: TouchOption): Boolean = TOUCH_PARENTS[option]?.let { on(it) && active(it) } ?: true
+    fun change(option: TouchOption, value: Boolean) {
         TouchSettings.set(context, option, value)
         values[option] = value
     }
-    fun valueOf(option: TouchOption) = values.getValue(option)
     val addonOn = on(TouchOption.ADDON_UI)
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().height(52.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -232,14 +339,14 @@ internal fun TouchControlsPage(onClose: () -> Unit) {
                     .padding(horizontal = 12.dp),
             ) {
                 FwSettingRow(
-                    title = stringResource(R.string.fw_touch_addon_ui),
+                    title = stringResource(R.string.fw_set_touch_ui),
+                    subtitle = stringResource(R.string.fw_touch_change_in_game),
                     onClick = { change(TouchOption.ADDON_UI, !addonOn) },
                 ) {
                     FwSwitch(addonOn, { change(TouchOption.ADDON_UI, it) }, enabled = true)
                 }
             }
-            TouchGroupCard(R.string.fw_touch_group_overlay, APP_TOUCH_ROWS, { valueOf(it) }, { active(it) }, { option, value -> change(option, value) })
-            AddonSettingsAccordion(ADDON_TOUCH_ROWS, { valueOf(it) }, { active(it) })
+            TouchGroupCard(R.string.fw_touch_group_overlay, APP_TOUCH_ROWS, { on(it) }, { active(it) }, { option, value -> change(option, value) })
         }
     }
 }
@@ -248,9 +355,9 @@ internal fun TouchControlsPage(onClose: () -> Unit) {
 private fun TouchGroupCard(
     title: Int,
     rows: List<TouchRow>,
-    valueOf: (TouchOption) -> Any,
+    valueOf: (TouchOption) -> Boolean,
     active: (TouchOption) -> Boolean,
-    onChange: (TouchOption, Any) -> Unit,
+    onChange: (TouchOption, Boolean) -> Unit,
 ) {
     Column(TouchCard) {
         Text(stringResource(title).uppercase(), style = Fw.Label, modifier = Modifier.padding(vertical = 4.dp))
@@ -266,24 +373,11 @@ private fun TouchGroupCard(
     }
 }
 
-@Composable
-private fun AddonSettingsAccordion(rows: List<TouchRow>, valueOf: (TouchOption) -> Any, active: (TouchOption) -> Boolean) {
-    var open by rememberSaveable { mutableStateOf(false) }
-    Column(TouchCard) {
-        FwSettingRow(title = stringResource(R.string.fw_touch_addon_settings), subtitle = stringResource(R.string.fw_touch_change_in_game), onClick = { open = !open }) {
-            Icon(if (open) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown, contentDescription = null, tint = Fw.Ash)
-        }
-        if (open) rows.forEach { row -> TouchSettingLine(row, valueOf(row.option), active(row.option)) {} }
-    }
-}
-
 private val TouchCard = Modifier
     .fillMaxWidth()
     .background(Color(0xFF132029), Fw.CardShape)
     .border(1.dp, Color(0xFF1C2B36), Fw.CardShape)
     .padding(horizontal = 12.dp, vertical = 6.dp)
-
-private fun readTouch(context: Context, option: TouchOption): Any = if (option.default is Boolean) TouchSettings.bool(context, option) else TouchSettings.float(context, option)
 
 private fun touchDepth(option: TouchOption): Int {
     var depth = 0
@@ -317,48 +411,13 @@ private fun TouchIndent(depth: Int, active: Boolean, content: @Composable () -> 
 }
 
 @Composable
-private fun TouchSettingLine(row: TouchRow, value: Any, active: Boolean, onChange: (Any) -> Unit) {
+private fun TouchSettingLine(row: TouchRow, value: Boolean, active: Boolean, onChange: (Boolean) -> Unit) {
     TouchIndent(touchDepth(row.option), active) {
-        // The in-game hub owns or shares these; the no-op click only lets a controller's focus walk the list.
-        if (row.option.side == TouchSide.ADDON) {
-            val shown = if (value is Boolean) stringResource(if (value) R.string.fw_on else R.string.fw_off) else touchSliderLabel(row.option, value as Float)
-            FwSettingRow(title = stringResource(row.label), onClick = {}) { Text(shown, style = Fw.Data) }
-        } else if (value is Boolean) {
-            // Dimmed rows stay clickable. FwSettingRow.enabled would swallow the click.
-            FwSettingRow(title = stringResource(row.label), onClick = { onChange(!value) }) {
-                FwSwitch(value, { onChange(it) }, enabled = true)
-            }
-        } else {
-            val option = row.option
-            val number = value as Float
-            FwSettingRow(title = stringResource(row.label)) {
-                FwSlider(
-                    value = number,
-                    range = option.min..option.max,
-                    step = option.step,
-                    onChange = { raw ->
-                        val next = snapStep(raw, option.min, option.max, option.step)
-                        if (next != number) onChange(next)
-                    },
-                    valueLabel = touchSliderLabel(option, number),
-                    modifier = Modifier.width(200.dp),
-                )
-            }
+        // Dimmed rows stay clickable. FwSettingRow.enabled would swallow the click.
+        FwSettingRow(title = stringResource(row.label), onClick = { onChange(!value) }) {
+            FwSwitch(value, onChange, enabled = true)
         }
     }
-}
-
-private fun snapStep(raw: Float, min: Float, max: Float, step: Float): Float {
-    val clamped = raw.coerceIn(min, max)
-    if (step <= 0f) return clamped
-    return ((clamped / step).roundToInt() * step).coerceIn(min, max)
-}
-
-private fun touchSliderLabel(option: TouchOption, value: Float): String = when (option) {
-    TouchOption.BAG_SCALE -> "%.2f×".format(Locale.US, value)
-    TouchOption.WINDOW_SCALE, TouchOption.DIM_ALPHA -> "${(value * 100).roundToInt()}%"
-    TouchOption.CHAT_PREVIEW_LINES -> "${value.roundToInt()}"
-    else -> if (option.step >= 1f) "${value.roundToInt()}" else "%.2f".format(Locale.US, value)
 }
 
 /** Size of an Android-owned control, kept in the touch layout. Several ids share one row (both key buttons). */

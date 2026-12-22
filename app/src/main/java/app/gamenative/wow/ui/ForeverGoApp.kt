@@ -91,7 +91,7 @@ fun ForeverGoApp(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val launcher = remember { LauncherController(context, scope, onPreparation, onLaunch).also { if (BuildConfig.DEV) DevScreens.launcher = it } }
+    val launcher = remember { LauncherController(context, scope, onPreparation) { NextPlay.pending = false; onLaunch(it) }.also { if (BuildConfig.DEV) DevScreens.launcher = it } }
     val nav = rememberNavController()
     var showLoginDialog by remember { mutableStateOf(false) }
     val addonsNow = remember(launcher.gamePath, launcher.files.product) { addonsControllerFor(launcher.gamePath, launcher.files.product, scope, context) }
@@ -127,7 +127,7 @@ fun ForeverGoApp(
     ForeverGoTheme {
         val entry by nav.currentBackStackEntryAsState()
         val route = entry?.destination?.route
-        val railRoutes = setOf(Routes.HOME, Routes.ADDONS, Routes.GAME, Routes.ACCOUNT, Routes.SETTINGS)
+        val railRoutes = setOf(Routes.HOME, Routes.ADDONS, Routes.GAME, Routes.ACCOUNT)
         val showRail = route != null && route in railRoutes
         val insets = WindowInsets.displayCutout.union(WindowInsets.systemBars)
         val density = LocalDensity.current

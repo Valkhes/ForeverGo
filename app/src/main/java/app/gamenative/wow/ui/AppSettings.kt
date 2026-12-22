@@ -34,8 +34,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.material.icons.automirrored.filled.OpenInNew
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.ui.text.font.FontWeight
 
 import app.gamenative.R
 import app.gamenative.BuildConfig
@@ -43,6 +42,8 @@ import app.gamenative.PrefManager
 import app.gamenative.utils.LocaleHelper
 import app.gamenative.wow.ui.theme.Fw
 import app.gamenative.wow.ui.components.FwRow
+import app.gamenative.wow.ui.components.FwIcons
+import app.gamenative.wow.ui.components.FwNavRow
 import app.gamenative.wow.ui.components.Links
 import app.gamenative.utils.renderReleaseNotes
 import app.gamenative.wow.ui.components.FwButton
@@ -50,27 +51,62 @@ import app.gamenative.wow.ui.components.FwProgress
 import app.gamenative.wow.ui.components.FwButtonKind
 import app.gamenative.wow.ui.components.FwSettingRow
 
+/** Settings, App. */
 @Composable
-internal fun AppSection(launcher: LauncherController) {
-    FwSection(stringResource(R.string.fw_app)) {
-        Text("ForeverGo v${BuildConfig.VERSION_NAME}", style = Fw.Text)
-        val update = launcher.appUpdate
-        if (update == null) {
-            Text(
-                if (launcher.appUpdateCheckFailed) stringResource(R.string.fw_couldn_t_reach_github_to_check_for) else stringResource(R.string.fw_no_app_update_found),
-                style = Fw.Secondary,
-            )
-            FwButton(stringResource(R.string.fw_check_for_app_update), launcher::checkAppUpdate, kind = FwButtonKind.Ghost)
-        } else {
-            Text(stringResource(R.string.fw_version_1_s_is_available, update.version), style = Fw.Text.copy(color = Fw.Brass))
-            if (update.notes.isNotBlank()) Text(renderReleaseNotes(update.notes), style = Fw.Secondary)
-            if (launcher.isDownloadingAppUpdate) {
-                Text(stringResource(R.string.fw_app_update_progress, (launcher.appUpdateProgress * 100).toInt()), style = Fw.Data)
-                FwProgress(launcher.appUpdateProgress)
-            } else {
-                FwButton(if (launcher.downloadedApk?.exists() == true) stringResource(R.string.fw_install_update) else stringResource(R.string.fw_update_app), launcher::performAppUpdate)
+internal fun AppPane(launcher: LauncherController, onShowTour: () -> Unit, onOpen: (SettingsPage) -> Unit) {
+    val context = LocalContext.current
+
+    VersionCard(launcher)
+
+    AppLanguageRow(onOpen = { onOpen(SettingsPage.APP_LANGUAGE) })
+
+    FwNavRow(stringResource(R.string.fw_set_tour), onShowTour, tip = stringResource(R.string.fw_set_tour_tip), icon = FwIcons.Help)
+
+    FwNavRow(stringResource(R.string.fw_set_made_by), { Links.open(context, AUTHOR_LINKS.first().second) }, tip = stringResource(R.string.fw_set_made_by_tip), icon = FwIcons.Heart)
+
+    FwNavRow(stringResource(R.string.fw_set_credits), { onOpen(SettingsPage.CREDITS) }, tip = stringResource(R.string.fw_set_credits_tip), icon = FwIcons.Report)
+}
+
+/** The app's version and everything about its update. */
+@Composable
+private fun VersionCard(launcher: LauncherController) {
+    val update = launcher.appUpdate
+    val version = "v${BuildConfig.VERSION_NAME}"
+    val state = when {
+        update != null -> stringResource(R.string.fw_version_1_s_is_available, update.version)
+        launcher.appUpdateCheckFailed -> stringResource(R.string.fw_couldn_t_reach_github_to_check_for)
+        else -> stringResource(R.string.fw_set_up_to_date)
+    }
+    Column(Modifier.fillMaxWidth().background(Fw.Dialog, Fw.RowShape).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            Box(Modifier.size(52.dp).background(Fw.Selected, Fw.RowShape), contentAlignment = Alignment.Center) {
+                Icon(FwIcons.Game, contentDescription = null, tint = Fw.Brass, modifier = Modifier.size(30.dp))
+            }
+
+            Column(Modifier.weight(1f)) {
+                Text("ForeverGo", style = Fw.Title.copy(fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight(700)))
+
+                if (update == null && !launcher.appUpdateCheckFailed) {
+                    Text("$version · $state", style = Fw.Secondary)
+                } else {
+                    Text(version, style = Fw.Secondary)
+                    Text(state, style = Fw.Secondary.copy(color = if (update != null) Fw.Brass else Fw.Warn))
+                }
+            }
+
+            when {
+                update == null -> FwButton(stringResource(R.string.fw_set_check_updates), launcher::checkAppUpdate, kind = FwButtonKind.Ghost)
+                !launcher.isDownloadingAppUpdate ->
+                    FwButton(if (launcher.downloadedApk?.exists() == true) stringResource(R.string.fw_install_update) else stringResource(R.string.fw_update_app), launcher::performAppUpdate)
             }
         }
+
+        if (update == null) return@Column
+        if (launcher.isDownloadingAppUpdate) {
+            Text(stringResource(R.string.fw_app_update_progress, (launcher.appUpdateProgress * 100).toInt()), style = Fw.Data)
+            FwProgress(launcher.appUpdateProgress)
+        }
+        if (update.notes.isNotBlank()) Text(renderReleaseNotes(update.notes), style = Fw.Secondary)
     }
 }
 
@@ -87,16 +123,7 @@ internal fun AppLanguageRow(onOpen: () -> Unit) {
     } else {
         LocaleHelper.getLanguageDisplayName(current)
     }
-    FwSettingRow(
-        title = stringResource(R.string.fw_app_language),
-        subtitle = stringResource(R.string.fw_app_language_explanation),
-        onClick = onOpen,
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(currentLabel, style = Fw.Data.copy(color = Fw.Bone))
-            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = Fw.Ash)
-        }
-    }
+    FwNavRow(stringResource(R.string.fw_app_language), onOpen, value = currentLabel, tip = stringResource(R.string.fw_set_app_language_tip), icon = FwIcons.Language)
 }
 
 /** Settings › App › App language: full-screen picker matching [TouchControlsPage], 2 columns on landscape phones. */
@@ -198,7 +225,7 @@ private tailrec fun Context.findActivity(): Activity? = when (this) {
 
 private const val SOURCE_URL = "https://github.com/racha/ForeverGo"
 
-// Credits shown in About; URLs mirror THIRD_PARTY_NOTICES.
+// Shown in Credits and licenses; URLs mirror THIRD_PARTY_NOTICES.
 private val AUTHOR_LINKS = listOf(
     "GitHub" to "https://github.com/racha",
     "CurseForge" to "https://www.curseforge.com/members/houselegend/projects",
@@ -213,28 +240,28 @@ private val UPSTREAM_PROJECTS = listOf(
     "WinNative (WFG)" to "https://github.com/WinNative-Emu/WinNative",
 )
 
+/** Settings, App, Credits and licenses. */
 @Composable
-internal fun AboutSection() {
+internal fun CreditsPage(onBack: () -> Unit) {
     val context = LocalContext.current
-    val link: @Composable (String, String?, String) -> Unit = { title, subtitle, url ->
-        FwSettingRow(title = title, subtitle = subtitle, onClick = { Links.open(context, url) }) {
-            Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null, tint = Fw.Ash, modifier = Modifier.size(18.dp))
+    val link: @Composable (Pair<String, String>) -> Unit = { (title, url) ->
+        FwSettingRow(title, subtitle = url.removePrefix("https://"), card = true, onClick = { Links.open(context, url) }) {
+            Icon(FwIcons.Next, contentDescription = null, tint = Fw.Bone, modifier = Modifier.size(18.dp))
         }
     }
+    SettingsPageHeader(stringResource(R.string.fw_set_credits), onBack)
 
-    FwSection(stringResource(R.string.fw_about)) {
-        Text(stringResource(R.string.fw_about_made_by), style = Fw.Heading)
+    SettingsHeading(stringResource(R.string.fw_about_made_by))
 
-        AUTHOR_LINKS.forEach { (name, url) -> link(name, url.removePrefix("https://"), url) }
+    SettingsPair({ link(AUTHOR_LINKS[0]) }, { link(AUTHOR_LINKS[1]) })
 
-        link(stringResource(R.string.fw_source_code_on_github), SOURCE_URL.removePrefix("https://"), SOURCE_URL)
-    }
+    link(stringResource(R.string.fw_source_code_on_github) to SOURCE_URL)
 
-    FwSection(stringResource(R.string.fw_about_built_on)) {
-        Text(stringResource(R.string.fw_about_built_on_note), style = Fw.Secondary)
+    SettingsHeading(stringResource(R.string.fw_about_built_on))
 
-        UPSTREAM_PROJECTS.forEach { (name, url) -> link(name, url.removePrefix("https://"), url) }
-    }
+    Text(stringResource(R.string.fw_about_built_on_note), style = Fw.Secondary)
+
+    UPSTREAM_PROJECTS.chunked(2).forEach { (first, second) -> SettingsPair({ link(first) }, { link(second) }) }
 
     Text(stringResource(R.string.fw_about_project), style = Fw.Secondary)
 }

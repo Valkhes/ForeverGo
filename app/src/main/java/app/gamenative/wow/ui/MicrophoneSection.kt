@@ -17,7 +17,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -27,7 +26,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import app.gamenative.R
 import app.gamenative.wow.ui.components.FwButton
 import app.gamenative.wow.ui.components.FwButtonKind
-import app.gamenative.wow.ui.components.FwRow
+import app.gamenative.wow.ui.components.FwIcons
 import app.gamenative.wow.ui.theme.Fw
 
 /** Whether the game's voice chat gets the microphone. Off until the player turns it on. */
@@ -58,6 +57,7 @@ internal fun MicrophoneSection() {
     fun change(next: Boolean) {
         on = next
         GameMicrophone.setOn(context, next)
+        NextPlay.pending = true
     }
     // The permission can change in Android's settings while the app is in the background.
     LifecycleResumeEffect(Unit) {
@@ -73,17 +73,16 @@ internal fun MicrophoneSection() {
         promptGone = !granted && !asksAgain
     }
     fun ask() = request.launch(Manifest.permission.RECORD_AUDIO)
-    FwSection(stringResource(R.string.fw_microphone)) {
-        Text(stringResource(R.string.fw_microphone_explanation), style = Fw.Secondary)
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            listOf(true to stringResource(R.string.fw_on), false to stringResource(R.string.fw_off)).forEach { (value, label) ->
-                FwRow(selected = on == value, onClick = { if (value && !allowed) ask() else change(value) }) {
-                    Text(label, style = Fw.Text, modifier = Modifier.weight(1f))
-                    if (on == value) Text(stringResource(R.string.fw_selected), style = Fw.Data.copy(color = Fw.Brass))
-                }
-            }
-        }
-        if (allowed || (!on && !promptGone)) return@FwSection
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        SettingsSwitchCard(
+            stringResource(R.string.fw_set_voice_chat),
+            on,
+            { if (it && !allowed) ask() else change(it) },
+            tip = stringResource(R.string.fw_set_voice_chat_tip),
+            icon = FwIcons.Mic,
+        )
+
+        if (allowed || (!on && !promptGone)) return@Column
 
         val problem = if (on) R.string.fw_microphone_not_heard else R.string.fw_microphone_refused
         Text(stringResource(problem), style = Fw.Secondary.copy(color = Fw.Warn))
