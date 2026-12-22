@@ -432,6 +432,65 @@ open class QuickMenuTest {
         rule.waitForIdle()
         assertEquals("true", game.getExtra(ScreenEffectsConfig.KEY_ENABLE_TOON))
     }
+
+    @Test
+    fun leavingRightAfterAPictureChangeSavesItOnce() {
+        glRenderer = glRenderer()
+        var saves = 0
+        val game = object : Container("c1") {
+            override fun saveData() { saves++ }
+        }.also { container = it }
+        fun openPicture() = text("Picture").performClick()
+        show()
+        openPicture()
+        icon("Back").performClick()
+        rule.waitForIdle()
+        assertEquals("nothing changed", 0, saves)
+
+        openPicture()
+        text("Toon").performScrollTo().performClick()
+        icon("Back").performClick()
+        rule.waitForIdle()
+        assertEquals("true", game.getExtra(ScreenEffectsConfig.KEY_ENABLE_TOON))
+        assertEquals(1, saves)
+
+        openPicture()
+        text("CRT").performScrollTo().performClick()
+        icon("Close").performClick()
+        rule.waitForIdle()
+        assertEquals("true", game.getExtra(ScreenEffectsConfig.KEY_ENABLE_CRT))
+        assertEquals(2, saves)
+
+        rule.runOnIdle { open = true }
+        openPicture()
+        text("Vivid").performScrollTo().performClick()
+        rule.waitForIdle()
+        rule.mainClock.advanceTimeBy(400)
+        icon("Back").performClick()
+        rule.waitForIdle()
+        assertEquals("saved while open, not again on the way out", 3, saves)
+    }
+
+    @Test
+    fun theVoiceButtonInControlsNeedsTheMicrophone() {
+        TouchSettings.setUiMode(context, UiMode.PAD)
+        TouchSettings.set(context, TouchOption.MIC, false)
+        TouchSettings.set(context, TouchOption.PAD_VOICE, true)
+        TouchSession.attach(context, sink)
+        var refreshes = 0
+        TouchSession.listen { refreshes++ }
+        show()
+        text("Controls").performClick()
+        text("Voice button").assertIsOff().performClick().assertIsOn()
+        assertTrue(TouchSettings.bool(context, TouchOption.MIC) && TouchSettings.bool(context, TouchOption.PAD_VOICE))
+        assertEquals(1, refreshes)
+
+        text("Voice button").performClick().assertIsOff()
+        assertTrue("touch keeps its microphone", TouchSettings.bool(context, TouchOption.MIC))
+        assertFalse(TouchSettings.bool(context, TouchOption.PAD_VOICE))
+        text("On-screen keyboard").performClick()
+        assertEquals(3, refreshes)
+    }
 }
 
 /** The same on a short phone. */

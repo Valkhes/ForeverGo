@@ -24,6 +24,7 @@
 
     <string name="fw_qm_fps_limit">FPS limit</string>
     <string name="fw_qm_fps_tune">Set an exact FPS limit</string>
+    <string name="fw_qm_fps_limit_frame_gen">Limits the game\'s own frames. Frame generation adds more on top.</string>
     <string name="fw_qm_frame_gen_tune">Tune frame generation</string>
     <string name="fw_qm_on_screen">%1$d on screen</string>
     <string name="fw_qm_frame_gen_waits">From next Play</string>
@@ -39,6 +40,7 @@
     <string name="fw_qm_motion_smooth">Smooth</string>
     <string name="fw_qm_free">Free</string>
     <string name="fw_qm_your_copy">Your copy</string>
+    <string name="fw_qm_performance_mode_line">Runs lighter, looks a little softer</string>
     <string name="fw_qm_advanced">Advanced</string>
 
     <string name="fw_qm_scaling">Scaling</string>

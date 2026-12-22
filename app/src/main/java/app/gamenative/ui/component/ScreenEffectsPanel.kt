@@ -30,6 +30,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -151,28 +152,36 @@ private fun DisplayBrightnessRow() {
 @Composable
 internal fun GLPicturePage(nav: QuickMenuNav, renderer: GLRenderer, container: Container?) {
     var config by remember(renderer, container) { mutableStateOf(loadScreenEffectsConfig(container)) }
-    LaunchedEffect(config) {
-        applyScreenEffectsConfig(renderer, config)
-        saveAfterPause(container, config)
-    }
+    LaunchedEffect(config) { applyScreenEffectsConfig(renderer, config) }
+    SavePicture(config, container)
     PicturePage(nav, config, { config = it }, GL_UPSCALING_MODES, hasNatural = false)
 }
 
 @Composable
 internal fun VulkanPicturePage(nav: QuickMenuNav, renderer: VulkanRenderer, container: Container?) {
     var config by remember(renderer, container) { mutableStateOf(loadScreenEffectsConfig(container)) }
-    LaunchedEffect(config) {
-        applyScreenEffectsConfig(renderer, config)
-        saveAfterPause(container, config)
-    }
+    LaunchedEffect(config) { applyScreenEffectsConfig(renderer, config) }
+    SavePicture(config, container)
     PicturePage(nav, config, { config = it }, VULKAN_UPSCALING_MODES, hasNatural = true)
 }
 
-/** The picture changes at once; the disk waits until the player stops changing it. */
-private suspend fun saveAfterPause(container: Container?, config: ScreenEffectsConfig) {
-    delay(300)
-    persistScreenEffectsConfig(container, config)
-    container?.saveData()
+/** The picture changes at once; the disk waits until the player stops changing it or leaves the page. */
+@Composable
+private fun SavePicture(config: ScreenEffectsConfig, container: Container?) {
+    val shown by rememberUpdatedState(config)
+    var saved by remember(container) { mutableStateOf(config) }
+    fun save() {
+        if (shown == saved) return
+        saved = shown
+        persistScreenEffectsConfig(container, shown)
+        container?.saveData()
+    }
+
+    LaunchedEffect(config) {
+        delay(300)
+        save()
+    }
+    DisposableEffect(container) { onDispose(::save) }
 }
 
 @Composable

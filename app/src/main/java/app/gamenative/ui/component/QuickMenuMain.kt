@@ -6,12 +6,16 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -32,6 +36,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -40,9 +45,11 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
@@ -58,6 +65,7 @@ import app.gamenative.wow.touch.SessionMode
 import app.gamenative.wow.touch.TouchOption
 import app.gamenative.wow.touch.TouchSession
 import app.gamenative.wow.touch.TouchSettings
+import app.gamenative.wow.ui.components.FwIconLabel
 import app.gamenative.wow.ui.components.FwIcons
 import app.gamenative.wow.ui.components.FwSegmented
 import app.gamenative.wow.ui.components.FwSettingRow
@@ -102,7 +110,7 @@ internal fun QuickMenuMain(
             }
         }
 
-        Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 12.dp).height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FooterButton(stringResource(R.string.fw_qm_picture), FwIcons.Picture, { nav.open(QuickMenuPage.PICTURE) }, nav.opener(QuickMenuPage.PICTURE), enabled = hasPicture)
 
             FooterButton(stringResource(R.string.fw_controls), FwIcons.Controller, { nav.open(QuickMenuPage.CONTROLS) }, nav.opener(QuickMenuPage.CONTROLS), enabled = TouchSession.attached)
@@ -118,22 +126,37 @@ internal fun QuickMenuMain(
 private fun LiveHeader(live: LiveStats, onClose: () -> Unit) {
     val (fps, _, battery, temperature) = live
     Row(Modifier.fillMaxWidth().height(48.dp).padding(start = 16.dp, end = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-        Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            fps?.let { LiveValue("$it", stringResource(R.string.fw_qm_live_fps), stringResource(R.string.fw_qm_live_fps_spoken, it)) }
-            temperature?.let { LiveValue("$it°", stringResource(R.string.fw_qm_live_temp), stringResource(R.string.fw_qm_live_temp_spoken, it)) }
-            battery?.let { LiveValue(stringResource(R.string.performance_hud_percentage_value, it), stringResource(R.string.fw_qm_live_battery), stringResource(R.string.fw_qm_live_battery_spoken, it)) }
+        val fpsText = fps?.let { liveText("$it", stringResource(R.string.fw_qm_live_fps)) }
+        val temperatureText = temperature?.let { liveText("$it°", stringResource(R.string.fw_qm_live_temp)) }
+        val batteryText = battery?.let { liveText(stringResource(R.string.performance_hud_percentage_value, it), stringResource(R.string.fw_qm_live_battery)) }
+        val measurer = rememberTextMeasurer()
+        BoxWithConstraints(Modifier.weight(1f)) {
+            val texts = listOfNotNull(fpsText, temperatureText, batteryText)
+            val needed = texts.sumOf { measurer.measure(it, LiveStyle, maxLines = 1).size.width } + with(LocalDensity.current) { LiveGap.roundToPx() } * (texts.size - 1)
+            // The ° and the % say it too.
+            val short = needed > constraints.maxWidth
+            Row(horizontalArrangement = Arrangement.spacedBy(LiveGap)) {
+                if (fps != null && fpsText != null) LiveValue(fpsText, stringResource(R.string.fw_qm_live_fps_spoken, fps))
+                if (temperature != null && temperatureText != null) LiveValue(if (short) AnnotatedString("$temperature°") else temperatureText, stringResource(R.string.fw_qm_live_temp_spoken, temperature))
+                if (battery != null && batteryText != null) LiveValue(if (short) AnnotatedString(stringResource(R.string.performance_hud_percentage_value, battery)) else batteryText, stringResource(R.string.fw_qm_live_battery_spoken, battery))
+            }
         }
         QuickMenuIconButton(FwIcons.Close, stringResource(R.string.fw_close), onClose)
     }
 }
 
+private val LiveGap = 14.dp
+private val LiveStyle = Fw.Heading.copy(fontSize = 14.sp, fontWeight = FontWeight(700), fontFeatureSettings = "tnum")
+
+private fun liveText(value: String, unit: String) = buildAnnotatedString {
+    append(value)
+    withStyle(SpanStyle(color = Fw.Ash, fontSize = 12.sp, fontWeight = FontWeight(600))) { append(" $unit") }
+}
+
 @Composable
-private fun LiveValue(value: String, unit: String, spoken: String) = Text(
-    buildAnnotatedString {
-        append(value)
-        withStyle(SpanStyle(color = Fw.Ash, fontSize = 12.sp, fontWeight = FontWeight(600))) { append(" $unit") }
-    },
-    style = Fw.Heading.copy(fontSize = 14.sp, fontWeight = FontWeight(700), fontFeatureSettings = "tnum"),
+private fun LiveValue(text: AnnotatedString, spoken: String) = Text(
+    text,
+    style = LiveStyle,
     maxLines = 1,
     overflow = TextOverflow.Ellipsis,
     modifier = Modifier.clearAndSetSemantics { contentDescription = spoken },
@@ -155,11 +178,10 @@ private fun MarkProblemRow(onDismiss: () -> Unit) {
 }
 
 /** With a controller the button has its own switch on top of the voice button's. */
-private fun voiceOn(context: Context) =
-    TouchSettings.bool(context, TouchOption.MIC) && (TouchSession.mode != SessionMode.PAD || TouchSettings.bool(context, TouchOption.PAD_VOICE))
+internal fun voiceOn(context: Context, pad: Boolean = TouchSession.mode == SessionMode.PAD) =
+    TouchSettings.bool(context, TouchOption.MIC) && (!pad || TouchSettings.bool(context, TouchOption.PAD_VOICE))
 
-private fun setVoice(context: Context, on: Boolean) {
-    val pad = TouchSession.mode == SessionMode.PAD
+internal fun setVoice(context: Context, on: Boolean, pad: Boolean = TouchSession.mode == SessionMode.PAD) {
     if (pad) TouchSettings.set(context, TouchOption.PAD_VOICE, on)
     if (!pad || on) TouchSettings.set(context, TouchOption.MIC, on)
     TouchSession.refresh()
@@ -179,24 +201,24 @@ private fun Tiles(nav: QuickMenuNav, statsOn: Boolean, onItemSelected: (Int) -> 
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FwTile(stringResource(R.string.keyboard), FwIcons.Keyboard, { if (onItemSelected(QuickMenuAction.KEYBOARD)) nav.close() }, nav.first.weight(1f))
+        Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FwTile(stringResource(R.string.keyboard), FwIcons.Keyboard, { if (onItemSelected(QuickMenuAction.KEYBOARD)) nav.close() }, nav.first.weight(1f).fillMaxHeight())
 
-            FwTile(stringResource(R.string.fw_paste), FwIcons.Paste, { if (onItemSelected(QuickMenuAction.PASTE)) nav.close() }, Modifier.weight(1f))
+            FwTile(stringResource(R.string.fw_paste), FwIcons.Paste, { if (onItemSelected(QuickMenuAction.PASTE)) nav.close() }, Modifier.weight(1f).fillMaxHeight())
 
-            FwTile(stringResource(R.string.fw_qm_fix_stick), FwIcons.FixStick, { TouchSession.reload(); nav.close() }, Modifier.weight(1f), enabled = attached)
+            FwTile(stringResource(R.string.fw_qm_fix_stick), FwIcons.FixStick, { TouchSession.reload(); nav.close() }, Modifier.weight(1f).fillMaxHeight(), enabled = attached)
 
-            FwTile(stringResource(R.string.fw_qm_touch_ui), FwIcons.Touch, { TouchSession.openHub(); nav.close() }, Modifier.weight(1f), enabled = attached)
+            FwTile(stringResource(R.string.fw_qm_touch_ui), FwIcons.Touch, { TouchSession.openHub(); nav.close() }, Modifier.weight(1f).fillMaxHeight(), enabled = attached)
         }
 
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FwTile(stringResource(R.string.fw_touch_wheel), FwIcons.Spellwheel, { wheel = !wheel; setSpellwheel(context, wheel) }, Modifier.weight(1f), on = wheel, enabled = attached)
+        Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FwTile(stringResource(R.string.fw_touch_wheel), FwIcons.Spellwheel, { wheel = !wheel; setSpellwheel(context, wheel) }, Modifier.weight(1f).fillMaxHeight(), on = wheel, enabled = attached)
 
-            FwTile(stringResource(R.string.fw_qm_stats), FwIcons.Stats, { onItemSelected(QuickMenuAction.PERFORMANCE_HUD) }, Modifier.weight(1f), on = statsOn)
+            FwTile(stringResource(R.string.fw_qm_stats), FwIcons.Stats, { onItemSelected(QuickMenuAction.PERFORMANCE_HUD) }, Modifier.weight(1f).fillMaxHeight(), on = statsOn)
 
-            FwTile(stringResource(R.string.fw_qm_voice), FwIcons.Mic, { voice = !voice; setVoice(context, voice) }, Modifier.weight(1f), on = voice, enabled = attached)
+            FwTile(stringResource(R.string.fw_qm_voice), FwIcons.Mic, { voice = !voice; setVoice(context, voice) }, Modifier.weight(1f).fillMaxHeight(), on = voice, enabled = attached)
 
-            FwTile(stringResource(R.string.fw_qm_idle_saver), FwIcons.IdleSaver, { saver = !saver; TouchSettings.setBatterySaver(context, saver) }, Modifier.weight(1f), on = saver)
+            FwTile(stringResource(R.string.fw_qm_idle_saver), FwIcons.IdleSaver, { saver = !saver; TouchSettings.setBatterySaver(context, saver) }, Modifier.weight(1f).fillMaxHeight(), on = saver)
         }
     }
 }
@@ -284,17 +306,18 @@ private fun RowScope.FooterButton(
     Column(
         modifier
             .weight(1f)
-            .height(48.dp)
+            .heightIn(min = 48.dp)
+            .fillMaxHeight()
             .then(if (enabled) Modifier else Modifier.alpha(0.4f))
             .fwFocus(interaction, shape, lift = false)
             .background(fill, shape)
             .border(1.dp, line, shape)
             .clickable(enabled = enabled, interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick)
-            .padding(horizontal = 4.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
+            .padding(horizontal = 3.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Icon(icon, contentDescription = null, tint = ink, modifier = Modifier.size(18.dp))
-        Text(label, style = Fw.Heading.copy(fontSize = 12.sp, lineHeight = 14.sp, color = ink), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        FwIconLabel(label, ink)
     }
 }

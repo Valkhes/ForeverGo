@@ -21,6 +21,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -84,6 +85,7 @@ import app.gamenative.wow.ui.components.FwSegmented
 import app.gamenative.wow.ui.components.FwSettingRow
 import app.gamenative.wow.ui.components.FwSlider
 import app.gamenative.wow.ui.components.FwSwitch
+import app.gamenative.wow.ui.components.ShrinkToFit
 import app.gamenative.wow.ui.components.fwFocus
 import app.gamenative.wow.ui.theme.Fw
 import com.winlator.container.Container
@@ -142,7 +144,7 @@ internal fun QuickMenuIconButton(icon: ImageVector, description: String, onClick
 internal fun QuickMenuLine(label: String, note: String? = null, labelWidth: Dp = 92.dp, content: @Composable RowScope.() -> Unit) {
     Row(Modifier.fillMaxWidth().heightIn(min = 44.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Column(Modifier.width(labelWidth)) {
-            Text(label, style = Fw.Heading.copy(fontSize = 14.sp, lineHeight = 18.sp))
+            BasicText(label, style = Fw.Heading.copy(fontSize = 14.sp, lineHeight = 18.sp), maxLines = if (' ' in label) 2 else 1, overflow = TextOverflow.Ellipsis, autoSize = ShrinkToFit(14.sp))
             note?.let { Text(it, style = Fw.Data.copy(lineHeight = 16.sp)) }
         }
         content()
@@ -226,7 +228,7 @@ internal fun FpsPage(nav: QuickMenuNav, performance: PerformanceQuickMenuState, 
         title = stringResource(R.string.performance_hud_fps_limiter),
         checked = on,
         onChange = performance.onFpsLimiterEnabledChanged,
-        subtitle = if (generating) stringResource(R.string.performance_hud_fps_limiter_lsfg_base) else null,
+        subtitle = if (generating) stringResource(R.string.fw_qm_fps_limit_frame_gen) else null,
     )
 
     val label = stringResource(R.string.performance_hud_fps_limiter_target)
@@ -376,7 +378,7 @@ private fun LsfgAdvanced(lsfg: LsfgQuickMenuState, container: Container?) {
             title = stringResource(R.string.lsfg_performance_mode),
             checked = lsfg.performanceMode,
             onChange = lsfg.onPerformanceModeChanged,
-            subtitle = stringResource(R.string.lsfg_performance_mode_desc),
+            subtitle = stringResource(R.string.fw_qm_performance_mode_line),
         )
 
         val presentModes = listOf("mailbox" to "Mailbox", "fifo" to "FIFO")
@@ -430,10 +432,12 @@ private val UiModeIcons = mapOf(UiMode.AUTO to FwIcons.Auto, UiMode.TOUCH to FwI
 internal fun ControlsPage(nav: QuickMenuNav) = QuickMenuPageFrame(stringResource(R.string.fw_controls), nav) {
     val context = LocalContext.current
     var mode by remember { mutableStateOf(TouchSettings.uiMode(context)) }
-    val values = remember { mutableStateMapOf<TouchOption, Boolean>().apply { listOf(TouchOption.WHEEL, TouchOption.PAD_KEYBOARD, TouchOption.PAD_VOICE).forEach { put(it, TouchSettings.bool(context, it)) } } }
+    val values = remember { mutableStateMapOf<TouchOption, Boolean>().apply { listOf(TouchOption.WHEEL, TouchOption.PAD_KEYBOARD).forEach { put(it, TouchSettings.bool(context, it)) } } }
+    var voice by remember { mutableStateOf(voiceOn(context, pad = true)) }
     fun set(option: TouchOption, on: Boolean) {
         if (option == TouchOption.WHEEL) setSpellwheel(context, on) else TouchSettings.set(context, option, on)
         values[option] = on
+        TouchSession.refresh()
     }
 
     Row(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -441,7 +445,7 @@ internal fun ControlsPage(nav: QuickMenuNav) = QuickMenuPageFrame(stringResource
             FwPickCard(
                 title = stringResource(UiModeLabels.getValue(choice)),
                 selected = mode == choice,
-                onClick = { TouchSettings.setUiMode(context, choice); mode = choice },
+                onClick = { TouchSettings.setUiMode(context, choice); mode = choice; TouchSession.refresh() },
                 modifier = Modifier.weight(1f).height(76.dp),
                 icon = UiModeIcons.getValue(choice),
                 tall = true,
@@ -456,7 +460,7 @@ internal fun ControlsPage(nav: QuickMenuNav) = QuickMenuPageFrame(stringResource
         if (mode == UiMode.PAD || (mode == UiMode.AUTO && TouchSession.mode == SessionMode.PAD)) {
             QuickMenuSwitchRow(stringResource(R.string.fw_qm_pad_keyboard), values[TouchOption.PAD_KEYBOARD] == true, { set(TouchOption.PAD_KEYBOARD, it) }, icon = FwIcons.Keyboard)
 
-            QuickMenuSwitchRow(stringResource(R.string.fw_qm_pad_voice), values[TouchOption.PAD_VOICE] == true, { set(TouchOption.PAD_VOICE, it) }, icon = FwIcons.Mic)
+            QuickMenuSwitchRow(stringResource(R.string.fw_qm_pad_voice), voice, { voice = it; setVoice(context, it, pad = true) }, icon = FwIcons.Mic)
         }
     }
 }
