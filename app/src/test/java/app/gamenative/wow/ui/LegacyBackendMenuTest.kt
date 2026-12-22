@@ -2,6 +2,7 @@ package app.gamenative.wow.ui
 
 import android.content.Context
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -47,7 +48,6 @@ class LegacyBackendMenuTest {
     @Before
     fun setUp() {
         PrefManager.init(context)
-        PrefManager.quickMenuLastTab = 1
         PluviaApp.xEnvironment = mockk(relaxed = true)
         val root = tmp.newFolder("container")
         File(root, ".local/share/lsfg-vk").mkdirs()
@@ -72,6 +72,8 @@ class LegacyBackendMenuTest {
         LsfgVkManager.applyLaunchEnv(container, EnvVars())
         val lsfg = LsfgQuickMenuState(isAvailable = true, multiplier = 2)
         rule.setContent { PluviaTheme { QuickMenu(isVisible = true, onDismiss = {}, onItemSelected = { false }, container = container, lsfg = lsfg) } }
+        rule.onNodeWithContentDescription("Tune frame generation").performClick()
+        rule.onNodeWithText("Advanced").performScrollTo().performClick()
     }
 
     @Test

@@ -6,4 +6,56 @@
     <string name="fw_qm_tab_effects">Effects</string>
     <string name="fw_qm_tab_tools">Tools</string>
     <string name="fw_qm_end">End</string>
+
+    <!-- Header: small words behind the numbers, and what TalkBack says instead. -->
+    <string name="fw_qm_live_fps">fps</string>
+    <string name="fw_qm_live_temp">temp</string>
+    <string name="fw_qm_live_battery">battery</string>
+    <string name="fw_qm_live_fps_spoken">%1$d frames per second</string>
+    <string name="fw_qm_live_temp_spoken">Battery temperature %1$d degrees</string>
+    <string name="fw_qm_live_battery_spoken">Battery %1$d percent</string>
+
+    <!-- Tiles: one or two short words, about 70 dp wide. -->
+    <string name="fw_qm_fix_stick">Fix stick</string>
+    <string name="fw_qm_touch_ui">Touch UI</string>
+    <string name="fw_qm_stats">Stats</string>
+    <string name="fw_qm_voice">Voice</string>
+    <string name="fw_qm_idle_saver">Idle saver</string>
+
+    <string name="fw_qm_fps_limit">FPS limit</string>
+    <string name="fw_qm_fps_tune">Set an exact FPS limit</string>
+    <string name="fw_qm_fps_limit_frame_gen">Limits the game\'s own frames. Frame generation adds more on top.</string>
+    <string name="fw_qm_frame_gen_tune">Tune frame generation</string>
+    <string name="fw_qm_on_screen">%1$d on screen</string>
+    <string name="fw_qm_frame_gen_waits">From next Play</string>
+    <string name="fw_qm_frame_gen_stopped">Stopped</string>
+    <string name="fw_qm_frame_gen_refused">%1$s not supported</string>
+
+    <string name="fw_qm_picture">Picture</string>
+    <string name="fw_qm_exit_sure">Sure?</string>
+
+    <string name="fw_qm_frames">Frames</string>
+    <string name="fw_qm_motion">Motion</string>
+    <string name="fw_qm_motion_stable">Stable</string>
+    <string name="fw_qm_motion_smooth">Smooth</string>
+    <string name="fw_qm_free">Free</string>
+    <string name="fw_qm_your_copy">Your copy</string>
+    <string name="fw_qm_performance_mode_line">Runs lighter, looks a little softer</string>
+    <string name="fw_qm_advanced">Advanced</string>
+
+    <string name="fw_qm_scaling">Scaling</string>
+    <string name="fw_qm_look_none">None</string>
+    <string name="fw_qm_look_toon">Toon</string>
+    <string name="fw_qm_fine_tune">Fine-tune</string>
+    <string name="fw_qm_picture_reset">Reset picture</string>
+    <string name="fw_qm_fxaa_line">Smooths jagged edges</string>
+
+    <string name="fw_qm_stats_fps">FPS</string>
+    <string name="fw_qm_stats_basic">Basic</string>
+    <string name="fw_qm_stats_full">Full</string>
+    <string name="fw_qm_stats_tune">Choose what Stats shows</string>
+    <string name="fw_qm_report_problem">Report a problem</string>
+    <string name="fw_qm_programs">Running programs</string>
+    <string name="fw_qm_end_program">End %1$s</string>
+    <string name="fw_qm_start_with_app">Start WoW with ForeverGo</string>
 </resources>

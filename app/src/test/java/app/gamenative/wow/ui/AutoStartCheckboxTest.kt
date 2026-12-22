@@ -55,7 +55,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/** The Auto-start checkbox next to Play and in the Quick Menu. */
+/** The Auto-start checkbox next to Play and its switch in the Quick Menu. */
 @OptIn(ExperimentalTestApi::class)
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], qualifiers = "w891dp-h411dp-land-xhdpi")
@@ -64,7 +64,7 @@ class AutoStartCheckboxTest {
     val rule = createComposeRule()
     private val context: Context = ApplicationProvider.getApplicationContext()
     private val home get() = rule.onNodeWithText("Auto-start")
-    private val menu get() = rule.onNodeWithText("Start WoW when ForeverGo opens")
+    private val menu get() = rule.onNodeWithText("Start WoW with ForeverGo")
     private val play get() = rule.onNodeWithText("Play")
     private val gear get() = rule.onNodeWithContentDescription("Game options")
 
@@ -150,10 +150,10 @@ class AutoStartCheckboxTest {
     fun quickMenuShowsAndSavesTheSameChoice() {
         WoWLauncherState.setStartsOnOpen(context, true)
         PrefManager.init(context)
-        PrefManager.quickMenuLastTab = 3
         var open by mutableStateOf(true)
         var dismissed = 0
         rule.setContent { PluviaTheme { QuickMenu(isVisible = open, onDismiss = { dismissed++ }, onItemSelected = { false }) } }
+        rule.onNodeWithText("More").performClick()
         menu.performScrollTo().assertIsOn().assertHeightIsAtLeast(48.dp)
         menu.performClick().assertIsOff()
         assertFalse(WoWLauncherState.startsOnOpen(context))
@@ -167,6 +167,7 @@ class AutoStartCheckboxTest {
         rule.waitForIdle()
         WoWLauncherState.setStartsOnOpen(context, false)
         open = true
+        rule.onNodeWithText("More").performClick()
         menu.assertIsOff()
     }
 }

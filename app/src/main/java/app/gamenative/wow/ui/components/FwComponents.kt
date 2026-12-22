@@ -40,10 +40,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -90,6 +90,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
@@ -125,6 +126,8 @@ fun Modifier.fwFocus(
 
 enum class FwButtonKind { Primary, Ghost, Danger }
 
+private val ButtonShape = RoundedCornerShape(10.dp)
+
 @Composable
 fun FwButton(
     text: String,
@@ -153,9 +156,9 @@ fun FwButton(
     Box(
         modifier
             .heightIn(min = 44.dp)
-            .fwFocus(interaction, Fw.Shape, lift = false)
-            .background(bg, Fw.Shape)
-            .then(if (border != null) Modifier.border(1.dp, border, Fw.Shape) else Modifier)
+            .fwFocus(interaction, ButtonShape, lift = false)
+            .background(bg, ButtonShape)
+            .then(if (border != null) Modifier.border(1.dp, border, ButtonShape) else Modifier)
             .clickable(enabled = enabled, interactionSource = interaction, indication = null, onClick = onClick)
             .padding(horizontal = 18.dp, vertical = 10.dp),
         contentAlignment = Alignment.Center,
@@ -436,19 +439,29 @@ fun FwCheckbox(label: String, checked: Boolean, onCheckedChange: (Boolean) -> Un
     }
 }
 
-/** From [max] down to 11 sp before a line ellipsises. With an ellipsis, StepBased of Compose 1.8.0-beta01 stops one step above its minimum, room or not. */
-private data class ShrinkToFit(val max: TextUnit) : TextAutoSize {
-    override fun TextAutoSizeLayoutScope.getFontSize(constraints: Constraints, text: AnnotatedString) =
-        (max.value.toInt() downTo 11).firstOrNull { !performLayout(constraints, text, it.sp).hasVisualOverflow }?.sp ?: 11.sp
+/**
+ * From [max] down to 10.5 sp before a line ellipsises or a word breaks in two. Larger phone text may shrink on to what 10.5 sp is
+ * at the normal size: a narrow control can't grow with it. With an ellipsis, StepBased of Compose 1.8.0-beta01 stops one step
+ * above its minimum, room or not.
+ */
+data class ShrinkToFit(val max: TextUnit) : TextAutoSize {
+    override fun TextAutoSizeLayoutScope.getFontSize(constraints: Constraints, text: AnnotatedString): TextUnit {
+        val smallest = minOf(10.5f, 10.5f / fontScale)
+        val sizes = generateSequence(max.value) { it - 0.5f }.takeWhile { it > smallest } + smallest
+        val whole = sizes.map { performLayout(constraints, text, it.sp) to it }.firstOrNull { (layout) ->
+            !layout.hasVisualOverflow && (0 until layout.lineCount - 1).none { text[layout.getLineEnd(it) - 1].isLetterOrDigit() }
+        }
+        return (whole?.second ?: smallest).sp
+    }
 }
 
-/** One choice of a few. A [selected] of -1 picks none. Without [track] it draws no background, for use inside a card. */
+/**
+ * One choice of a few. A [selected] of -1 picks none. Without [track] it draws no background, for use inside a card. The cells
+ * are equally wide until a label would be cut; then each gets its share by the length of its label.
+ */
 @Composable
 fun FwSegmented(options: List<String>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier, track: Boolean = true) {
-    Row(
-        modifier.selectableGroup().background(if (track) Fw.Raised else Color.Transparent, RoundedCornerShape(10.dp)).padding(horizontal = 3.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
+    val cells = @Composable {
         options.forEachIndexed { index, option ->
             groupKey(index) {
                 val interaction = remember { MutableInteractionSource() }
@@ -456,13 +469,12 @@ fun FwSegmented(options: List<String>, selected: Int, onSelect: (Int) -> Unit, m
                 // The cell takes the touch over the full height; its fill leaves 3 dp of the track.
                 Box(
                     Modifier
-                        .weight(1f)
                         .height(44.dp)
                         .selectable(selected = on, interactionSource = interaction, indication = null, role = Role.RadioButton) { onSelect(index) }
                         .padding(vertical = 3.dp)
                         .fwFocus(interaction, Fw.CardShape, lift = false)
                         .background(if (on) Fw.Brass else Color.Transparent, Fw.CardShape)
-                        .padding(horizontal = 4.dp),
+                        .padding(horizontal = 2.dp),
                     contentAlignment = Alignment.Center,
                 ) {
                     BasicText(
@@ -476,9 +488,30 @@ fun FwSegmented(options: List<String>, selected: Int, onSelect: (Int) -> Unit, m
             }
         }
     }
+    Layout(cells, modifier.selectableGroup().background(if (track) Fw.Raised else Color.Transparent, RoundedCornerShape(10.dp)).padding(horizontal = 3.dp)) { measurables, constraints ->
+        val needed = measurables.map { it.maxIntrinsicWidth(Constraints.Infinity) }
+        val total = needed.sum()
+        val width = if (constraints.hasBoundedWidth) constraints.maxWidth else total
+        val padding = 4.dp.roundToPx()
+        val even = needed.all { (it - padding) * 10.5f / 13f + padding <= width / measurables.size }
+        val ends = needed.indices.map { index -> if (even) width * (index + 1) / needed.size else width * needed.take(index + 1).sum() / total }
+        val starts = listOf(0) + ends.dropLast(1)
+        val placeables = measurables.mapIndexed { index, cell -> cell.measure(Constraints.fixedWidth(ends[index] - starts[index])) }
+        layout(width, placeables.maxOfOrNull { it.height } ?: 0) { placeables.forEachIndexed { index, cell -> cell.placeRelative(starts[index], 0) } }
+    }
 }
 
-/** A square of a quick grid. [on] makes it a switch; null makes it a button. */
+/** The name under an icon: a second line for a second word, and smaller before a word is cut. */
+@Composable
+fun FwIconLabel(text: String, color: Color) = BasicText(
+    text,
+    style = Fw.Heading.copy(fontSize = 12.sp, lineHeight = 14.sp, color = color, textAlign = TextAlign.Center),
+    maxLines = if (' ' in text) 2 else 1,
+    overflow = TextOverflow.Ellipsis,
+    autoSize = ShrinkToFit(12.sp),
+)
+
+/** A square of a quick grid. [on] makes it a switch; null makes it a button. It grows with larger text. */
 @Composable
 fun FwTile(label: String, icon: ImageVector, onClick: () -> Unit, modifier: Modifier = Modifier, on: Boolean? = null, enabled: Boolean = true) {
     val interaction = remember { MutableInteractionSource() }
@@ -490,17 +523,17 @@ fun FwTile(label: String, icon: ImageVector, onClick: () -> Unit, modifier: Modi
     }
     Column(
         modifier
-            .height(62.dp)
+            .heightIn(min = 62.dp)
             .then(if (enabled) Modifier else Modifier.alpha(0.4f))
             .fwFocus(interaction, Fw.RowShape, lift = false)
             .background(if (on == true) Fw.Brass else Fw.Stone2, Fw.RowShape)
             .then(activate)
-            .padding(horizontal = 4.dp),
+            .padding(horizontal = 3.dp, vertical = 2.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Icon(icon, contentDescription = null, tint = ink, modifier = Modifier.size(22.dp))
-        Text(label, style = Fw.Heading.copy(fontSize = 12.sp, lineHeight = 16.sp, color = ink), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        FwIconLabel(label, ink)
     }
 }
 
@@ -549,6 +582,7 @@ fun FwPickCard(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FwSlider(
     value: Float,
@@ -585,19 +619,19 @@ fun FwSlider(
             enabled = enabled,
             valueRange = range,
             steps = steps.coerceAtLeast(0),
-            colors = SliderDefaults.colors(
-                thumbColor = Fw.Bone,
-                activeTrackColor = Fw.Accent,
-                activeTickColor = Color.Transparent,
-                inactiveTrackColor = Fw.Control,
-                inactiveTickColor = Color.Transparent,
-                disabledThumbColor = Fw.Disabled,
-                disabledActiveTrackColor = Fw.Control,
-                disabledInactiveTrackColor = Fw.Control,
-                disabledActiveTickColor = Color.Transparent,
-                disabledInactiveTickColor = Color.Transparent,
-            ),
             interactionSource = interaction,
+            // 44 high: the slider takes touches over the height of its parts.
+            thumb = {
+                Box(Modifier.size(24.dp, 44.dp), contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(24.dp).background(if (enabled) Fw.Bone else Fw.Disabled, CircleShape))
+                }
+            },
+            track = { state ->
+                val at = (state.value - range.start) / (range.endInclusive - range.start)
+                Box(Modifier.fillMaxWidth().height(8.dp).clip(Fw.Pill).background(Fw.Control)) {
+                    if (enabled) Box(Modifier.fillMaxWidth(at.coerceIn(0f, 1f)).fillMaxHeight().background(Fw.Brass))
+                }
+            },
         )
         Text(
             valueLabel,
@@ -700,6 +734,8 @@ fun FwSettingRow(
     }
 }
 
+private val CardTitle = Fw.Heading.copy(fontSize = 14.sp, lineHeight = 18.sp)
+
 /** The title over its tip. The tip always takes its height, so turning tips on moves no row; without tips the title is centred in it. */
 @Composable
 private fun SettingText(title: String, subtitle: String?, tip: String?, card: Boolean, modifier: Modifier) {
@@ -707,7 +743,7 @@ private fun SettingText(title: String, subtitle: String?, tip: String?, card: Bo
     Layout(
         content = {
             Column {
-                Text(title, style = if (card) Fw.Heading.copy(fontSize = 14.sp, lineHeight = 18.sp) else Fw.Text.copy(fontWeight = FontWeight(500)))
+                Text(title, style = if (card) CardTitle else Fw.Text.copy(fontWeight = FontWeight(500)))
                 if (subtitle != null) Text(subtitle, style = Fw.Secondary)
             }
             if (tip != null) {
@@ -732,15 +768,21 @@ private fun SettingText(title: String, subtitle: String?, tip: String?, card: Bo
     }
 }
 
-/** A row that opens a page, with what is set there now. */
+/** A row that opens a page, with what is set there now. The title takes its line first, and the value ends in what is left. */
 @Composable
 fun FwNavRow(title: String, onClick: () -> Unit, modifier: Modifier = Modifier, value: String? = null, tip: String? = null, icon: ImageVector? = null) {
     FwSettingRow(title, modifier, onClick = onClick, tip = tip, icon = icon, card = true) {
         value?.let {
+            val measurer = rememberTextMeasurer()
             Text(
                 it,
                 style = Fw.Data.copy(fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight(600)),
-                modifier = Modifier.widthIn(max = 160.dp),
+                modifier = Modifier.layout { measurable, constraints ->
+                    // The row measures its value before its title. After the value come the sign and, with the title's, two gaps.
+                    val room = constraints.maxWidth - measurer.measure(title, CardTitle, maxLines = 1).size.width - (2 * 12 + 18).dp.roundToPx()
+                    val placeable = measurable.measure(constraints.copy(minWidth = 0, maxWidth = room.coerceIn(0, 160.dp.roundToPx())))
+                    layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+                },
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )

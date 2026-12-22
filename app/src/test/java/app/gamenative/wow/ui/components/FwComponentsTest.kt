@@ -11,7 +11,9 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -24,14 +26,18 @@ import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.width
 import app.gamenative.wow.ui.theme.ForeverGoTheme
 import app.gamenative.wow.ui.theme.Fw
 import org.junit.Assert.assertEquals
@@ -145,16 +151,69 @@ class FwComponentsTest {
             ForeverGoTheme {
                 Column {
                     FwSegmented(listOf("Auto", "Touch"), 0, {}, Modifier.width(300.dp))
-                    FwSegmented(listOf("Gamepad-Steuerung", "x"), 0, {}, Modifier.width(150.dp))
+                    FwSegmented(listOf("Gamepad-Steuerung", "Touch-Bedienung"), 0, {}, Modifier.width(150.dp))
                     BasicText("Size 13", style = style.copy(fontSize = 13.sp))
-                    BasicText("Size 11", style = style.copy(fontSize = 11.sp))
+                    BasicText("Size 10.5", style = style.copy(fontSize = 10.5.sp))
                 }
             }
         }
         // The semantics of an auto-sized text report its style from before sizing, so this compares what was laid out.
         fun height(text: String) = rule.onNodeWithText(text, useUnmergedTree = true).getUnclippedBoundsInRoot().height
-        assertTrue(height("Size 13") > height("Size 11"))
+        assertTrue(height("Size 13") > height("Size 10.5"))
         assertEquals(height("Size 13"), height("Auto"))
-        assertEquals(height("Size 11"), height("Gamepad-Steuerung"))
+        assertEquals(height("Size 10.5"), height("Gamepad-Steuerung"))
+    }
+
+    @Test
+    fun aLongSegmentTakesRoomOnlyWhenItWouldBeCut() {
+        val numbers = listOf("30", "40", "60", "120", "144")
+        rule.setContent {
+            ForeverGoTheme {
+                Column {
+                    FwSegmented(listOf("Off") + numbers, 0, {}, Modifier.width(172.dp))
+                    FwSegmented(listOf("Выкл.") + numbers.map { "$it " }, 0, {}, Modifier.width(172.dp))
+                }
+            }
+        }
+        fun width(text: String) = rule.onNodeWithText(text).getUnclippedBoundsInRoot().width.value
+        assertEquals(width("144"), width("Off"), 1f)
+        assertTrue(width("Выкл.") > width("144 ") + 5)
+    }
+
+    @Test
+    fun aLongValueGivesWayToTheTitle() {
+        rule.setContent {
+            ForeverGoTheme {
+                Column(Modifier.width(220.dp)) {
+                    FwNavRow("Controller", {}, value = "Xbox Wireless Controller", icon = Icons.Filled.Keyboard)
+                    FwNavRow("Controllers", {}, icon = Icons.Filled.Keyboard)
+                }
+            }
+        }
+        fun bounds(text: String) = rule.onNodeWithText(text, useUnmergedTree = true).getUnclippedBoundsInRoot()
+        assertEquals(bounds("Controllers").height, bounds("Controller").height)
+        val value = bounds("Xbox Wireless Controller")
+        assertTrue(value.width > 40.dp && value.left >= bounds("Controller").right)
+    }
+
+    @Test
+    fun aTileKeepsItsHeightWithTwoLinesAndGrowsWithLargeText() {
+        var font by mutableStateOf(1f)
+        rule.setContent {
+            CompositionLocalProvider(LocalDensity provides Density(2f, font)) {
+                ForeverGoTheme { FwTile("Круг заклинаний", Icons.Filled.Keyboard, {}, Modifier.width(75.dp)) }
+            }
+        }
+        rule.onNodeWithText("Круг заклинаний").assertHeightIsEqualTo(62.dp)
+        font = 1.5f
+        rule.onNodeWithText("Круг заклинаний").assertHeightIsAtLeast(66.dp)
+    }
+
+    @Test
+    fun aSliderTakesTouchesAboveItsThinTrack() {
+        var value by mutableStateOf(0f)
+        rule.setContent { ForeverGoTheme { FwSlider(value, 0f..10f, 1f, { value = it }, "x", Modifier.width(300.dp).testTag("slider")) } }
+        rule.onNodeWithTag("slider").assertHeightIsAtLeast(44.dp).performTouchInput { click(Offset(120.dp.toPx(), centerY - 20.dp.toPx())) }
+        rule.runOnIdle { assertTrue("$value", value in 4f..6f) }
     }
 }

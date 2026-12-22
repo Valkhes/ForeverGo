@@ -55,6 +55,16 @@ class FpsLimiterUtilsTest {
         }
     }
 
+    // ── fpsLimitChoices ───────────────────────────────────────────────────────
+
+    @Test
+    fun `fpsLimitChoices end at the screen's own rate`() {
+        assertEquals(listOf(30, 40, 60), fpsLimitChoices(60))
+        assertEquals(listOf(30, 40, 60, 90), fpsLimitChoices(90))
+        assertEquals(listOf(30, 40, 60, 120), fpsLimitChoices(120))
+        assertEquals(listOf(30, 40, 60, 120, 144), fpsLimitChoices(144))
+    }
+
     // ── fpsLimiterCurrentIndex ────────────────────────────────────────────────
 
     @Test
