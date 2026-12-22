@@ -5,7 +5,7 @@
     <string name="fw_selector_driver">Driver</string>
     <string name="fw_selector_automatic_for">Automatic, recommended for %1$s</string>
     <string name="fw_selector_your_choice">Your choice. Automatic recommends %1$s.</string>
-    <string name="fw_selector_panvk_fallback">PanVK is checked when you press Play. If the check fails, that launch uses the System driver.</string>
+    <string name="fw_selector_panvk_fallback">PanVK is checked when you press Play. If the check fails, that launch uses the phone\'s own driver.</string>
     <string name="fw_selector_missing">%1$s can\'t be used on this device anymore, so the next launch uses Automatic.</string>
 
     <string name="fw_selector_wrapper_about">Connects the game\'s graphics to the driver. Both wrappers are included in the app.</string>
@@ -39,9 +39,9 @@
     <string name="fw_selector_r4_note">The latest Turnip for your chip. Pick it to get the newest driver updates.</string>
     <string name="fw_selector_rutabaga_note">GameHub\'s Turnip driver, for the newest Snapdragon chips.</string>
     <string name="fw_selector_imported_note">A driver you added yourself.</string>
-    <string name="fw_selector_quest_caution">Turnip drivers run out of memory on Quest 3 and 3S. The System driver is recommended.</string>
-    <string name="fw_selector_722_caution">The Turnip drivers included in the app don\'t detect the Adreno 722. The System driver is recommended.</string>
-    <string name="fw_selector_85x_caution">Turnip V32 doesn\'t support the Adreno 850 or newer. The System driver is recommended.</string>
+    <string name="fw_selector_quest_caution">Turnip drivers run out of memory on Quest 3 and 3S. The phone\'s own driver is recommended.</string>
+    <string name="fw_selector_722_caution">The Turnip drivers included in the app don\'t detect the Adreno 722. The phone\'s own driver is recommended.</string>
+    <string name="fw_selector_85x_caution">Turnip V32 doesn\'t support the Adreno 850 or newer. The phone\'s own driver is recommended.</string>
 
     <string name="fw_selector_unusable">Installed, but not compatible with this device</string>
     <string name="fw_selector_remove_title">Remove this driver?</string>

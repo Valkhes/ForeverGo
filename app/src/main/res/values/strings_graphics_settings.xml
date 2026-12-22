@@ -32,6 +32,7 @@
     <string name="fw_driver_note_patched">Fewer crashes</string>
     <string name="fw_driver_note_first">The first V32 build</string>
     <string name="fw_driver_note_phone">If colors look wrong</string>
+    <string name="fw_driver_note_added">Added by you</string>
     <string name="fw_driver_note_newer">Newer</string>
     <string name="fw_driver_note_newest">Newest</string>
 

@@ -463,7 +463,7 @@ private fun BatteryCards() {
                 TouchSettings.setIdleSeconds(context, next)
             },
             valueLabel = stringResource(R.string.fw_battery_seconds, seconds),
-            modifier = Modifier.weight(2.4f),
+            modifier = Modifier.weight(1.4f),
         )
     }
 }

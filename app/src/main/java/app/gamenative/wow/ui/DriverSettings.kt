@@ -186,7 +186,9 @@ internal fun DriverPage(launcher: LauncherController, onBack: () -> Unit) {
                 }
             },
             onDismiss = { download = null },
-        )
+        ) {
+            releaseLine(build)?.let { Text(it, style = Fw.Data) }
+        }
     }
 
     removing?.let { name ->
@@ -274,14 +276,11 @@ internal fun DriverPage(launcher: LauncherController, onBack: () -> Unit) {
                 add {
                     val receipt = receipts[d.name]
                     val build = optional.firstOrNull { it.sha256 == receipt }
-                    val origin = driverOrigin(d, receipt)
                     // A player's ZIP can carry a catalog name without being that build.
-                    val note = if (origin == DriverOrigin.IMPORTED) stringResource(R.string.fw_selector_imported_note) else driverNote(build?.name ?: d.name)
-                    // The phone's own driver and an added one say in their name or note where they came from.
-                    val from = originLabel(origin).takeIf { origin == DriverOrigin.BUNDLED || origin == DriverOrigin.DOWNLOADED }
+                    val note = if (driverOrigin(d, receipt) == DriverOrigin.IMPORTED) stringResource(R.string.fw_driver_note_added) else driverNote(build?.name ?: d.name)
                     DriverChoice(
                         title = driverTitle(d.name),
-                        line = (listOfNotNull(note, from) + build?.let { buildDetails(it) }.orEmpty()).joinToString(" · "),
+                        line = note,
                         selected = d.name == current,
                         onSelect = { requestDriver(d.name) },
                         onRemove = if (d.added) { { removing = d.name } } else null,
@@ -291,7 +290,7 @@ internal fun DriverPage(launcher: LauncherController, onBack: () -> Unit) {
             val remaining = if (installed == null) emptyList() else optional.filterNot { it.sha256 in receipts.values }
             remaining.forEach { build ->
                 add {
-                    val line = if (installing == build.name) stringResource(R.string.fw_turnip_loading) else (listOf(driverNote(build.name)) + buildDetails(build)).joinToString(" · ")
+                    val line = if (installing == build.name) stringResource(R.string.fw_turnip_loading) else driverNote(build.name)
                     DriverDownload(driverTitle(build.name), line, enabled = installing == null, onClick = { download = build })
                 }
             }

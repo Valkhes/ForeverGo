@@ -33,7 +33,6 @@ import app.gamenative.ui.screen.wow.ADRENO_8XX_DRIVER
 import app.gamenative.ui.screen.wow.DEFAULT_DRIVER
 import app.gamenative.ui.screen.wow.GpuProfile
 import app.gamenative.wow.DriverKind
-import app.gamenative.wow.DriverOrigin
 import app.gamenative.wow.GAMENATIVE_WRAPPER
 import app.gamenative.wow.GraphicsDrivers
 import app.gamenative.wow.GraphicsPlan
@@ -90,28 +89,14 @@ internal fun driverNote(name: String): String = stringResource(
         "Turnip v27.0.0-R1" -> R.string.fw_driver_note_newer
         "Turnip v27.0.0-R4" -> R.string.fw_driver_note_newest
         "Rutabaga-26.10.10" -> R.string.fw_selector_rutabaga_note
-        else -> R.string.fw_selector_imported_note
+        else -> R.string.fw_driver_note_added
     },
 )
 
+/** When a catalog build came out, where that's known. */
 @Composable
-internal fun originLabel(origin: DriverOrigin): String = stringResource(
-    when (origin) {
-        DriverOrigin.BUNDLED -> R.string.fw_selector_bundled
-        DriverOrigin.DOWNLOADED -> R.string.fw_selector_downloaded
-        DriverOrigin.IMPORTED -> R.string.fw_selector_imported
-        DriverOrigin.SYSTEM -> R.string.fw_selector_system
-    },
-)
-
-/** Who published a catalog build and, where it's known, when. */
-@Composable
-internal fun buildDetails(build: TurnipCatalog.Build): List<String> {
-    val date = releaseDate(build.name)?.let {
-        stringResource(R.string.fw_selector_released, it.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)))
-    }
-    return listOfNotNull(stringResource(R.string.fw_turnip_source, build.source), date)
-}
+internal fun releaseLine(build: TurnipCatalog.Build): String? =
+    releaseDate(build.name)?.let { stringResource(R.string.fw_selector_released, it.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM))) }
 
 /** What Play will use, next to what Automatic would pick. */
 @Composable

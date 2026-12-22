@@ -410,10 +410,10 @@
     <string name="fw_wrapper_gamenative">GameNative</string>
     <string name="fw_wrapper_explanation">Automatic uses %1$s with the %2$s driver. You can change either setting independently for your next launch.</string>
     <string name="fw_reset_graphics">Reset wrapper and driver</string>
-    <string name="fw_gpu_experimental">%1$s · Experimental graphics. Automatic uses GameNative with the System driver.</string>
+    <string name="fw_gpu_experimental">%1$s · Experimental graphics. Automatic uses GameNative with the phone\'s own driver.</string>
     <string name="fw_gpu_warning_title">Unverified GPU</string>
     <string name="fw_gpu_unverified">%1$s · The game may crash or display graphics incorrectly on this GPU.</string>
-    <string name="fw_mali_unsupported">%1$s · Automatic uses the System driver. PanVK requires Android 12 or later and a compatible Mali model.</string>
+    <string name="fw_mali_unsupported">%1$s · Automatic uses the phone\'s own driver. PanVK requires Android 12 or later and a compatible Mali model.</string>
     <string name="fw_mali_driver">PanVK is experimental and may restart your device.</string>
     <string name="fw_panvk_experimental">%1$s · Experimental</string>
     <string name="fw_experimental_driver_title">Enable experimental %1$s?</string>
@@ -422,7 +422,7 @@
     <string name="fw_added_driver_warning">This driver runs as code on your phone with ForeverGo\'s access. Use it only if it came from a source you trust.</string>
     <string name="fw_enable_driver">Enable driver</string>
     <string name="fw_panvk_check">Checking PanVK…</string>
-    <string name="fw_panvk_fallback">PanVK could not start. Trying the system driver for this launch.</string>
+    <string name="fw_panvk_fallback">PanVK could not start. Trying the phone\'s own driver for this launch.</string>
     <string name="fw_driver_incompatible">This driver is incompatible with the detected GPU.</string>
     <string name="fw_graphics_driver_system">This device\'s own driver</string>
     <string name="fw_graphics_driver_add">Add a driver (.zip)</string>

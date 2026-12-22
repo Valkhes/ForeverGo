@@ -246,7 +246,7 @@ class GraphicsPaneTest(private val size: String) {
         addDriver()
         show { DriverPage(launcher(), {}) }
         rule.waitUntil(5_000) { rule.onAllNodes(hasText("MyDriver")).fetchSemanticsNodes().isNotEmpty() }
-        rule.onNodeWithText("MyDriver").assert(hasText("A driver you added yourself."))
+        rule.onNodeWithText("MyDriver").assert(hasText("Added by you"))
         click("MyDriver")
         assertNull(GraphicsDrivers.chosen(context))
         rule.onNodeWithText("Cancel").performClick()
@@ -257,7 +257,7 @@ class GraphicsPaneTest(private val size: String) {
         rule.onNodeWithText("Enable driver").performClick()
         rule.waitForIdle()
         assertEquals("MyDriver", GraphicsDrivers.chosen(context))
-        rule.onNode(hasText("MyDriver") and hasText("A driver you added yourself.")).assertIsSelected()
+        rule.onNode(hasText("MyDriver") and hasText("Added by you")).assertIsSelected()
         assertTrue(NextPlay.pending)
     }
 
@@ -278,9 +278,10 @@ class GraphicsPaneTest(private val size: String) {
     fun aDownloadShowsItsSourceAndAsksFirst() {
         show { DriverPage(launcher(), {}) }
         rule.waitUntil(5_000) { rule.onAllNodes(hasText("Turnip V38")).fetchSemanticsNodes().isNotEmpty() }
-        rule.onNodeWithText("Turnip V38").assert(hasText("By StevenMXZ on GitHub", substring = true))
-        click("Turnip V38")
-        rule.onNodeWithText("This adds third-party graphics code", substring = true).assertExists()
+        rule.onNodeWithText("Turnip V41").assert(hasText("Newest"))
+        click("Turnip V41")
+        rule.onNodeWithText("Released", substring = true).assertExists()
+        rule.onNodeWithText("from StevenMXZ on GitHub? This adds third-party graphics code", substring = true).assertExists()
     }
 
     @Test
