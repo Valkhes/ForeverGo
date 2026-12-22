@@ -37,7 +37,7 @@ object FwIcons {
     val Minus by lazy { line("Minus", "M5 12h14") }
     val More by lazy { line("More", "M5 12h.01M12 12h.01M19 12h.01", 3f) }
     val Next by lazy { line("Next", "M9 5l7 7-7 7") }
-    val Paste by lazy { line("Paste", "M7.5 4.5h9a2.5 2.5 0 0 1 2.5 2.5v12a2.5 2.5 0 0 1 -2.5 2.5h-9a2.5 2.5 0 0 1 -2.5 -2.5v-12a2.5 2.5 0 0 1 2.5 -2.5zM9 3h6v3.5H9zM9 12h6M9 16h4") }
+    val Paste by lazy { line("Paste", "M9 4.5H7.5A2.5 2.5 0 0 0 5 7v12a2.5 2.5 0 0 0 2.5 2.5h9A2.5 2.5 0 0 0 19 19V7a2.5 2.5 0 0 0-2.5-2.5H15M10.5 2.5h3A1.5 1.5 0 0 1 15 4v1.5A1.5 1.5 0 0 1 13.5 7h-3A1.5 1.5 0 0 1 9 5.5V4a1.5 1.5 0 0 1 1.5-1.5zM9 12h6M9 16h4") }
     val Phone by lazy { line("Phone", "M9 2.5h6a2.5 2.5 0 0 1 2.5 2.5v14a2.5 2.5 0 0 1 -2.5 2.5h-6a2.5 2.5 0 0 1 -2.5 -2.5v-14a2.5 2.5 0 0 1 2.5 -2.5zM11 18.5h2") }
     val Picture by lazy { line("Picture", "M5.5 4.5h13a2.5 2.5 0 0 1 2.5 2.5v10a2.5 2.5 0 0 1 -2.5 2.5h-13a2.5 2.5 0 0 1 -2.5 -2.5v-10a2.5 2.5 0 0 1 2.5 -2.5zM6.9 9.5a1.6 1.6 0 1 0 3.2 0a1.6 1.6 0 1 0 -3.2 0zM4 17l5-4.5 3.5 3 3.5-4 5 5") }
     val Record by lazy { line("Record", "M3.5 12a8.5 8.5 0 1 0 17 0a8.5 8.5 0 1 0 -17 0zM8.5 12a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0 -7 0z") }
