@@ -9,14 +9,14 @@ class TouchCVarsTest {
     @Test fun replacesWantedLinesAndKeepsTheRest() {
         val wanted = TouchCVars.wanted { it == TouchOption.AUTO_LOOT || it == TouchOption.BAGS || it == TouchOption.COMBINED_BAGS }
         assertEquals(
-            mapOf("GamePadEnable" to "1", "lockActionBars" to "1", "maxFPSBk" to "8") + NAMEPLATES + mapOf("autoLootDefault" to "1", "combinedBags" to "1"),
+            mapOf("GamePadEnable" to "1", "lockActionBars" to "1", "maxFPSBk" to "8", "synchronizeConfig" to "0") + NAMEPLATES + mapOf("autoLootDefault" to "1", "combinedBags" to "1"),
             wanted,
         )
 
         val out = TouchCVars.apply(listOf("SET portal \"EU\"", "SET autolootdefault \"0\"", "SET combinedBags \"0\""), wanted).lines()
         assertTrue(out.contains("SET portal \"EU\""))
         assertTrue(out.contains("SET autoLootDefault \"1\"") && out.contains("SET combinedBags \"1\""))
-        assertFalse(out.any { it.contains("\"0\"") })
+        assertEquals(listOf("SET synchronizeConfig \"0\""), out.filter { it.contains("\"0\"") })
     }
 
     @Test fun backgroundCapIsAlwaysWrittenAndForegroundIsLeftAlone() {
@@ -24,7 +24,7 @@ class TouchCVarsTest {
         assertEquals(listOf("SET maxFPSBk \"8\""), out.filter { it.startsWith("SET maxFPSBk") })
         assertTrue(out.contains("SET maxFPS \"144\""))
         assertFalse(TouchCVars.wanted { true }.containsKey("maxFPS"))
-        assertEquals(mapOf("maxFPSBk" to "8"), TouchCVars.BACKGROUND)
+        assertEquals(mapOf("maxFPSBk" to "8", "synchronizeConfig" to "0"), TouchCVars.ALWAYS)
     }
 
     @Test fun combinedBagsNeedsTheBagsOption() {
@@ -32,7 +32,7 @@ class TouchCVarsTest {
     }
 
     @Test fun padAndLockedBarsAreAlwaysWanted() {
-        assertEquals(mapOf("GamePadEnable" to "1", "lockActionBars" to "1", "maxFPSBk" to "8") + NAMEPLATES, TouchCVars.wanted { false })
+        assertEquals(mapOf("GamePadEnable" to "1", "lockActionBars" to "1", "maxFPSBk" to "8", "synchronizeConfig" to "0") + NAMEPLATES, TouchCVars.wanted { false })
     }
 
     @Test fun interfaceStyleFollowsTheLaunchMode() {
@@ -158,6 +158,22 @@ class TouchCVarsTest {
         val next = TouchCVars.override(wtf, TouchCVars.wanted { false }, snap)
         assertEquals("0", TouchCVars.valuesOf(config.readLines())["autolootdefault"])
         assertFalse(next.getValue("Config.wtf").containsKey("autoLootDefault"))
+        wtf.deleteRecursively()
+    }
+
+    @Test fun thePhoneNeverSavesItsSettingsToTheServerAndLeavesTheCameraToTheAddon() {
+        assertTrue(TouchCVars.wanted { true }.keys.none { it.startsWith("cameraSmooth") })
+        val wtf = createTempDir()
+        val config = java.io.File(wtf, "Config.wtf").apply { writeText("SET synchronizeConfig \"1\"\nSET cameraSmoothStyle \"0\"\n") }
+        // An update from a version that wrote the camera: its line goes, and the close must not put a default back over the PC's choice.
+        val snap = TouchCVars.override(wtf, TouchCVars.wanted { true }, mapOf("Config.wtf" to mapOf("cameraSmoothStyle" to null)))
+        assertEquals("0", TouchCVars.valuesOf(config.readLines())["synchronizeconfig"])
+        assertFalse(TouchCVars.valuesOf(config.readLines()).containsKey("camerasmoothstyle"))
+        assertFalse(TouchCVars.originals(snap).keys.any { it == "cameraSmoothStyle" || it == "synchronizeConfig" })
+
+        // Still off after the game ended and with touch off.
+        TouchCVars.restore(wtf, snap)
+        assertEquals("0", TouchCVars.valuesOf(config.readLines())["synchronizeconfig"])
         wtf.deleteRecursively()
     }
 

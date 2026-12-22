@@ -5,6 +5,9 @@ if not (ns and ns.app) then return end
 -- seen once the page is opened (ns.db.whatsNewSeen); until then spec.badge() is true for the tab's "new" marker. A version
 -- with no items is never new.
 local NEWS = {
+	{ version = "0.5.4", date = "2026-12-22", items = {
+		"Playing on the phone no longer changes your game options on the PC.",
+	} },
 	{ version = "0.5.3", date = "2026-12-21", items = {
 		"Hold the menu button to open the game menu. The Game menu action works now.",
 		"Enchants, Disenchant, stones and poisons open your bags and character screen.",

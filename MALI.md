@@ -28,4 +28,4 @@ The app includes JimVulkan's unmodified [PanVK r10](https://github.com/JimVulkan
 
 Follow the [device testing checklist](CONTRIBUTING.md) or [give the full procedure to an AI assistant](https://raw.githubusercontent.com/racha/ForeverGo/main/DEVICE-AGENT.md). Include the driver reported by DXVK, even if it says unverified. If a test froze or restarted your phone, stop there and report the last step.
 
-Post in the [ForeverGo Discord](https://discord.gg/dxD5qAEGK) with your phone model, GPU, Android version, wrapper, driver and how far you got. Leave out account details, login codes and character names.
+Post in the [ForeverGo Discord](https://discord.gg/CZVhmYg8qa) with your phone model, GPU, Android version, wrapper, driver and how far you got. Leave out account details, login codes and character names.

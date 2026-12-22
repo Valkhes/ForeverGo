@@ -687,7 +687,7 @@
     <string name="fw_game_session_text">Game is still running</string>
     <string name="fw_game_session_exit">Exit game</string>
     <string name="fw_closing_title">Saving and closing</string>
-    <string name="fw_closing_message">The game is saving your settings and addons. This can take up to 30 seconds.</string>
+    <string name="fw_closing_message">Saving your settings and addons. This usually takes about 15 seconds.</string>
     <string name="fw_closing_now">Close now</string>
     <string name="fw_closing_notification_title">Safely exiting…</string>
     <string name="fw_closing_notification_text">Saving your game, about 15 seconds</string>
@@ -905,6 +905,8 @@
     <string name="fw_preset_apply">Apply</string>
     <string name="fw_preset_apply_and_play">Apply &amp; Play</string>
     <string name="fw_preset_skip">Skip</string>
+    <string name="fw_render_scale">Render scale</string>
+    <string name="fw_render_scale_applied">Render scale applied. It takes effect on the next launch.</string>
     <string name="fw_preset_applied">Preset applied. It takes effect on the next launch.</string>
     <string name="fw_preset_failed">Couldn\'t save the preset. Your game settings haven\'t changed.</string>
     <string name="fw_low_ram_warning_title">Low memory</string>
