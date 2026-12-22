@@ -44,6 +44,10 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import app.gamenative.PrefManager
+import app.gamenative.events.AndroidEvent
+import app.gamenative.PluviaApp
+import android.os.SystemClock
+import android.view.KeyEvent
 import app.gamenative.ui.theme.PluviaTheme
 import app.gamenative.ui.util.ScreenEffectsConfig
 import app.gamenative.wow.touch.Control
@@ -52,6 +56,7 @@ import app.gamenative.wow.touch.TouchSession
 import app.gamenative.wow.touch.TouchSettings
 import app.gamenative.wow.touch.TouchSink
 import app.gamenative.wow.touch.UiMode
+import app.gamenative.wow.ui.BackPressGuard
 import com.winlator.container.Container
 import com.winlator.renderer.EffectComposer
 import com.winlator.renderer.GLRenderer
@@ -60,6 +65,7 @@ import com.winlator.widget.XServerViewGL
 import com.winlator.winhandler.ProcessInfo
 import io.mockk.mockk
 import io.mockk.verify
+import java.time.Duration
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -73,6 +79,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowSystemClock
 
 @OptIn(ExperimentalTestApi::class)
 @RunWith(RobolectricTestRunner::class)
@@ -100,12 +107,19 @@ open class QuickMenuTest {
     private lateinit var input: InputModeManager
     private lateinit var back: OnBackPressedDispatcher
 
+    private companion object {
+        var clock = 0L
+    }
+
     private fun text(label: String) = rule.onNodeWithText(label)
     private fun icon(label: String) = rule.onNodeWithContentDescription(label)
     private fun assertOnMain() = text("Paste").assertExists()
 
     @Before
     fun setUp() {
+        // The guard outlives a test, and the clock starts over: without this a Back counts as one of the test before.
+        clock += 10
+        ShadowSystemClock.advanceBy(Duration.ofSeconds(clock))
         PrefManager.init(context)
         TouchSession.attach(context, sink)
     }
@@ -177,6 +191,23 @@ open class QuickMenuTest {
 
         goBack()
         assertEquals(1, dismissed)
+    }
+
+    @Test
+    fun backAsAKeyAlsoGoesUpOneLevel() {
+        show()
+        text("More").performClick()
+        text("Running programs").performClick()
+        fun pressBack() = rule.runOnIdle {
+            PluviaApp.events.emit(AndroidEvent.KeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_BACK))) { it.any { used -> used } }.also { BackPressGuard.onKeyUp(SystemClock.uptimeMillis()) } == true
+        }
+
+        assertTrue(pressBack())
+        text("Report a problem").assertExists()
+        assertTrue(pressBack())
+        assertOnMain()
+        assertFalse("the game screen closes the menu", pressBack())
+        assertEquals(0, dismissed)
     }
 
     @Test

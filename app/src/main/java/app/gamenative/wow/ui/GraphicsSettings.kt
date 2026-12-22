@@ -249,7 +249,8 @@ private fun PresetCards(launcher: LauncherController, onApplied: () -> Unit) {
     var failed by remember { mutableStateOf(false) }
 
     fun apply(preset: GraphicsPreset) {
-        if (applying) return
+        // The picked one again would undo what the player changed in the game since.
+        if (applying || (preset == picked && !failed)) return
         applying = true
         launcher.applyGraphicsPreset(preset) {
             applying = false

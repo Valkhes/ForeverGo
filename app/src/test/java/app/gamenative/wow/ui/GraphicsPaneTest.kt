@@ -161,6 +161,13 @@ class GraphicsPaneTest(private val size: String) {
         rule.waitUntil(5_000) { NextPlay.pending }
         val root = File(launcher.gamePath)
         assertEquals(0.85f, GameGraphicsPresets.renderScale(context, root, launcher.files.product!!), 0f)
+
+        NextPlay.pending = false
+        click("Fast")
+        Thread.sleep(300)
+        rule.waitForIdle()
+        assertFalse("the picked preset again changes nothing", NextPlay.pending)
+        assertEquals(0.85f, GameGraphicsPresets.renderScale(context, root, launcher.files.product!!), 0f)
     }
 
     @Test

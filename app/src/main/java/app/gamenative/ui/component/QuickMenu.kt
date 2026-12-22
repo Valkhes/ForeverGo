@@ -23,6 +23,10 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import app.gamenative.events.AndroidEvent
+import app.gamenative.PluviaApp
+import androidx.compose.runtime.DisposableEffect
+import android.view.KeyEvent
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -226,6 +230,18 @@ fun QuickMenu(
 
     BackHandler(enabled = isVisible) {
         if (BackPressGuard.onCallback(SystemClock.uptimeMillis())) goBack()
+    }
+
+    // Back as a key goes past the dispatcher, straight to the game screen, which closes the whole menu.
+    val onPage = isVisible && page != QuickMenuPage.MAIN
+    DisposableEffect(onPage) {
+        val onKey: (AndroidEvent.KeyEvent) -> Boolean = { (event) ->
+            val isBack = event.keyCode == KeyEvent.KEYCODE_BACK && event.action == KeyEvent.ACTION_DOWN
+            if (isBack && BackPressGuard.onKeyDown(SystemClock.uptimeMillis(), event.repeatCount)) goBack()
+            isBack
+        }
+        if (onPage) PluviaApp.events.on<AndroidEvent.KeyEvent, Boolean>(onKey)
+        onDispose { PluviaApp.events.off<AndroidEvent.KeyEvent, Boolean>(onKey) }
     }
 
     // By touch no control takes focus, so the panel does: the open menu gets the keys, and the phone keyboard closes.
