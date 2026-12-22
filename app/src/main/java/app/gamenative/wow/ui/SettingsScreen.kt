@@ -42,7 +42,6 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 
 import app.gamenative.R
 import app.gamenative.wow.ui.theme.Fw
-import app.gamenative.wow.product.WowProduct
 import app.gamenative.wow.ui.components.fwFocus
 import app.gamenative.wow.ui.components.FwSettingRow
 
@@ -64,6 +63,9 @@ private enum class SettingsPane(@StringRes val label: Int) {
     About(R.string.fw_about),
 }
 
+/** The pages a category opens. TOUCH, DEVICE_REPORT and APP_LANGUAGE take the whole screen, the others the space beside the categories. */
+internal enum class SettingsPage { DRIVER, FRAME_GEN, TOUCH, GESTURES, CONTROLLER, KEYBOARD, GAME_LANGUAGE, BACKUPS, STORAGE_COPY, STORAGE_COPIES, DEVICE_REPORT, APP_LANGUAGE, CREDITS }
+
 @Composable
 fun SettingsScreen(
     launcher: LauncherController,
@@ -71,25 +73,18 @@ fun SettingsScreen(
     onOpenControllerTest: () -> Unit = {},
     onShowTour: () -> Unit = {},
 ) {
-    var touchPage by rememberSaveable { mutableStateOf(false) }
-    BackHandler(enabled = touchPage) { touchPage = false }
-    var deviceTestPage by rememberSaveable { mutableStateOf(false) }
-    BackHandler(enabled = deviceTestPage) { deviceTestPage = false }
-    var languagePage by rememberSaveable { mutableStateOf(false) }
-    BackHandler(enabled = languagePage) { languagePage = false }
+    var page by rememberSaveable { mutableStateOf<SettingsPage?>(null) }
+    BackHandler(enabled = page != null) { page = null }
     var selectedName by rememberSaveable { mutableStateOf(SettingsPane.App.name) }
     val panes = SettingsPane.entries
     val selected = panes.firstOrNull { it.name == selectedName } ?: panes.first()
     val paneWidth = if (LocalConfiguration.current.screenWidthDp < 720) 140.dp else 168.dp
     Column(Modifier.fillMaxSize().background(Fw.Ground)) {
-        if (touchPage) {
-            TouchControlsPage(onClose = { touchPage = false })
-        } else if (deviceTestPage) {
-            DeviceTestPage(onClose = { deviceTestPage = false })
-        } else if (languagePage) {
-            AppLanguagePage(onClose = { languagePage = false })
-        } else {
-            Row(Modifier.fillMaxSize()) {
+        when (page) {
+            SettingsPage.TOUCH -> TouchControlsPage(onClose = { page = null })
+            SettingsPage.DEVICE_REPORT -> DeviceTestPage(onClose = { page = null })
+            SettingsPage.APP_LANGUAGE -> AppLanguagePage(onClose = { page = null })
+            else -> Row(Modifier.fillMaxSize()) {
                 Column(Modifier.width(paneWidth).fillMaxHeight().padding(horizontal = 8.dp, vertical = 12.dp)) {
                     Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(
@@ -106,64 +101,78 @@ fun SettingsScreen(
                                 label = stringResource(pane.label),
                                 selected = pane == selected,
                                 dot = pane == SettingsPane.App && launcher.appUpdate != null,
-                                onClick = { selectedName = pane.name },
+                                onClick = {
+                                    selectedName = pane.name
+                                    page = null
+                                },
                             )
                         }
                     }
                 }
                 Box(Modifier.width(1.dp).fillMaxHeight().background(Fw.Rule))
                 val scroll = rememberScrollState()
-                LaunchedEffect(selected.name) { scroll.scrollTo(0) }
+                LaunchedEffect(selected.name, page) { scroll.scrollTo(0) }
                 Column(
                     Modifier.weight(1f).fillMaxHeight().verticalScroll(scroll).padding(horizontal = 20.dp, vertical = 16.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
-                    when (selected) {
-                        SettingsPane.App -> {
-                            AppSection(launcher)
-                            StartOnOpenRow()
-                            AppLanguageRow(onOpen = { languagePage = true })
-                        }
-                        SettingsPane.Game -> {
-                            RegionSection(launcher)
-                            LanguageSection(launcher)
-                        }
-                        SettingsPane.Storage -> StorageSection(launcher)
-                        SettingsPane.Controls -> {
-                            ControlsSection()
-                            PhysicalKeyboardSection()
-                            MicrophoneSection()
-                            PaddlesSection()
-                            FwSettingRow(
-                                title = stringResource(R.string.fw_touch_controls),
-                                subtitle = stringResource(R.string.fw_touch_controls_subtitle),
-                                onClick = { touchPage = true },
-                            ) {
-                                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = Fw.Ash)
+                    when (page) {
+                        SettingsPage.DRIVER -> DriverPage(launcher, onBack = { page = null })
+                        SettingsPage.FRAME_GEN -> FrameGenerationPage(launcher, onBack = { page = null })
+                        null -> when (selected) {
+                            SettingsPane.App -> {
+                                AppSection(launcher)
+                                StartOnOpenRow()
+                                AppLanguageRow(onOpen = { page = SettingsPage.APP_LANGUAGE })
                             }
-                            FwSettingRow(title = stringResource(R.string.fw_tour_again), onClick = onShowTour)
-                            FwSection(stringResource(R.string.fw_device)) {
-                                Text(stringResource(R.string.fw_gpu_profile, launcher.gpu.edition), style = Fw.Data)
+                            SettingsPane.Game -> {
+                                RegionSection(launcher)
+                                LanguageSection(launcher)
+                            }
+                            SettingsPane.Storage -> StorageSection(launcher)
+                            SettingsPane.Controls -> {
+                                ControlsSection()
+                                PhysicalKeyboardSection()
+                                MicrophoneSection()
+                                PaddlesSection()
+                                FwSettingRow(
+                                    title = stringResource(R.string.fw_touch_controls),
+                                    subtitle = stringResource(R.string.fw_touch_controls_subtitle),
+                                    onClick = { page = SettingsPage.TOUCH },
+                                ) {
+                                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = Fw.Ash)
+                                }
+                                FwSettingRow(title = stringResource(R.string.fw_tour_again), onClick = onShowTour)
+                                FwSection(stringResource(R.string.fw_device)) {
+                                    Text(stringResource(R.string.fw_gpu_profile, launcher.gpu.edition), style = Fw.Data)
+                                }
+                            }
+                            SettingsPane.Graphics -> GraphicsPane(launcher, onOpen = { page = it })
+                            SettingsPane.Troubleshooting -> {
+                                TroubleshootingSection(launcher, onOpenControllerTest, onOpenDeviceTest = { page = SettingsPage.DEVICE_REPORT })
+                                LayoutBackupSection(launcher)
+                            }
+                            SettingsPane.About -> {
+                                AboutSection()
                             }
                         }
-                        SettingsPane.Graphics -> {
-                            if (launcher.files.product != WowProduct.RETAIL) GamePresetSection(launcher)
-                            WrapperAndDriverSection(launcher)
-                            ResolutionSection(launcher)
-                            FrameGenerationSection(launcher.gpu)
-                            BatterySaverSection()
-                        }
-                        SettingsPane.Troubleshooting -> {
-                            TroubleshootingSection(launcher, onOpenControllerTest, onOpenDeviceTest = { deviceTestPage = true })
-                            LayoutBackupSection(launcher)
-                        }
-                        SettingsPane.About -> {
-                            AboutSection()
-                        }
+                        else -> Unit
                     }
                 }
             }
         }
+    }
+}
+
+/** The top of a page beside the categories. */
+@Composable
+internal fun SettingsPageHeader(title: String, onBack: () -> Unit, action: @Composable () -> Unit = {}) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 44.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        SettingsBackButton(onBack)
+
+        Text(title, style = Fw.Title.copy(fontSize = 18.sp), modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+
+        action()
     }
 }
 

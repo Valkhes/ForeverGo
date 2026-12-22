@@ -43,6 +43,7 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 
 import app.gamenative.R
 import app.gamenative.wow.ui.theme.Fw
+import app.gamenative.wow.product.WowProduct
 import app.gamenative.wow.FrameGenEngine
 import app.gamenative.wow.FrameGeneration
 import app.gamenative.wow.GameGraphicsPresets
@@ -63,6 +64,23 @@ import app.gamenative.wow.ui.components.FwButtonKind
 import app.gamenative.wow.ui.components.FwSettingRow
 import app.gamenative.ui.screen.wow.GpuProfile
 import app.gamenative.ui.screen.wow.fitScreenSizeToWindow
+
+/** Settings, Graphics. */
+@Composable
+internal fun GraphicsPane(launcher: LauncherController, onOpen: (SettingsPage) -> Unit) {
+    if (launcher.files.product != WowProduct.RETAIL) GamePresetSection(launcher)
+    WrapperAndDriverSection(launcher)
+    ResolutionSection(launcher)
+    FrameGenerationSection(launcher.gpu)
+    BatterySaverSection()
+}
+
+/** Settings, Graphics, Frame generation. */
+@Composable
+internal fun FrameGenerationPage(launcher: LauncherController, onBack: () -> Unit) {
+    SettingsPageHeader(stringResource(R.string.fw_frame_generation), onBack)
+    FrameGenerationSection(launcher.gpu)
+}
 
 @Composable
 private fun presetTitle(preset: GraphicsPreset): String = stringResource(
@@ -161,7 +179,7 @@ private fun RenderScaleRow(launcher: LauncherController, changes: Int, onDone: (
 }
 
 @Composable
-internal fun GamePresetSection(launcher: LauncherController) {
+private fun GamePresetSection(launcher: LauncherController) {
     val context = LocalContext.current
     var showDialog by remember { mutableStateOf(false) }
     var appliedPreset by remember { mutableStateOf(GameGraphicsPresets.lastApplied(context)) }
@@ -217,7 +235,7 @@ internal fun GamePresetSection(launcher: LauncherController) {
 
 /** Settings, Resolution: the game's screen size, from the device profile or picked here. */
 @Composable
-internal fun ResolutionSection(launcher: LauncherController) {
+private fun ResolutionSection(launcher: LauncherController) {
     val context = LocalContext.current
     var current by remember { mutableStateOf(RenderSizes.selected) }
     FwSection(stringResource(R.string.fw_resolution)) {
@@ -240,7 +258,7 @@ internal fun ResolutionSection(launcher: LauncherController) {
 
 /** Settings, Frame generation: on or off, the engine, and for LSFG the player's own Lossless.dll. */
 @Composable
-internal fun FrameGenerationSection(gpu: GpuProfile) {
+private fun FrameGenerationSection(gpu: GpuProfile) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var hasDll by remember { mutableStateOf(FrameGeneration.hasDll(context)) }
@@ -314,7 +332,7 @@ internal fun FrameGenerationSection(gpu: GpuProfile) {
 }
 
 @Composable
-internal fun BatterySaverSection() {
+private fun BatterySaverSection() {
     val context = LocalContext.current
     var on by remember { mutableStateOf(TouchSettings.batterySaver(context)) }
     var seconds by remember { mutableStateOf(TouchSettings.idleSeconds(context)) }

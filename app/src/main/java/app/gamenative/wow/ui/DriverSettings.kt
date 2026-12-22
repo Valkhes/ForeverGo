@@ -61,6 +61,13 @@ private fun readInstalledDrivers(context: Context, gpu: GpuProfile): InstalledDr
     return InstalledDrivers(usable, unusable, receipts)
 }
 
+/** Settings, Graphics, Driver. */
+@Composable
+internal fun DriverPage(launcher: LauncherController, onBack: () -> Unit) {
+    SettingsPageHeader(stringResource(R.string.fw_selector_driver), onBack)
+    WrapperAndDriverSection(launcher)
+}
+
 @Composable
 internal fun WrapperAndDriverSection(launcher: LauncherController) {
     val context = LocalContext.current
