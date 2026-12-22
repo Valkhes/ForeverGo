@@ -32,9 +32,6 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicText
-import androidx.compose.foundation.text.TextAutoSize
-import androidx.compose.foundation.text.modifiers.TextAutoSizeLayoutScope
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -49,8 +46,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.key as groupKey
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -76,20 +75,30 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.layout.IntrinsicMeasurable
+import androidx.compose.ui.layout.IntrinsicMeasureScope
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.Measurable
+import androidx.compose.ui.layout.MeasurePolicy
+import androidx.compose.ui.layout.MeasureResult
+import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.getTextLayoutResult
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
@@ -101,6 +110,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.DialogProperties
 import app.gamenative.R
 import app.gamenative.wow.ui.theme.Fw
+import kotlin.math.ceil
 import kotlin.math.roundToInt
 
 private val RowShape = RoundedCornerShape(6.dp)
@@ -440,19 +450,48 @@ fun FwCheckbox(label: String, checked: Boolean, onCheckedChange: (Boolean) -> Un
 }
 
 /**
- * From [max] down to 10.5 sp before a line ellipsises or a word breaks in two. Larger phone text may shrink on to what 10.5 sp is
- * at the normal size: a narrow control can't grow with it. With an ellipsis, StepBased of Compose 1.8.0-beta01 stops one step
- * above its minimum, room or not.
+ * Text from the size of [style] down to 10.5 sp before a line ellipsises or a word breaks in two. Larger phone text may shrink on
+ * to what 10.5 sp is at the normal size: a narrow control can't grow with it. Measured and drawn here, because BasicText only
+ * sizes its text itself from Compose foundation 1.8, and the release build has 1.7.
  */
-data class ShrinkToFit(val max: TextUnit) : TextAutoSize {
-    override fun TextAutoSizeLayoutScope.getFontSize(constraints: Constraints, text: AnnotatedString): TextUnit {
-        val smallest = minOf(10.5f, 10.5f / fontScale)
-        val sizes = generateSequence(max.value) { it - 0.5f }.takeWhile { it > smallest } + smallest
-        val whole = sizes.map { performLayout(constraints, text, it.sp) to it }.firstOrNull { (layout) ->
-            !layout.hasVisualOverflow && (0 until layout.lineCount - 1).none { text[layout.getLineEnd(it) - 1].isLetterOrDigit() }
+@Composable
+fun ShrinkText(text: String, style: TextStyle, modifier: Modifier = Modifier, maxLines: Int = 1) {
+    val measurer = rememberTextMeasurer()
+    val fontScale = LocalDensity.current.fontScale
+    var shown by remember { mutableStateOf<TextLayoutResult?>(null) }
+    val policy = remember(measurer, text, style, maxLines, fontScale) {
+        object : MeasurePolicy {
+            private fun at(size: Float, constraints: Constraints) = measurer.measure(text, style.copy(fontSize = size.sp), TextOverflow.Ellipsis, maxLines = maxLines, constraints = constraints)
+
+            private fun fit(constraints: Constraints): TextLayoutResult {
+                val smallest = minOf(10.5f, 10.5f / fontScale)
+                val sizes = generateSequence(style.fontSize.value) { it - 0.5f }.takeWhile { it > smallest } + smallest
+                val whole = sizes.map { at(it, constraints) }.firstOrNull { layout ->
+                    !layout.hasVisualOverflow && (0 until layout.lineCount - 1).none { text[layout.getLineEnd(it) - 1].isLetterOrDigit() }
+                }
+                return whole ?: at(smallest, constraints)
+            }
+
+            override fun MeasureScope.measure(measurables: List<Measurable>, constraints: Constraints): MeasureResult {
+                val fitted = fit(constraints)
+                shown = fitted
+                return layout(fitted.size.width, fitted.size.height) {}
+            }
+
+            override fun IntrinsicMeasureScope.minIntrinsicWidth(measurables: List<IntrinsicMeasurable>, height: Int) = ceil(at(style.fontSize.value, Constraints()).multiParagraph.minIntrinsicWidth).toInt()
+
+            override fun IntrinsicMeasureScope.maxIntrinsicWidth(measurables: List<IntrinsicMeasurable>, height: Int) = ceil(at(style.fontSize.value, Constraints()).multiParagraph.maxIntrinsicWidth).toInt()
+
+            override fun IntrinsicMeasureScope.minIntrinsicHeight(measurables: List<IntrinsicMeasurable>, width: Int) = fit(Constraints(maxWidth = width)).size.height
+
+            override fun IntrinsicMeasureScope.maxIntrinsicHeight(measurables: List<IntrinsicMeasurable>, width: Int) = minIntrinsicHeight(measurables, width)
         }
-        return (whole?.second ?: smallest).sp
     }
+    val semantics = Modifier.semantics {
+        this.text = AnnotatedString(text)
+        getTextLayoutResult { results -> shown?.let(results::add) ?: false }
+    }
+    Layout(modifier.then(semantics).drawBehind { shown?.let { drawText(it) } }, policy)
 }
 
 /**
@@ -477,13 +516,7 @@ fun FwSegmented(options: List<String>, selected: Int, onSelect: (Int) -> Unit, m
                         .padding(horizontal = 2.dp),
                     contentAlignment = Alignment.Center,
                 ) {
-                    BasicText(
-                        option,
-                        style = Fw.Heading.copy(fontSize = 13.sp, lineHeight = 16.sp, color = if (on) Fw.BrassInk else Fw.Bone),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        autoSize = ShrinkToFit(13.sp),
-                    )
+                    ShrinkText(option, Fw.Heading.copy(fontSize = 13.sp, lineHeight = 16.sp, color = if (on) Fw.BrassInk else Fw.Bone))
                 }
             }
         }
@@ -503,12 +536,10 @@ fun FwSegmented(options: List<String>, selected: Int, onSelect: (Int) -> Unit, m
 
 /** The name under an icon: a second line for a second word, and smaller before a word is cut. */
 @Composable
-fun FwIconLabel(text: String, color: Color) = BasicText(
+fun FwIconLabel(text: String, color: Color) = ShrinkText(
     text,
     style = Fw.Heading.copy(fontSize = 12.sp, lineHeight = 14.sp, color = color, textAlign = TextAlign.Center),
     maxLines = if (' ' in text) 2 else 1,
-    overflow = TextOverflow.Ellipsis,
-    autoSize = ShrinkToFit(12.sp),
 )
 
 /** A square of a quick grid. [on] makes it a switch; null makes it a button. It grows with larger text. */
@@ -566,7 +597,7 @@ fun FwPickCard(
     if (tall) {
         Column(card, verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically), horizontalAlignment = Alignment.CenterHorizontally) {
             icon?.let { Icon(it, contentDescription = null, tint = ink, modifier = Modifier.padding(bottom = 4.dp).size(26.dp)) }
-            BasicText(title, style = titleStyle, maxLines = 1, overflow = TextOverflow.Ellipsis, autoSize = ShrinkToFit(titleSize))
+            ShrinkText(title, titleStyle)
             line?.let { Text(it, style = small, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis) }
         }
         return

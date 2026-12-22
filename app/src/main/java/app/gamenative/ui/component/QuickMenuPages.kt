@@ -21,7 +21,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -85,7 +84,7 @@ import app.gamenative.wow.ui.components.FwSegmented
 import app.gamenative.wow.ui.components.FwSettingRow
 import app.gamenative.wow.ui.components.FwSlider
 import app.gamenative.wow.ui.components.FwSwitch
-import app.gamenative.wow.ui.components.ShrinkToFit
+import app.gamenative.wow.ui.components.ShrinkText
 import app.gamenative.wow.ui.components.fwFocus
 import app.gamenative.wow.ui.theme.Fw
 import com.winlator.container.Container
@@ -144,7 +143,7 @@ internal fun QuickMenuIconButton(icon: ImageVector, description: String, onClick
 internal fun QuickMenuLine(label: String, note: String? = null, labelWidth: Dp = 92.dp, content: @Composable RowScope.() -> Unit) {
     Row(Modifier.fillMaxWidth().heightIn(min = 44.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Column(Modifier.width(labelWidth)) {
-            BasicText(label, style = Fw.Heading.copy(fontSize = 14.sp, lineHeight = 18.sp), maxLines = if (' ' in label) 2 else 1, overflow = TextOverflow.Ellipsis, autoSize = ShrinkToFit(14.sp))
+            ShrinkText(label, Fw.Heading.copy(fontSize = 14.sp, lineHeight = 18.sp), maxLines = if (' ' in label) 2 else 1)
             note?.let { Text(it, style = Fw.Data.copy(lineHeight = 16.sp)) }
         }
         content()

@@ -15,7 +15,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
-import app.gamenative.wow.ui.components.ShrinkToFit
+import app.gamenative.wow.ui.components.ShrinkText
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.semantics.heading
@@ -40,7 +40,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.foundation.layout.heightIn
@@ -53,7 +52,6 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.platform.LocalFocusManager
@@ -250,14 +248,7 @@ private fun SettingsColumn(
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             SettingsBackButton(onBack)
 
-            BasicText(
-                stringResource(R.string.fw_settings),
-                style = title,
-                modifier = Modifier.weight(1f).semantics { heading() },
-                softWrap = false,
-                maxLines = 1,
-                autoSize = TextAutoSize.StepBased(minFontSize = smallest, maxFontSize = 18.sp, stepSize = 1.sp),
-            )
+            ShrinkText(stringResource(R.string.fw_settings), title, Modifier.weight(1f).semantics { heading() })
 
             TipsButton(tips, onTips)
         }
@@ -438,14 +429,7 @@ private fun SettingsCategoryButton(pane: SettingsPane, selected: Boolean, narrow
         Icon(pane.icon, contentDescription = null, tint = ink, modifier = Modifier.size(20.dp))
 
         val size = if (narrow) 14.sp else 15.sp
-        BasicText(
-            stringResource(pane.label),
-            style = Fw.Heading.copy(fontSize = size, lineHeight = 18.sp, color = ink),
-            modifier = Modifier.weight(1f),
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            autoSize = ShrinkToFit(size),
-        )
+        ShrinkText(stringResource(pane.label), Fw.Heading.copy(fontSize = size, lineHeight = 18.sp, color = ink), Modifier.weight(1f), maxLines = 2)
 
         if (updateVersion == null) return@Row
         val news = stringResource(R.string.fw_version_1_s_is_available, updateVersion)
