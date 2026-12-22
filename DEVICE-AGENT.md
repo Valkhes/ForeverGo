@@ -80,7 +80,7 @@ Model names as of December 2026. They change often and depend on the plan, so ta
 
 | Tool | Brain | Workhorse | Notes |
 | --- | --- | --- | --- |
-| Claude Code (Anthropic) | Claude Fable 5.2 or Claude Opus 5.5 | Claude Opus 5.5 at medium effort, or Claude Sonnet 5.5 | What we use: Fable for plans and reviews, Opus for the work. |
+| Claude Code (Anthropic) | Claude Fable 5.2 or Claude Opus 5.6 | Claude Opus 5.6 at medium effort, or Claude Sonnet 5.5 | What we use: Fable for plans and reviews, Opus for the work. |
 | Codex CLI or ChatGPT with Codex (OpenAI) | GPT-6.3 Astra | GPT-6.2 Sol or GPT-6.1 Sol | What we use for second reviews: Astra. GPT-6 Luna is the low-cost tier; we haven't run this guide with it. |
 | Antigravity CLI (Google) | Gemini Carbon or Neon, on plans that include them | Gemini Helium or Hydrogen | Not tried by us. Google moved individual accounts from Gemini CLI to Antigravity CLI on 18 June 2026; Gemini CLI still works with enterprise licences and paid API keys. |
 | Other agents (Cursor, Copilot, open models) | The strongest model offered | A mid-tier one | Not tried by us. |
