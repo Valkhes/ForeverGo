@@ -101,7 +101,7 @@
     <string name="fw_cool_down_tip">Încetinește telefonul încins</string>
     <string name="fw_idle_saver">Economie în repaus</string>
     <string name="fw_idle_saver_tip">O atingere îl trezește</string>
-    <string name="fw_driver_tip">Pentru blocări sau erori</string>
+    <string name="fw_driver_tip">Dacă WoW cade</string>
     <string name="fw_driver_reset_all">Resetează tot</string>
     <string name="fw_driver_phone">Driverul telefonului</string>
     <string name="fw_driver_v32_first">Turnip V32 original</string>

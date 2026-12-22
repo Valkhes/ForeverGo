@@ -101,7 +101,7 @@
     <string name="fw_cool_down_tip">Sænker tempoet ved varme</string>
     <string name="fw_idle_saver">Spar strøm ved pause</string>
     <string name="fw_idle_saver_tip">Et tryk vækker den</string>
-    <string name="fw_driver_tip">Ved nedbrud eller grafikfejl</string>
+    <string name="fw_driver_tip">Hvis WoW går ned</string>
     <string name="fw_driver_reset_all">Nulstil alt</string>
     <string name="fw_driver_phone">Telefonens egen driver</string>
     <string name="fw_driver_v32_first">Turnip V32 original</string>

@@ -101,7 +101,7 @@
     <string name="fw_cool_down_tip">Zwalnia gorący telefon</string>
     <string name="fw_idle_saver">Oszczędzanie w bezczynności</string>
     <string name="fw_idle_saver_tip">Dotyk go wybudza</string>
-    <string name="fw_driver_tip">Na awarie i błędy grafiki</string>
+    <string name="fw_driver_tip">Gdy WoW pada</string>
     <string name="fw_driver_reset_all">Resetuj wszystko</string>
     <string name="fw_driver_phone">Sterownik telefonu</string>
     <string name="fw_driver_v32_first">Turnip V32 oryginalny</string>

@@ -101,7 +101,7 @@
     <string name="fw_cool_down_tip">Притормаживает горячий телефон</string>
     <string name="fw_idle_saver">Экономить в простое</string>
     <string name="fw_idle_saver_tip">Касание будит игру</string>
-    <string name="fw_driver_tip">При вылетах и артефактах</string>
+    <string name="fw_driver_tip">Если WoW вылетает</string>
     <string name="fw_driver_reset_all">Сбросить всё</string>
     <string name="fw_driver_phone">Драйвер телефона</string>
     <string name="fw_driver_v32_first">Turnip V32 оригинал</string>

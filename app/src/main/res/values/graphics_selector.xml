@@ -27,5 +27,5 @@
     <string name="fw_selector_wrong_architecture">This driver isn\'t built for 64-bit ARM, so it can\'t run here.</string>
     <string name="fw_selector_wrong_page_size">This driver doesn\'t support this device\'s memory page size.</string>
     <string name="fw_selector_reset">Reset all graphics options</string>
-    <string name="fw_selector_reset_note">Sets the wrapper, driver and advanced options back to Automatic. Installed drivers are kept. LSFG goes back to Native.</string>
+    <string name="fw_selector_reset_note">Sets the wrapper, driver and fine tuning back to Automatic. Installed drivers are kept. LSFG goes back to Native.</string>
 </resources>

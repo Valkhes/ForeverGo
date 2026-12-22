@@ -101,7 +101,7 @@
     <string name="fw_cool_down_tip">Desacelera um celular quente</string>
     <string name="fw_idle_saver">Economizar quando ocioso</string>
     <string name="fw_idle_saver_tip">Um toque o acorda</string>
-    <string name="fw_driver_tip">Para travamentos ou falhas</string>
+    <string name="fw_driver_tip">Se o WoW travar</string>
     <string name="fw_driver_reset_all">Redefinir tudo</string>
     <string name="fw_driver_phone">Driver do celular</string>
     <string name="fw_driver_v32_first">Turnip V32 original</string>

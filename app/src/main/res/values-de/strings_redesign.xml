@@ -101,7 +101,7 @@
     <string name="fw_cool_down_tip">Bremst ein heißes Handy</string>
     <string name="fw_idle_saver">Im Leerlauf sparen</string>
     <string name="fw_idle_saver_tip">Eine Berührung weckt es</string>
-    <string name="fw_driver_tip">Bei Abstürzen oder Bildfehlern</string>
+    <string name="fw_driver_tip">Wenn WoW abstürzt</string>
     <string name="fw_driver_reset_all">Alles zurücksetzen</string>
     <string name="fw_driver_phone">Treiber des Handys</string>
     <string name="fw_driver_v32_first">Turnip V32 Original</string>

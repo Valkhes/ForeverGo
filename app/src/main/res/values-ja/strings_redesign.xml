@@ -101,7 +101,7 @@
     <string name="fw_cool_down_tip">熱い端末の速度を抑える</string>
     <string name="fw_idle_saver">放置中は節電</string>
     <string name="fw_idle_saver_tip">タッチで復帰</string>
-    <string name="fw_driver_tip">落ちる・表示が乱れる時に</string>
+    <string name="fw_driver_tip">WoWが落ちるなら</string>
     <string name="fw_driver_reset_all">すべてリセット</string>
     <string name="fw_driver_phone">端末標準ドライバ</string>
     <string name="fw_driver_v32_first">Turnip V32 オリジナル</string>

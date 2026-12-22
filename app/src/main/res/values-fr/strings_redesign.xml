@@ -101,7 +101,7 @@
     <string name="fw_cool_down_tip">Ralentit un téléphone chaud</string>
     <string name="fw_idle_saver">Économiser en veille</string>
     <string name="fw_idle_saver_tip">Un toucher le réveille</string>
-    <string name="fw_driver_tip">En cas de plantages ou bugs</string>
+    <string name="fw_driver_tip">Si WoW plante</string>
     <string name="fw_driver_reset_all">Tout réinitialiser</string>
     <string name="fw_driver_phone">Pilote du téléphone</string>
     <string name="fw_driver_v32_first">Turnip V32 d\'origine</string>

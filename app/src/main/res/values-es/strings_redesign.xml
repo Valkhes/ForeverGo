@@ -101,7 +101,7 @@
     <string name="fw_cool_down_tip">Frena un teléfono caliente</string>
     <string name="fw_idle_saver">Ahorrar en reposo</string>
     <string name="fw_idle_saver_tip">Un toque lo despierta</string>
-    <string name="fw_driver_tip">Para cierres o fallos gráficos</string>
+    <string name="fw_driver_tip">Si WoW se cierra</string>
     <string name="fw_driver_reset_all">Restablecer todo</string>
     <string name="fw_driver_phone">Controlador del teléfono</string>
     <string name="fw_driver_v32_first">Turnip V32 original</string>

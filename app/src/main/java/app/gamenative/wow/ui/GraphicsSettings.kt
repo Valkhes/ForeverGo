@@ -108,6 +108,8 @@ internal fun GraphicsPane(launcher: LauncherController, onOpen: (SettingsPage) -
 
         if (forever) RenderScaleCard(launcher, presets)
 
+        val context = LocalContext.current
+        var saver by remember { mutableStateOf(TouchSettings.batterySaver(context)) }
         val left = @Composable {
             FrameGenerationCard(onOpen = { onOpen(SettingsPage.FRAME_GEN) })
 
@@ -117,13 +119,15 @@ internal fun GraphicsPane(launcher: LauncherController, onOpen: (SettingsPage) -
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) { left() }
 
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) { BatteryCards() }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) { BatteryCards(saver, onSaver = { saver = it }) }
             }
         } else {
             left()
 
-            BatteryCards()
+            BatteryCards(saver, onSaver = { saver = it })
         }
+
+        if (saver) IdleAfterCard()
     }
 }
 
@@ -433,10 +437,8 @@ private fun DriverCard(onOpen: () -> Unit) {
 
 /** Both act at once, also in a running game. */
 @Composable
-private fun BatteryCards() {
+private fun BatteryCards(saver: Boolean, onSaver: (Boolean) -> Unit) {
     val context = LocalContext.current
-    var on by remember { mutableStateOf(TouchSettings.batterySaver(context)) }
-    var seconds by remember { mutableIntStateOf(TouchSettings.idleSeconds(context)) }
     var thermal by remember { mutableStateOf(TouchSettings.thermalProtection(context)) }
 
     SwitchCard(stringResource(R.string.fw_cool_down), stringResource(R.string.fw_cool_down_tip), FwIcons.CoolDown, thermal) {
@@ -444,12 +446,17 @@ private fun BatteryCards() {
         TouchSettings.setThermalProtection(context, it)
     }
 
-    SwitchCard(stringResource(R.string.fw_idle_saver), stringResource(R.string.fw_idle_saver_tip), FwIcons.IdleSaver, on) {
-        on = it
+    SwitchCard(stringResource(R.string.fw_idle_saver), stringResource(R.string.fw_idle_saver_tip), FwIcons.IdleSaver, saver) {
+        onSaver(it)
         TouchSettings.setBatterySaver(context, it)
     }
+}
 
-    if (!on) return
+/** As wide as the page: the slider has 20 steps. */
+@Composable
+private fun IdleAfterCard() {
+    val context = LocalContext.current
+    var seconds by remember { mutableIntStateOf(TouchSettings.idleSeconds(context)) }
     // Merged, so the slider is read with its title.
     FwSettingRow(title = stringResource(R.string.fw_battery_idle_after), modifier = Modifier.semantics(mergeDescendants = true) {}, card = true) {
         FwSlider(

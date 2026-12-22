@@ -101,7 +101,7 @@
     <string name="fw_cool_down_tip">뜨거운 폰의 속도를 낮춤</string>
     <string name="fw_idle_saver">유휴 시 절전</string>
     <string name="fw_idle_saver_tip">터치하면 깨어남</string>
-    <string name="fw_driver_tip">튕김이나 화면 오류 시</string>
+    <string name="fw_driver_tip">WoW가 튕긴다면</string>
     <string name="fw_driver_reset_all">모두 초기화</string>
     <string name="fw_driver_phone">휴대폰 기본 드라이버</string>
     <string name="fw_driver_v32_first">Turnip V32 원본</string>

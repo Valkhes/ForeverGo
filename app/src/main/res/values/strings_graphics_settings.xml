@@ -19,7 +19,7 @@
     <string name="fw_idle_saver">Save when idle</string>
     <string name="fw_idle_saver_tip">Touch wakes it up</string>
 
-    <string name="fw_driver_tip">For crashes or glitches</string>
+    <string name="fw_driver_tip">If WoW crashes</string>
     <string name="fw_driver_reset_all">Reset all</string>
     <string name="fw_driver_phone">Phone\'s own driver</string>
     <string name="fw_driver_turnip" translatable="false">Turnip 26.3.2</string>

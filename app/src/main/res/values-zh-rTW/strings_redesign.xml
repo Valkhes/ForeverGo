@@ -101,7 +101,7 @@
     <string name="fw_cool_down_tip">手機發燙時降速</string>
     <string name="fw_idle_saver">閒置時省電</string>
     <string name="fw_idle_saver_tip">觸碰即可喚醒</string>
-    <string name="fw_driver_tip">當機或畫面異常時使用</string>
+    <string name="fw_driver_tip">WoW 當機時使用</string>
     <string name="fw_driver_reset_all">全部重設</string>
     <string name="fw_driver_phone">手機內建驅動程式</string>
     <string name="fw_driver_v32_first">Turnip V32 原版</string>
