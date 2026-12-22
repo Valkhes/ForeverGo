@@ -22,6 +22,7 @@ import app.gamenative.wow.GameGraphicsPresets
 import app.gamenative.wow.GraphicsDrivers
 import app.gamenative.wow.WrapperSettings
 import app.gamenative.wow.GAMENATIVE_WRAPPER
+import app.gamenative.wow.ProtonMouseFix
 import app.gamenative.wow.STANDARD_WRAPPER
 import app.gamenative.wow.GraphicsWrapper
 import app.gamenative.wow.GraphicsOption
@@ -835,6 +836,8 @@ private fun installBundledComponents(context: Context, gpu: GpuProfile, onStatus
             }
         }
     }
+
+    ProtonMouseFix.apply(protonDir)
 
     if (!installDxvk(context, DXVK_STANDARD, onStatus)) Timber.e("Failed to extract DXVK")
 
