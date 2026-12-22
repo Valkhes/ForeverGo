@@ -15,6 +15,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
+import app.gamenative.wow.ui.components.ShrinkToFit
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.semantics.heading
@@ -419,12 +420,14 @@ private fun SettingsCategoryButton(pane: SettingsPane, selected: Boolean, narrow
     ) {
         Icon(pane.icon, contentDescription = null, tint = ink, modifier = Modifier.size(20.dp))
 
-        Text(
+        val size = if (narrow) 14.sp else 15.sp
+        BasicText(
             stringResource(pane.label),
-            style = Fw.Heading.copy(fontSize = if (narrow) 14.sp else 15.sp, lineHeight = 18.sp, color = ink),
+            style = Fw.Heading.copy(fontSize = size, lineHeight = 18.sp, color = ink),
             modifier = Modifier.weight(1f),
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
+            autoSize = ShrinkToFit(size),
         )
 
         if (updateVersion == null) return@Row

@@ -541,8 +541,8 @@
     <string name="fw_not_now">Pas maintenant</string>
     <string name="fw_nothing_found_try_another_name">Aucun résultat. Essayez un autre nom.</string>
     <string name="fw_nothing_is_downloading">Aucun téléchargement en cours.</string>
-    <string name="fw_off">Désactivé</string>
-    <string name="fw_on">Activé</string>
+    <string name="fw_off">Non</string>
+    <string name="fw_on">Oui</string>
     <string name="fw_on_a_slow_connection_this_can_take">Avec une connexion lente, cela peut prendre toute la nuit : lancez-le, ouvrez le mode nuit et laissez l\'appareil en charge.</string>
     <string name="fw_open_battle_net">Ouvrir battle.net</string>
     <string name="fw_open_on_1_s">Ouvrir sur %1$s</string>

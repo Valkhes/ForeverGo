@@ -542,8 +542,8 @@
     <string name="fw_not_now">Ahora no</string>
     <string name="fw_nothing_found_try_another_name">No se encontró nada. Prueba con otro nombre.</string>
     <string name="fw_nothing_is_downloading">No se está descargando nada.</string>
-    <string name="fw_off">Desactivado</string>
-    <string name="fw_on">Activado</string>
+    <string name="fw_off">No</string>
+    <string name="fw_on">Sí</string>
     <string name="fw_on_a_slow_connection_this_can_take">Con una conexión lenta esto puede tardar toda la noche: empieza, abre el modo nocturno y deja el dispositivo en el cargador.</string>
     <string name="fw_open_battle_net">Abrir battle.net</string>
     <string name="fw_open_on_1_s">Abrir en %1$s</string>

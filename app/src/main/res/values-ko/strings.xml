@@ -652,7 +652,7 @@
     <string name="fw_touch_less">작게</string>
     <string name="fw_touch_mic">음성 버튼</string>
     <string name="fw_touch_mod_latch">Shift, Ctrl, Alt 고정</string>
-    <string name="fw_touch_more">크게</string>
+    <string name="fw_touch_more">더보기</string>
     <string name="fw_touch_off">끔</string>
     <string name="fw_touch_on">켬</string>
     <string name="fw_touch_pad_handoff">컨트롤러가 연결되면 이 조작 버튼 숨기기</string>

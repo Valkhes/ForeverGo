@@ -20,7 +20,7 @@
     <string name="ok">わかりました</string>
     <string name="game_executable_not_found_title">起動できない</string>
     <string name="game_executable_not_found">実行ファイルを自動選択できませんでした。コンテナ設定で実行ファイルのパスを指定してください。</string>
-    <string name="exit_game">出口</string>
+    <string name="exit_game">終了</string>
     <string name="keyboard">キーボード</string>
     <string name="resume_game">ゲームを再開する</string>
     <string name="quick_menu_title">クイックメニュー</string>
@@ -649,7 +649,7 @@
     <string name="fw_touch_less">少なく</string>
     <string name="fw_touch_mic">ボイスボタン</string>
     <string name="fw_touch_mod_latch">Shift、Ctrl、Alt をラッチ</string>
-    <string name="fw_touch_more">多く</string>
+    <string name="fw_touch_more">その他</string>
     <string name="fw_touch_off">オフ</string>
     <string name="fw_touch_on">オン</string>
     <string name="fw_touch_pad_handoff">コントローラー接続時にこれらの操作を隠す</string>
@@ -658,7 +658,7 @@
     <string name="fw_touch_stick_lock">スティックを固定：位置は動かず、エリア内のどこに触れても操作できます</string>
     <string name="fw_touch_stick_size">移動スティックのサイズ</string>
     <string name="fw_touch_two_finger_turn">2 本指：横にドラッグで回転、上下にドラッグでスクロール</string>
-    <string name="fw_touch_wheel">スペルホイール</string>
+    <string name="fw_touch_wheel">呪文ホイール</string>
     <string name="fw_try_again">もう一度試す</string>
     <string name="fw_try_anyway">そのまま試す</string>
     <string name="fw_unknown_error">不明なエラー</string>

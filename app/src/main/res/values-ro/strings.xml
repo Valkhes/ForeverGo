@@ -210,10 +210,10 @@
 	<!-- Game Launch Tips -->
 
     <!-- Frontend Sync Settings -->
-    <string name="screen_effects_scaling_mode_nearest">Cel mai apropiat</string>
-    <string name="screen_effects_scaling_mode_linear">Liniară</string>
-    <string name="screen_effects_scaling_mode_fill">Umplere</string>
-    <string name="screen_effects_scaling_mode_stretch">Întindere</string>
+    <string name="screen_effects_scaling_mode_nearest">Apropiat</string>
+    <string name="screen_effects_scaling_mode_linear">Liniar</string>
+    <string name="screen_effects_scaling_mode_fill">Umplut</string>
+    <string name="screen_effects_scaling_mode_stretch">Întins</string>
     <string name="screen_effects_scaling_mode_fsr">FSR</string>
     <string name="screen_effects_scaling_mode_fsr_aspect">FSR Fit</string>
     <string name="screen_effects_scaling_mode_dls">DLS</string>

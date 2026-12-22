@@ -123,7 +123,7 @@
     <string name="fw_qm_live_temp_spoken">Температура батареи, градусов: %1$d</string>
     <string name="fw_qm_live_battery_spoken">Заряд батареи, процентов: %1$d</string>
     <string name="fw_qm_fix_stick">Починить стик</string>
-    <string name="fw_qm_touch_ui">Тач-интерфейс</string>
+    <string name="fw_qm_touch_ui">Тач UI</string>
     <string name="fw_qm_stats">Статистика</string>
     <string name="fw_qm_voice">Голос</string>
     <string name="fw_qm_idle_saver">Эко в простое</string>

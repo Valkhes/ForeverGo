@@ -126,7 +126,7 @@
     <string name="fw_qm_touch_ui">Interfejs dotykowy</string>
     <string name="fw_qm_stats">Statystyki</string>
     <string name="fw_qm_voice">Głos</string>
-    <string name="fw_qm_idle_saver">Oszczędzanie</string>
+    <string name="fw_qm_idle_saver">Eko w spoczynku</string>
     <string name="fw_qm_fps_limit">Limit FPS</string>
     <string name="fw_qm_fps_tune">Ustaw dokładny limit FPS</string>
     <string name="fw_qm_fps_limit_frame_gen">Ogranicza klatki samej gry. Generowanie klatek dodaje kolejne.</string>

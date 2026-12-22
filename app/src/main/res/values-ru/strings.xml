@@ -82,9 +82,9 @@
     <!-- Game Launch Tips -->
 
     <!-- Frontend Sync Settings -->
-    <string name="screen_effects_scaling_mode_nearest">Ближайший</string>
-    <string name="screen_effects_scaling_mode_linear">Линейное</string>
-    <string name="screen_effects_scaling_mode_fill">Заполнить</string>
+    <string name="screen_effects_scaling_mode_nearest">Ближний</string>
+    <string name="screen_effects_scaling_mode_linear">Линейный</string>
+    <string name="screen_effects_scaling_mode_fill">Залить</string>
     <string name="screen_effects_scaling_mode_stretch">Растянуть</string>
     <string name="screen_effects_scaling_mode_fsr">FSR</string>
     <string name="screen_effects_scaling_mode_fsr_aspect">FSR Fit</string>

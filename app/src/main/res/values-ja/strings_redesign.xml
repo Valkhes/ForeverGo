@@ -122,7 +122,7 @@
     <string name="fw_qm_live_fps_spoken">毎秒 %1$d フレーム</string>
     <string name="fw_qm_live_temp_spoken">バッテリー温度 %1$d 度</string>
     <string name="fw_qm_live_battery_spoken">バッテリー %1$d パーセント</string>
-    <string name="fw_qm_fix_stick">スティック修正</string>
+    <string name="fw_qm_fix_stick">スティック 修復</string>
     <string name="fw_qm_touch_ui">タッチUI</string>
     <string name="fw_qm_stats">統計</string>
     <string name="fw_qm_voice">ボイス</string>
