@@ -1,24 +1,40 @@
 package app.gamenative.wow.ui
 
+import android.content.Context
+import android.text.format.DateUtils
+import java.text.SimpleDateFormat
+import java.util.Locale
 import java.io.File
 import kotlinx.coroutines.launch
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.Modifier
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import androidx.compose.ui.draw.alpha
 import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.runtime.produceState
+import androidx.compose.foundation.layout.Row
 import androidx.compose.ui.res.stringResource
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.foundation.layout.Column
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.foundation.selection.selectableGroup
 
 import app.gamenative.wow.LayoutBackup
 import app.gamenative.R
@@ -26,14 +42,63 @@ import app.gamenative.wow.ui.theme.Fw
 import app.gamenative.wow.product.GameRegion
 import app.gamenative.wow.product.GameRegions
 import app.gamenative.wow.ui.components.FwRow
+import app.gamenative.wow.ui.components.FwIcons
+import app.gamenative.wow.ui.components.FwNavRow
+import app.gamenative.wow.ui.components.FwPickCard
 import app.gamenative.wow.product.GameLanguage
 import app.gamenative.wow.product.GameLanguages
 import app.gamenative.wow.ui.components.FwButton
 import app.gamenative.wow.ui.components.FwDialog
-import app.gamenative.wow.ui.components.FwSwitch
 import app.gamenative.wow.ui.components.FwButtonKind
-import app.gamenative.wow.ui.components.FwSettingRow
 import app.gamenative.ui.screen.wow.WoWLauncherState
+
+/** Settings, Game. */
+@Composable
+internal fun GamePane(launcher: LauncherController, onOpen: (SettingsPage) -> Unit) {
+    val gamePath = launcher.gamePath
+    val product = launcher.files.product
+    val language by produceState(GameLanguages.chosen, gamePath, product, launcher.isUpdating) {
+        value = GameLanguages.chosen ?: withContext(Dispatchers.IO) { GameLanguage.fromCode(launcher.installedLanguage()) }
+    }
+
+    RegionSection(launcher)
+
+    FwNavRow(
+        stringResource(R.string.fw_game_language),
+        { onOpen(SettingsPage.GAME_LANGUAGE) },
+        value = language?.label,
+        tip = stringResource(R.string.fw_set_language_tip),
+        icon = FwIcons.Language,
+    )
+
+    StartOnOpenRow()
+
+    FwNavRow(
+        stringResource(R.string.fw_layout_backups),
+        { onOpen(SettingsPage.BACKUPS) },
+        value = newestBackup(launcher),
+        tip = stringResource(R.string.fw_set_backups_tip),
+        icon = FwIcons.Layout,
+    )
+}
+
+/** "Today, 14:20", in the app's language and the phone's clock. A name that isn't a date stays as [LayoutBackup.label] shows it. */
+internal fun backupDay(context: Context, name: String): String {
+    val made = runCatching { SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).parse(name) }.getOrNull() ?: return LayoutBackup.label(name)
+
+    return DateUtils.getRelativeDateTimeString(context, made.time, DateUtils.DAY_IN_MILLIS, DateUtils.WEEK_IN_MILLIS, DateUtils.FORMAT_SHOW_TIME).toString()
+}
+
+/** When the newest layout backup was made: null without one, empty until it is read. */
+@Composable
+internal fun newestBackup(launcher: LauncherController): String? {
+    val context = LocalContext.current
+    val gameFolder = launcher.gameFolder()
+    val newest by produceState<String?>("", gameFolder) {
+        value = gameFolder?.let { withContext(Dispatchers.IO) { LayoutBackup.list(context, it) } }?.firstOrNull()?.let { backupDay(context, it) }
+    }
+    return newest
+}
 
 /** Settings, Region: the Battle.net region the game plays in, written as its portal at the next launch. */
 @Composable
@@ -50,27 +115,33 @@ internal fun RegionSection(launcher: LauncherController) {
         }
         if (GameRegions.chosen == null) current = detected
     }
-    FwSection(stringResource(R.string.fw_region)) {
-        Text(stringResource(R.string.fw_the_battle_net_region_you_play_in), style = Fw.Secondary)
-        // An update in progress downloads the region it started with, so the region can't change under it.
-        if (launcher.isUpdating) Text(stringResource(R.string.fw_you_can_change_the_region_once_the), style = Fw.Secondary.copy(color = Fw.Warn))
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            GameRegion.entries.forEach { r ->
-                FwRow(selected = r == current, onClick = {
+    // An update in progress downloads the region it started with, so the region can't change under it.
+    val locked = launcher.isUpdating
+    SettingsHeading(stringResource(R.string.fw_region), stringResource(R.string.fw_set_region_tip))
+
+    Row(Modifier.padding(bottom = 6.dp).selectableGroup(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        GameRegion.entries.forEach { r ->
+            FwPickCard(
+                title = r.name,
+                selected = r == current,
+                onClick = {
                     // Picking the region already shown still saves it when none was picked, so the game is set to it.
-                    if (launcher.isUpdating || (r == current && GameRegions.chosen != null)) return@FwRow
+                    if (launcher.isUpdating || (r == current && GameRegions.chosen != null)) return@FwPickCard
                     GameRegions.save(context, r)
                     current = r
+                    NextPlay.pending = true
                     // Regions can be on different builds, so the install may now need an update.
                     launcher.checkVersionStatus()
-                }) {
-                    Text(regionLabel(r), style = Fw.Text, modifier = Modifier.weight(1f))
-                    Text(r.portal, style = Fw.Data.copy(color = Fw.Ash))
-                    if (r == current) Text(stringResource(R.string.fw_selected), style = Fw.Data.copy(color = Fw.Brass))
-                }
-            }
+                },
+                modifier = Modifier.weight(1f).heightIn(min = 72.dp).then(if (locked) Modifier.alpha(0.5f).semantics { disabled() } else Modifier),
+                line = regionLabel(r),
+                tall = true,
+                titleSize = 20.sp,
+            )
         }
     }
+
+    if (locked) Text(stringResource(R.string.fw_you_can_change_the_region_once_the), style = Fw.Secondary.copy(color = Fw.Warn))
 }
 
 /**
@@ -78,7 +149,7 @@ internal fun RegionSection(launcher: LauncherController) {
  * offers a download, a repair in that language; the game starts in it once that's done.
  */
 @Composable
-internal fun LanguageSection(launcher: LauncherController) {
+internal fun GameLanguagePage(launcher: LauncherController, onBack: () -> Unit) {
     val context = LocalContext.current
     val gamePath = launcher.gamePath
     val product = launcher.files.product
@@ -93,14 +164,20 @@ internal fun LanguageSection(launcher: LauncherController) {
         if (GameLanguages.chosen == null) current = GameLanguage.fromCode(detected)
     }
     val needsDownload = installedLoaded && current != null && !current!!.code.equals(installed, ignoreCase = true)
-    FwSection(stringResource(R.string.fw_game_language)) {
+    SettingsPageHeader(stringResource(R.string.fw_game_language), onBack)
+
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(stringResource(R.string.fw_game_language_explanation), style = Fw.Secondary)
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             GameLanguage.entries.forEach { l ->
                 FwRow(selected = l == current, onClick = {
                     if (launcher.isUpdating) return@FwRow
                     GameLanguages.save(context, l)
                     current = l
+                    NextPlay.pending = true
+                }, modifier = Modifier.semantics {
+                    role = Role.RadioButton
+                    selected = l == current
                 }) {
                     Text(l.label, style = Fw.Text, modifier = Modifier.weight(1f))
                     Text(l.code, style = Fw.Data.copy(color = Fw.Ash))
@@ -125,7 +202,7 @@ internal fun regionLabel(region: GameRegion): String = stringResource(when (regi
     GameRegion.TW -> R.string.fw_region_tw
 })
 
-/** Settings, App: whether opening the app also starts the game. */
+/** Settings, Game: whether opening the app also starts the game. */
 @Composable
 internal fun StartOnOpenRow() {
     val context = LocalContext.current
@@ -134,21 +211,17 @@ internal fun StartOnOpenRow() {
         on = next
         WoWLauncherState.setStartsOnOpen(context, next)
     }
-    FwSettingRow(
-        title = stringResource(R.string.fw_start_on_open),
-        subtitle = stringResource(R.string.fw_start_on_open_hint),
-        onClick = { change(!on) },
-    ) {
-        FwSwitch(on, { change(it) }, enabled = true)
-    }
+    SettingsSwitchCard(stringResource(R.string.fw_start_on_open), on, ::change, tip = stringResource(R.string.fw_set_start_tip), icon = FwIcons.Auto)
 }
 
-/** Settings, Troubleshooting: put back the Edit Mode layouts and keybinds the app saved before a launch. */
+/** Settings, Layout backups: put back the Edit Mode layouts and keybinds the app saved before a launch. */
 @Composable
-internal fun LayoutBackupSection(launcher: LauncherController) {
+internal fun BackupsPage(launcher: LauncherController, onBack: () -> Unit) {
+    SettingsPageHeader(stringResource(R.string.fw_layout_backups), onBack)
+
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val gameFolder = launcher.gameFolder() ?: return
+    val gameFolder = launcher.gameFolder() ?: return Text(stringResource(R.string.fw_layout_backups_none), style = Fw.Secondary)
     var backups by remember(gameFolder) { mutableStateOf<List<String>>(emptyList()) }
     LaunchedEffect(gameFolder) {
         backups = withContext(Dispatchers.IO) { LayoutBackup.list(context, gameFolder) }
@@ -156,7 +229,7 @@ internal fun LayoutBackupSection(launcher: LauncherController) {
     var picking by remember { mutableStateOf(false) }
     var confirming by remember { mutableStateOf<String?>(null) }
     var result by remember { mutableStateOf<LayoutBackup.Restore?>(null) }
-    FwSection(stringResource(R.string.fw_layout_backups)) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(stringResource(R.string.fw_layout_backups_explanation, LayoutBackup.KEEP), style = Fw.Secondary)
         if (backups.isEmpty()) Text(stringResource(R.string.fw_layout_backups_none), style = Fw.Secondary)
         FwButton(stringResource(R.string.fw_restore_last_backup), { confirming = backups.first() }, kind = FwButtonKind.Ghost, enabled = backups.isNotEmpty())

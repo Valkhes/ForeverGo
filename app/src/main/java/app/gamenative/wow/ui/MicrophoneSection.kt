@@ -9,25 +9,21 @@ import android.net.Uri
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import app.gamenative.R
 import app.gamenative.wow.ui.components.FwButton
 import app.gamenative.wow.ui.components.FwButtonKind
-import app.gamenative.wow.ui.components.FwRow
+import app.gamenative.wow.ui.components.FwIcons
 import app.gamenative.wow.ui.theme.Fw
 
 /** Whether the game's voice chat gets the microphone. Off until the player turns it on. */
@@ -48,9 +44,9 @@ object GameMicrophone {
     fun opensAtLaunch(context: Context): Boolean = isOn(context) && isAllowed(context)
 }
 
-/** Settings, Controls: lets other players hear the player in the game's voice chat. The game reads it when it starts. */
+/** Settings, Controls: lets other players hear the player in the game's voice chat. The game reads it when it starts. [beside] is the card next to it. */
 @Composable
-internal fun MicrophoneSection() {
+internal fun MicrophoneSection(beside: @Composable () -> Unit) {
     val context = LocalContext.current
     var on by remember { mutableStateOf(GameMicrophone.isOn(context)) }
     var allowed by remember { mutableStateOf(GameMicrophone.isAllowed(context)) }
@@ -58,6 +54,7 @@ internal fun MicrophoneSection() {
     fun change(next: Boolean) {
         on = next
         GameMicrophone.setOn(context, next)
+        NextPlay.pending = true
     }
     // The permission can change in Android's settings while the app is in the background.
     LifecycleResumeEffect(Unit) {
@@ -73,20 +70,20 @@ internal fun MicrophoneSection() {
         promptGone = !granted && !asksAgain
     }
     fun ask() = request.launch(Manifest.permission.RECORD_AUDIO)
-    FwSection(stringResource(R.string.fw_microphone)) {
-        Text(stringResource(R.string.fw_microphone_explanation), style = Fw.Secondary)
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            listOf(true to stringResource(R.string.fw_on), false to stringResource(R.string.fw_off)).forEach { (value, label) ->
-                FwRow(selected = on == value, onClick = { if (value && !allowed) ask() else change(value) }) {
-                    Text(label, style = Fw.Text, modifier = Modifier.weight(1f))
-                    if (on == value) Text(stringResource(R.string.fw_selected), style = Fw.Data.copy(color = Fw.Brass))
-                }
-            }
-        }
-        if (allowed || (!on && !promptGone)) return@FwSection
+    val card = @Composable {
+        SettingsSwitchCard(
+            stringResource(R.string.fw_set_voice_chat),
+            on,
+            { if (it && !allowed) ask() else change(it) },
+            subtitle = stringResource(R.string.fw_set_voice_chat_note),
+            icon = FwIcons.Mic,
+        )
+    }
+    if (allowed || (!on && !promptGone)) return SettingsPair(card, beside)
 
-        val problem = if (on) R.string.fw_microphone_not_heard else R.string.fw_microphone_refused
-        Text(stringResource(problem), style = Fw.Secondary.copy(color = Fw.Warn))
+    val problem = @Composable {
+        Text(stringResource(if (on) R.string.fw_microphone_not_heard else R.string.fw_microphone_refused), style = Fw.Secondary.copy(color = Fw.Warn))
+
         if (promptGone) {
             FwButton(stringResource(R.string.fw_microphone_open_settings), {
                 val page = Uri.fromParts("package", context.packageName, null)
@@ -96,4 +93,12 @@ internal fun MicrophoneSection() {
             FwButton(stringResource(R.string.fw_microphone_allow), ::ask, kind = FwButtonKind.Ghost)
         }
     }
+    if (isOneColumn()) {
+        card()
+        problem()
+        beside()
+        return
+    }
+    SettingsPair(card, beside)
+    problem()
 }

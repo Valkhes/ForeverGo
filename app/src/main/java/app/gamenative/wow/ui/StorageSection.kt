@@ -5,10 +5,19 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -24,6 +33,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -42,6 +56,9 @@ import app.gamenative.wow.product.InstallScanner
 import app.gamenative.wow.ui.components.FwButton
 import app.gamenative.wow.ui.components.FwButtonKind
 import app.gamenative.wow.ui.components.FwDialog
+import app.gamenative.wow.ui.components.FwIcons
+import app.gamenative.wow.ui.components.FwNavRow
+import app.gamenative.wow.ui.components.FwPickCard
 import app.gamenative.wow.ui.components.FwProgress
 import app.gamenative.wow.ui.components.FwSettingRow
 import app.gamenative.wow.ui.components.FwSwitch
@@ -61,10 +78,13 @@ private data class StorageOverview(
     val places: List<StoragePlace>,
     val copies: List<StorageCopy>,
     val sharedAccess: Boolean,
+    /** Space on the volume the game is on. */
+    val free: Long,
+    val total: Long,
 )
 
-/** Reads folders and counts sizes, so never on the main thread. */
-private fun readStorage(context: Context, gamePath: String): StorageOverview {
+/** Reads folders, so never on the main thread. Counting the [sizes] takes seconds, the rest doesn't. */
+private fun readStorage(context: Context, gamePath: String, sizes: Boolean): StorageOverview {
     val shared = InstallScanner.storageRoots(context)
     val app = InstallScanner.appRoots(context)
     fun inApp(folder: File) = app.any { folder.canonicalFile.startsWith(it.canonicalFile) }
@@ -73,7 +93,7 @@ private fun readStorage(context: Context, gamePath: String): StorageOverview {
         if (inApp(folder)) return if (internal) R.string.fw_storage_app else R.string.fw_storage_app_sd
         return if (internal) R.string.fw_storage_shared else R.string.fw_storage_shared_sd
     }
-    fun size(folder: File) = runCatching { GameTransfer.sizeOf(folder) }.getOrNull()
+    fun size(folder: File) = if (sizes) runCatching { GameTransfer.sizeOf(folder) }.getOrNull() else null
 
     val places = (shared + app).map { File(it, GameVersion.FOREVER.defaultFolder) }
     GameTransfer.removeLeftovers(GameTransfer.ledger(context))
@@ -86,12 +106,14 @@ private fun readStorage(context: Context, gamePath: String): StorageOverview {
             .filter { File(it.root).canonicalFile != current.canonicalFile }
             .map { File(it.root).let { folder -> StorageCopy(it, label(folder), inApp(folder), size(folder)) } },
         sharedAccess = StorageUtils.hasStoragePermission(context, shared.first().path),
+        free = current.usableSpace,
+        total = current.totalSpace,
     )
 }
 
-/** Settings, Storage: where the game is, copying it to another storage and switching between copies. */
+/** Settings, Storage: where the game is, and on its two pages copying it to another storage and switching between copies. */
 @Composable
-internal fun StorageSection(launcher: LauncherController) {
+internal fun StorageSection(launcher: LauncherController, page: SettingsPage?, onOpen: (SettingsPage) -> Unit, onBack: () -> Unit) {
     val context = LocalContext.current
     val transfer by GameTransferController.state.collectAsState()
     val download by InstallController.state.collectAsState()
@@ -100,6 +122,7 @@ internal fun StorageSection(launcher: LauncherController) {
     var resumes by remember { mutableIntStateOf(0) }
     var overview by remember(gamePath, running != null, launcher.isDeletingCopy) { mutableStateOf<StorageOverview?>(null) }
     var reading by remember { mutableStateOf(true) }
+    var pickedFolder by remember { mutableStateOf<File?>(null) }
     // File access can change in Android's settings, and files in a file manager, while the app is in the background.
     LifecycleResumeEffect(Unit) {
         resumes++
@@ -108,7 +131,8 @@ internal fun StorageSection(launcher: LauncherController) {
     LaunchedEffect(gamePath, resumes, running != null, launcher.isDeletingCopy) {
         if (resumes == 0 || launcher.isDeletingCopy) return@LaunchedEffect
         reading = true
-        overview = withContext(Dispatchers.IO) { readStorage(context, gamePath) }
+        if (overview == null) overview = withContext(Dispatchers.IO) { readStorage(context, gamePath, sizes = false) }
+        overview = withContext(Dispatchers.IO) { readStorage(context, gamePath, sizes = true) }
         reading = false
     }
     DisposableEffect(Unit) {
@@ -126,27 +150,125 @@ internal fun StorageSection(launcher: LauncherController) {
         else -> null
     }
 
-    FwSection(stringResource(R.string.fw_storage_your_game)) {
-        if (launcher.filesMissing) {
-            Text(stringResource(R.string.fw_no_game_files_at_1_s, gamePath), style = Fw.Text)
-        } else {
-            overview?.let { Text(stringResource(it.label), style = Fw.Heading) }
-            Text(gamePath, style = Fw.Data)
-            SizeText(overview == null, overview?.bytes)
-        }
-    }
-
+    if (page == SettingsPage.STORAGE_COPY) SettingsPageHeader(stringResource(R.string.fw_storage_copy_title), onBack)
+    if (page == SettingsPage.STORAGE_COPIES) SettingsPageHeader(stringResource(R.string.fw_set_copies), onBack)
     if (running != null) {
         TransferProgress(running)
         return
     }
-    if (!launcher.filesMissing) CopySection(launcher, overview, reading, transfer, blocked, resumes)
-    OtherCopiesSection(launcher, overview, blocked)
+    when (page) {
+        SettingsPage.STORAGE_COPY -> CopySection(launcher, overview, reading, transfer, blocked, resumes, pickedFolder) { pickedFolder = it }
+        SettingsPage.STORAGE_COPIES -> OtherCopiesSection(launcher, overview, blocked)
+        else -> {
+            TransferOutcome(transfer)
+
+            UsageCard(launcher, overview, reading)
+
+            if (!launcher.filesMissing) {
+                SettingsHeading(stringResource(R.string.fw_set_location), stringResource(R.string.fw_set_location_tip))
+
+                LocationCards(overview) {
+                    pickedFolder = it
+                    onOpen(SettingsPage.STORAGE_COPY)
+                }
+            }
+
+            val copies = overview?.copies.orEmpty()
+            val copiesRow = @Composable {
+                FwNavRow(
+                    stringResource(R.string.fw_set_copies),
+                    { onOpen(SettingsPage.STORAGE_COPIES) },
+                    value = copies.takeIf { it.isNotEmpty() }?.let { list ->
+                        listOfNotNull("${list.size}", list.mapNotNull { it.bytes }.takeIf { it.isNotEmpty() }?.let { InstallProgress.bytesText(it.sum()) }).joinToString(" · ")
+                    },
+                    tip = stringResource(R.string.fw_set_copies_tip),
+                    icon = FwIcons.Storage,
+                )
+            }
+            if (launcher.filesMissing) return copiesRow()
+
+            SettingsPair(
+                { FwNavRow(stringResource(R.string.fw_storage_copy_title), { onOpen(SettingsPage.STORAGE_COPY) }, tip = stringResource(R.string.fw_set_copy_tip), icon = FwIcons.Paste) },
+                copiesRow,
+            )
+        }
+    }
 }
 
+/** How much of the storage the game takes. */
 @Composable
-private fun SizeText(counting: Boolean, bytes: Long?) {
-    if (counting) Text(stringResource(R.string.fw_storage_counting), style = Fw.Data) else if (bytes != null) Text(InstallProgress.bytesText(bytes), style = Fw.Data)
+private fun UsageCard(launcher: LauncherController, overview: StorageOverview?, reading: Boolean) {
+    Column(
+        Modifier.fillMaxWidth().background(Fw.Dialog, Fw.RowShape).padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        if (launcher.filesMissing) return@Column Text(stringResource(R.string.fw_no_game_files_at_1_s, launcher.gamePath), style = Fw.Text)
+
+        val bytes = overview?.bytes
+        val detail = Fw.Data.copy(fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight(600))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            val size = if (bytes != null) InstallProgress.bytesText(bytes) else if (reading) stringResource(R.string.fw_storage_counting) else ""
+            Text(size, style = Fw.Title.copy(fontSize = if (bytes != null) 24.sp else 15.sp, lineHeight = 30.sp, fontWeight = FontWeight(700)), modifier = Modifier.alignByBaseline())
+
+            Text(stringResource(R.string.fw_home_franchise), style = detail, modifier = Modifier.weight(1f).alignByBaseline(), maxLines = 1, overflow = TextOverflow.Ellipsis)
+
+            if (overview != null && overview.free > 0) Text(stringResource(R.string.fw_free_space, overview.free / 1e9), style = detail, modifier = Modifier.alignByBaseline())
+        }
+
+        UsageBar(bytes ?: 0, overview?.free ?: 0, overview?.total ?: 0)
+    }
+}
+
+/** The game, everything else and free space, side by side. The text above says the same, so it's only a drawing. */
+@Composable
+private fun UsageBar(game: Long, free: Long, total: Long) {
+    val other = (total - free - game).coerceAtLeast(0)
+    Row(Modifier.fillMaxWidth().height(14.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+        if (game > 0 && total > 0) Box(Modifier.weight(game.toFloat()).fillMaxHeight().background(Fw.Brass, RoundedCornerShape(7.dp, 3.dp, 3.dp, 7.dp)))
+
+        if (other > 0) Box(Modifier.weight(other.toFloat()).fillMaxHeight().background(Fw.Control))
+
+        Box(Modifier.weight(free.coerceAtLeast(1).toFloat()).fillMaxHeight().border(1.5.dp, Fw.Control, RoundedCornerShape(3.dp, 7.dp, 7.dp, 3.dp)))
+    }
+}
+
+/** Every storage the game can be on, with the one it's on picked. Another one opens the copy page: tapping never moves the game. */
+@Composable
+private fun LocationCards(overview: StorageOverview?, onCopyTo: (File) -> Unit) {
+    val columns = if (isNarrowSettings()) 1 else 2
+    // Room for the phone's own two, so the rows below don't jump once they're read.
+    if (overview == null) return Spacer(Modifier.height(if (columns == 1) 178.dp else 84.dp))
+
+    overview.places.chunked(columns).forEach { places ->
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            places.forEach { (folder, label, inApp) ->
+                val here = label == overview.label
+                FwPickCard(
+                    title = stringResource(label),
+                    selected = here,
+                    onClick = { if (!here) onCopyTo(folder) },
+                    modifier = Modifier.weight(1f).heightIn(min = 84.dp).semantics { role = Role.Button },
+                    icon = if (inApp) FwIcons.Phone else FwIcons.Storage,
+                    line = stringResource(if (inApp) R.string.fw_set_location_app else R.string.fw_set_location_shared),
+                    tall = true,
+                )
+            }
+            if (places.size < columns) Spacer(Modifier.weight(1f))
+        }
+    }
+}
+
+/** How the last copy ended, until it's been seen. */
+@Composable
+private fun TransferOutcome(transfer: TransferState) {
+    when (transfer) {
+        is TransferState.Failed -> Text(transfer.message, style = Fw.Text.copy(color = Fw.Warn))
+        is TransferState.Done -> {
+            Text(stringResource(R.string.fw_storage_done, transfer.install.root), style = Fw.Text.copy(color = Fw.Ok))
+            transfer.oldCopy?.let { Text(stringResource(R.string.fw_storage_old_copy_left, it.path), style = Fw.Text.copy(color = Fw.Warn)) }
+        }
+        else -> Unit
+    }
 }
 
 @Composable
@@ -184,9 +306,10 @@ private fun CopySection(
     transfer: TransferState,
     @StringRes blocked: Int?,
     resumes: Int,
+    pickedFolder: File?,
+    onPick: (File) -> Unit,
 ) {
     val context = LocalContext.current
-    var pickedFolder by remember { mutableStateOf<File?>(null) }
     var deleteOld by remember { mutableStateOf(false) }
     var confirming by remember { mutableStateOf(false) }
     // Android 13+ hides the progress notification unless the app may post notifications. The copy starts either way.
@@ -197,17 +320,13 @@ private fun CopySection(
         listOfNotNull(launcher.gamePath, picked?.folder?.path).all { StorageUtils.hasStoragePermission(context, it) }
     }
 
-    FwSection(stringResource(R.string.fw_storage_copy_title)) {
-        when (transfer) {
-            is TransferState.Failed -> Text(transfer.message, style = Fw.Text.copy(color = Fw.Warn))
-            is TransferState.Done -> {
-                Text(stringResource(R.string.fw_storage_done, transfer.install.root), style = Fw.Text.copy(color = Fw.Ok))
-                transfer.oldCopy?.let { Text(stringResource(R.string.fw_storage_old_copy_left, it.path), style = Fw.Text.copy(color = Fw.Warn)) }
-            }
-            else -> Unit
-        }
+    if (launcher.filesMissing) return Text(stringResource(R.string.fw_no_game_files_at_1_s, launcher.gamePath), style = Fw.Text)
+
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        TransferOutcome(transfer)
+        FwSection(stringResource(R.string.fw_storage_your_game)) { Text(launcher.gamePath, style = Fw.Data) }
         Text(stringResource(R.string.fw_storage_copy_explanation), style = Fw.Secondary)
-        overview?.places?.forEach { place -> PlaceCard(place, place == picked, overview.bytes) { pickedFolder = place.folder } }
+        overview?.places?.forEach { place -> PlaceCard(place, place == picked, overview.bytes) { onPick(place.folder) } }
         FwSettingRow(
             title = stringResource(R.string.fw_storage_delete_old),
             subtitle = stringResource(R.string.fw_storage_delete_old_detail),
@@ -265,7 +384,7 @@ private fun PlaceCard(place: StoragePlace, selected: Boolean, gameBytes: Long?, 
 @Composable
 private fun OtherCopiesSection(launcher: LauncherController, overview: StorageOverview?, @StringRes blocked: Int?) {
     var deleting by remember { mutableStateOf<GameInstall?>(null) }
-    FwSection(stringResource(R.string.fw_storage_other_copies)) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         launcher.errorMessage?.let { Text(it, style = Fw.Secondary.copy(color = Fw.Warn)) }
         val copies = overview?.copies.orEmpty()
         if (overview != null && copies.isEmpty()) Text(stringResource(R.string.fw_storage_no_other_copies), style = Fw.Secondary)
@@ -279,7 +398,7 @@ private fun OtherCopiesSection(launcher: LauncherController, overview: StorageOv
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(stringResource(label), style = Fw.Heading.copy(fontSize = 14.sp))
                     Text(install.root, style = Fw.Data)
-                    SizeText(false, bytes)
+                    if (bytes != null) Text(InstallProgress.bytesText(bytes), style = Fw.Data)
                 }
                 FwButton(stringResource(R.string.fw_storage_use_copy), {
                     GameTransferController.reset()

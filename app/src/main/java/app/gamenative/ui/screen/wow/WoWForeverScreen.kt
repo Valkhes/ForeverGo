@@ -424,6 +424,7 @@ internal suspend fun prepareLaunch(
         ensureGameConfig(gameRoot, product, screenSize, gamePadEnable)
         if (GameGraphicsPresets.applyPendingIfAny(context, gameRoot, product) == GameGraphicsPresets.Result.FAILED) {
             app.gamenative.ui.util.SnackbarManager.show(context.getString(R.string.fw_preset_failed))
+            app.gamenative.wow.ui.NextPlay.pending = true
         }
         app.gamenative.wow.LayoutBackup.backup(context, File(gameRoot, product.flavorDir))
         TouchAddonInstaller.sync(context, gameRoot, product, touch)
