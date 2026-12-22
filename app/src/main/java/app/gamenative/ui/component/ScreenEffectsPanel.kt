@@ -3,106 +3,69 @@ package app.gamenative.ui.component
 import android.database.ContentObserver
 import android.os.Handler
 import android.os.Looper
-import android.os.SystemClock
 import android.provider.Settings
-import android.view.KeyEvent
-import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.foundation.ScrollState
+import androidx.annotation.StringRes
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.focusGroup
-import androidx.compose.foundation.focusable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.RestartAlt
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import app.gamenative.R
-import app.gamenative.ui.theme.PluviaTheme
 import app.gamenative.ui.util.ScreenEffectsConfig
-import app.gamenative.ui.util.adaptivePanelWidth
 import app.gamenative.ui.util.applyScreenEffectsConfig
 import app.gamenative.ui.util.loadScreenEffectsConfig
 import app.gamenative.ui.util.persistScreenEffectsConfig
 import app.gamenative.utils.BrightnessManager
-import app.gamenative.wow.ui.BackPressGuard
+import app.gamenative.wow.ui.components.FwIcons
+import app.gamenative.wow.ui.components.FwSegmented
+import app.gamenative.wow.ui.components.fwFocus
+import app.gamenative.wow.ui.theme.Fw
 import com.winlator.container.Container
 import com.winlator.renderer.GLRenderer
 import com.winlator.renderer.VulkanRenderer
 import kotlinx.coroutines.delay
-import kotlin.math.abs
 import kotlin.math.roundToInt
 
 private const val SCREEN_EFFECT_PERCENT_STEP = 5f
 private const val SCREEN_EFFECT_GAMMA_STEP = 0.1f
-
-private val VULKAN_SUPPORTED_SCALING_MODES = listOf(
-    ScreenEffectsConfig.SCALING_MODE_NONE,
-    ScreenEffectsConfig.SCALING_MODE_NEAREST,
-    ScreenEffectsConfig.SCALING_MODE_LINEAR,
-    ScreenEffectsConfig.SCALING_MODE_FILL,
-    ScreenEffectsConfig.SCALING_MODE_STRETCH,
-    ScreenEffectsConfig.SCALING_MODE_FSR,
-    ScreenEffectsConfig.SCALING_MODE_FSR_ASPECT,
-    ScreenEffectsConfig.SCALING_MODE_DLS,
-    ScreenEffectsConfig.SCALING_MODE_NATURAL,
-)
 
 private fun scalingModeLabelRes(mode: Int): Int = when (mode) {
     ScreenEffectsConfig.SCALING_MODE_NEAREST -> R.string.screen_effects_scaling_mode_nearest
@@ -112,55 +75,27 @@ private fun scalingModeLabelRes(mode: Int): Int = when (mode) {
     ScreenEffectsConfig.SCALING_MODE_FSR -> R.string.screen_effects_scaling_mode_fsr
     ScreenEffectsConfig.SCALING_MODE_FSR_ASPECT -> R.string.screen_effects_scaling_mode_fsr_aspect
     ScreenEffectsConfig.SCALING_MODE_DLS -> R.string.screen_effects_scaling_mode_dls
-    ScreenEffectsConfig.SCALING_MODE_NATURAL -> R.string.screen_effects_scaling_mode_natural
-    else -> R.string.screen_effects_scaling_mode_none
+    else -> R.string.fw_off
 }
 
-private fun scalingModeDescRes(mode: Int): Int = when (mode) {
-    ScreenEffectsConfig.SCALING_MODE_NEAREST -> R.string.screen_effects_scaling_mode_nearest_desc
-    ScreenEffectsConfig.SCALING_MODE_LINEAR -> R.string.screen_effects_scaling_mode_linear_desc
-    ScreenEffectsConfig.SCALING_MODE_FILL -> R.string.screen_effects_scaling_mode_fill_desc
-    ScreenEffectsConfig.SCALING_MODE_STRETCH -> R.string.screen_effects_scaling_mode_stretch_desc
-    ScreenEffectsConfig.SCALING_MODE_FSR -> R.string.screen_effects_scaling_mode_fsr_desc
-    ScreenEffectsConfig.SCALING_MODE_FSR_ASPECT -> R.string.screen_effects_scaling_mode_fsr_aspect_desc
-    ScreenEffectsConfig.SCALING_MODE_DLS -> R.string.screen_effects_scaling_mode_dls_desc
-    ScreenEffectsConfig.SCALING_MODE_NATURAL -> R.string.screen_effects_scaling_mode_natural_desc
-    else -> R.string.screen_effects_scaling_mode_none_desc
-}
-
-// Scaling modes split into an "Upscaling" group (super-resolution / sharpen) and a
-// "Basic scaling" group, per renderer (GL does not implement DLS/Natural).
-private val VULKAN_UPSCALING_MODES = listOf(
-    ScreenEffectsConfig.SCALING_MODE_FSR,
-    ScreenEffectsConfig.SCALING_MODE_FSR_ASPECT,
-    ScreenEffectsConfig.SCALING_MODE_DLS,
-)
-// "None" is rendered as a standalone first row, so it is omitted from these lists.
-private val VULKAN_BASIC_MODES = listOf(
-    ScreenEffectsConfig.SCALING_MODE_NEAREST,
-    ScreenEffectsConfig.SCALING_MODE_LINEAR,
-    ScreenEffectsConfig.SCALING_MODE_FILL,
-    ScreenEffectsConfig.SCALING_MODE_STRETCH,
-    // TODO: "Natural" is a color/tone filter, not a scaling mode. Kept here so it
-    // stays reachable until it moves to the Effects group (needs an EFFECT_MASK_NATURAL
-    // path in window.frag so it can compose with the upscaler).
-    ScreenEffectsConfig.SCALING_MODE_NATURAL,
-)
 private val GL_UPSCALING_MODES = listOf(
+    ScreenEffectsConfig.SCALING_MODE_NONE,
     ScreenEffectsConfig.SCALING_MODE_FSR,
     ScreenEffectsConfig.SCALING_MODE_FSR_ASPECT,
 )
-private val GL_BASIC_MODES = listOf(
+internal val VULKAN_UPSCALING_MODES = GL_UPSCALING_MODES + ScreenEffectsConfig.SCALING_MODE_DLS
+private val BASIC_MODES = listOf(
     ScreenEffectsConfig.SCALING_MODE_NEAREST,
     ScreenEffectsConfig.SCALING_MODE_LINEAR,
     ScreenEffectsConfig.SCALING_MODE_FILL,
     ScreenEffectsConfig.SCALING_MODE_STRETCH,
 )
+
+/** The modes whose shader reads the sharpness level. */
+private val SHARPENING_MODES = VULKAN_UPSCALING_MODES - ScreenEffectsConfig.SCALING_MODE_NONE
 
 @Composable
-private fun DisplayBrightnessRow(
-    focusRequester: FocusRequester? = null,
-) {
+private fun DisplayBrightnessRow() {
     val context = LocalContext.current
     val activity = remember(context) { BrightnessManager.findActivity(context) }
     // Without an Activity there is no window brightness target to control.
@@ -199,932 +134,189 @@ private fun DisplayBrightnessRow(
         BrightnessManager.applyDisplayBrightness(activity, next)
     }
 
-    ScreenEffectAdjustmentRow(
-        title = stringResource(R.string.display_brightness),
-        valueText = stringResource(
-            R.string.performance_hud_percentage_value,
-            (displayBrightness * 100f).roundToInt(),
-        ),
-        progress = normalizedProgress(
-            displayBrightness,
-            BrightnessManager.DISPLAY_BRIGHTNESS_MIN,
-            BrightnessManager.DISPLAY_BRIGHTNESS_MAX,
-        ),
-        onDecrease = {
-            setDisplayBrightness(displayBrightness - BrightnessManager.DISPLAY_BRIGHTNESS_STEP)
-        },
-        onIncrease = {
-            setDisplayBrightness(displayBrightness + BrightnessManager.DISPLAY_BRIGHTNESS_STEP)
-        },
-        focusRequester = focusRequester,
-    )
+    Row(Modifier.fillMaxWidth().heightIn(min = 44.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Icon(FwIcons.Brightness, contentDescription = null, tint = Fw.Bone, modifier = Modifier.size(22.dp))
+        QuickMenuSlider(
+            label = stringResource(R.string.display_brightness),
+            value = displayBrightness,
+            range = BrightnessManager.DISPLAY_BRIGHTNESS_MIN..BrightnessManager.DISPLAY_BRIGHTNESS_MAX,
+            step = BrightnessManager.DISPLAY_BRIGHTNESS_STEP,
+            onChange = ::setDisplayBrightness,
+            valueLabel = stringResource(R.string.performance_hud_percentage_value, (displayBrightness * 100f).roundToInt()),
+            modifier = Modifier.weight(1f),
+        )
+    }
 }
 
 @Composable
-fun GLScreenEffectsTabContent(
-    renderer: GLRenderer,
-    modifier: Modifier = Modifier,
-    container: Container? = null,
-    firstItemFocusRequester: FocusRequester? = null,
-    scrollState: ScrollState = rememberScrollState(),
-) {
-    val initialConfig = remember(renderer, container) { loadScreenEffectsConfig(container) }
-
-    var brightness by remember(renderer, container) {
-        mutableFloatStateOf(initialConfig.brightness)
-    }
-    var contrast by remember(renderer, container) {
-        mutableFloatStateOf(initialConfig.contrast)
-    }
-    var gamma by remember(renderer, container) {
-        mutableFloatStateOf(initialConfig.gamma)
-    }
-    var scalingMode by remember(renderer, container) {
-        mutableIntStateOf(initialConfig.scalingMode)
-    }
-    var fsrSharpnessLevel by remember(renderer, container) {
-        mutableIntStateOf(initialConfig.fsrSharpnessLevel)
-    }
-    var enableToon by remember(renderer, container) {
-        mutableStateOf(initialConfig.enableToon)
-    }
-    var enableFXAA by remember(renderer, container) {
-        mutableStateOf(initialConfig.enableFXAA)
-    }
-    var enableVivid by remember(renderer, container) {
-        mutableStateOf(initialConfig.enableVivid)
-    }
-    var enableCRT by remember(renderer, container) {
-        mutableStateOf(initialConfig.enableCRT)
-    }
-    var enableNTSC by remember(renderer, container) {
-        mutableStateOf(initialConfig.enableNTSC)
-    }
-
-    LaunchedEffect(
-        brightness,
-        contrast,
-        gamma,
-        scalingMode,
-        fsrSharpnessLevel,
-        enableToon,
-        enableFXAA,
-        enableVivid,
-        enableCRT,
-        enableNTSC,
-    ) {
-        val config = ScreenEffectsConfig(
-            brightness = brightness,
-            contrast = contrast,
-            gamma = gamma,
-            scalingMode = scalingMode,
-            fsrSharpnessLevel = fsrSharpnessLevel,
-            enableToon = enableToon,
-            enableFXAA = enableFXAA,
-            enableVivid = enableVivid,
-            enableCRT = enableCRT,
-            enableNTSC = enableNTSC,
-        )
+internal fun GLPicturePage(nav: QuickMenuNav, renderer: GLRenderer, container: Container?) {
+    var config by remember(renderer, container) { mutableStateOf(loadScreenEffectsConfig(container)) }
+    LaunchedEffect(config) {
         applyScreenEffectsConfig(renderer, config)
-        delay(300)
-        persistScreenEffectsConfig(container, config)
-        container?.saveData()
+        saveAfterPause(container, config)
     }
-
-    fun resetEffects() {
-        brightness = 0f
-        contrast = 0f
-        gamma = 1.0f
-        scalingMode = ScreenEffectsConfig.SCALING_MODE_NONE
-        fsrSharpnessLevel = ScreenEffectsConfig.FSR_DEFAULT_LEVEL
-        enableToon = false
-        enableFXAA = false
-        enableVivid = false
-        enableCRT = false
-        enableNTSC = false
-    }
-
-    Column(
-        modifier = modifier
-            .verticalScroll(scrollState)
-            .focusGroup()
-            .padding(vertical = 12.dp),
-    ) {
-        DisplayBrightnessRow(focusRequester = firstItemFocusRequester)
-
-        Spacer(modifier = Modifier.height(20.dp))
-
-        ScreenEffectRadioRow(
-            title = stringResource(scalingModeLabelRes(ScreenEffectsConfig.SCALING_MODE_NONE)),
-            selected = scalingMode == ScreenEffectsConfig.SCALING_MODE_NONE,
-            onSelect = { scalingMode = ScreenEffectsConfig.SCALING_MODE_NONE },
-        )
-
-        Spacer(modifier = Modifier.height(20.dp))
-
-        OptionSectionHeader(text = stringResource(R.string.screen_effects_upscaling))
-        GL_UPSCALING_MODES.forEach { mode ->
-            ScreenEffectRadioRow(
-                title = stringResource(scalingModeLabelRes(mode)),
-                subtitle = stringResource(scalingModeDescRes(mode)),
-                selected = scalingMode == mode,
-                onSelect = { scalingMode = mode },
-            )
-        }
-
-        if (scalingMode == ScreenEffectsConfig.SCALING_MODE_FSR ||
-            scalingMode == ScreenEffectsConfig.SCALING_MODE_FSR_ASPECT
-        ) {
-            ScreenEffectAdjustmentRow(
-                title = stringResource(R.string.screen_effects_fsr_sharpness),
-                valueText = stringResource(R.string.screen_effects_fsr_sharpness_value, fsrSharpnessLevel),
-                progress = normalizedProgress(
-                    fsrSharpnessLevel.toFloat(),
-                    ScreenEffectsConfig.FSR_MIN_LEVEL.toFloat(),
-                    ScreenEffectsConfig.FSR_MAX_LEVEL.toFloat(),
-                ),
-                onDecrease = {
-                    fsrSharpnessLevel = (fsrSharpnessLevel - 1).coerceAtLeast(ScreenEffectsConfig.FSR_MIN_LEVEL)
-                },
-                onIncrease = {
-                    fsrSharpnessLevel = (fsrSharpnessLevel + 1).coerceAtMost(ScreenEffectsConfig.FSR_MAX_LEVEL)
-                },
-            )
-        }
-
-        Spacer(modifier = Modifier.height(20.dp))
-
-        OptionSectionHeader(text = stringResource(R.string.screen_effects_basic_scaling))
-        GL_BASIC_MODES.forEach { mode ->
-            ScreenEffectRadioRow(
-                title = stringResource(scalingModeLabelRes(mode)),
-                subtitle = stringResource(scalingModeDescRes(mode)),
-                selected = scalingMode == mode,
-                onSelect = { scalingMode = mode },
-            )
-        }
-
-        Spacer(modifier = Modifier.height(20.dp))
-
-        OptionSectionHeader(text = stringResource(R.string.screen_effects_color_adjustments))
-
-        ScreenEffectAdjustmentRow(
-            title = stringResource(R.string.screen_effects_brightness),
-            valueText = formatPercent(brightness),
-            progress = normalizedProgress(brightness, -100f, 100f),
-            onDecrease = {
-                brightness = (brightness - SCREEN_EFFECT_PERCENT_STEP).coerceIn(-100f, 100f)
-            },
-            onIncrease = {
-                brightness = (brightness + SCREEN_EFFECT_PERCENT_STEP).coerceIn(-100f, 100f)
-            },
-        )
-        ScreenEffectAdjustmentRow(
-            title = stringResource(R.string.screen_effects_contrast),
-            valueText = formatPercent(contrast),
-            progress = normalizedProgress(contrast, -100f, 100f),
-            onDecrease = {
-                contrast = (contrast - SCREEN_EFFECT_PERCENT_STEP).coerceIn(-100f, 100f)
-            },
-            onIncrease = {
-                contrast = (contrast + SCREEN_EFFECT_PERCENT_STEP).coerceIn(-100f, 100f)
-            },
-        )
-        ScreenEffectAdjustmentRow(
-            title = stringResource(R.string.screen_effects_gamma),
-            valueText = String.format("%.2fx", gamma),
-            progress = normalizedProgress(gamma, 0.5f, 2.5f),
-            onDecrease = {
-                gamma = (gamma - SCREEN_EFFECT_GAMMA_STEP).coerceIn(0.5f, 2.5f)
-            },
-            onIncrease = {
-                gamma = (gamma + SCREEN_EFFECT_GAMMA_STEP).coerceIn(0.5f, 2.5f)
-            },
-        )
-
-        Spacer(modifier = Modifier.height(20.dp))
-
-        OptionSectionHeader(text = stringResource(R.string.screen_effects_shader_toggles))
-
-        ScreenEffectToggleRow(
-            title = stringResource(R.string.screen_effects_toon),
-            subtitle = stringResource(R.string.screen_effects_toon_description),
-            enabled = enableToon,
-            onToggle = { enableToon = !enableToon },
-        )
-        ScreenEffectToggleRow(
-            title = stringResource(R.string.screen_effects_fxaa),
-            subtitle = stringResource(R.string.screen_effects_fxaa_description),
-            enabled = enableFXAA,
-            onToggle = { enableFXAA = !enableFXAA },
-        )
-        ScreenEffectToggleRow(
-            title = stringResource(R.string.screen_effects_vivid),
-            subtitle = stringResource(R.string.screen_effects_vivid_description),
-            enabled = enableVivid,
-            onToggle = { enableVivid = !enableVivid },
-        )
-        ScreenEffectToggleRow(
-            title = stringResource(R.string.screen_effects_crt),
-            subtitle = stringResource(R.string.screen_effects_crt_description),
-            enabled = enableCRT,
-            onToggle = { enableCRT = !enableCRT },
-        )
-        ScreenEffectToggleRow(
-            title = stringResource(R.string.screen_effects_ntsc),
-            subtitle = stringResource(R.string.screen_effects_ntsc_description),
-            enabled = enableNTSC,
-            onToggle = { enableNTSC = !enableNTSC },
-        )
-
-        Spacer(modifier = Modifier.height(20.dp))
-
-        AccentActionRow(
-            title = stringResource(R.string.screen_effects_reset),
-            icon = Icons.Default.RestartAlt,
-            accentColor = PluviaTheme.colors.accentPurple,
-            onClick = ::resetEffects,
-        )
-
-        Spacer(modifier = Modifier.height(24.dp))
-    }
+    PicturePage(nav, config, { config = it }, GL_UPSCALING_MODES, hasNatural = false)
 }
 
 @Composable
-fun ScreenEffectsTabContent(
-    renderer: VulkanRenderer,
-    modifier: Modifier = Modifier,
-    container: Container? = null,
-    firstItemFocusRequester: FocusRequester? = null,
-    scrollState: ScrollState = rememberScrollState(),
-) {
-    val initialConfig = remember(renderer, container) { loadScreenEffectsConfig(container) }
-
-    val sanitizedInitialMode = if (initialConfig.scalingMode in VULKAN_SUPPORTED_SCALING_MODES) {
-        initialConfig.scalingMode
-    } else {
-        ScreenEffectsConfig.SCALING_MODE_NONE
-    }
-
-    var scalingMode by remember(renderer, container) {
-        mutableIntStateOf(sanitizedInitialMode)
-    }
-    var fsrSharpnessLevel by remember(renderer, container) {
-        mutableIntStateOf(initialConfig.fsrSharpnessLevel)
-    }
-    var brightness by remember(renderer, container) {
-        mutableFloatStateOf(initialConfig.brightness)
-    }
-    var contrast by remember(renderer, container) {
-        mutableFloatStateOf(initialConfig.contrast)
-    }
-    var gamma by remember(renderer, container) {
-        mutableFloatStateOf(initialConfig.gamma)
-    }
-    var enableToon by remember(renderer, container) {
-        mutableStateOf(initialConfig.enableToon)
-    }
-    var enableFXAA by remember(renderer, container) {
-        mutableStateOf(initialConfig.enableFXAA)
-    }
-    var enableVivid by remember(renderer, container) {
-        mutableStateOf(initialConfig.enableVivid)
-    }
-    var enableCRT by remember(renderer, container) {
-        mutableStateOf(initialConfig.enableCRT)
-    }
-    var enableNTSC by remember(renderer, container) {
-        mutableStateOf(initialConfig.enableNTSC)
-    }
-
-    LaunchedEffect(
-        scalingMode,
-        fsrSharpnessLevel,
-        brightness,
-        contrast,
-        gamma,
-        enableToon,
-        enableFXAA,
-        enableVivid,
-        enableCRT,
-        enableNTSC,
-    ) {
-        val config = initialConfig.copy(
-            scalingMode = scalingMode,
-            fsrSharpnessLevel = fsrSharpnessLevel,
-            brightness = brightness,
-            contrast = contrast,
-            gamma = gamma,
-            enableToon = enableToon,
-            enableFXAA = enableFXAA,
-            enableVivid = enableVivid,
-            enableCRT = enableCRT,
-            enableNTSC = enableNTSC,
-        )
-        // Apply immediately for live preview
+internal fun VulkanPicturePage(nav: QuickMenuNav, renderer: VulkanRenderer, container: Container?) {
+    var config by remember(renderer, container) { mutableStateOf(loadScreenEffectsConfig(container)) }
+    LaunchedEffect(config) {
         applyScreenEffectsConfig(renderer, config)
-        // Debounce persist to disk
-        delay(300)
-        persistScreenEffectsConfig(container, config)
-        container?.saveData()
+        saveAfterPause(container, config)
     }
+    PicturePage(nav, config, { config = it }, VULKAN_UPSCALING_MODES, hasNatural = true)
+}
 
-    fun resetEffects() {
-        scalingMode = ScreenEffectsConfig.SCALING_MODE_NONE
-        fsrSharpnessLevel = ScreenEffectsConfig.FSR_DEFAULT_LEVEL
-        brightness = 0f
-        contrast = 0f
-        gamma = 1.0f
-        enableToon = false
-        enableFXAA = false
-        enableVivid = false
-        enableCRT = false
-        enableNTSC = false
-    }
-
-    Column(
-        modifier = modifier
-            .verticalScroll(scrollState)
-            .focusGroup()
-            .padding(vertical = 12.dp),
-    ) {
-        DisplayBrightnessRow(focusRequester = firstItemFocusRequester)
-
-        Spacer(modifier = Modifier.height(20.dp))
-
-        ScreenEffectRadioRow(
-            title = stringResource(scalingModeLabelRes(ScreenEffectsConfig.SCALING_MODE_NONE)),
-            selected = scalingMode == ScreenEffectsConfig.SCALING_MODE_NONE,
-            onSelect = { scalingMode = ScreenEffectsConfig.SCALING_MODE_NONE },
-        )
-
-        Spacer(modifier = Modifier.height(20.dp))
-
-        OptionSectionHeader(text = stringResource(R.string.screen_effects_upscaling))
-        VULKAN_UPSCALING_MODES.forEach { mode ->
-            ScreenEffectRadioRow(
-                title = stringResource(scalingModeLabelRes(mode)),
-                subtitle = stringResource(scalingModeDescRes(mode)),
-                selected = scalingMode == mode,
-                onSelect = { scalingMode = mode },
-            )
-        }
-
-        if (scalingMode == ScreenEffectsConfig.SCALING_MODE_FSR ||
-            scalingMode == ScreenEffectsConfig.SCALING_MODE_FSR_ASPECT ||
-            scalingMode == ScreenEffectsConfig.SCALING_MODE_DLS
-        ) {
-            ScreenEffectAdjustmentRow(
-                title = stringResource(R.string.screen_effects_fsr_sharpness),
-                valueText = stringResource(R.string.screen_effects_fsr_sharpness_value, fsrSharpnessLevel),
-                progress = normalizedProgress(
-                    fsrSharpnessLevel.toFloat(),
-                    ScreenEffectsConfig.FSR_MIN_LEVEL.toFloat(),
-                    ScreenEffectsConfig.FSR_MAX_LEVEL.toFloat(),
-                ),
-                onDecrease = {
-                    fsrSharpnessLevel = (fsrSharpnessLevel - 1).coerceAtLeast(ScreenEffectsConfig.FSR_MIN_LEVEL)
-                },
-                onIncrease = {
-                    fsrSharpnessLevel = (fsrSharpnessLevel + 1).coerceAtMost(ScreenEffectsConfig.FSR_MAX_LEVEL)
-                },
-            )
-        }
-
-        Spacer(modifier = Modifier.height(20.dp))
-
-        OptionSectionHeader(text = stringResource(R.string.screen_effects_basic_scaling))
-        VULKAN_BASIC_MODES.forEach { mode ->
-            ScreenEffectRadioRow(
-                title = stringResource(scalingModeLabelRes(mode)),
-                subtitle = stringResource(scalingModeDescRes(mode)),
-                selected = scalingMode == mode,
-                onSelect = { scalingMode = mode },
-            )
-        }
-
-        Spacer(modifier = Modifier.height(20.dp))
-
-        OptionSectionHeader(text = stringResource(R.string.screen_effects_color_adjustments))
-
-        ScreenEffectAdjustmentRow(
-            title = stringResource(R.string.screen_effects_brightness),
-            valueText = formatPercent(brightness),
-            progress = normalizedProgress(brightness, -100f, 100f),
-            onDecrease = {
-                brightness = (brightness - SCREEN_EFFECT_PERCENT_STEP).coerceIn(-100f, 100f)
-            },
-            onIncrease = {
-                brightness = (brightness + SCREEN_EFFECT_PERCENT_STEP).coerceIn(-100f, 100f)
-            },
-        )
-        ScreenEffectAdjustmentRow(
-            title = stringResource(R.string.screen_effects_contrast),
-            valueText = formatPercent(contrast),
-            progress = normalizedProgress(contrast, -100f, 100f),
-            onDecrease = {
-                contrast = (contrast - SCREEN_EFFECT_PERCENT_STEP).coerceIn(-100f, 100f)
-            },
-            onIncrease = {
-                contrast = (contrast + SCREEN_EFFECT_PERCENT_STEP).coerceIn(-100f, 100f)
-            },
-        )
-        ScreenEffectAdjustmentRow(
-            title = stringResource(R.string.screen_effects_gamma),
-            valueText = String.format("%.2fx", gamma),
-            progress = normalizedProgress(gamma, 0.5f, 2.5f),
-            onDecrease = {
-                gamma = (gamma - SCREEN_EFFECT_GAMMA_STEP).coerceIn(0.5f, 2.5f)
-            },
-            onIncrease = {
-                gamma = (gamma + SCREEN_EFFECT_GAMMA_STEP).coerceIn(0.5f, 2.5f)
-            },
-        )
-
-        Spacer(modifier = Modifier.height(20.dp))
-
-        OptionSectionHeader(text = stringResource(R.string.screen_effects_shader_toggles))
-
-        ScreenEffectToggleRow(
-            title = stringResource(R.string.screen_effects_toon),
-            subtitle = stringResource(R.string.screen_effects_toon_description),
-            enabled = enableToon,
-            onToggle = { enableToon = !enableToon },
-        )
-        ScreenEffectToggleRow(
-            title = stringResource(R.string.screen_effects_fxaa),
-            subtitle = stringResource(R.string.screen_effects_fxaa_description),
-            enabled = enableFXAA,
-            onToggle = { enableFXAA = !enableFXAA },
-        )
-        ScreenEffectToggleRow(
-            title = stringResource(R.string.screen_effects_vivid),
-            subtitle = stringResource(R.string.screen_effects_vivid_description),
-            enabled = enableVivid,
-            onToggle = { enableVivid = !enableVivid },
-        )
-        ScreenEffectToggleRow(
-            title = stringResource(R.string.screen_effects_crt),
-            subtitle = stringResource(R.string.screen_effects_crt_description),
-            enabled = enableCRT,
-            onToggle = { enableCRT = !enableCRT },
-        )
-        ScreenEffectToggleRow(
-            title = stringResource(R.string.screen_effects_ntsc),
-            subtitle = stringResource(R.string.screen_effects_ntsc_description),
-            enabled = enableNTSC,
-            onToggle = { enableNTSC = !enableNTSC },
-        )
-
-        Spacer(modifier = Modifier.height(20.dp))
-
-        AccentActionRow(
-            title = stringResource(R.string.screen_effects_reset),
-            icon = Icons.Default.RestartAlt,
-            accentColor = PluviaTheme.colors.accentPurple,
-            onClick = ::resetEffects,
-        )
-
-        Spacer(modifier = Modifier.height(24.dp))
-    }
+/** The picture changes at once; the disk waits until the player stops changing it. */
+private suspend fun saveAfterPause(container: Container?, config: ScreenEffectsConfig) {
+    delay(300)
+    persistScreenEffectsConfig(container, config)
+    container?.saveData()
 }
 
 @Composable
-private fun ScreenEffectAdjustmentRow(
-    title: String,
-    valueText: String,
-    progress: Float,
-    onDecrease: () -> Unit,
-    onIncrease: () -> Unit,
-    focusRequester: FocusRequester? = null,
+internal fun PicturePage(nav: QuickMenuNav, config: ScreenEffectsConfig, onChange: (ScreenEffectsConfig) -> Unit, upscalingModes: List<Int>, hasNatural: Boolean) = QuickMenuPageFrame(
+    title = stringResource(R.string.fw_qm_picture),
+    nav = nav,
+    action = { QuickMenuIconButton(FwIcons.FixStick, stringResource(R.string.fw_qm_picture_reset), { onChange(ScreenEffectsConfig()) }) },
 ) {
-    val interactionSource = remember { MutableInteractionSource() }
-    val isFocused by interactionSource.collectIsFocusedAsState()
-    val accentColor = PluviaTheme.colors.accentPurple
-    val shape = RoundedCornerShape(14.dp)
-    var isAdjustmentLocked by remember { mutableStateOf(false) }
+    DisplayBrightnessRow()
 
-    Column(
-        modifier = Modifier
-            .padding(horizontal = 8.dp, vertical = 2.dp)
-            .clip(shape)
-            .background(
-                if (isFocused) {
-                    SolidColor(accentColor.copy(alpha = 0.16f))
-                } else {
-                    SolidColor(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.18f))
-                },
-            )
-            .then(
-                if (isFocused && !isAdjustmentLocked) {
-                    Modifier.border(
-                        width = 2.dp,
-                        color = accentColor.copy(alpha = 0.7f),
-                        shape = shape,
-                    )
-                } else {
-                    Modifier
-                },
-            )
-            .then(
-                if (focusRequester != null) {
-                    Modifier.focusRequester(focusRequester)
-                } else {
-                    Modifier
-                }
-            )
-            .onFocusChanged {
-                if (!it.isFocused) {
-                    isAdjustmentLocked = false
-                }
-            }
-            .focusable(interactionSource = interactionSource)
-            .onPreviewKeyEvent { keyEvent ->
-                if (keyEvent.nativeKeyEvent.action == KeyEvent.ACTION_DOWN && isFocused) {
-                    when {
-                        keyEvent.nativeKeyEvent.keyCode == KeyEvent.KEYCODE_BUTTON_A -> {
-                            isAdjustmentLocked = !isAdjustmentLocked
-                            true
-                        }
-
-                        isAdjustmentLocked &&
-                            keyEvent.nativeKeyEvent.keyCode == KeyEvent.KEYCODE_BUTTON_B -> {
-                            isAdjustmentLocked = false
-                            true
-                        }
-
-                        isAdjustmentLocked && keyEvent.nativeKeyEvent.keyCode == KeyEvent.KEYCODE_DPAD_LEFT -> {
-                            onDecrease()
-                            true
-                        }
-
-                        isAdjustmentLocked && keyEvent.nativeKeyEvent.keyCode == KeyEvent.KEYCODE_DPAD_RIGHT -> {
-                            onIncrease()
-                            true
-                        }
-
-                        else -> false
-                    }
-                } else {
-                    false
-                }
-            }
-            .selectable(
-                selected = isFocused,
-                interactionSource = interactionSource,
-                indication = null,
-                onClick = {},
-            )
-            .padding(horizontal = 16.dp, vertical = 14.dp),
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurface,
-                fontWeight = if (isFocused) FontWeight.SemiBold else FontWeight.Medium,
-            )
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Text(
-                    text = valueText,
-                    style = MaterialTheme.typography.labelLarge,
-                    color = if (isFocused) accentColor else MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                if (isAdjustmentLocked) {
-                    Text(
-                        text = "●",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = accentColor,
-                    )
-                }
+    QuickMenuLine(stringResource(R.string.fw_qm_scaling)) {
+        Column(Modifier.weight(1f).background(Fw.Raised, RoundedCornerShape(10.dp))) {
+            listOf(upscalingModes, BASIC_MODES).forEach { modes ->
+                FwSegmented(modes.map { stringResource(scalingModeLabelRes(it)) }, modes.indexOf(config.scalingMode), { onChange(config.copy(scalingMode = modes[it])) }, track = false)
             }
         }
+    }
 
-        Spacer(modifier = Modifier.height(10.dp))
+    Looks(config, onChange, hasNatural)
 
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(36.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            ScreenEffectAdjustmentButton(
-                text = "-",
-                rowIsFocused = isFocused,
-                isAdjustmentLocked = isAdjustmentLocked,
-                accentColor = accentColor,
-                onClick = onDecrease,
-            )
+    QuickMenuExpander(stringResource(R.string.fw_qm_fine_tune)) { FineTune(config, onChange) }
+}
 
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight(),
-                contentAlignment = Alignment.Center,
-            ) {
-                LinearProgressIndicator(
-                    progress = { progress },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(8.dp)
-                        .clip(RoundedCornerShape(999.dp)),
-                    color = accentColor,
-                    trackColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
-                )
-
-                Row(modifier = Modifier.fillMaxSize()) {
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxHeight()
-                            .clickable(
-                                interactionSource = remember { MutableInteractionSource() },
-                                indication = null,
-                                onClick = onDecrease,
-                            ),
-                    )
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxHeight()
-                            .clickable(
-                                interactionSource = remember { MutableInteractionSource() },
-                                indication = null,
-                                onClick = onIncrease,
-                            ),
-                    )
-                }
+/**
+ * Vivid, Toon, CRT and NTSC go on top of each other and of any scaling. Natural is stored as a scaling mode, so it takes
+ * the place of one.
+ */
+@Composable
+private fun Looks(config: ScreenEffectsConfig, onChange: (ScreenEffectsConfig) -> Unit, hasNatural: Boolean) {
+    val natural = config.scalingMode == ScreenEffectsConfig.SCALING_MODE_NATURAL
+    val withoutNatural = if (natural) ScreenEffectsConfig.SCALING_MODE_NONE else config.scalingMode
+    val cards = buildList<@Composable (Modifier) -> Unit> {
+        add { modifier ->
+            val none = !natural && !config.enableVivid && !config.enableToon && !config.enableCRT && !config.enableNTSC
+            LookCard(R.string.fw_qm_look_none, none, { onChange(config.copy(scalingMode = withoutNatural, enableVivid = false, enableToon = false, enableCRT = false, enableNTSC = false)) }, modifier, combines = false)
+        }
+        add { LookCard(R.string.screen_effects_vivid, config.enableVivid, { onChange(config.copy(enableVivid = !config.enableVivid)) }, it, matrix = saturation(1.9f)) }
+        if (hasNatural) add { LookCard(R.string.screen_effects_scaling_mode_natural, natural, { onChange(config.copy(scalingMode = if (natural) withoutNatural else ScreenEffectsConfig.SCALING_MODE_NATURAL)) }, it, matrix = WarmMatrix) }
+        add { LookCard(R.string.fw_qm_look_toon, config.enableToon, { onChange(config.copy(enableToon = !config.enableToon)) }, it, matrix = saturation(1.7f).apply { timesAssign(contrast(1.5f)) }) }
+        add { LookCard(R.string.screen_effects_crt, config.enableCRT, { onChange(config.copy(enableCRT = !config.enableCRT)) }, it, matrix = contrast(1.2f), scanLines = true) }
+        add { LookCard(R.string.screen_effects_ntsc, config.enableNTSC, { onChange(config.copy(enableNTSC = !config.enableNTSC)) }, it, matrix = NtscMatrix, scanLines = true) }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        cards.chunked(3).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                row.forEach { it(Modifier.weight(1f)) }
+                repeat(3 - row.size) { Box(Modifier.weight(1f)) }
             }
-
-            ScreenEffectAdjustmentButton(
-                text = "+",
-                rowIsFocused = isFocused,
-                isAdjustmentLocked = isAdjustmentLocked,
-                accentColor = accentColor,
-                onClick = onIncrease,
-            )
         }
     }
 }
 
+private fun saturation(amount: Float) = ColorMatrix().apply { setToSaturation(amount) }
+
+private fun contrast(amount: Float) = ColorMatrix().apply {
+    setToScale(amount, amount, amount, 1f)
+    (0..2).forEach { this[it, 4] = (1 - amount) * 128 }
+}
+
+private val WarmMatrix = ColorMatrix().apply { setToScale(1.1f, 1f, 0.78f, 1f) }
+private val NtscMatrix = saturation(1.5f).apply { timesAssign(ColorMatrix().apply { setToScale(1.1f, 0.88f, 1.08f, 1f) }) }
+
+/** A small scene in the look's colours. [combines] makes it a switch of its own instead of the one choice. */
 @Composable
-private fun ScreenEffectAdjustmentButton(
-    text: String,
-    rowIsFocused: Boolean,
-    isAdjustmentLocked: Boolean,
-    accentColor: Color,
+private fun LookCard(
+    @StringRes label: Int,
+    on: Boolean,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    combines: Boolean = true,
+    matrix: ColorMatrix? = null,
+    scanLines: Boolean = false,
 ) {
-    Box(
-        modifier = Modifier
-            .width(44.dp)
-            .fillMaxHeight()
-            .clip(RoundedCornerShape(10.dp))
-            .background(
-                if (isAdjustmentLocked) {
-                    accentColor.copy(alpha = 0.25f)
-                } else {
-                    MaterialTheme.colorScheme.surfaceVariant.copy(alpha = if (rowIsFocused) 0.32f else 0.45f)
-                },
-            )
-            .border(
-                width = if (isAdjustmentLocked) 2.dp else 1.dp,
-                color = if (isAdjustmentLocked) {
-                    accentColor.copy(alpha = 0.9f)
-                } else {
-                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
-                },
-                shape = RoundedCornerShape(10.dp),
-            )
-            .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-                onClick = onClick,
-            ),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text = text,
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
-            color = if (isAdjustmentLocked) accentColor else MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+    val interaction = remember { MutableInteractionSource() }
+    val shape = RoundedCornerShape(10.dp)
+    val activate = if (combines) {
+        Modifier.toggleable(value = on, interactionSource = interaction, indication = null, role = Role.Switch) { onClick() }
+    } else {
+        Modifier.selectable(selected = on, interactionSource = interaction, indication = null, role = Role.RadioButton, onClick = onClick)
     }
-}
-
-@Composable
-private fun ScreenEffectToggleRow(
-    title: String,
-    subtitle: String? = null,
-    enabled: Boolean,
-    onToggle: () -> Unit,
-) {
-    val interactionSource = remember { MutableInteractionSource() }
-    val isFocused by interactionSource.collectIsFocusedAsState()
-    val accentColor = PluviaTheme.colors.accentPurple
-
-    Row(
-        modifier = Modifier
-            .padding(horizontal = 8.dp, vertical = 2.dp)
-            .clip(RoundedCornerShape(14.dp))
-            .background(
-                if (isFocused) {
-                    SolidColor(accentColor.copy(alpha = 0.16f))
-                } else {
-                    SolidColor(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.18f))
-                },
-            )
-            .then(
-                if (isFocused) {
-                    Modifier.border(
-                        width = 2.dp,
-                        color = accentColor.copy(alpha = 0.7f),
-                        shape = RoundedCornerShape(14.dp),
-                    )
-                } else {
-                    Modifier
-                },
-            )
-            .selectable(
-                selected = isFocused,
-                interactionSource = interactionSource,
-                indication = null,
-                onClick = onToggle,
-            )
-            .padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurface,
-                fontWeight = if (isFocused) FontWeight.SemiBold else FontWeight.Medium,
-            )
-            if (!subtitle.isNullOrBlank()) {
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-
-        Box(contentAlignment = Alignment.CenterEnd) {
-            ScreenEffectSwitch(enabled = enabled, accentColor = accentColor)
-        }
-    }
-}
-
-@Composable
-private fun ScreenEffectRadioRow(
-    title: String,
-    subtitle: String? = null,
-    selected: Boolean,
-    onSelect: () -> Unit,
-    focusRequester: FocusRequester? = null,
-) {
-    val interactionSource = remember { MutableInteractionSource() }
-    val isFocused by interactionSource.collectIsFocusedAsState()
-    val accentColor = PluviaTheme.colors.accentPurple
-    val shape = RoundedCornerShape(14.dp)
-
-    Row(
-        modifier = Modifier
-            .padding(horizontal = 8.dp, vertical = 2.dp)
+    Column(
+        modifier
+            .fwFocus(interaction, shape, lift = false)
             .clip(shape)
-            .background(
-                if (isFocused) {
-                    SolidColor(accentColor.copy(alpha = 0.16f))
-                } else {
-                    SolidColor(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.18f))
-                },
-            )
-            .then(
-                if (isFocused) {
-                    Modifier.border(width = 2.dp, color = accentColor.copy(alpha = 0.7f), shape = shape)
-                } else {
-                    Modifier
-                },
-            )
-            .then(
-                if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier,
-            )
-            .selectable(
-                selected = selected,
-                interactionSource = interactionSource,
-                indication = null,
-                onClick = onSelect,
-            )
-            .padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
+            .background(if (on) Fw.Brass else Fw.Dialog)
+            .then(if (on) Modifier.border(2.dp, Fw.Brass, shape) else Modifier)
+            .then(activate),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        ScreenEffectRadioIndicator(selected = selected, accentColor = accentColor)
-
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurface,
-                fontWeight = if (selected || isFocused) FontWeight.SemiBold else FontWeight.Medium,
-            )
-            if (!subtitle.isNullOrBlank()) {
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun ScreenEffectRadioIndicator(selected: Boolean, accentColor: Color) {
-    Box(
-        modifier = Modifier
-            .size(22.dp)
-            .clip(CircleShape)
-            .border(
-                width = 2.dp,
-                color = if (selected) accentColor else MaterialTheme.colorScheme.outline.copy(alpha = 0.5f),
-                shape = CircleShape,
-            ),
-        contentAlignment = Alignment.Center,
-    ) {
-        if (selected) {
-            Box(
-                modifier = Modifier
-                    .size(12.dp)
-                    .clip(CircleShape)
-                    .background(accentColor),
-            )
-        }
-    }
-}
-
-@Composable
-private fun ScreenEffectSwitch(
-    enabled: Boolean,
-    accentColor: Color,
-) {
-    Box(
-        modifier = Modifier
-            .width(56.dp)
-            .height(32.dp)
-            .clip(RoundedCornerShape(999.dp))
-            .background(
-                if (enabled) accentColor else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f),
-            )
-            .border(
-                width = 1.dp,
-                color = if (enabled) accentColor.copy(alpha = 0.8f) else MaterialTheme.colorScheme.outline.copy(alpha = 0.35f),
-                shape = RoundedCornerShape(999.dp),
-            )
-            .padding(4.dp),
-    ) {
-        Box(
-            modifier = Modifier
-                .size(22.dp)
-                .align(if (enabled) Alignment.CenterEnd else Alignment.CenterStart)
-                .background(Color.White, CircleShape),
+        Image(
+            painterResource(R.drawable.fw_scene_balanced),
+            contentDescription = null,
+            modifier = Modifier.fillMaxWidth().height(40.dp).then(if (scanLines) Modifier.scanLines() else Modifier),
+            contentScale = ContentScale.Crop,
+            colorFilter = matrix?.let(ColorFilter::colorMatrix),
+        )
+        Text(
+            stringResource(label),
+            style = Fw.Heading.copy(fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight(700), color = if (on) Fw.BrassInk else Fw.Bone),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(4.dp),
         )
     }
 }
 
-private fun normalizedProgress(
-    value: Float,
-    min: Float,
-    max: Float,
-): Float = ((value - min) / (max - min)).coerceIn(0f, 1f)
+private fun Modifier.scanLines() = drawWithContent {
+    drawContent()
+    val line = 1.dp.toPx()
+    var y = line / 2
+    while (y < size.height) {
+        drawLine(Color.Black.copy(alpha = 0.45f), Offset(0f, y), Offset(size.width, y), line)
+        y += 3 * line
+    }
+}
+
+@Composable
+private fun FineTune(config: ScreenEffectsConfig, onChange: (ScreenEffectsConfig) -> Unit) {
+    if (config.scalingMode in SHARPENING_MODES) {
+        val level = config.fsrSharpnessLevel
+        FineTuneSlider(
+            label = stringResource(R.string.screen_effects_fsr_sharpness),
+            value = level.toFloat(),
+            range = ScreenEffectsConfig.FSR_MIN_LEVEL.toFloat()..ScreenEffectsConfig.FSR_MAX_LEVEL.toFloat(),
+            step = 1f,
+            valueLabel = stringResource(R.string.screen_effects_fsr_sharpness_value, level),
+        ) { onChange(config.copy(fsrSharpnessLevel = it.roundToInt())) }
+    }
+
+    FineTuneSlider(stringResource(R.string.screen_effects_brightness), config.brightness, -100f..100f, SCREEN_EFFECT_PERCENT_STEP, formatPercent(config.brightness)) { onChange(config.copy(brightness = it)) }
+
+    FineTuneSlider(stringResource(R.string.screen_effects_contrast), config.contrast, -100f..100f, SCREEN_EFFECT_PERCENT_STEP, formatPercent(config.contrast)) { onChange(config.copy(contrast = it)) }
+
+    FineTuneSlider(stringResource(R.string.screen_effects_gamma), config.gamma, 0.5f..2.5f, SCREEN_EFFECT_GAMMA_STEP, String.format("%.2fx", config.gamma)) { onChange(config.copy(gamma = it)) }
+
+    QuickMenuSwitchRow(stringResource(R.string.screen_effects_fxaa), config.enableFXAA, { onChange(config.copy(enableFXAA = it)) }, subtitle = stringResource(R.string.fw_qm_fxaa_line))
+}
+
+@Composable
+private fun FineTuneSlider(label: String, value: Float, range: ClosedFloatingPointRange<Float>, step: Float, valueLabel: String, onChange: (Float) -> Unit) = QuickMenuLine(label) {
+    QuickMenuSlider(label, value, range, step, onChange, valueLabel, Modifier.weight(1f))
+}
 
 private fun formatPercent(value: Float): String {
     val rounded = value.toInt()
     return if (rounded > 0) "+${rounded}%" else "${rounded}%"
-}
-
-@Composable
-fun OptionSectionHeader(
-    text: String,
-    modifier: Modifier = Modifier,
-) {
-    Text(
-        text = text.uppercase(),
-        style = MaterialTheme.typography.labelMedium,
-        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.8f),
-        letterSpacing = MaterialTheme.typography.labelMedium.letterSpacing * 1.5f,
-        modifier = modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-    )
 }
