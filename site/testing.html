@@ -66,16 +66,16 @@
 				<h2 class="title">Get it working</h2>
 				<p>Start with your current installation. If you’re new, check <a href="devices.html">device requirements</a> and <a href="account-safety.html">account safety</a>, then follow the <a href="guides/install.html">install guide</a>. Keep your existing game and save your original settings.</p>
 				<ol>
-					<li><strong>Record the setup.</strong> Note the exact phone or tablet model, Android version, GPU if known and ForeverGo version. Find the build under <strong>Settings → Troubleshooting → Copy diagnostics</strong>.</li>
-					<li><strong>Set a starting point.</strong> In <strong>Settings → Graphics</strong> use Automatic for the wrapper, driver and advanced options. Choose 720p and turn off frame generation. Press Play and <a href="guides/sign-in.html">sign in privately</a>.</li>
+					<li><strong>Record the setup.</strong> Note the exact phone or tablet model, Android version, GPU if known and ForeverGo version. Find the build under <strong>Settings → Fix a problem → Device report → Copy diagnostics</strong>.</li>
+					<li><strong>Set a starting point.</strong> In <strong>Settings → Graphics → Driver</strong> use Automatic for the driver, wrapper and Fine tuning. In <strong>Settings → Graphics</strong> choose 720p and turn off frame generation. Press Play and <a href="guides/sign-in.html">sign in privately</a>.</li>
 					<li><strong>Spend five minutes in the world.</strong> Walk, turn, open bags and check the terrain, sound and controls. Note any missing textures or stuck buttons. Exit the game normally.</li>
 					<li><strong>Check the result.</strong> Save the evidence below, then launch again with the same settings. If you can get back in and move, go to <a href="#performance">Stage 2</a>. If you can’t, report the last screen you reached.</li>
 				</ol>
 				<details class="panel">
 					<summary>What if the game won’t start?</summary>
 					<p>For a storage error, check file access, game folder and space. For a <a href="guides/addons-help.html">sign-in problem</a>, stop logging and handle it privately. Save the error number only.</p>
-					<p>If you see black or broken graphics, record the failure first. Exit and change one setting. On Adreno with Turnip, try the System driver. On Mali, Immortalis, Xclipse or PowerVR, keep System and try the Standard wrapper. Press Play again.</p>
-					<p>Use <strong>Restore last working</strong> if offered, or <strong>Settings → Graphics → Reset all graphics options</strong> to reset the wrapper, driver and advanced options. Check resolution and frame generation separately.</p>
+					<p>If you see black or broken graphics, record the failure first. Exit and change one setting. On Adreno with Turnip, try the phone’s own driver. On Mali, Immortalis, Xclipse or PowerVR, keep the phone’s own driver and try the Standard wrapper. Press Play again.</p>
+					<p>Use <strong>Restore last working</strong> if offered, or <strong>Settings → Graphics → Driver → Reset all</strong> to reset the driver, wrapper and Fine tuning. Check resolution and frame generation separately.</p>
 					<p>Skip experimental PanVK for this test. It can freeze or restart some phones. Stop testing after a device freeze, reboot or heat warning. <a href="#report">Share what happened</a> without trying to trigger it again.</p>
 				</details>
 			</section>
@@ -85,7 +85,7 @@
 				<p>Before the next launch, paste <strong>Copy diagnostics</strong> into a private note. Compare your choice with <strong>Last graphics launch</strong> and <strong>Vulkan driver in the last launch</strong>. The game can fall back to another driver. If it says “unverified”, include that.</p>
 				<details class="panel">
 					<summary>How to collect a useful error</summary>
-					<p>After signing in, open <strong>Settings → Troubleshooting</strong>. If safe to repeat, turn <strong>Debugging</strong> on, reproduce once and use <strong>Share debug report</strong> to save a private copy before pressing Play again. Turn Debugging off afterwards. Skip this if sign-in could appear.</p>
+					<p>After signing in, open <strong>Settings → Fix a problem</strong>. If safe to repeat, turn <strong>Record a problem</strong> on, reproduce once and use <strong>Share the report</strong> to save a private copy before pressing Play again. Turn Record a problem off afterwards. Skip this if sign-in could appear.</p>
 					<p>Check <strong>summary.txt</strong> for GPU renderer, app and game versions, last graphics launch and exit reason. Check the time matches your attempt. Logs can contain details from earlier runs. Share only short, reviewed excerpts.</p>
 				</details>
 			</section>
@@ -93,7 +93,7 @@
 			<section id="performance">
 				<p class="kicker">Stage 2</p>
 				<h2 class="title">Find a steady frame rate</h2>
-				<p>Only continue after two successful entries. Four-finger tap to open <strong>Quick Menu → HUD</strong> and turn on the FPS display. Keep frame generation off. Note the FPS cap, any adaptive settings and whether you’re charging.</p>
+				<p>Only continue after two successful entries. Four-finger tap to open <strong>Quick Menu → Stats</strong> to show the FPS display. Keep frame generation off. Note the FPS cap, any adaptive settings and whether you’re charging.</p>
 				<ol>
 					<li><strong>A · Your working setup.</strong> Let downloads finish. Walk a quiet route once, wait 30 seconds, then walk it for 90 seconds. Note FPS every 10 seconds and any stutters.</li>
 					<li><strong>B · Change one thing.</strong> Try a different compatible driver, switch from Fair to Low or raise 720p to 900p for sharper text. Relaunch for driver and resolution changes. Repeat with the same camera view, route, cap and similar starting temperature.</li>
@@ -107,10 +107,10 @@
 				<p>Once the game runs reliably, use the same A, B, A test to find a driver that works better on your GPU. Fewer crashes, smoother movement or correct textures count even if FPS stays the same.</p>
 				<ol>
 					<li><strong>Record A.</strong> Note the exact driver name and version, wrapper and settings that worked. Check which driver Automatic picked.</li>
-					<li><strong>Choose B.</strong> In <strong>Settings → Graphics</strong>, pick one other compatible driver. On some Adreno devices, <strong>Add drivers</strong> offers extra Turnip builds. Review the source and warnings before any optional download, then select the driver in the list. Keep the wrapper and other settings unchanged.</li>
+					<li><strong>Choose B.</strong> In <strong>Settings → Graphics → Driver</strong>, pick one other compatible driver. On some Adreno devices, the page shows extra Turnip builds with a download icon. Review the source and warnings before any optional download, then tap its card to pick it. Keep the wrapper and other settings unchanged.</li>
 					<li><strong>Relaunch and check.</strong> Repeat the route, then <a href="#evidence">check which driver ran</a>. Record any fallback or uncertainty. Restore A and repeat if safe. Share both results, even if the original driver won.</li>
 				</ol>
-				<p>Only System available? Compare wrappers or graphics presets instead. Skip experimental PanVK and unknown ZIPs. Stop if your device freezes, reboots or warns about heat.</p>
+				<p>Only the phone’s own driver available? Compare wrappers or graphics presets instead. Skip experimental PanVK and unknown ZIPs. Stop if your device freezes, reboots or warns about heat.</p>
 			</section>
 
 			<section id="report">

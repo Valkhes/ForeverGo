@@ -4,11 +4,11 @@ Support for these GPUs is experimental. The game may crash or show graphics erro
 
 ## First run
 
-1. In **Settings → Graphics**, leave the wrapper and driver on **Automatic** and the resolution on 720p. Automatic uses the GameNative wrapper with your phone's own driver.
+1. In **Settings → Graphics → Driver**, leave the wrapper and driver on **Automatic**. Leave the resolution in **Settings → Graphics** on 720p. Automatic uses the GameNative wrapper with your phone's own driver.
 2. Press **Play**.
-3. If the game looks wrong or won't start, try the Standard wrapper. **Reset all graphics options** takes you back to Automatic.
+3. If the game looks wrong or won't start, try the Standard wrapper. **Reset all** on the Driver page takes you back to Automatic.
 
-Frame generation is in **Settings → Graphics** on these GPUs too, but it has only been tested on Snapdragon, so it might not work here. LSFG starts on the Native backend. **Legacy** can be picked in **Quick Menu → Frame gen** and starts with the next launch; it runs inside the game and nobody has tried it on these GPUs yet. If the game then closes at the start, **Reset all graphics options** in **Settings → Graphics** puts LSFG back on Native, or turn frame generation off in the same place.
+Frame generation is in **Settings → Graphics** on these GPUs too, but it has only been tested on Snapdragon, so it might not work here. LSFG starts on the Native backend. **Legacy** can be picked in **Quick Menu → Frame gen**: tap the tune button, then **Advanced**, which shows while LSFG is making frames. It starts with the next launch; it runs inside the game and nobody has tried it on these GPUs yet. If the game then closes at the start, **Reset all** in **Settings → Graphics → Driver** puts LSFG back on Native, or turn off **Frame gen** in **Settings → Graphics**.
 
 ## PanVK
 

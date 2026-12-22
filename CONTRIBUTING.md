@@ -35,11 +35,11 @@ If your agent can't open the link, [open the file on GitHub](DEVICE-AGENT.md) an
 1. Use a real 64-bit ARM Android 10+ device. Allow roughly 80 GB for game data and 4 GB for the app. Start with a comfortable, cool phone and a reliable connection. See [device requirements](https://racha.github.io/ForeverGo/devices.html) and [account considerations](https://racha.github.io/ForeverGo/account-safety.html) before deciding to play.
 2. If you're already playing, first write down your current settings and result. **Keep your working installation.** Close the game cleanly and back up your game folder's `WTF` and `Interface` folders privately before sharing a game folder with a test build. Layouts can sync across devices. Avoid changing Edit Mode layouts or keybinds during tests.
 3. For a first install use the [official release](https://github.com/racha/ForeverGo/releases/latest). Match the versioned APK's SHA-256 to the file beside it. On a computer, run `shasum -a 256 filename.apk` or PowerShell `Get-FileHash .\filename.apk -Algorithm SHA256` and compare every digit. Stop on a mismatch or a signing conflict. [Install instructions](https://racha.github.io/ForeverGo/guides/install.html) cover file access, **Install fresh** and **Choose folder**. Never uninstall your play app to make a test build fit.
-4. Record the app version from **Settings → Troubleshooting → Copy diagnostics** and the game build if shown. Note fresh install or update, internal or removable storage, input method and optional addons. If you don't know your GPU, leave it unknown. Phones with the same marketing name can use different chips.
+4. Record the app version from **Settings → Fix a problem → Device report → Copy diagnostics** and the game build if shown. Note fresh install or update, internal or removable storage, input method and optional addons. If you don't know your GPU, leave it unknown. Phones with the same marketing name can use different chips.
 
 ### Make one baseline run
 
-1. In **Settings → Graphics**, note the current choices. Use **Automatic** for wrapper, driver and advanced options, **720p** for resolution and frame generation off for this comparison. These are test conditions. Keep a note of anything unavailable. If you want to clear overrides, **Reset all graphics options** resets wrapper, driver and advanced settings together. Check resolution and frame generation separately.
+1. In **Settings → Graphics**, note the current choices. Use **Automatic** for driver, wrapper and **Fine tuning** (all on the **Driver** page), **720p** for resolution and frame generation off for this comparison. These are test conditions. Keep a note of anything unavailable. If you want to clear overrides, **Driver → Reset all** resets the driver, wrapper and Fine tuning together. Check resolution and frame generation separately.
 2. Press **Play**. [Sign in yourself](https://racha.github.io/ForeverGo/guides/sign-in.html). Record the last checkpoint you actually saw. Track progress through the launcher, Play, sign-in, character selection and entry into the world. The order may vary by sign-in method. Initial downloads and shader compilation can make the first visit unusually slow.
 3. Enter a quiet area and spend **five minutes** in the world. Walk, turn the camera, open and close bags, tap a button and check text, terrain, textures and sound. With a controller, check both sticks and a button separately. Note missing controls, flashes, black surfaces, stops or disconnects and when they occurred.
 4. Exit cleanly through the game menu. Check diagnostics before another launch. Start again with the same settings and confirm you can enter the world and move again. Report both attempts. Two entries with usable controls and correct rendering, including the five-minute run, are our threshold for starting Stage 2. A successful sign-in or a single good launch is a **partial** result.
@@ -50,7 +50,7 @@ If your agent can't open the link, [open the file on GitHub](DEVICE-AGENT.md) an
 | Can't write files, find the game or finish an update | Check file access, chosen root, space and client build. Report the step, percentage and error without the path. Leave graphics alone. |
 | Login repeats or disconnects | Pause logs and screen sharing. Follow [sign-in help](https://racha.github.io/ForeverGo/guides/addons-help.html). Share only the error number and stage. |
 | Play returns to launcher, black screen or corrupt world | Note whether audio or input continues, elapsed time and the driver evidence below. Try one relevant change from the table below. |
-| World looks right but controls fail | Try **Settings → Troubleshooting → Controller test** for a pad. Say which physical control registered there and what the game did. For touch, describe the gesture, open windows and screen orientation. |
+| World looks right but controls fail | Try **Settings → Fix a problem → Test controller** for a pad. Say which physical control registered there and what the game did. For touch, describe the gesture, open windows and screen orientation. |
 | Works at first, then slows down or exits | Note the minute, heat warning, battery, charging, downloads, scene and last exit reason. Stop at overheating, a device freeze or a reboot. |
 
 ### Try a targeted fix
@@ -59,24 +59,24 @@ The **wrapper** connects the game to a Vulkan **driver**, the software for your 
 
 | GPU shown in Graphics | First comparison after Automatic fails |
 | --- | --- |
-| Adreno | Automatic normally uses Standard. If it picked Turnip, keep the wrapper and try **System**. If it already picked System, keep it and compare **GameNative**. Only try a bundled alternative like V32 (patched) if the app offers it for your GPU. |
+| Adreno | Automatic normally uses Standard. If it picked Turnip, keep the wrapper and try **Phone's own driver**. If it already picked that, keep it and compare **GameNative**. Only try a bundled alternative like V32 (patched) if the app offers it for your GPU. |
 | Mali or Immortalis | Start with GameNative and System via Automatic. Keep System and try **Standard**. [PanVK is optional and can freeze or restart a phone](MALI.md). Skip it for routine testing. |
 | Xclipse or PowerVR | Experimental. Compare GameNative with Standard on System. Keep texture conversion automatic. |
 | Unknown or misidentified | Copy the GPU renderer and profile from the report summary. Stay on System and report the discrepancy. Never force a driver intended for another chip. |
 
-For missing textures, try **Advanced graphics → Texture conversion (BCn) → Always** if available, in a separate run. It can cost memory and speed. A newly downloaded driver only runs after selection and relaunch. Avoid random driver ZIPs. If the recovery prompt appears, record the failed choices and use **Restore last working** or **Use Automatic**. Don't deliberately trigger more crashes to make that prompt appear.
+For missing textures, try **Settings → Graphics → Driver → Fine tuning → Texture conversion (BCn) → Always** if available, in a separate run. It can cost memory and speed. A newly downloaded driver only runs after selection and relaunch. Avoid random driver ZIPs. If the recovery prompt appears, record the failed choices and use **Restore last working** or **Use Automatic**. Don't deliberately trigger more crashes to make that prompt appear.
 
 ### Save the right evidence
 
-- Immediately after a run, open **Settings → Troubleshooting → Copy diagnostics** and paste into a private note. Look for **Last graphics launch**, **Vulkan driver in the last launch**, **App exits** and **Wine exit status**. Compare the menu choice, the launch plan and what DXVK actually reported. Preserve “unverified” or a fallback. A prior run may be the last one recorded if the new attempt failed early.
-- For a repeatable problem, after sign-in and only if safe, turn **Debugging** on, reproduce once, then **Share debug report** to a private local destination. Reopen the launcher after a crash without pressing Play. Debugging prevents automatic game startup. Turn **Debugging** off afterwards. Skip this if it would capture sign-in. In game, **Report issue** can open a prefilled form and a share sheet. Review both before sending anything. Replace the prefilled ZIP reminder with redacted excerpts.
+- Immediately after a run, open **Settings → Fix a problem → Device report → Copy diagnostics** and paste into a private note. Look for **Last graphics launch**, **Vulkan driver in the last launch**, **App exits** and **Wine exit status**. Compare the menu choice, the launch plan and what DXVK actually reported. Preserve “unverified” or a fallback. A prior run may be the last one recorded if the new attempt failed early.
+- For a repeatable problem, after sign-in and only if safe, turn **Record a problem** on in **Settings → Fix a problem**, reproduce once, then **Share the report** to a private local destination. Reopen the launcher after a crash without pressing Play. Recording prevents automatic game startup. Turn **Record a problem** off afterwards. Skip this if it would capture sign-in. In game, **Quick Menu → More → Report a problem** can open a prefilled form and a share sheet. Review both before sending anything. Replace the prefilled ZIP reminder with redacted excerpts.
 - Open `summary.txt` locally for the GPU renderer, profile, settings and build. The ZIP can also contain old app, Wine, crash and game logs. Automatic masking can miss details. **Share only relevant, checked lines.** Remove emails, credentials, codes, tickets, cookies, URL parameters, file paths, IPs, device IDs, serials, names, realms, guilds and chat. Crop or obscure screenshots. Never share game files, saved settings, `Lossless.dll` or keys. If unsure, send a text summary without files.
 
 ## Stage 2 — Find a sustainable setting
 
 First post the working recipe if you might run out of time. Choose a goal such as steady 30 FPS with readable text, fewer pauses or lower heat. A higher peak alone doesn't mean it plays better.
 
-1. **A is the working setup.** In the world, four-finger tap for **Quick Menu → HUD** and enable the performance display. Keep frame generation off from launch. Record the FPS limiter, in-game cap, VSync, screen refresh rate, idle saver and Smart Graphics state. Pause automatic quality changes for a controlled comparison if you can. If capped at 30, compare drops below 30, heat and clarity.
+1. **A is the working setup.** In the world, four-finger tap for **Quick Menu → Stats** to show the performance display. Keep frame generation off from launch. Record the FPS limit, in-game cap, VSync, screen refresh rate, idle saver and Smart Graphics state. Pause automatic quality changes for a controlled comparison if you can. If capped at 30, compare drops below 30, heat and clarity.
 2. **Repeat a scene.** Pick a quiet route with the same view and zoom. Let downloads finish, walk it once to warm caches, then allow 30 seconds to settle. Move for 90 seconds, writing down FPS every 10 seconds or asking a helper to do it. Mark pauses and late drops. Keep brightness, charging, power mode, cooling and starting temperature comparable. Don't mix a busy city with a quiet field.
 3. **B changes one thing.** Try Fair to Low for speed, or 720p to 900p for sharper text if there's room. Relaunch for launcher settings. Repeat the identical route and sampling, then restore A and repeat. Cool down between runs. If A also changed substantially, repeat in reverse order. Label a single pass preliminary.
 4. Compare the middle reading of each sorted set of nine, the lowest reading, stutters, heat, image quality and input lag. A tie or regression matters. Repeat the better setup for ten minutes if comfortable. Stop for thermal warnings or instability. Check the second launch again. A separate frame-generation trial must label generated output separately. Frame generation has only been tested on Snapdragon and may not work on other chips. Never multiply base FPS to invent a reading.
@@ -87,9 +87,9 @@ First post the working recipe if you might run out of time. Choose a goal such a
 If your phone offers another compatible driver, use it as B in the test above. A good result might be a fix for black textures or fewer crashes even if FPS stays the same.
 
 1. **Save A.** Record the wrapper, exact driver name and version, resolution, cap and graphics preset. If A is Automatic, note which driver it chose. Pick a different build for B.
-2. **Choose B.** In **Settings → Graphics**, start with a compatible driver already listed. On eligible Adreno devices, **Add drivers** can also offer optional Turnip builds matched to the GPU. These are third-party downloads. Review the source and warning before deciding. If you download one, select it in the driver list afterwards. Leave the wrapper and other settings unchanged.
+2. **Choose B.** In **Settings → Graphics → Driver**, start with a compatible driver already listed. On eligible Adreno devices, the page can also show optional Turnip builds matched to the GPU, each with a download icon. These are third-party downloads. Review the source and warning before deciding. If you download one, tap its card afterwards to pick it. Leave the wrapper and other settings unchanged.
 3. **Verify B.** Press Play and repeat the route. Before the next launch, check the driver evidence in **Copy diagnostics**. DXVK may establish only the family, so report the selected build separately. If the game fell back or the driver is unverified, say so. Avoid attributing a gain to a build you couldn't confirm.
-4. **Return to A.** Compare both A runs with B. Post the exact builds, results and any regressions, even if Automatic won. If only System is available, compare the wrappers separately or test a preset instead. Skip extra trials after a freeze, reboot or heat warning.
+4. **Return to A.** Compare both A runs with B. Post the exact builds, results and any regressions, even if Automatic won. If only the phone's own driver is available, compare the wrappers separately or test a preset instead. Skip extra trials after a freeze, reboot or heat warning.
 
 ## Send your findings
 
@@ -102,7 +102,7 @@ Storage type, touch/pad model, addons:
 Stage 1 — steps, expected, actual, last checkpoint, time, attempts:
 Wrapper + driver name/version for each run → launch plan → DXVK evidence:
 Resolution, preset, advanced changes, frame generation, recovery:
-Stage 2 — skipped because … / goal, route, HUD or Dev stats, duration:
+Stage 2 — skipped because … / goal, route, Stats or Dev stats, duration:
 Caps, refresh, VSync, adaptive settings, power/cooling:
 A / B / A settings and readings, stutters, heat, visuals, input:
 What failed, what helped, clean relaunch, rollback:

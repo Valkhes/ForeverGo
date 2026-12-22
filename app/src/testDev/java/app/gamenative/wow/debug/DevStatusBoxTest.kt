@@ -81,7 +81,7 @@ class DevStatusBoxLauncherTest {
         installFakeGame(app)
         TouchTourState.setDone(app, true)
         compose.setContent { ForeverGoApp(onPreparation = { _, _ -> }, onLaunch = {}) }
-        compose.onNode(hasText("Debugging on")).assertExists()
+        compose.onNode(hasText("Recording on")).assertExists()
 
         listOf(
             DevStatus(Light.YELLOW, "Paused", System.currentTimeMillis(), 2, 7),
