@@ -908,7 +908,7 @@
     <string name="fw_selector_wrong_architecture">Ce pilote n\'est pas conçu pour ARM 64 bits et ne peut donc pas fonctionner ici.</string>
     <string name="fw_selector_wrong_page_size">Ce pilote ne prend pas en charge la taille de page mémoire de cet appareil.</string>
     <string name="fw_selector_reset">Réinitialiser toutes les options graphiques</string>
-    <string name="fw_selector_reset_note">Remet le wrapper, le pilote et les options avancées sur Automatique. Les pilotes installés sont conservés.</string>
+    <string name="fw_selector_reset_note">Remet le wrapper, le pilote et les options avancées sur Automatique. Les pilotes installés sont conservés. LSFG revient à Natif.</string>
     <string name="fw_tuning_title">Graphismes avancés</string>
     <string name="fw_tuning_automatic">Tout est automatique</string>
     <string name="fw_tuning_changed">Paramètres modifiés : %1$d</string>

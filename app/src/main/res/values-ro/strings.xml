@@ -907,7 +907,7 @@
     <string name="fw_selector_wrong_architecture">Acest driver nu este compilat pentru ARM pe 64 de biți, deci nu poate rula aici.</string>
     <string name="fw_selector_wrong_page_size">Acest driver nu acceptă dimensiunea paginii de memorie a acestui dispozitiv.</string>
     <string name="fw_selector_reset">Resetează toate opțiunile grafice</string>
-    <string name="fw_selector_reset_note">Readuce wrapperul, driverul și opțiunile avansate la Automat. Driverele instalate sunt păstrate.</string>
+    <string name="fw_selector_reset_note">Readuce wrapperul, driverul și opțiunile avansate la Automat. Driverele instalate sunt păstrate. LSFG revine la Nativ.</string>
     <string name="fw_tuning_title">Grafică avansată</string>
     <string name="fw_tuning_automatic">Totul este automat</string>
     <string name="fw_tuning_changed">Setări modificate: %1$d</string>

@@ -857,7 +857,7 @@
     <string name="fw_selector_wrong_architecture">Denne driver er ikke bygget til 64-bit ARM, så den kan ikke køre her.</string>
     <string name="fw_selector_wrong_page_size">Denne driver understøtter ikke denne enheds hukommelsessidestørrelse.</string>
     <string name="fw_selector_reset">Nulstil alle grafikindstillinger</string>
-    <string name="fw_selector_reset_note">Sætter wrapper, driver og avancerede indstillinger tilbage til Automatisk. Installerede drivere beholdes.</string>
+    <string name="fw_selector_reset_note">Sætter wrapper, driver og avancerede indstillinger tilbage til Automatisk. Installerede drivere beholdes. LSFG går tilbage til Native.</string>
     <string name="fw_tuning_title">Avanceret grafik</string>
     <string name="fw_tuning_automatic">Alt er automatisk</string>
     <string name="fw_tuning_changed">Ændrede indstillinger: %1$d</string>

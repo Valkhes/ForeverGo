@@ -909,7 +909,7 @@
     <string name="fw_selector_wrong_architecture">Este controlador no está compilado para ARM de 64 bits, así que no puede ejecutarse aquí.</string>
     <string name="fw_selector_wrong_page_size">Este controlador no admite el tamaño de página de memoria de este dispositivo.</string>
     <string name="fw_selector_reset">Restablecer todas las opciones gráficas</string>
-    <string name="fw_selector_reset_note">Devuelve el wrapper, el controlador y las opciones avanzadas a Automático. Se conservan los controladores instalados.</string>
+    <string name="fw_selector_reset_note">Devuelve el wrapper, el controlador y las opciones avanzadas a Automático. Se conservan los controladores instalados. LSFG vuelve a Nativo.</string>
     <string name="fw_tuning_title">Gráficos avanzados</string>
     <string name="fw_tuning_automatic">Todo está en automático</string>
     <string name="fw_tuning_changed">Ajustes cambiados: %1$d</string>

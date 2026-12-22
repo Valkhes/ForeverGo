@@ -856,7 +856,7 @@
     <string name="fw_selector_wrong_architecture">Dieser Treiber ist nicht für 64-Bit-ARM gebaut und kann hier nicht ausgeführt werden.</string>
     <string name="fw_selector_wrong_page_size">Dieser Treiber unterstützt die Speicherseitengröße dieses Geräts nicht.</string>
     <string name="fw_selector_reset">Alle Grafikoptionen zurücksetzen</string>
-    <string name="fw_selector_reset_note">Setzt Wrapper, Treiber und erweiterte Optionen auf Automatisch zurück. Installierte Treiber bleiben erhalten.</string>
+    <string name="fw_selector_reset_note">Setzt Wrapper, Treiber und erweiterte Optionen auf Automatisch zurück. Installierte Treiber bleiben erhalten. LSFG geht zurück auf Nativ.</string>
     <string name="fw_tuning_title">Erweiterte Grafik</string>
     <string name="fw_tuning_automatic">Alles steht auf Automatisch</string>
     <string name="fw_tuning_changed">Geänderte Einstellungen: %1$d</string>

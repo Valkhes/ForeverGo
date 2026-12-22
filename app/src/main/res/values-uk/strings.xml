@@ -908,7 +908,7 @@
     <string name="fw_selector_wrong_architecture">Цей драйвер не зібрано для 64-розрядного ARM, тому він не може працювати тут.</string>
     <string name="fw_selector_wrong_page_size">Цей драйвер не підтримує розмір сторінки пам\'яті цього пристрою.</string>
     <string name="fw_selector_reset">Скинути всі параметри графіки</string>
-    <string name="fw_selector_reset_note">Повертає обгортку, драйвер і розширені параметри в режим «Автоматично». Встановлені драйвери збережуться.</string>
+    <string name="fw_selector_reset_note">Повертає обгортку, драйвер і розширені параметри в режим «Автоматично». Встановлені драйвери збережуться. LSFG повертається до Native.</string>
     <string name="fw_tuning_title">Розширена графіка</string>
     <string name="fw_tuning_automatic">Усе автоматично</string>
     <string name="fw_tuning_changed">Змінено налаштувань: %1$d</string>

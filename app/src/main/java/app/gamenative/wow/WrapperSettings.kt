@@ -2,6 +2,7 @@ package app.gamenative.wow
 
 import android.content.Context
 import app.gamenative.ui.screen.wow.GpuProfile
+import app.gamenative.utils.LsfgVkManager
 
 internal object WrapperSettings {
     private const val WRAPPER = "graphics_wrapper"
@@ -36,6 +37,8 @@ internal object WrapperSettings {
     fun reset(context: Context, gpu: GpuProfile) {
         chooseDriver(context, gpu, null)
         choose(context, GraphicsWrapper.AUTO)
+        // The way back when the game doesn't start with LSFG's layer inside it.
+        FrameGeneration.setBackend(context, LsfgVkManager.BACKEND_NATIVE)
     }
 
     /** Older versions saved PanVK without asking. Restore Automatic before any launch or settings read. */

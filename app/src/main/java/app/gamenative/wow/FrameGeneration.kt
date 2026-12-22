@@ -23,6 +23,7 @@ object FrameGeneration {
     private const val PREFS = "wow_settings"
     private const val KEY_ENABLED = "frame_generation"
     private const val KEY_ENGINE = "frame_generation_engine"
+    private const val KEY_BACKEND = "frame_generation_backend"
 
     /** Windows DLLs start with "MZ"; anything this small isn't Lossless Scaling's. */
     private const val MIN_DLL_BYTES = 100_000L
@@ -42,6 +43,23 @@ object FrameGeneration {
 
     fun setEngine(context: Context, engine: FrameGenEngine) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY_ENGINE, engine.key).apply()
+    }
+
+    /** LSFG's backend for the next start, or null when none was picked since it can be on every phone. [LsfgVkManager.backend] is the running game's. */
+    fun backend(context: Context): String? = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_BACKEND, null)
+
+    fun setBackend(context: Context, backend: String) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY_BACKEND, backend).apply()
+    }
+
+    /**
+     * The backend this start uses. [saved] is the container's, from before the choice was kept here. It only counts on Adreno:
+     * elsewhere Legacy was never offered and a saved one was ignored, so it has to be picked again.
+     */
+    internal fun backendForStart(context: Context, gpu: GpuProfile, saved: String): String {
+        val backend = backend(context) ?: if (gpu.isAdreno) saved else LsfgVkManager.BACKEND_NATIVE
+        setBackend(context, backend)
+        return backend
     }
 
     /** Why a start with frame generation turned on goes without it, and what the player is told. */
@@ -79,7 +97,9 @@ object FrameGeneration {
 
     /** Settings and the reports: "on (ZeroFG 1.3.0)" or "off". Not for the main thread. */
     internal fun summary(context: Context, gpu: GpuProfile, gameFolder: File?): String =
-        if (runs(context, gpu, gameFolder)) "on (${engine(context).fullName})" else "off"
+        if (runs(context, gpu, gameFolder)) "on (${engine(context).fullName}${if (picksLegacy(context)) ", Legacy" else ""})" else "off"
+
+    private fun picksLegacy(context: Context) = engine(context) == FrameGenEngine.LSFG && backend(context) == LsfgVkManager.BACKEND_LEGACY
 
     private const val KEY_LAST_LAUNCH = "frame_generation_last_launch"
 

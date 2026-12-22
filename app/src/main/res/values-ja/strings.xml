@@ -905,7 +905,7 @@
     <string name="fw_selector_wrong_architecture">このドライバは 64 ビット ARM 向けにビルドされていないため、ここでは実行できません。</string>
     <string name="fw_selector_wrong_page_size">このドライバは、この端末のメモリページサイズに対応していません。</string>
     <string name="fw_selector_reset">グラフィックス設定をすべてリセット</string>
-    <string name="fw_selector_reset_note">ラッパー、ドライバ、詳細設定を「自動」に戻します。インストール済みのドライバは保持されます。</string>
+    <string name="fw_selector_reset_note">ラッパー、ドライバ、詳細設定を「自動」に戻します。インストール済みのドライバは保持されます。LSFGはNativeに戻ります。</string>
     <string name="fw_tuning_title">グラフィックスの詳細設定</string>
     <string name="fw_tuning_automatic">すべて自動</string>
     <string name="fw_tuning_changed">変更された設定: %1$d</string>
