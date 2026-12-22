@@ -9,6 +9,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onFirst
@@ -60,13 +61,17 @@ class CutoutEdgesTest {
         rule.waitForIdle()
     }
 
-    private fun screen(): Bitmap = rule.runOnUiThread<Bitmap> { Bitmap.createBitmap(decor.width, decor.height, Bitmap.Config.ARGB_8888).also { decor.draw(Canvas(it)) } }
+    private fun screen(): Bitmap {
+        rule.waitForIdle()
+        return rule.runOnUiThread<Bitmap> { Bitmap.createBitmap(decor.width, decor.height, Bitmap.Config.ARGB_8888).also { decor.draw(Canvas(it)) } }
+    }
 
     private fun assertColour(expected: Int, x: Int, y: Int, at: Bitmap) = assertEquals("$x, $y of ${at.width} x ${at.height}", Integer.toHexString(expected), Integer.toHexString(at.getPixel(x, y)))
 
     private fun assertControlsClear(left: Int, right: Int) = rule.onAllNodes(hasClickAction()).fetchSemanticsNodes().forEach { node ->
         val (from, _, to) = node.boundsInWindow
-        assertTrue("${node.config} from $from to $to", from >= left && to <= decor.width - right)
+        // Empty when scrolled out of sight.
+        if (from < to) assertTrue("${node.config} from $from to $to", from >= left && to <= decor.width - right)
     }
 
     private fun category(name: String) = rule.onNode(hasText(name) and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)).performScrollTo()
@@ -76,7 +81,7 @@ class CutoutEdgesTest {
         installFakeGame(RuntimeEnvironment.getApplication())
         TouchTourState.setDone(RuntimeEnvironment.getApplication(), true)
         rule.setContent { ForeverGoApp(onPreparation = { _, _ -> }, onLaunch = {}) }
-        rule.onAllNodes(hasText("Settings") and hasClickAction()).onFirst().performClick()
+        rule.onAllNodes((hasText("Settings") or hasContentDescription("Settings")) and hasClickAction()).onFirst().performClick()
         fun check(left: Int, right: Int) {
             val at = screen()
             val bottom = at.height - 1
