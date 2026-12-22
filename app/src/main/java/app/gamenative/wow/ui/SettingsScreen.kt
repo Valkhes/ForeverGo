@@ -1,5 +1,8 @@
 package app.gamenative.wow.ui
 
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.Modifier
@@ -55,6 +58,8 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -217,8 +222,11 @@ private fun SettingsColumn(
     onBack: () -> Unit,
 ) {
     val narrow = isNarrowSettings()
+    // In large text the title may shrink to what the smallest is in normal text.
+    val smallest = with(LocalDensity.current) { 11.dp.toSp() }
+    val title = Fw.Title.copy(fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight(700))
     Column(
-        Modifier.width(if (narrow) 160.dp else 188.dp).fillMaxHeight().background(Fw.Rail).padding(start = 10.dp, end = 10.dp, top = 4.dp, bottom = 10.dp),
+        Modifier.width(if (narrow) narrowColumnWidth(title.copy(fontSize = smallest)) else 188.dp).fillMaxHeight().background(Fw.Rail).padding(start = 10.dp, end = 10.dp, top = 4.dp, bottom = 10.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -226,11 +234,11 @@ private fun SettingsColumn(
 
             BasicText(
                 stringResource(R.string.fw_settings),
-                style = Fw.Title.copy(fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight(700)),
+                style = title,
                 modifier = Modifier.weight(1f).semantics { heading() },
                 softWrap = false,
                 maxLines = 1,
-                autoSize = TextAutoSize.StepBased(minFontSize = 11.sp, maxFontSize = 18.sp, stepSize = 1.sp),
+                autoSize = TextAutoSize.StepBased(minFontSize = smallest, maxFontSize = 18.sp, stepSize = 1.sp),
             )
 
             TipsButton(tips, onTips)
@@ -242,6 +250,20 @@ private fun SettingsColumn(
 
         if (NextPlay.pending) NextPlayPill()
     }
+}
+
+/** 160 dp, or up to 188 when the title or a category is longer in the app's language. */
+@Composable
+private fun narrowColumnWidth(title: TextStyle): Dp {
+    val measurer = rememberTextMeasurer()
+    val label = Fw.Heading.copy(fontSize = 14.sp)
+    val density = LocalDensity.current
+    fun width(text: String, style: TextStyle) = with(density) { measurer.measure(text, style, softWrap = false, maxLines = 1).size.width.toDp() } + 1.dp
+
+    // Around the title are its two buttons, around a category its icon, gap, padding and the update dot.
+    val titleWidth = width(stringResource(R.string.fw_settings), title) + 108.dp
+    val labelWidth = SettingsPane.entries.map { width(stringResource(it.label), label) + if (it == SettingsPane.App) 88.dp else 72.dp }.max()
+    return maxOf(titleWidth, labelWidth).coerceIn(160.dp, 188.dp)
 }
 
 @Composable
@@ -295,19 +317,22 @@ internal fun SettingsNote(text: String) {
     if (LocalTips.current) Text(text, style = Fw.Secondary)
 }
 
-/** Two cards beside each other, or one under the other on a narrow screen. */
+/** Whether the cards of a [SettingsPair] go under each other: half the width is too little for a title and its value in large text. */
+@Composable
+internal fun isOneColumn() = isNarrowSettings() || LocalDensity.current.fontScale > 1.2f
+
+/** Two cards of the same height beside each other, or one under the other in [isOneColumn]. */
 @Composable
 internal fun SettingsPair(first: @Composable () -> Unit, second: @Composable () -> Unit) {
-    // Half the width is too little for a title and its value in large text.
-    if (isNarrowSettings() || LocalDensity.current.fontScale > 1.2f) {
+    if (isOneColumn()) {
         first()
         second()
         return
     }
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Box(Modifier.weight(1f)) { first() }
+    Row(Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Box(Modifier.weight(1f).fillMaxHeight(), propagateMinConstraints = true) { first() }
 
-        Box(Modifier.weight(1f)) { second() }
+        Box(Modifier.weight(1f).fillMaxHeight(), propagateMinConstraints = true) { second() }
     }
 }
 
@@ -318,6 +343,7 @@ internal fun SettingsSwitchCard(
     checked: Boolean,
     onChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
+    subtitle: String? = null,
     tip: String? = null,
     icon: ImageVector? = null,
     art: (@Composable () -> Unit)? = null,
@@ -328,11 +354,11 @@ internal fun SettingsSwitchCard(
             .fwFocus(interaction, Fw.RowShape, lift = false)
             .background(Fw.Dialog, Fw.RowShape)
             .toggleable(checked, interaction, indication = null, role = Role.Switch, onValueChange = onChange),
-        verticalArrangement = Arrangement.SpaceBetween,
+        verticalArrangement = if (art == null) Arrangement.Center else Arrangement.SpaceBetween,
     ) {
         art?.invoke()
 
-        FwSettingRow(title, tip = tip, icon = icon, card = true) { FwSwitch(checked, onChange, Modifier.focusProperties { canFocus = false }.clearAndSetSemantics {}) }
+        FwSettingRow(title, subtitle = subtitle, tip = tip, icon = icon, card = true) { FwSwitch(checked, onChange, Modifier.focusProperties { canFocus = false }.clearAndSetSemantics {}) }
     }
 }
 

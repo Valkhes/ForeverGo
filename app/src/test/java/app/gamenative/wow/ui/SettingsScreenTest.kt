@@ -44,6 +44,10 @@ import app.gamenative.wow.touch.TouchOption
 import app.gamenative.wow.touch.TouchSettings
 import app.gamenative.wow.ui.theme.ForeverGoTheme
 import kotlinx.coroutines.test.TestScope
+import java.text.SimpleDateFormat
+import java.time.Duration
+import java.util.Date
+import java.util.Locale
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -59,6 +63,7 @@ import org.robolectric.annotation.GraphicsMode
 import org.robolectric.annotation.Implementation
 import org.robolectric.annotation.Implements
 import org.robolectric.shadows.ShadowEnvironment
+import org.robolectric.shadows.ShadowSystemClock
 
 /** Robolectric has no storage volumes, which this one looks for. */
 @Implements(Environment::class)
@@ -228,6 +233,28 @@ open class SettingsScreenTest {
         row("KR").performClick().assertIsSelected()
         assertEquals(GameRegion.KR, GameRegions.chosen)
         pill.assertExists()
+    }
+
+    @Test
+    fun theOpenMicrophoneIsToldWithoutTips() {
+        open("Controls")
+        rule.onNodeWithContentDescription("Show tips").assertIsOff()
+        rule.onNodeWithText("Mic is open while you play").assertExists()
+        fun height(name: String) = row(name).getUnclippedBoundsInRoot().run { bottom - top }
+        listOf(1f, 1.15f).forEach {
+            font = it
+            if (rule.activity.resources.configuration.screenWidthDp >= 720) assertEquals(height("Voice chat"), height("Vibration"))
+        }
+    }
+
+    @Test
+    fun aBackupIsShownByDay() {
+        // Robolectric's clock starts in 1970.
+        ShadowSystemClock.advanceBy(Duration.ofMillis(System.currentTimeMillis()))
+        val now = SimpleDateFormat("yyyyMMdd", Locale.US).format(Date())
+        assertTrue(backupDay(context, "$now-142000").startsWith("Today, 2:20"))
+        assertTrue(backupDay(context, "20240310-142000").contains("2024"))
+        assertEquals("unreadable", backupDay(context, "unreadable"))
     }
 
     @Test

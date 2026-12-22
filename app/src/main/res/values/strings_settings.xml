@@ -22,12 +22,13 @@
     <string name="fw_set_tap_four">Four fingers: Quick Menu</string>
     <string name="fw_set_auto_run">Auto-run</string>
     <string name="fw_set_auto_run_tip">Push the stick far forward</string>
+    <string name="fw_set_connected">Connected</string>
     <string name="fw_set_not_connected">Not connected</string>
     <string name="fw_set_controller_tip">Paddles and test</string>
     <string name="fw_set_paddle_tip">Tap to change what it presses</string>
     <string name="fw_set_keyboard_tip">Korean, Japanese, Chinese</string>
     <string name="fw_set_voice_chat">Voice chat</string>
-    <string name="fw_set_voice_chat_tip">Mic is open while you play</string>
+    <string name="fw_set_voice_chat_note">Mic is open while you play</string>
     <string name="fw_set_vibration">Vibration</string>
     <string name="fw_set_vibration_tip">Buttons, combat and alerts</string>
 
@@ -50,7 +51,7 @@
     <string name="fw_set_test_controller">Test controller</string>
     <string name="fw_set_test_controller_hint">See every press</string>
     <string name="fw_set_restore_layout">Restore layout</string>
-    <string name="fw_set_restore_layout_hint">Saved %1$s</string>
+    <string name="fw_set_restore_layout_hint">Saved: %1$s</string>
     <string name="fw_set_no_backup">No backup yet</string>
     <string name="fw_set_reset_graphics">Reset graphics</string>
     <string name="fw_set_reset_graphics_hint">Back to automatic</string>

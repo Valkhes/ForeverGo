@@ -1,5 +1,9 @@
 package app.gamenative.wow.ui
 
+import android.content.Context
+import android.text.format.DateUtils
+import java.text.SimpleDateFormat
+import java.util.Locale
 import java.io.File
 import kotlinx.coroutines.launch
 import androidx.compose.ui.unit.dp
@@ -78,13 +82,20 @@ internal fun GamePane(launcher: LauncherController, onOpen: (SettingsPage) -> Un
     )
 }
 
+/** "Today, 14:20", in the app's language and the phone's clock. A name that isn't a date stays as [LayoutBackup.label] shows it. */
+internal fun backupDay(context: Context, name: String): String {
+    val made = runCatching { SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).parse(name) }.getOrNull() ?: return LayoutBackup.label(name)
+
+    return DateUtils.getRelativeDateTimeString(context, made.time, DateUtils.DAY_IN_MILLIS, DateUtils.WEEK_IN_MILLIS, DateUtils.FORMAT_SHOW_TIME).toString()
+}
+
 /** When the newest layout backup was made: null without one, empty until it is read. */
 @Composable
 internal fun newestBackup(launcher: LauncherController): String? {
     val context = LocalContext.current
     val gameFolder = launcher.gameFolder()
     val newest by produceState<String?>("", gameFolder) {
-        value = gameFolder?.let { withContext(Dispatchers.IO) { LayoutBackup.list(context, it) } }?.firstOrNull()?.let(LayoutBackup::label)
+        value = gameFolder?.let { withContext(Dispatchers.IO) { LayoutBackup.list(context, it) } }?.firstOrNull()?.let { backupDay(context, it) }
     }
     return newest
 }

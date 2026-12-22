@@ -44,6 +44,7 @@ import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.ui.graphics.vector.addPathNodes
@@ -114,7 +115,7 @@ internal fun ControlsPane(onOpen: (SettingsPage) -> Unit) {
             FwNavRow(
                 stringResource(R.string.fw_qm_ui_mode_pad),
                 { onOpen(SettingsPage.CONTROLLER) },
-                value = connectedController() ?: stringResource(R.string.fw_set_not_connected),
+                value = stringResource(if (connectedController() != null) R.string.fw_set_connected else R.string.fw_set_not_connected),
                 tip = stringResource(R.string.fw_set_controller_tip),
                 icon = FwIcons.Controller,
             )
@@ -122,21 +123,18 @@ internal fun ControlsPane(onOpen: (SettingsPage) -> Unit) {
         { FwNavRow(stringResource(R.string.keyboard), { onOpen(SettingsPage.KEYBOARD) }, tip = stringResource(R.string.fw_set_keyboard_tip), icon = FwIcons.Keyboard) },
     )
 
-    SettingsPair(
-        { MicrophoneSection() },
-        {
-            SettingsSwitchCard(
-                stringResource(R.string.fw_set_vibration),
-                vibration,
-                {
-                    vibration = it
-                    TouchSettings.set(context, TouchOption.HAPTICS, it)
-                },
-                tip = stringResource(R.string.fw_set_vibration_tip),
-                icon = FwIcons.Vibration,
-            )
-        },
-    )
+    MicrophoneSection {
+        SettingsSwitchCard(
+            stringResource(R.string.fw_set_vibration),
+            vibration,
+            {
+                vibration = it
+                TouchSettings.set(context, TouchOption.HAPTICS, it)
+            },
+            tip = stringResource(R.string.fw_set_vibration_tip),
+            icon = FwIcons.Vibration,
+        )
+    }
 }
 
 private val UI_MODE_ICONS = mapOf(UiMode.AUTO to FwIcons.Auto, UiMode.TOUCH to FwIcons.Touch, UiMode.PAD to FwIcons.Controller, UiMode.DESKTOP to FwIcons.Desktop)
@@ -249,7 +247,9 @@ internal fun ControllerPage(onOpenControllerTest: () -> Unit, onBack: () -> Unit
             Text(labels[choices.indexOf(button).coerceAtLeast(0)], style = Fw.Data.copy(fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight(600)))
         }
     }
-    SettingsPageHeader(stringResource(R.string.fw_qm_ui_mode_pad), onBack)
+    SettingsPageHeader(stringResource(R.string.fw_qm_ui_mode_pad), onBack) {
+        connectedController()?.let { Text(it, style = Fw.Data, modifier = Modifier.widthIn(max = 240.dp), maxLines = 1, overflow = TextOverflow.Ellipsis) }
+    }
 
     FwNavRow(stringResource(R.string.fw_set_test_controller), onOpenControllerTest, tip = stringResource(R.string.fw_set_test_controller_hint), icon = FwIcons.Controller)
 
