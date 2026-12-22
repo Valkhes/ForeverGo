@@ -908,7 +908,7 @@
     <string name="fw_selector_wrong_architecture">Ten sterownik nie został zbudowany dla 64-bitowego ARM, więc nie może tu działać.</string>
     <string name="fw_selector_wrong_page_size">Ten sterownik nie obsługuje rozmiaru strony pamięci tego urządzenia.</string>
     <string name="fw_selector_reset">Resetuj wszystkie opcje grafiki</string>
-    <string name="fw_selector_reset_note">Przywraca wrapper, sterownik i opcje zaawansowane do Automatycznie. Zainstalowane sterowniki zostają zachowane.</string>
+    <string name="fw_selector_reset_note">Przywraca wrapper, sterownik i opcje zaawansowane do Automatycznie. Zainstalowane sterowniki zostają zachowane. LSFG wraca do Native.</string>
     <string name="fw_tuning_title">Zaawansowana grafika</string>
     <string name="fw_tuning_automatic">Wszystko jest automatyczne</string>
     <string name="fw_tuning_changed">Zmienione ustawienia: %1$d</string>

@@ -1,5 +1,6 @@
 package app.gamenative.utils
 
+import app.gamenative.ui.screen.wow.GpuProfile
 import app.gamenative.wow.FrameGenEngine
 import app.gamenative.wow.FrameGeneration
 import app.gamenative.wow.touch.BatterySaver
@@ -129,23 +130,69 @@ class LsfgVkManagerConfigTest {
         assertEquals(3, LsfgVkManager.multiplier(container))
     }
 
+    private val manifest get() = File(container.rootDir, ".local/share/vulkan/implicit_layer.d/VkLayer_LS_frame_generation.json")
+
+    private fun launchEnv(): EnvVars {
+        manifest.apply { parentFile?.mkdirs() }.writeText("{}")
+        return EnvVars().also { LsfgVkManager.applyLaunchEnv(container, it) }
+    }
+
     @Test
-    fun nativeOnlyIgnoresASavedLegacyChoiceAndNeverLoadsTheLayer() {
-        val manifest = File(container.rootDir, ".local/share/vulkan/implicit_layer.d/VkLayer_LS_frame_generation.json")
-        fun launchEnv(): EnvVars {
-            manifest.apply { parentFile?.mkdirs() }.writeText("{}")
-            return EnvVars().also { LsfgVkManager.applyLaunchEnv(container, it) }
-        }
+    fun offAdrenoTheLayerIsOnlyLoadedForAStartOnLegacy() {
+        launch("native", 2)
+        assertTrue("Adreno loads it on native too", launchEnv().has("LSFG_CONFIG"))
+        assertTrue(LsfgVkManager.layerLoaded)
+
+        container.putExtra(LsfgVkManager.EXTRA_OTHER_GPU, "true")
+        assertFalse(launchEnv().has("LSFG_CONFIG"))
+        assertFalse(manifest.exists())
+        assertFalse(LsfgVkManager.layerLoaded)
+
         launch("legacy", 2)
         assertTrue(launchEnv().has("LSFG_CONFIG"))
         assertTrue(manifest.exists())
-
-        container.putExtra(LsfgVkManager.EXTRA_NATIVE_ONLY, "true")
-        assertEquals("native", LsfgVkManager.backend(container))
-        assertEquals("0", launch("legacy", 2))
+        assertTrue(LsfgVkManager.runsLegacy(container))
         assertOneOwner(35)
-        assertFalse(launchEnv().has("LSFG_CONFIG"))
-        assertFalse(manifest.exists())
+    }
+
+    @Test
+    fun legacyPickedWithoutTheLayerWaitsForTheNextStartAndNativeKeepsRunning() {
+        val context = RuntimeEnvironment.getApplication()
+        container.putExtra(LsfgVkManager.EXTRA_OTHER_GPU, "true")
+        launch("native", 2)
+        launchEnv()
+        LsfgQuickMenuHelper.applyBackend(context, container, "legacy")
+        assertEquals("legacy", FrameGeneration.backend(context))
+        assertFalse(LsfgVkManager.runsLegacy(container))
+        assertTrue(LsfgVkManager.isNativeBackend(container))
+        select(3)
+        assertOneOwner(35)
+
+        // The next start takes it over, and from there the game changes both ways.
+        container.putExtra(LsfgVkManager.EXTRA_BACKEND, FrameGeneration.backendForStart(context, GpuProfile.forRenderer("Mali-G715", 34), "native"))
+        LsfgVkManager.writeConfig(container)
+        launchEnv()
+        assertTrue(LsfgVkManager.runsLegacy(container))
+        assertOneOwner(35)
+        LsfgQuickMenuHelper.applyBackend(context, container, "native")
+        assertFalse(LsfgVkManager.runsLegacy(container))
+        assertOneOwner(35)
+        LsfgQuickMenuHelper.applyBackend(context, container, "legacy")
+        assertTrue(LsfgVkManager.runsLegacy(container))
+        assertOneOwner(35)
+    }
+
+    @Test
+    fun nativePickedWhileLegacyLsfgWaitsStartsLsfgInTheRunningGame() {
+        val context = RuntimeEnvironment.getApplication()
+        launch("legacy", 2)
+        container.putExtra(LsfgVkManager.EXTRA_ENGINE, "zerofg")
+        launchEnv()
+        LsfgQuickMenuHelper.applyEngine(context, container, FrameGenEngine.LSFG)
+        assertEquals(FrameGenEngine.ZEROFG, LsfgVkManager.engine(container))
+        LsfgQuickMenuHelper.applyBackend(context, container, "native")
+        assertEquals(FrameGenEngine.LSFG, LsfgVkManager.engine(container))
+        assertOneOwner(35)
     }
 
     @Test

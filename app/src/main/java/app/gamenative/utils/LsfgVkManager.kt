@@ -70,8 +70,8 @@ object LsfgVkManager {
     const val EXTRA_PRESENT_MODE = "lsfgPresentMode"
     const val EXTRA_BACKEND = "lsfgBackend"
 
-    /** "true" when only the native backend may run: the layer inside the container has only been run on Adreno. */
-    const val EXTRA_NATIVE_ONLY = "lsfgNativeOnly"
+    /** "true" when the GPU isn't an Adreno. The layer has only been run on Adreno, so there it's only loaded for a start on legacy. */
+    const val EXTRA_OTHER_GPU = "lsfgOtherGpu"
 
     const val BACKEND_LEGACY = "legacy"
     const val BACKEND_NATIVE = "native"
@@ -119,6 +119,9 @@ object LsfgVkManager {
     var layerLoaded = false
         private set
 
+    /** Whether LSFG on the legacy backend can generate in the running game. */
+    fun runsLegacy(container: Container): Boolean = layerLoaded && backend(container) == BACKEND_LEGACY
+
     /** Whether the running game can change to [engine]. All but LSFG on the legacy backend run in the host renderer. */
     fun runsLive(container: Container, engine: FrameGenEngine): Boolean =
         engine != FrameGenEngine.LSFG || layerLoaded || backend(container) == BACKEND_NATIVE
@@ -159,13 +162,14 @@ object LsfgVkManager {
 
     /**
      * Frame-generation backend: the legacy lsfg-vk Vulkan layer inside the
-     * container, or the native pipeline in the host renderer.
+     * container, or the native pipeline in the host renderer. This is the
+     * running game's; the next start's is `FrameGeneration.backend`.
      */
     fun backend(container: Container): String =
         container.getExtra(EXTRA_BACKEND, BACKEND_NATIVE)
-            .takeIf { it == BACKEND_LEGACY && !nativeOnly(container) } ?: BACKEND_NATIVE
+            .takeIf { it == BACKEND_LEGACY } ?: BACKEND_NATIVE
 
-    fun nativeOnly(container: Container): Boolean = parseBool(container.getExtra(EXTRA_NATIVE_ONLY, "false"))
+    fun isOtherGpu(container: Container): Boolean = parseBool(container.getExtra(EXTRA_OTHER_GPU, "false"))
 
     @JvmStatic
     fun isNativeBackend(container: Container): Boolean =
@@ -312,7 +316,7 @@ object LsfgVkManager {
         val dll = containerDllPath(container)?.let { File(it) } ?: findSteamDll()
         if (dll == null || !dll.isFile) return null
         // The host renderer runs on the phone's own driver (null), not on one picked for the game such as PanVK.
-        val driverName = if (nativeOnly(container)) null else LosslessScaling.getDriverName(container)
+        val driverName = if (isOtherGpu(container)) null else LosslessScaling.getDriverName(container)
         val cache = LosslessScaling.resolveOrBuildCache(context, dll, driverName)
         nativeCachePath = cache?.absolutePath
         return nativeCachePath
@@ -540,7 +544,7 @@ object LsfgVkManager {
             return false
         }
 
-        if (nativeOnly(container) || engine(container) != FrameGenEngine.LSFG) {
+        if (engine(container) != FrameGenEngine.LSFG || (isOtherGpu(container) && isNativeBackend(container))) {
             disableLayerInContainer(container)
             Timber.tag(TAG).i("%s armed in the host renderer only", engine(container).label)
             return false

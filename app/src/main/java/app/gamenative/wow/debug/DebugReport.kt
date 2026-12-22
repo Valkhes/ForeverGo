@@ -250,6 +250,7 @@ object DebugReport {
         val multiplier = ContainerManager(context).getContainerById(CONTAINER_ID)?.let(LsfgVkManager::multiplier)
         return JSONObject().put("on", FrameGeneration.isEnabled(context)).put("engine", FrameGeneration.engine(context).fullName)
             .put("multiplier", multiplier ?: JSONObject.NULL).put("losslessDll", FrameGeneration.hasDll(context))
+            .put("backend", FrameGeneration.backend(context) ?: LsfgVkManager.BACKEND_NATIVE)
     }
 
     /** Newest first. A change of place between two launches shows here. */

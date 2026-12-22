@@ -199,7 +199,7 @@ If it fails, save the evidence first (see [Debugging](#debugging)), then change 
 
 Downloads are under **Settings → Graphics → Add drivers → Download**. A download is not selected: pick it afterwards in the **Graphics driver** list.
 
-**Reset all graphics options** puts wrapper, driver and Advanced graphics back to Automatic and keeps installed drivers. Resolution, frame generation and the game preset are separate.
+**Reset all graphics options** puts wrapper, driver and Advanced graphics back to Automatic, LSFG back to its Native backend, and keeps installed drivers. Resolution, the rest of frame generation and the game preset are separate.
 
 After two early failures in a row on the same setup the app may offer **Restore last working**, **Use Automatic** or **Use System driver**. The player takes the offer and you note it. Don't cause crashes to make it appear.
 
@@ -327,6 +327,7 @@ Three engines, 2x to 4x, in **Settings → Graphics → Frame generation** and i
 
 - If the driver can't run the chosen engine, the game starts without frame generation and says so. It doesn't switch engines by itself.
 - To test it from the baseline (which has it off): switch **Frame generation** on and pick the engine in Settings while the game is closed, then the player presses Play and sets the multiplier in **Quick Menu → Frame gen**. An engine can be switched in a running game only if that game was started with frame generation on.
+- LSFG has two backends in **Quick Menu → Frame gen**: Native (the default) runs in the app, Legacy runs as a Vulkan layer inside the game. Off Snapdragon that layer is only loaded when the game starts with Legacy picked, so picking it there takes effect at the next start. Legacy has only been run on Snapdragon.
 - The HUD can show the measured output or fall back to the game's own FPS. Use the frame log's `game` and `on screen` values.
 - Measured on one Adreno 840 phone at 3120x1440, game capped at 25 real FPS, character screen, on a test build before Beta 4.3: all three engines ran at 2x, 3x and 4x. GPU time per generated frame at 2x / 3x / 4x: LSFG 14.1 / 11.1 / 7.8 ms, WFG 17.1 / 10.5 / 7.6 ms, ZeroFG 18.1 / 12.0 / 8.3 ms. GPU load at 2x: 29 % with it off, 64 % LSFG, 72 % WFG, 76 % ZeroFG.
 - Picture in that comparison: WFG broke names and characters into pieces when other players crossed the view, ZeroFG now and then smeared a health bar for a frame, LSFG slightly doubled small text.
