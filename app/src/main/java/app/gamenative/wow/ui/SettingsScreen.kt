@@ -44,6 +44,13 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.TextAutoSize
@@ -132,6 +139,7 @@ fun SettingsScreen(
     val focus = LocalFocusManager.current
     val content = remember { FocusRequester() }
     val pageBack = remember { FocusRequester() }
+    val insets = WindowInsets.displayCutout.union(WindowInsets.systemBars)
     var returning by remember { mutableStateOf(false) }
     val open = { next: SettingsPage ->
         content.saveFocusedChild()
@@ -164,6 +172,7 @@ fun SettingsScreen(
                 SettingsColumn(
                     selected = selected,
                     updateVersion = launcher.appUpdate?.version,
+                    insets = insets.only(WindowInsetsSides.Start + WindowInsetsSides.Vertical),
                     tips = tips,
                     onTips = { tips = it },
                     onSelect = {
@@ -177,6 +186,7 @@ fun SettingsScreen(
                 Modifier
                     .weight(1f)
                     .fillMaxHeight()
+                    .windowInsetsPadding(if (fullScreen) insets else insets.only(WindowInsetsSides.End + WindowInsetsSides.Vertical))
                     .then(if (fullScreen) Modifier else Modifier.verticalScroll(scroll).padding(start = 20.dp, end = 20.dp, top = if (page == null) 16.dp else 8.dp, bottom = 16.dp)),
             ) {
                 // Stays the same node over a page and back, a full-screen one too: it remembers which row had the focus.
@@ -213,10 +223,12 @@ fun SettingsScreen(
     }
 }
 
+/** Its background reaches the screen's edges, behind the camera and the bars; [insets] keep only what is in it clear of them. */
 @Composable
 private fun SettingsColumn(
     selected: SettingsPane,
     updateVersion: String?,
+    insets: WindowInsets,
     tips: Boolean,
     onTips: (Boolean) -> Unit,
     onSelect: (SettingsPane) -> Unit,
@@ -227,7 +239,12 @@ private fun SettingsColumn(
     val smallest = with(LocalDensity.current) { 11.dp.toSp() }
     val title = Fw.Title.copy(fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight(700))
     Column(
-        Modifier.width(if (narrow) narrowColumnWidth(title.copy(fontSize = smallest)) else 188.dp).fillMaxHeight().background(Fw.Rail).padding(start = 10.dp, end = 10.dp, top = 4.dp, bottom = 10.dp),
+        Modifier
+            .fillMaxHeight()
+            .background(Fw.Rail)
+            .windowInsetsPadding(insets)
+            .width(if (narrow) narrowColumnWidth(title.copy(fontSize = smallest)) else 188.dp)
+            .padding(start = 10.dp, end = 10.dp, top = 4.dp, bottom = 10.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {

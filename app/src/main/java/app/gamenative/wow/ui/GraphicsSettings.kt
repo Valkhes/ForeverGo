@@ -374,7 +374,7 @@ internal fun ChoiceCard(title: String, tip: String, options: List<String>, selec
     FwSettingRow(title, tip = tip, card = true) { FwSegmented(options, selected, onSelect, Modifier.weight(if (hasTwoColumns()) 2.7f else 2.2f), track = false) }
 }
 
-/** Reads the game's own value again after every change, so a preset or a pick inside the game shows too; any other scale selects none. */
+/** Reads the game's own value again after every change, so a preset or a pick inside the game shows too. */
 @Composable
 private fun RenderScaleCard(launcher: LauncherController, presets: Int) {
     val context = LocalContext.current
@@ -383,10 +383,14 @@ private fun RenderScaleCard(launcher: LauncherController, presets: Int) {
     var changes by remember { mutableIntStateOf(0) }
     var failed by remember { mutableStateOf(false) }
     val scale by produceState<Float?>(null, root, product, presets, changes) { value = withContext(Dispatchers.IO) { GameGraphicsPresets.renderScale(context, root, product) } }
-    val scales = remember { GameGraphicsPresets.RENDER_SCALES.sorted() }
+    val choices = GameGraphicsPresets.RENDER_SCALES.associateBy { (it * 100).roundToInt() }
+    val current = scale?.takeUnless(Float::isNaN)?.let { (it * 100).roundToInt() }
+    // A scale set in the game, like 80%, has its own segment for as long as it is the value. A tap on that one writes nothing.
+    val percents = (choices.keys + setOfNotNull(current)).sorted()
 
-    ChoiceCard(stringResource(R.string.fw_render_scale), stringResource(R.string.fw_render_scale_tip), scales.map { "${(it * 100).roundToInt()}%" }, scales.indexOf(scale)) {
-        launcher.applyRenderScale(scales[it]) { result ->
+    ChoiceCard(stringResource(R.string.fw_render_scale), stringResource(R.string.fw_render_scale_tip), percents.map { "$it%" }, percents.indexOf(current)) {
+        val picked = choices[percents[it]] ?: return@ChoiceCard
+        launcher.applyRenderScale(picked) { result ->
             failed = result == GameGraphicsPresets.Result.FAILED
             if (!failed) NextPlay.pending = true
             changes++

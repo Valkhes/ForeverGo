@@ -171,6 +171,30 @@ class GraphicsPaneTest(private val size: String) {
     }
 
     @Test
+    fun aRenderScaleOfTheGameItselfHasASegmentWhileItIsTheValue() {
+        val launcher = launcher()
+        val config = File(launcher.gamePath, "_forever_/WTF/Config.wtf").apply { parentFile!!.mkdirs() }
+        val text = "SET RenderScale \"0.8\"\nSET locale \"enUS\"\n"
+        config.writeText(text)
+        show { GraphicsPane(launcher, {}) }
+        rule.waitUntil(5_000) { rule.onAllNodes(hasText("80%")).fetchSemanticsNodes().isNotEmpty() }
+        rule.onNodeWithText("80%").assertIsSelected()
+        val lefts = listOf("75%", "80%", "85%", "100%").map { rule.onNodeWithText(it).fetchSemanticsNode().boundsInRoot.left }
+        assertEquals(lefts.sorted(), lefts)
+
+        click("80%")
+        Thread.sleep(300)
+        rule.waitForIdle()
+        assertFalse(NextPlay.pending)
+        assertEquals("showing it or tapping it writes nothing", text, config.readText())
+
+        click("85%")
+        rule.waitUntil(5_000) { rule.onAllNodes(hasText("80%")).fetchSemanticsNodes().isEmpty() }
+        rule.onNodeWithText("85%").assertIsSelected()
+        assertTrue("SET RenderScale \"0.85\"" in config.readText())
+    }
+
+    @Test
     fun onlySavedChoicesAskForTheNextPlay() {
         show { GraphicsPane(launcher(), {}) }
         click("Cool down when hot")

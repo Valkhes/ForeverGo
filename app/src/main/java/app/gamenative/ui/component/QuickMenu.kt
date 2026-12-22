@@ -19,8 +19,13 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import app.gamenative.events.AndroidEvent
@@ -282,9 +287,7 @@ fun QuickMenu(
             val panelWidth = min(356.dp, adaptivePanelWidth(400.dp))
 
             Surface(
-                modifier = Modifier
-                    .width(panelWidth)
-                    .fillMaxHeight(),
+                modifier = Modifier.fillMaxHeight(),
                 shape = RectangleShape,
                 color = PanelColor,
                 tonalElevation = 0.dp,
@@ -292,7 +295,7 @@ fun QuickMenu(
             ) {
                 Box(
                     modifier = Modifier
-                        .fillMaxSize()
+                        .fillMaxHeight()
                         .drawWithContent {
                             drawContent()
                             val stroke = 1.dp.toPx()
@@ -304,6 +307,9 @@ fun QuickMenu(
                             )
                         }
                         .statusBarsPadding()
+                        // With the camera on this side the panel is wider by it, so no control lies under the camera.
+                        .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.End))
+                        .width(panelWidth)
                         .focusRequester(panelFocus)
                         .focusProperties { canFocus = touch }
                         .focusTarget(),

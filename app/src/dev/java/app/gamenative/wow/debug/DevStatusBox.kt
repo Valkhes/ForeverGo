@@ -7,17 +7,20 @@ import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.PointF
 import android.os.Bundle
 import android.text.StaticLayout
 import android.text.TextPaint
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewConfiguration
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.core.content.res.ResourcesCompat
+import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat
@@ -25,12 +28,13 @@ import androidx.core.view.updateLayoutParams
 import app.gamenative.R
 import app.gamenative.wow.debug.DevStatus.Light
 import app.gamenative.wow.ui.theme.Fw
+import kotlin.math.hypot
 
 /**
  * The box with the traffic light over every screen of a Dev build, from [DevStatus]. A plain view on each activity's
  * window, so the game screen needs no change. The text and the step before it wrap onto as many lines as they need, so
- * the box grows with them. Between two statuses it draws once a minute, for the age. The square on its right is [DevTest]'s play/pause; every other touch goes
- * through to the screen below, as before. The launcher moves its content below the box ([DevScreens.statusBoxBottom]); the game stays under it.
+ * the box grows with them. Between two statuses it draws once a minute, for the age. The square on its right is [DevTest]'s play/pause. It floats: no screen makes
+ * room for it, a finger drags it out of the way, and it stays there while the app runs. A touch beside the text and the square goes through to the screen below.
  */
 @SuppressLint("ViewConstructor")
 internal class DevStatusBox(context: Context) : View(context) {
@@ -53,6 +57,12 @@ internal class DevStatusBox(context: Context) : View(context) {
     private var test = DevTest(DevTest.State.RUNNING)
     private var labels = emptyList<Pair<String, Color>>()
     private var rows = 0f
+    private var boxHeight = 0f
+    private var safe = Insets.NONE
+    private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop
+    private var down = PointF()
+    private var grip = PointF()
+    private var dragging = false
 
     /** The status text and the step before it, wrapped to the box when it is measured. */
     internal var textLayout: StaticLayout? = null
@@ -64,8 +74,9 @@ internal class DevStatusBox(context: Context) : View(context) {
         isFocusable = false
         ViewCompat.setOnApplyWindowInsetsListener(this) { _, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
-            val gap = (4 * dp).toInt()
-            updateLayoutParams<FrameLayout.LayoutParams> { setMargins(bars.left + gap, bars.top + gap, bars.right + gap, 0) }
+            val gap = (GAP * dp).toInt()
+            safe = Insets.add(bars, Insets.of(gap, gap, gap, gap))
+            updateLayoutParams<FrameLayout.LayoutParams> { setMargins(safe.left, safe.top, safe.right, 0) }
             insets
         }
     }
@@ -75,7 +86,6 @@ internal class DevStatusBox(context: Context) : View(context) {
         test = DevTest.load(context)
         status = test.shown(DevStatus.load(context))
         visibility = if (status == null) GONE else VISIBLE
-        if (status == null) DevScreens.statusBoxBottom = 0
         val now = System.currentTimeMillis()
         contentDescription = status?.let { if (isStale(it, now)) STALE else "${it.light.name.lowercase()}: ${it.text}" }
         val action = if (test.isRunning) "Pause tests" else "Play tests"
@@ -92,12 +102,32 @@ internal class DevStatusBox(context: Context) : View(context) {
     }
 
     override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) {
-        DevScreens.statusBoxBottom = bottom + (GAP * dp).toInt()
+        place()
+    }
+
+    /** Room for the box to move in, clear of the camera and the bars. */
+    private fun room(): PointF {
+        val screen = parent as? View ?: return PointF()
+        return PointF((screen.width - safe.left - safe.right - width).coerceAtLeast(0).toFloat(), (screen.height - safe.top - safe.bottom - height).coerceAtLeast(0).toFloat())
+    }
+
+    /** At [spot], or top centre until the first drag. */
+    private fun place() {
+        val at = spot
+        val room = room()
+        translationX = if (at == null) 0f else safe.left + room.x * at.x - left
+        translationY = if (at == null) 0f else safe.top + room.y * at.y - top
+    }
+
+    private fun dragTo(x: Float, y: Float) {
+        val room = room()
+        fun share(px: Float, of: Float) = if (of > 0) (px / of).coerceIn(0f, 1f) else 0f
+        spot = PointF(share(x - safe.left, room.x), share(y - safe.top, room.y))
+        shown.forEach { it.place() }
     }
 
     override fun onDetachedFromWindow() {
         removeCallbacks(tick)
-        DevScreens.statusBoxBottom = 0
         super.onDetachedFromWindow()
     }
 
@@ -106,20 +136,32 @@ internal class DevStatusBox(context: Context) : View(context) {
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
         val inButton = event.x >= width - BUTTON * dp && event.y <= BUTTON * dp
-        return when (event.actionMasked) {
-            MotionEvent.ACTION_DOWN -> inButton
-            MotionEvent.ACTION_UP -> true.also { if (inButton) performClick() }
-            else -> true
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                if (!inButton && (event.x > width - (GAP + BUTTON) * dp || event.y > boxHeight)) return false
+                down = PointF(event.rawX, event.rawY)
+                grip = PointF(event.rawX - x, event.rawY - y)
+                dragging = false
+            }
+            MotionEvent.ACTION_MOVE -> {
+                if (hypot(event.rawX - down.x, event.rawY - down.y) > touchSlop) dragging = true
+                if (dragging) dragTo(event.rawX - grip.x, event.rawY - grip.y)
+            }
+            MotionEvent.ACTION_UP -> if (dragging) logTouch("Status box moved by the owner") else if (inButton && grip.x >= width - BUTTON * dp) performClick()
         }
+        return true
+    }
+
+    // Scripts read this to tell the owner's touch of the box from the owner taking the phone.
+    private fun logTouch(line: String) {
+        DevLog.session(line)
+        DebugParts.session.log { line }
     }
 
     override fun performClick(): Boolean {
         super.performClick()
         val test = DevTest.press(context, System.currentTimeMillis())
-        // Scripts read this to tell the owner's one allowed touch from the owner taking the phone.
-        val line = "Status box ${if (test.isRunning) "▶" else "⏸"} pressed by the owner, tests ${test.state.key}"
-        DevLog.session(line)
-        DebugParts.session.log { line }
+        logTouch("Status box ${if (test.isRunning) "▶" else "⏸"} pressed by the owner, tests ${test.state.key}")
         refreshAll()
         return true
     }
@@ -127,6 +169,7 @@ internal class DevStatusBox(context: Context) : View(context) {
     override fun onMeasure(widthSpec: Int, heightSpec: Int) {
         val width = ((WIDTH + GAP + BUTTON) * dp).toInt().coerceAtMost(MeasureSpec.getSize(widthSpec))
         val height = status?.let { lay(it, width - (GAP + BUTTON) * dp, System.currentTimeMillis()) } ?: 0f
+        boxHeight = height
         setMeasuredDimension(width, maxOf(BUTTON * dp, height).toInt())
     }
 
@@ -241,6 +284,9 @@ internal class DevStatusBox(context: Context) : View(context) {
         private const val STALE = "No update for ${DevStatus.STALE_MINUTES} min"
 
         private val shown = mutableListOf<DevStatusBox>()
+
+        /** Where the owner dragged the box, as a share of its room, so it fits a turned or folded screen too. Main thread. */
+        internal var spot: PointF? = null
 
         /** Main thread. */
         fun refreshAll() = shown.forEach { it.refresh() }

@@ -188,8 +188,14 @@ fun ForeverGoApp(
                 Modifier
                     .weight(1f)
                     .fillMaxHeight()
-                    // Dev builds: below the status box too. Release keeps 0 there, so the bars alone decide.
-                    .windowInsetsPadding((if (showRail) insets.only(WindowInsetsSides.Vertical) else insets).union(WindowInsets(top = DevScreens.statusBoxBottom))),
+                    .windowInsetsPadding(
+                        when {
+                            showRail -> insets.only(WindowInsetsSides.Vertical)
+                            // Its category column reaches the edges, so it insets its own content.
+                            route == Routes.SETTINGS -> WindowInsets(0)
+                            else -> insets
+                        },
+                    ),
             ) {
             CompositionLocalProvider(LocalHeroBleed provides if (showRail) bleed else Pair(0.dp, 0.dp)) {
             NavHost(nav, startDestination = startRoute) {
@@ -220,17 +226,15 @@ fun ForeverGoApp(
                     CutoutInset { AccountScreen(launcher, onBack = { nav.popBackStack() }, onEditLogin = { showLoginDialog = true }) }
                 }
                 composable(Routes.SETTINGS) {
-                    CutoutInset {
-                        SettingsScreen(
-                            launcher,
-                            onBack = { nav.popBackStack() },
-                            onOpenControllerTest = { nav.navigate(Routes.CONTROLLER_TEST) },
-                            onShowTour = {
-                                TouchTourState.setDone(context, false)
-                                nav.popBackStack(Routes.HOME, inclusive = false)
-                            },
-                        )
-                    }
+                    SettingsScreen(
+                        launcher,
+                        onBack = { nav.popBackStack() },
+                        onOpenControllerTest = { nav.navigate(Routes.CONTROLLER_TEST) },
+                        onShowTour = {
+                            TouchTourState.setDone(context, false)
+                            nav.popBackStack(Routes.HOME, inclusive = false)
+                        },
+                    )
                 }
                 composable(Routes.CONTROLLER_TEST) { ControllerTestScreen(onBack = { nav.popBackStack() }) }
                 composable(Routes.ADDONS) { CutoutInset { AddonsRoute(launcher, addonsState.value, onBack = { nav.popBackStack() }) } }
