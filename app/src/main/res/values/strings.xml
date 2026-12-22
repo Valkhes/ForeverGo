@@ -687,7 +687,7 @@
     <string name="fw_game_session_text">Game is still running</string>
     <string name="fw_game_session_exit">Exit game</string>
     <string name="fw_closing_title">Saving and closing</string>
-    <string name="fw_closing_message">The game is saving your settings and addons. This can take up to 30 seconds.</string>
+    <string name="fw_closing_message">Saving your settings and addons. This usually takes about 15 seconds.</string>
     <string name="fw_closing_now">Close now</string>
     <string name="fw_closing_notification_title">Safely exiting…</string>
     <string name="fw_closing_notification_text">Saving your game, about 15 seconds</string>
