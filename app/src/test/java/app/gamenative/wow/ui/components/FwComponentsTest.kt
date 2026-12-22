@@ -1,0 +1,126 @@
+package app.gamenative.wow.ui.components
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Keyboard
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.assertHeightIsEqualTo
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.height
+import app.gamenative.wow.ui.theme.ForeverGoTheme
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE) // Real text heights.
+@Config(sdk = [34], qualifiers = "w832dp-h384dp-land-xhdpi")
+class FwComponentsTest {
+    @get:Rule
+    val rule = createComposeRule()
+
+    private fun role(role: Role) = SemanticsMatcher.expectValue(SemanticsProperties.Role, role)
+
+    @Test
+    fun tipsMoveNoRow() {
+        var tips by mutableStateOf(false)
+        var font by mutableFloatStateOf(1f)
+        rule.setContent {
+            CompositionLocalProvider(LocalTips provides tips, LocalDensity provides Density(LocalDensity.current.density, font)) {
+                ForeverGoTheme {
+                    Column {
+                        FwNavRow("Driver", {}, value = "Automatic", tip = "For crashes or glitches")
+                        FwSettingRow("Vibration", tip = "Buzz on tap") { FwSwitch(true, {}) }
+                        FwSettingRow("Card", tip = "A card with a switch", card = true) { FwSwitch(true, {}) }
+                    }
+                }
+            }
+        }
+        val titles = listOf("Driver", "Vibration", "Card")
+        val row = rule.onNodeWithText("Driver")
+        fun rowHeight() = row.getUnclippedBoundsInRoot().height
+        fun tops() = titles.map { rule.onNodeWithText(it, useUnmergedTree = true).getUnclippedBoundsInRoot().top }
+
+        listOf(1f, 1.5f).forEach { scale ->
+            font = scale
+            tips = false
+            rule.waitForIdle()
+            val (height, centred) = rowHeight() to tops()
+            rule.onNodeWithText("Buzz on tap").assertDoesNotExist()
+
+            tips = true
+            rule.waitForIdle()
+            assertEquals("row height at $scale", height, rowHeight())
+            rule.onNodeWithText("Buzz on tap").assertExists()
+            // Each title goes up by half a tip: had a row grown, the next titles would go down.
+            centred.zip(tops()).forEach { (before, after) -> assertTrue("title at $scale: $before to $after", (before - after).value in 7f..13f) }
+        }
+        row.assert(role(Role.Button))
+    }
+
+    @Test
+    fun aCardWithASwitchIs48High() {
+        rule.setContent { ForeverGoTheme { FwSettingRow("Vibration", onClick = {}, tip = "Buzz on tap", card = true) { FwSwitch(true, {}) } } }
+        rule.onNodeWithText("Vibration").assertHeightIsEqualTo(48.dp)
+    }
+
+    @Test
+    fun segmentsPickOneOrNone() {
+        var picked by mutableStateOf(-1)
+        rule.setContent { ForeverGoTheme { FwSegmented(listOf("30", "60"), picked, { picked = it }) } }
+        listOf("30", "60").forEach { rule.onNodeWithText(it).assertIsNotSelected().assert(role(Role.RadioButton)).assertHeightIsAtLeast(44.dp) }
+
+        rule.onNodeWithText("60").performClick().assertIsSelected()
+        rule.onNodeWithText("30").assertIsNotSelected()
+    }
+
+    @Test
+    fun tilesSayWhatTheyAre() {
+        var on by mutableStateOf(true)
+        rule.setContent {
+            ForeverGoTheme {
+                Column {
+                    FwTile("Stats", Icons.Filled.Keyboard, { on = !on }, on = on)
+                    FwTile("Paste", Icons.Filled.Keyboard, {})
+                    FwTile("Voice", Icons.Filled.Keyboard, {}, on = false, enabled = false)
+                }
+            }
+        }
+        rule.onNodeWithText("Stats").assertIsOn().assert(role(Role.Switch)).performClick().assertIsOff()
+        rule.onNodeWithText("Paste").assertIsEnabled().assert(role(Role.Button))
+        rule.onNodeWithText("Voice").assertIsNotEnabled()
+    }
+
+    @Test
+    fun aPickCardIsARadioButton() {
+        var picked by mutableStateOf(false)
+        rule.setContent { ForeverGoTheme { FwPickCard("Balanced", picked, { picked = true }, tag = "Best for you") } }
+        rule.onNodeWithText("Balanced").assertIsNotSelected().assert(role(Role.RadioButton)).assertHeightIsAtLeast(48.dp).performClick().assertIsSelected()
+    }
+}

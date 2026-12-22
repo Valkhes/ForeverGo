@@ -55,7 +55,8 @@ object WowTouchLayer {
         layer.shield = View(context).apply { visibility = View.INVISIBLE; setOnTouchListener { _, _ -> true } }
         layer.addView(layer.shield)
         val controls = TouchLayoutStore.load(context, TouchLayoutStore.profile()).elements
-            .filter { it.visible && TouchLayoutStore.enabled(context, it.id) }
+            // The voice button is always built, so its switch in the Quick Menu works at once: Sync hides it while it is off.
+            .filter { it.visible && (it.id == "mic" || TouchLayoutStore.enabled(context, it.id)) }
             .sortedBy { ORDER.indexOf(it.id) }
             .mapNotNull { p -> viewFor(context, p, sink, typeText)?.let { p.id to it.apply { tag = p } } }
         controls.forEach { (_, view) -> layer.addView(view) }
@@ -227,7 +228,7 @@ object WowTouchLayer {
             val padVoice = TouchSettings.bool(context, TouchOption.PAD_VOICE)
             layer.use = TouchSession.ui?.use
             controls.forEach { (id, view) ->
-                val visible = (view.tag as? Placed)?.visible != false && shown(id, mode, beacon, padVoice)
+                val visible = (view.tag as? Placed)?.visible != false && shown(id, mode, beacon, padVoice) && (id != "mic" || TouchLayoutStore.enabled(context, id))
                 view.visibility = if (visible && (id != "key:USE" || layer.use != null)) View.VISIBLE else View.GONE
             }
         }
