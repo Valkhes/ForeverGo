@@ -49,6 +49,19 @@ object LsfgQuickMenuHelper {
     }
 
     /**
+     * Saves [backend] as the player's choice for LSFG and changes the running game to it. Legacy needs the layer, which only
+     * loads as the game starts, so without it the game stays on what it runs. Main thread, like [applySettings].
+     */
+    fun applyBackend(context: Context, container: Container, backend: String) {
+        FrameGeneration.setBackend(context, backend)
+        if (backend == LsfgVkManager.BACKEND_LEGACY && !LsfgVkManager.layerLoaded) return
+
+        applyMode(container, backend = backend)
+        // LSFG on legacy was waiting for the next start; on native it can run now.
+        if (FrameGeneration.engine(context) == FrameGenEngine.LSFG && LsfgVkManager.engine(container) != FrameGenEngine.LSFG) applyEngine(context, container, FrameGenEngine.LSFG)
+    }
+
+    /**
      * Saves [engine] as the player's choice and changes the running game to it, unless only the next start can
      * ([LsfgVkManager.runsLive]). [settings] go in with the same change. Main thread, like [applySettings].
      */

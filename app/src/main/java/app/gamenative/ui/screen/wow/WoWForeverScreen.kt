@@ -30,7 +30,6 @@ import app.gamenative.wow.GraphicsPlan
 import app.gamenative.wow.DriverKind
 import app.gamenative.wow.PanVk
 import app.gamenative.wow.afterPanVkProbe
-import app.gamenative.wow.allowsLegacyFrameGeneration
 import app.gamenative.wow.canUseTurnip
 import app.gamenative.wow.driverKind
 import app.gamenative.wow.needsNoLrz
@@ -526,7 +525,8 @@ internal suspend fun prepareLaunch(
         FrameGeneration.setUsedLastLaunch(context, frameGeneration && engine == FrameGenEngine.LSFG)
         putExtra(LsfgVkManager.EXTRA_ARMED, frameGeneration.toString())
         putExtra(LsfgVkManager.EXTRA_ENGINE, engine.key)
-        putExtra(LsfgVkManager.EXTRA_NATIVE_ONLY, (!allowsLegacyFrameGeneration(gpu)).toString())
+        putExtra(LsfgVkManager.EXTRA_OTHER_GPU, (!gpu.isAdreno).toString())
+        putExtra(LsfgVkManager.EXTRA_BACKEND, FrameGeneration.backendForStart(context, gpu, LsfgVkManager.backend(this)))
         saveData()
     }
     return CONTAINER_ID

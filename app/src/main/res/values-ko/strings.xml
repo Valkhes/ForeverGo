@@ -908,7 +908,7 @@
     <string name="fw_selector_wrong_architecture">이 드라이버는 64비트 ARM용으로 빌드되지 않아 여기에서 실행할 수 없습니다.</string>
     <string name="fw_selector_wrong_page_size">이 드라이버는 이 기기의 메모리 페이지 크기를 지원하지 않습니다.</string>
     <string name="fw_selector_reset">모든 그래픽 옵션 초기화</string>
-    <string name="fw_selector_reset_note">래퍼, 드라이버, 고급 옵션을 자동으로 되돌립니다. 설치된 드라이버는 유지됩니다.</string>
+    <string name="fw_selector_reset_note">래퍼, 드라이버, 고급 옵션을 자동으로 되돌립니다. 설치된 드라이버는 유지됩니다. LSFG는 Native로 돌아갑니다.</string>
     <string name="fw_tuning_title">고급 그래픽</string>
     <string name="fw_tuning_automatic">모두 자동</string>
     <string name="fw_tuning_changed">변경된 설정: %1$d</string>

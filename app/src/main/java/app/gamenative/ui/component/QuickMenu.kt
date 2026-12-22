@@ -363,9 +363,6 @@ fun QuickMenu(
     var lsfgPresentMode by remember(container?.id) {
         mutableStateOf(container?.let { app.gamenative.utils.LsfgQuickMenuHelper.presentMode(it) } ?: "mailbox")
     }
-    var lsfgBackend by remember(container?.id) {
-        mutableStateOf(container?.let { app.gamenative.utils.LsfgVkManager.backend(it) } ?: "native")
-    }
 
     var selectedTab by rememberSaveable {
         mutableIntStateOf(
@@ -611,24 +608,13 @@ fun QuickMenu(
                             QuickMenuTab.LSFG -> {
                                 LsfgQuickMenuTab(
                                     container = container,
-                                    onEngineApplied = lsfg.onBackendApplied,
+                                    onBackendApplied = lsfg.onBackendApplied,
                                     multiplier = lsfgMultiplier,
                                     flowScale = lsfgFlowScale,
                                     performanceMode = lsfgPerformanceMode,
                                     onMultiplierChanged = onLsfgMultiplierChanged,
                                     onFlowScaleChanged = onLsfgFlowScaleChanged,
                                     onPerformanceModeChanged = onLsfgPerformanceModeChanged,
-                                    backend = lsfgBackend,
-                                    nativeOnly = container != null &&
-                                        (app.gamenative.utils.LsfgVkManager.nativeOnly(container) || !app.gamenative.utils.LsfgVkManager.layerLoaded),
-                                    onBackendChanged = { backend ->
-                                        // Until the start has written the config, a change here could be overwritten by it.
-                                        if (container != null && app.gamenative.PluviaApp.xEnvironment != null) {
-                                            app.gamenative.utils.LsfgQuickMenuHelper.applyMode(container, backend = backend)
-                                            lsfgBackend = app.gamenative.utils.LsfgVkManager.backend(container)
-                                            lsfg.onBackendApplied()
-                                        }
-                                    },
                                     presentMode = lsfgPresentMode,
                                     onPresentModeChanged = { mode ->
                                         if (container != null && app.gamenative.PluviaApp.xEnvironment != null) {
@@ -1210,17 +1196,13 @@ private fun PerformanceHudQuickMenuTab(
 @Composable
 private fun LsfgQuickMenuTab(
     container: Container?,
-    onEngineApplied: () -> Unit,
+    onBackendApplied: () -> Unit,
     multiplier: Int,
     flowScale: Float,
     performanceMode: Boolean,
     onMultiplierChanged: (Int) -> Unit,
     onFlowScaleChanged: (Float) -> Unit,
     onPerformanceModeChanged: (Boolean) -> Unit,
-    backend: String,
-    /** No layer inside the container, so nothing that only the layer reads is offered. */
-    nativeOnly: Boolean,
-    onBackendChanged: (String) -> Unit,
     presentMode: String,
     onPresentModeChanged: (String) -> Unit,
     scrollState: ScrollState,
@@ -1231,6 +1213,11 @@ private fun LsfgQuickMenuTab(
     val isEnabled = multiplier >= 2
     val context = LocalContext.current
     var engine by remember { mutableStateOf(FrameGeneration.engine(context)) }
+    var backend by remember { mutableStateOf(FrameGeneration.backend(context) ?: container?.let(LsfgVkManager::backend) ?: LsfgVkManager.BACKEND_NATIVE) }
+    val runsLegacy = container != null && LsfgVkManager.runsLegacy(container)
+    val backendWaits = (backend == LsfgVkManager.BACKEND_LEGACY) != runsLegacy
+    // Only the layer reads these. Adreno loads it on native too, and there they can be set ahead of a switch.
+    val layerControls = runsLegacy || (LsfgVkManager.layerLoaded && container != null && !LsfgVkManager.isOtherGpu(container))
 
     Column(
         modifier = modifier
@@ -1241,12 +1228,13 @@ private fun LsfgQuickMenuTab(
         if (container != null) {
             FrameGenEnginePicker(
                 engine = engine,
+                waits = engine != LsfgVkManager.engine(container),
                 container = container,
                 focusRequester = focusRequester,
                 onPicked = { picked ->
                     LsfgQuickMenuHelper.applyEngine(context, container, picked)
                     engine = picked
-                    onEngineApplied()
+                    onBackendApplied()
                 },
             )
         }
@@ -1298,7 +1286,7 @@ private fun LsfgQuickMenuTab(
 
                 Spacer(modifier = Modifier.height(4.dp))
 
-                if (!nativeOnly) {
+                if (layerControls) {
                     // ── Performance Mode ──────────────────────────────────────
                     QuickMenuToggleRow(
                         title = stringResource(R.string.lsfg_performance_mode),
@@ -1330,27 +1318,34 @@ private fun LsfgQuickMenuTab(
                     }
 
                     Spacer(modifier = Modifier.height(4.dp))
+                }
 
-                    // ── Backend (Legacy layer / Native renderer) ──────────────
-                    QuickMenuSectionHeader(
-                        title = stringResource(R.string.lsfg_backend),
-                        subtitle = stringResource(R.string.lsfg_backend_desc),
-                    )
-                    Row(
-                        modifier = Modifier.padding(horizontal = 8.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        listOf(
-                            "native" to stringResource(R.string.lsfg_backend_native),
-                            "legacy" to stringResource(R.string.lsfg_backend_legacy),
-                        ).forEach { (value, label) ->
-                            QuickMenuChoiceChip(
-                                text = label,
-                                selected = backend == value,
-                                onClick = { onBackendChanged(value) },
-                                modifier = Modifier.width(120.dp),
-                            )
-                        }
+                // ── Backend (Legacy layer / Native renderer) ──────────────
+                QuickMenuSectionHeader(
+                    title = stringResource(R.string.lsfg_backend),
+                    subtitle = stringResource(if (backendWaits) R.string.fw_frame_gen_next_start else R.string.lsfg_backend_desc),
+                )
+                Row(
+                    modifier = Modifier.padding(horizontal = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    listOf(
+                        LsfgVkManager.BACKEND_NATIVE to stringResource(R.string.lsfg_backend_native),
+                        LsfgVkManager.BACKEND_LEGACY to stringResource(R.string.lsfg_backend_legacy),
+                    ).forEach { (value, label) ->
+                        QuickMenuChoiceChip(
+                            text = label,
+                            selected = backend == value,
+                            onClick = {
+                                // Until the start has written the config, a change here could be overwritten by it.
+                                if (container != null && PluviaApp.xEnvironment != null) {
+                                    LsfgQuickMenuHelper.applyBackend(context, container, value)
+                                    backend = value
+                                    onBackendApplied()
+                                }
+                            },
+                            modifier = Modifier.width(120.dp),
+                        )
                     }
                 }
             }
@@ -1364,6 +1359,8 @@ private fun LsfgQuickMenuTab(
 @Composable
 private fun FrameGenEnginePicker(
     engine: FrameGenEngine,
+    /** The running game stays on another engine until the next start. */
+    waits: Boolean,
     container: Container,
     focusRequester: FocusRequester?,
     onPicked: (FrameGenEngine) -> Unit,
@@ -1381,7 +1378,7 @@ private fun FrameGenEnginePicker(
     }
 
     val note = refused?.let { stringResource(R.string.fw_frame_gen_refused, it.label) } ?: when {
-        engine != LsfgVkManager.engine(container) -> stringResource(R.string.fw_frame_gen_next_start)
+        waits -> stringResource(R.string.fw_frame_gen_next_start)
         gaveUp -> stringResource(R.string.fw_frame_gen_stopped)
         engine == FrameGenEngine.WFG -> stringResource(R.string.fw_frame_gen_wfg_floor, FrameGenEngine.WFG_FLOOR_FPS)
         else -> null
@@ -1404,7 +1401,7 @@ private fun FrameGenEnginePicker(
                     if (option != engine && PluviaApp.xEnvironment != null) {
                         scope.launch {
                             // Like the start: LSFG on Adreno isn't asked about.
-                            val asks = option != FrameGenEngine.LSFG || LsfgVkManager.nativeOnly(container)
+                            val asks = option != FrameGenEngine.LSFG || LsfgVkManager.isOtherGpu(container)
                             val works = !asks || withContext(Dispatchers.IO) { LosslessScaling.supportsFrameGeneration(context, option.id) }
                             refused = option.takeUnless { works }
                             if (works) onPicked(option) else FrameGenReport.note("refused engine=\"${option.fullName}\" reason=unsupported")

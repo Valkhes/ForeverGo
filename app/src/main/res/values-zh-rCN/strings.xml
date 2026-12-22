@@ -932,7 +932,7 @@
     <string name="fw_selector_wrong_architecture">此驱动并非为 64 位 ARM 构建，无法在此运行。</string>
     <string name="fw_selector_wrong_page_size">此驱动不支持此设备的内存页大小。</string>
     <string name="fw_selector_reset">重置所有图形选项</string>
-    <string name="fw_selector_reset_note">将封装层、驱动和高级选项恢复为自动。已安装的驱动会保留。</string>
+    <string name="fw_selector_reset_note">将封装层、驱动和高级选项恢复为自动。已安装的驱动会保留。LSFG 会恢复为 Native。</string>
     <string name="fw_tuning_title">高级图形</string>
     <string name="fw_tuning_automatic">所有选项均为自动</string>
     <string name="fw_tuning_changed">已更改设置：%1$d</string>

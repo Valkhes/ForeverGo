@@ -147,6 +147,30 @@ class FrameGenerationTest {
     }
 
     @Test
+    fun anOldSavedLegacyOnlyCountsOnAdrenoAndAPickCountsEverywhere() {
+        val prefs = context.getSharedPreferences("wow_settings", 0)
+        val others = listOf("Mali-G715", "Xclipse 940", "PowerVR D-Series", "Something new").map { GpuProfile.forRenderer(it, 34) }
+        fun start(gpu: GpuProfile, saved: String) = FrameGeneration.backendForStart(context, gpu, saved)
+        others.forEach { gpu ->
+            prefs.edit().clear().commit()
+            assertEquals(gpu.label, "native", start(gpu, "legacy"))
+            assertEquals("still, at the next start", "native", start(gpu, "legacy"))
+            FrameGeneration.setBackend(context, "legacy")
+            assertEquals(gpu.label, "legacy", start(gpu, "native"))
+            // The way back when the game doesn't start with it.
+            WrapperSettings.reset(context, gpu)
+            assertEquals(gpu.label, "native", start(gpu, "legacy"))
+        }
+        prefs.edit().clear().commit()
+        assertEquals("native", start(GpuProfile.ADRENO_740, "native"))
+        prefs.edit().clear().commit()
+        assertEquals("legacy", start(GpuProfile.ADRENO_740, "legacy"))
+        FrameGeneration.import(context, dll().inputStream())
+        assertEquals("on (LSFG 3.1, Legacy)", FrameGeneration.summary(context, GpuProfile.ADRENO_740, null))
+        prefs.edit().clear().commit()
+    }
+
+    @Test
     fun removeForgetsTheDll() {
         FrameGeneration.import(context, dll().inputStream())
         FrameGeneration.remove(context)

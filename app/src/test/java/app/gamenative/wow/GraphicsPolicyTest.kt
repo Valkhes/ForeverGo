@@ -68,7 +68,6 @@ class GraphicsPolicyTest {
     @Test fun turnipDriversAndFlagsAreAdrenoOnly() {
         adreno.forEach {
             assertTrue(it.label, canUseTurnip(it))
-            assertTrue(it.label, allowsLegacyFrameGeneration(it))
             val turnip = it.driver != GraphicsDrivers.SYSTEM
             assertEquals(it.label, turnip, graphicsEnvironment(it, "samsung").contains("FD_DEV_FEATURES="))
             assertEquals(it.label, turnip, graphicsEnvironment(it, "samsung").contains("TU_DEBUG="))
@@ -76,7 +75,6 @@ class GraphicsPolicyTest {
         }
         (all - adreno.toSet()).forEach {
             assertFalse(it.label, canUseTurnip(it))
-            assertFalse(it.label, allowsLegacyFrameGeneration(it))
             val env = graphicsEnvironment(it, "samsung")
             assertFalse(it.label, env.contains("FD_DEV_FEATURES") || env.contains("TU_DEBUG"))
             assertEquals(it.label, !it.isMali, env.contains("MESA_VK_WSI_PRESENT_MODE=mailbox"))

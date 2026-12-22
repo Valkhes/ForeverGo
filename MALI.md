@@ -8,7 +8,7 @@ Support for these GPUs is experimental. The game may crash or show graphics erro
 2. Press **Play**.
 3. If the game looks wrong or won't start, try the Standard wrapper. **Reset all graphics options** takes you back to Automatic.
 
-Frame generation is in **Settings → Graphics** on these GPUs too, but it has only been tested on Snapdragon, so it might not work here. It always uses the Native backend. If the game closes at the start with it on, turn it off in the same place.
+Frame generation is in **Settings → Graphics** on these GPUs too, but it has only been tested on Snapdragon, so it might not work here. LSFG starts on the Native backend. **Legacy** can be picked in **Quick Menu → Frame gen** and starts with the next launch; it runs inside the game and nobody has tried it on these GPUs yet. If the game then closes at the start, **Reset all graphics options** in **Settings → Graphics** puts LSFG back on Native, or turn frame generation off in the same place.
 
 ## PanVK
 

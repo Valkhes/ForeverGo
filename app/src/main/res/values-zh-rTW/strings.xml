@@ -912,7 +912,7 @@
     <string name="fw_selector_wrong_architecture">此驅動程式並非為 64 位元 ARM 建置，因此無法在此執行。</string>
     <string name="fw_selector_wrong_page_size">此驅動程式不支援此裝置的記憶體分頁大小。</string>
     <string name="fw_selector_reset">重設所有圖形選項</string>
-    <string name="fw_selector_reset_note">將封裝層、驅動程式與進階選項重設為自動。已安裝的驅動程式會保留。</string>
+    <string name="fw_selector_reset_note">將封裝層、驅動程式與進階選項重設為自動。已安裝的驅動程式會保留。LSFG 會改回 Native。</string>
     <string name="fw_tuning_title">進階圖形</string>
     <string name="fw_tuning_automatic">所有選項皆為自動</string>
     <string name="fw_tuning_changed">已變更設定：%1$d</string>

@@ -908,7 +908,7 @@
     <string name="fw_selector_wrong_architecture">Questo driver non è compilato per ARM a 64 bit, quindi non può essere eseguito qui.</string>
     <string name="fw_selector_wrong_page_size">Questo driver non supporta la dimensione della pagina di memoria di questo dispositivo.</string>
     <string name="fw_selector_reset">Reimposta tutte le opzioni grafiche</string>
-    <string name="fw_selector_reset_note">Riporta il wrapper, il driver e le opzioni avanzate ad Automatico. I driver installati vengono conservati.</string>
+    <string name="fw_selector_reset_note">Riporta il wrapper, il driver e le opzioni avanzate ad Automatico. I driver installati vengono conservati. LSFG torna a Nativo.</string>
     <string name="fw_tuning_title">Grafica avanzata</string>
     <string name="fw_tuning_automatic">Tutto è automatico</string>
     <string name="fw_tuning_changed">Impostazioni modificate: %1$d</string>
