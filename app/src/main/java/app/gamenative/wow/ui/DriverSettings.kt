@@ -4,44 +4,55 @@ import android.content.Context
 import kotlinx.coroutines.launch
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.Modifier
+import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import kotlinx.coroutines.sync.withLock
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.foundation.layout.Column
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 
 import app.gamenative.R
+import app.gamenative.wow.DriverKind
+import app.gamenative.wow.canUsePanVk
 import app.gamenative.wow.ui.theme.Fw
 import app.gamenative.wow.DriverDevice
-import app.gamenative.wow.GraphicsDrivers
-import app.gamenative.wow.GraphicsTuning
-import app.gamenative.wow.GraphicsWrapper
-import app.gamenative.wow.TurnipCatalog
-import app.gamenative.wow.WrapperSettings
-import app.gamenative.wow.canUsePanVk
 import app.gamenative.wow.DriverOrigin
 import app.gamenative.wow.driverOrigin
+import app.gamenative.wow.TurnipCatalog
+import app.gamenative.wow.GraphicsTuning
+import app.gamenative.wow.GraphicsDrivers
+import app.gamenative.wow.GraphicsWrapper
+import app.gamenative.wow.WrapperSettings
 import app.gamenative.wow.resolveGraphics
+import app.gamenative.ui.screen.wow.GpuProfile
+import app.gamenative.wow.ui.components.FwIcons
 import app.gamenative.wow.ui.components.FwButton
 import app.gamenative.wow.ui.components.FwDialog
-import app.gamenative.wow.ui.components.FwSegmented
 import app.gamenative.wow.ui.components.FwButtonKind
-import app.gamenative.ui.screen.wow.GpuProfile
+import app.gamenative.wow.ui.components.FwSettingRow
 
 /**
  * The drivers on disk, read in one go. Not a data class: every read counts as a change, also when only a receipt or an
@@ -62,14 +73,9 @@ private fun readInstalledDrivers(context: Context, gpu: GpuProfile): InstalledDr
 }
 
 /** Settings, Graphics, Driver. */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun DriverPage(launcher: LauncherController, onBack: () -> Unit) {
-    SettingsPageHeader(stringResource(R.string.fw_selector_driver), onBack)
-    WrapperAndDriverSection(launcher)
-}
-
-@Composable
-internal fun WrapperAndDriverSection(launcher: LauncherController) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val gpu = launcher.gpu
@@ -96,6 +102,8 @@ internal fun WrapperAndDriverSection(launcher: LauncherController) {
     var installing by remember { mutableStateOf<String?>(null) }
     var removing by remember { mutableStateOf<String?>(null) }
     var pendingDriver by rememberSaveable { mutableStateOf<String?>(null) }
+    var askReset by remember { mutableStateOf(false) }
+    val messageLine = remember { BringIntoViewRequester() }
 
     // Call after every import, download and removal. They can overlap, so the reads take turns: the last one to finish
     // also started last, and an older read can't replace a newer one.
@@ -108,6 +116,13 @@ internal fun WrapperAndDriverSection(launcher: LauncherController) {
 
     LaunchedEffect(cacheKey) { refreshDrivers() }
 
+    LaunchedEffect(message) {
+        if (message == null) return@LaunchedEffect
+        // Before the first layout there is nothing to scroll to yet.
+        withFrameNanos {}
+        messageLine.bringIntoView()
+    }
+
     // An added driver runs as native code with the app's access, so picking one always asks first.
     // By name, so the warning also shows when the dialog comes back before the list is read again.
     fun isAdded(name: String?) = name != null && name !in GraphicsDrivers.BUILT_IN
@@ -117,6 +132,7 @@ internal fun WrapperAndDriverSection(launcher: LauncherController) {
         if (!confirmed && isAdded(name)) return run { pendingDriver = name }
         if (WrapperSettings.chooseDriver(context, gpu, name, confirmed)) {
             savedDriver = name
+            NextPlay.pending = true
         } else {
             pendingDriver = name
         }
@@ -182,6 +198,7 @@ internal fun WrapperAndDriverSection(launcher: LauncherController) {
             onConfirm = {
                 removing = null
                 message = null
+                if (name == savedDriver) NextPlay.pending = true
                 scope.launch {
                     withContext(Dispatchers.IO) { GraphicsDrivers.remove(context, name) }
                     refreshDrivers()
@@ -209,11 +226,84 @@ internal fun WrapperAndDriverSection(launcher: LauncherController) {
         )
     }
 
-    NextLaunchSection(gpu, next, automatic, wrapper, current)
+    if (askReset) {
+        FwDialog(
+            title = stringResource(R.string.fw_selector_reset),
+            message = stringResource(R.string.fw_selector_reset_note),
+            confirm = stringResource(R.string.fw_driver_reset_all),
+            destructive = true,
+            onConfirm = {
+                askReset = false
+                WrapperSettings.reset(context, gpu)
+                GraphicsTuning.reset(context)
+                wrapper = GraphicsWrapper.AUTO
+                savedDriver = null
+                message = null
+                NextPlay.pending = true
+            },
+            onDismiss = { askReset = false },
+        )
+    }
 
-    FwSection(stringResource(R.string.fw_graphics_wrapper)) {
-        Text(stringResource(R.string.fw_selector_wrapper_about), style = Fw.Secondary)
-        FwSegmented(
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        SettingsPageHeader(stringResource(R.string.fw_selector_driver), onBack) {
+            // Always enabled: the advanced options can differ from Automatic while the wrapper and driver don't.
+            FwButton(stringResource(R.string.fw_driver_reset_all), { askReset = true }, kind = FwButtonKind.Ghost)
+        }
+
+        // Otherwise the picked card already says what runs.
+        if (next.driver != automatic.driver || next.wrapper != automatic.wrapper || next.kind == DriverKind.PANVK) {
+            NextLaunchSection(gpu, next, automatic, wrapper, current)
+        }
+
+        if (canUsePanVk(gpu)) {
+            WarningLine(stringResource(R.string.fw_mali_driver))
+        } else if (gpu.isMali) {
+            Text(stringResource(R.string.fw_mali_unsupported, gpu.label), style = Fw.Secondary)
+        }
+        driverCaution(gpu)?.let { WarningLine(stringResource(it)) }
+        if (installed != null) {
+            savedDriver?.takeIf { it != current }?.let { WarningLine(stringResource(R.string.fw_selector_missing, driverTitle(it))) }
+        }
+
+        val cards = buildList<@Composable () -> Unit> {
+            add {
+                DriverChoice(stringResource(R.string.fw_wrapper_automatic), driverTitle(automatic.driver), selected = current == null, onSelect = { requestDriver(null) })
+            }
+            drivers.forEach { d ->
+                add {
+                    val receipt = receipts[d.name]
+                    val build = optional.firstOrNull { it.sha256 == receipt }
+                    val origin = driverOrigin(d, receipt)
+                    // A player's ZIP can carry a catalog name without being that build.
+                    val note = if (origin == DriverOrigin.IMPORTED) stringResource(R.string.fw_selector_imported_note) else driverNote(build?.name ?: d.name)
+                    // The phone's own driver and an added one say in their name or note where they came from.
+                    val from = originLabel(origin).takeIf { origin == DriverOrigin.BUNDLED || origin == DriverOrigin.DOWNLOADED }
+                    DriverChoice(
+                        title = driverTitle(d.name),
+                        line = (listOfNotNull(note, from) + build?.let { buildDetails(it) }.orEmpty()).joinToString(" · "),
+                        selected = d.name == current,
+                        onSelect = { requestDriver(d.name) },
+                        onRemove = if (d.added) { { removing = d.name } } else null,
+                    )
+                }
+            }
+            val remaining = if (installed == null) emptyList() else optional.filterNot { it.sha256 in receipts.values }
+            remaining.forEach { build ->
+                add {
+                    val line = if (installing == build.name) stringResource(R.string.fw_turnip_loading) else (listOf(driverNote(build.name)) + buildDetails(build)).joinToString(" · ")
+                    DriverDownload(driverTitle(build.name), line, enabled = installing == null, onClick = { download = build })
+                }
+            }
+            unusable.forEach { d ->
+                add { UnusableDriver(driverTitle(d.name), stringResource(R.string.fw_selector_unusable), onRemove = { removing = d.name }) }
+            }
+        }
+        CardGrid(cards, Modifier.selectableGroup())
+
+        ChoiceCard(
+            title = stringResource(R.string.fw_selector_wrapper),
+            tip = stringResource(R.string.fw_wrapper_tip),
             options = GraphicsWrapper.entries.map { choice ->
                 stringResource(
                     when (choice) {
@@ -227,110 +317,24 @@ internal fun WrapperAndDriverSection(launcher: LauncherController) {
             onSelect = { index ->
                 wrapper = GraphicsWrapper.entries[index]
                 WrapperSettings.choose(context, wrapper)
+                NextPlay.pending = true
             },
-            modifier = Modifier.fillMaxWidth(),
         )
-        Text(
-            when (wrapper) {
-                GraphicsWrapper.AUTO -> stringResource(R.string.fw_selector_wrapper_auto, wrapperTitle(automatic.wrapper))
-                GraphicsWrapper.STANDARD -> stringResource(R.string.fw_selector_wrapper_standard)
-                GraphicsWrapper.GAMENATIVE -> stringResource(R.string.fw_selector_wrapper_gamenative)
-            },
-            style = Fw.Secondary,
-        )
-        if (next.wrapper != automatic.wrapper) {
-            Text(stringResource(R.string.fw_selector_wrapper_caution), style = Fw.Secondary.copy(color = Fw.Warn))
-        }
-    }
+        if (next.wrapper != automatic.wrapper) WarningLine(stringResource(R.string.fw_selector_wrapper_caution))
 
-    FwSection(stringResource(R.string.fw_graphics_driver)) {
-        val explanation = when {
-            canUsePanVk(gpu) -> stringResource(R.string.fw_mali_driver)
-            gpu.isMali -> stringResource(R.string.fw_mali_unsupported, gpu.label)
-            else -> stringResource(R.string.fw_graphics_driver_explanation)
-        }
-        Text(explanation, style = Fw.Secondary)
-        driverCaution(gpu)?.let { Text(stringResource(it), style = Fw.Secondary.copy(color = Fw.Warn)) }
-        if (installed != null) {
-            savedDriver?.takeIf { it != current }?.let {
-                Text(stringResource(R.string.fw_selector_missing, driverTitle(it)), style = Fw.Secondary.copy(color = Fw.Warn))
-            }
-        }
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            DriverChoice(
-                title = stringResource(R.string.fw_selector_automatic),
-                details = emptyList(),
-                note = stringResource(R.string.fw_selector_automatic_uses, driverTitle(automatic.driver)),
-                selected = current == null,
-                onSelect = { requestDriver(null) },
-            )
-            drivers.forEach { d ->
-                val receipt = receipts[d.name]
-                val build = optional.firstOrNull { it.sha256 == receipt }
-                val origin = driverOrigin(d, receipt)
-                DriverChoice(
-                    title = driverTitle(d.name),
-                    details = listOfNotNull(
-                        stringResource(R.string.fw_selector_automatic_uses_this).takeIf { d.name == automatic.driver },
-                        // System's description already says where it came from.
-                        originLabel(origin).takeIf { origin != DriverOrigin.SYSTEM },
-                    ) + build?.let { buildDetails(it) }.orEmpty(),
-                    // A player's ZIP can carry a catalog name without being that build.
-                    note = if (origin == DriverOrigin.IMPORTED) stringResource(R.string.fw_selector_imported_note)
-                        else driverNote(build?.name ?: d.name),
-                    selected = d.name == current,
-                    onSelect = { requestDriver(d.name) },
-                ) {
-                    if (d.added) FwButton(stringResource(R.string.fw_remove), { removing = d.name }, kind = FwButtonKind.Ghost)
-                }
-            }
-        }
-        if (unusable.isNotEmpty()) {
-            Text(stringResource(R.string.fw_selector_unusable), style = Fw.Secondary.copy(color = Fw.Warn))
-            unusable.forEach { d ->
-                DriverEntry(driverTitle(d.name), listOf(originLabel(driverOrigin(d, receipts[d.name]))), note = null) {
-                    FwButton(stringResource(R.string.fw_remove), { removing = d.name }, kind = FwButtonKind.Ghost)
-                }
-            }
-        }
-    }
+        // Above the button: below it, the last line of the page can be off the screen.
+        message?.let { Text(it, style = Fw.Secondary.copy(color = Fw.Bone), modifier = Modifier.bringIntoViewRequester(messageLine).semantics { liveRegion = LiveRegionMode.Polite }) }
 
-    FwSection(stringResource(R.string.fw_selector_add)) {
-        Text(stringResource(R.string.fw_selector_add_note), style = Fw.Secondary)
-        val remaining = if (installed == null) emptyList() else optional.filterNot { it.sha256 in receipts.values }
-        if (remaining.isNotEmpty()) Text(stringResource(R.string.fw_selector_matched, gpu.label), style = Fw.Secondary)
-        remaining.forEach { build ->
-            DriverEntry(
-                title = driverTitle(build.name),
-                details = buildDetails(build),
-                note = driverNote(build.name),
+        AdvancedGraphicsSection(gpu, current, wrapper) {
+            FwSettingRow(
+                title = stringResource(R.string.fw_graphics_driver_add),
+                onClick = { picker.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream")) },
+                enabled = installing == null,
+                icon = FwIcons.Add,
+                card = true,
             ) {
-                FwButton(
-                    stringResource(if (installing == build.name) R.string.fw_turnip_loading else R.string.fw_turnip_download),
-                    { download = build }, kind = FwButtonKind.Ghost, enabled = installing == null,
-                )
+                Icon(FwIcons.Next, contentDescription = null, tint = Fw.Bone, modifier = Modifier.size(18.dp))
             }
         }
-        // Above the button: below it, the last line of the section can be off the screen.
-        message?.let { Text(it, style = Fw.Secondary) }
-        FwButton(
-            stringResource(R.string.fw_graphics_driver_add),
-            { picker.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream")) },
-            kind = FwButtonKind.Ghost, enabled = installing == null,
-        )
-    }
-
-    AdvancedGraphicsSection(gpu, current, wrapper)
-
-    // Always enabled: the advanced options can differ from Automatic while the wrapper and driver don't.
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(stringResource(R.string.fw_selector_reset_note), style = Fw.Secondary)
-        FwButton(stringResource(R.string.fw_selector_reset), {
-            WrapperSettings.reset(context, gpu)
-            GraphicsTuning.reset(context)
-            wrapper = GraphicsWrapper.AUTO
-            savedDriver = null
-            message = null
-        }, kind = FwButtonKind.Ghost)
     }
 }

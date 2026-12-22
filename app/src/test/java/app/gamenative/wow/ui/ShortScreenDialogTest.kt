@@ -69,7 +69,7 @@ class ShortScreenDialogTest {
     fun everyPresetCanBePicked() {
         var applied: GraphicsPreset? = null
         showPresets(onApply = { applied = it })
-        for ((title, preset) in listOf("Medium" to GraphicsPreset.MEDIUM, "Minimum" to GraphicsPreset.MINIMUM, "Low" to GraphicsPreset.LOW)) {
+        for ((title, preset) in listOf("Detailed" to GraphicsPreset.MEDIUM, "Fast" to GraphicsPreset.MINIMUM, "Balanced" to GraphicsPreset.LOW)) {
             rule.onNodeWithText(title, substring = true).performScrollTo().performClick()
             rule.waitForIdle()
             assertWholeRowShown(title)
@@ -83,7 +83,7 @@ class ShortScreenDialogTest {
     fun thePreselectedPresetIsVisible() {
         showPresets()
         rule.waitForIdle()
-        assertWholeRowShown("Low")
+        assertWholeRowShown("Balanced")
         assertButtonsShown()
     }
 
@@ -91,13 +91,13 @@ class ShortScreenDialogTest {
     fun startsAtTheTopWhenThePreselectedPresetFitsThere() {
         showPresets(mali)
         rule.waitForIdle()
-        assertWholeRowShown("Minimum")
+        assertWholeRowShown("Fast")
     }
 
     @Test
     fun focusBringsARowIntoView() {
         showPresets()
-        for (title in listOf("Minimum", "Medium", "Low")) {
+        for (title in listOf("Fast", "Detailed", "Balanced")) {
             rule.onNodeWithText(title, substring = true).requestFocus().assertIsFocused()
             rule.waitForIdle()
             assertWholeRowShown(title)
