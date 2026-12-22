@@ -5,25 +5,47 @@
 # that is not a clean checkout of its pin fails the run and is left for you to move.
 set -euo pipefail
 
-CPP="${FETCH_ROOT:-$(cd "$(dirname "$0")/.." && pwd)/app/src/main/cpp}"
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+CPP="${FETCH_ROOT:-$SCRIPT_DIR/../app/src/main/cpp}"
 
-# path | url | commit. A nested path comes after its parent, whose checkout leaves it as an empty submodule folder.
+# path | url | commit | optional patch (relative to tools/). A nested path comes after its parent, whose checkout leaves it as an empty submodule folder.
 PINS=(
-    "extras/adrenotools|https://github.com/Pipetto-crypto/libadrenotools.git|8483dfdaa2abf97ee89ad0e5f337e7b508550c6b"
-    "extras/adrenotools/lib/linkernsbypass|https://github.com/Pipetto-crypto/liblinkernsbypass.git|b10d48548d608dfca38ffc449d0350335b2f3737"
-    "lsfg-vk-android/thirdparty/dxbc|https://github.com/GameNative/dxbc.git|78ab59a8aaeb43cd1b0a5e91ba86722433a10b78"
+    "extras/adrenotools|https://github.com/Pipetto-crypto/libadrenotools.git|8483dfdaa2abf97ee89ad0e5f337e7b508550c6b|"
+    "extras/adrenotools/lib/linkernsbypass|https://github.com/Pipetto-crypto/liblinkernsbypass.git|b10d48548d608dfca38ffc449d0350335b2f3737|patches/linkernsbypass-bti-mprotect.patch"
+    "lsfg-vk-android/thirdparty/dxbc|https://github.com/GameNative/dxbc.git|78ab59a8aaeb43cd1b0a5e91ba86722433a10b78|"
 )
 
 die() { echo "$1" >&2; exit 1; }
 
+apply_patch_if_needed() {
+    local dir="$1" patch="$2" path="$3"
+    [ -n "$patch" ] || return 0
+    local patch_file="$SCRIPT_DIR/$patch"
+    [ -f "$patch_file" ] || die "$path: patch not found: $patch_file"
+    if git -C "$dir" apply --reverse --check "$patch_file" 2>/dev/null; then
+        return 0
+    fi
+    git -C "$dir" apply "$patch_file" || die "$path: failed to apply $patch"
+    echo "patched $path ($patch)"
+}
+
 for pin in "${PINS[@]}"; do
-    IFS='|' read -r path url commit <<< "$pin"
+    IFS='|' read -r path url commit patch <<< "$pin"
     dir="$CPP/$path"
     # Only a .git of its own counts: git in an empty folder would answer for the repository around it.
     if [ -e "$dir/.git" ]; then
         head="$(git -C "$dir" rev-parse HEAD 2>/dev/null || true)"
         [ "$head" = "$commit" ] || die "$path: at ${head:-no commit}, expected $commit; move it away and run again"
-        [ -z "$(git -C "$dir" status --porcelain --ignore-submodules=all)" ] || die "$path: has local changes; move it away and run again"
+        if [ -n "$(git -C "$dir" status --porcelain --ignore-submodules=all)" ]; then
+            if [ -n "$patch" ] && [ -z "$(git -C "$dir" ls-files --others --exclude-standard)" ] && \
+               git -C "$dir" apply --reverse --check "$SCRIPT_DIR/$patch" 2>/dev/null && \
+               diff -q <(git -C "$dir" diff --no-color | grep -E '^[+-][^+-]') <(grep -E '^[+-][^+-]' "$SCRIPT_DIR/$patch") >/dev/null 2>&1; then
+                echo "have $path $commit (patched)"
+                continue
+            fi
+            die "$path: has local changes; move it away and run again"
+        fi
+        apply_patch_if_needed "$dir" "$patch" "$path"
         echo "have $path $commit"
         continue
     fi
@@ -34,6 +56,7 @@ for pin in "${PINS[@]}"; do
     git -C "$tmp" fetch -q --depth 1 "$url" "$commit"
     git -C "$tmp" checkout -q --detach FETCH_HEAD
     [ "$(git -C "$tmp" rev-parse HEAD)" = "$commit" ] || die "$path: fetched something other than $commit"
+    apply_patch_if_needed "$tmp" "$patch" "$path"
     mkdir -p "$(dirname "$dir")"
     if [ -d "$dir" ]; then rmdir "$dir"; fi
     mv "$tmp" "$dir"
