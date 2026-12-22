@@ -1,8 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="fw_tuning_title">Advanced graphics</string>
-    <string name="fw_tuning_automatic">Everything is automatic</string>
-    <string name="fw_tuning_changed">Settings changed: %1$d</string>
     <string name="fw_tuning_gpu">GPU: %1$s</string>
     <string name="fw_tuning_driver">Driver: %1$s, wrapper: %2$s</string>
     <string name="fw_tuning_dxvk">DXVK: %1$s</string>
