@@ -117,6 +117,7 @@ import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.unit.offset
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.SecureFlagPolicy
 import app.gamenative.R
 import app.gamenative.wow.ui.theme.Fw
 import kotlin.math.ceil
@@ -210,17 +211,19 @@ fun FwButton(
 
 /** A quiet text link for a side path, focusable like the buttons so a controller reaches it. */
 @Composable
-fun FwLink(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun FwLink(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, /** After the text, like [FwIcons.External]. */ icon: ImageVector? = null) {
     val interaction = remember { MutableInteractionSource() }
-    Box(
+    Row(
         modifier
             .heightIn(min = 48.dp)
             .fwFocus(interaction, Fw.Shape, lift = false)
             .clickable(interactionSource = interaction, indication = null, onClick = onClick)
             .padding(horizontal = 4.dp),
-        contentAlignment = Alignment.Center,
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(7.dp, Alignment.CenterHorizontally),
     ) {
         Text(text, style = Fw.Secondary.copy(color = Fw.Link))
+        icon?.let { Icon(it, contentDescription = null, tint = Fw.Link, modifier = Modifier.size(15.dp)) }
     }
 }
 
@@ -361,12 +364,16 @@ fun FwDialog(
     destructive: Boolean = false,
     /** Takes the full 420 dp on a phone too, where Android's own dialog width is about 320. */
     wide: Boolean = false,
+    /** Off while there is nothing to confirm yet, like an empty field. */
+    confirmEnabled: Boolean = true,
+    /** No screenshots, recordings or recent-apps previews. */
+    secure: Boolean = false,
     extra: @Composable ColumnScope.() -> Unit = {},
 ) {
     BasicAlertDialog(
         onDismissRequest = onDismiss,
         modifier = (if (wide) Modifier.padding(horizontal = 24.dp) else Modifier).widthIn(max = 420.dp),
-        properties = DialogProperties(usePlatformDefaultWidth = !wide),
+        properties = DialogProperties(usePlatformDefaultWidth = !wide, securePolicy = if (secure) SecureFlagPolicy.SecureOn else SecureFlagPolicy.Inherit),
     ) {
         // Closer than Material's own: a landscape phone has little height.
         Column(Modifier.background(Fw.Dialog, Fw.SheetShape).border(1.dp, Fw.DialogLine, Fw.SheetShape).padding(start = 22.dp, end = 22.dp, top = 18.dp, bottom = 14.dp)) {
@@ -382,7 +389,7 @@ fun FwDialog(
             if (confirm == null && dismiss == null) return@Column
             FlowRow(Modifier.fillMaxWidth().padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 dismiss?.let { FwButton(it, onDismissButton, kind = FwButtonKind.Quiet) }
-                confirm?.let { FwButton(it, onConfirm, kind = if (destructive) FwButtonKind.DangerFill else FwButtonKind.Primary) }
+                confirm?.let { FwButton(it, onConfirm, kind = if (destructive) FwButtonKind.DangerFill else FwButtonKind.Primary, enabled = confirmEnabled) }
             }
         }
     }

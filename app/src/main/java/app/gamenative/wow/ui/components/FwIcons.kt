@@ -20,6 +20,7 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ContentPaste
+import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.DesktopWindows
@@ -105,6 +106,7 @@ object FwIcons {
     val Minus get() = Icons.Rounded.Remove
     val More get() = Icons.Rounded.MoreHoriz
     val Next get() = Icons.AutoMirrored.Rounded.KeyboardArrowRight
+    val Night get() = Icons.Rounded.DarkMode
     val Paste get() = Icons.Rounded.ContentPaste
     val Phone get() = Icons.Rounded.Smartphone
     val Picture get() = Icons.Rounded.Image
