@@ -819,6 +819,20 @@ private fun TroubleshootingSection(launcher: LauncherController, onOpenControlle
     var failed by remember { mutableStateOf(false) }
     var copied by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { marks = withContext(Dispatchers.IO) { DebugMark.pictures(context) } }
+
+    fun report(use: suspend (File) -> Unit) {
+        building = true
+        failed = false
+        scope.launch {
+            failed = runCatching { use(withContext(Dispatchers.IO) { launcher.debugReport() }) }.onFailure { Timber.w(it, "Report failed") }.isFailure
+            building = false
+        }
+    }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        report { zip -> withContext(Dispatchers.IO) { DebugReport.save(context, zip, uri) } }
+    }
+
     FwSection(stringResource(R.string.fw_troubleshooting)) {
         Text(stringResource(R.string.fw_if_a_button_doesn_t_work_in), style = Fw.Secondary)
         FwButton(stringResource(R.string.fw_controller_test), onOpenControllerTest, kind = FwButtonKind.Ghost)
@@ -836,16 +850,13 @@ private fun TroubleshootingSection(launcher: LauncherController, onOpenControlle
 
         Text(stringResource(R.string.fw_debug_report_contents), style = Fw.Secondary)
         FwButton(if (building) stringResource(R.string.fw_preparing_report) else stringResource(R.string.fw_share_debug_report), {
-            building = true
-            failed = false
-            scope.launch {
-                val zip = withContext(Dispatchers.IO) {
-                    runCatching { launcher.debugReport() }.onFailure { Timber.w(it, "Report failed") }.getOrNull()
-                }
-                building = false
-                if (zip != null) DebugReport.share(context, zip) else failed = true
-            }
+            report { DebugReport.share(context, it) }
         }, kind = FwButtonKind.Ghost, enabled = !building)
+
+        FwButton(stringResource(R.string.fw_save), {
+            runCatching { picker.launch(DebugReport.fileName()) }.onFailure { failed = true }
+        }, kind = FwButtonKind.Ghost, enabled = !building)
+
         if (failed) Text(stringResource(R.string.fw_couldn_t_put_the_report_together_try), style = Fw.Secondary.copy(color = Fw.Warn))
 
         FwButton(stringResource(R.string.fw_copy_diagnostics), {

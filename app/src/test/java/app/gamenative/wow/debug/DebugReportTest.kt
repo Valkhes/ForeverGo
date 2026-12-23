@@ -3,6 +3,7 @@ package app.gamenative.wow.debug
 import android.app.ActivityManager
 import android.app.ApplicationExitInfo
 import android.content.Context
+import android.net.Uri
 import androidx.test.core.app.ApplicationProvider
 import app.gamenative.wow.GraphicsRecovery
 import app.gamenative.wow.ProcessExit
@@ -10,6 +11,7 @@ import app.gamenative.wow.debug.LaunchHistory.Launch
 import app.gamenative.wow.product.GameAccounts
 import app.gamenative.wow.touch.TouchOption
 import app.gamenative.wow.touch.TouchSettings
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.util.zip.ZipFile
 import app.gamenative.wow.FrameGenEngine
@@ -50,6 +52,19 @@ class DebugReportTest {
             assertEquals("signed in as [email] using [redacted]\n", log)
         }
         game.deleteRecursively()
+    }
+
+    @Test
+    fun aReportIsSavedWhereThePlayerPicked() {
+        val target = Uri.parse("content://files/report.zip")
+        val saved = ByteArrayOutputStream()
+        shadowOf(context.contentResolver).registerOutputStream(target, saved)
+        val zip = File(context.cacheDir, "save_test.zip").apply { writeText("the report") }
+
+        DebugReport.save(context, zip, target)
+
+        assertEquals("the report", saved.toString())
+        zip.delete()
     }
 
     @Test
