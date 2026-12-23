@@ -197,7 +197,7 @@ private fun ReportRow(building: Boolean, failed: Boolean, onShare: () -> Unit, o
             icon = FwIcons.Share,
         )
 
-        FwButton(stringResource(R.string.fw_save), onSave, Modifier.padding(end = 14.dp), kind = FwButtonKind.Ghost, enabled = !building, small = true)
+        FwButton(stringResource(R.string.fw_save), onSave, Modifier.padding(start = 6.dp, end = 14.dp), kind = FwButtonKind.Ghost, enabled = !building, small = true)
     }
 
     if (failed) GroupWarning(stringResource(R.string.fw_couldn_t_put_the_report_together_try))

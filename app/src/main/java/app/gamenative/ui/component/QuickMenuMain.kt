@@ -34,10 +34,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -98,7 +96,7 @@ internal fun QuickMenuMain(
     val short = nav.short
     Column(Modifier.fillMaxSize().semantics { paneTitle = title }) {
         FwTopBar(title, height = nav.barHeight, titleStyle = QuickMenuTitle, side = PanelSide) {
-            LiveValues(live)
+            LiveValues(live, short)
 
             FwIconButton(FwIcons.Close, stringResource(R.string.fw_close), nav.close, Modifier.offset(x = CloseOut))
         }
@@ -141,9 +139,9 @@ internal fun QuickMenuMain(
 
 /** What the game and the phone report now. The °, the % and the icons say what it is. */
 @Composable
-private fun LiveValues(live: LiveStats) {
+private fun LiveValues(live: LiveStats, short: Boolean) {
     val (fps, _, battery, temperature) = live
-    Row(Modifier.offset(x = 8.dp), horizontalArrangement = Arrangement.spacedBy(13.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.offset(x = 8.dp), horizontalArrangement = Arrangement.spacedBy(if (short) 8.dp else 13.dp), verticalAlignment = Alignment.CenterVertically) {
         if (fps != null) LiveValue(liveText("$fps", stringResource(R.string.fw_qm_live_fps)), stringResource(R.string.fw_qm_live_fps_spoken, fps))
         if (temperature != null) LiveValue(AnnotatedString("$temperature°"), stringResource(R.string.fw_qm_live_temp_spoken, temperature), FwIcons.Heat)
         if (battery != null) LiveValue(AnnotatedString(stringResource(R.string.performance_hud_percentage_value, battery)), stringResource(R.string.fw_qm_live_battery_spoken, battery), FwIcons.Battery)
@@ -231,18 +229,16 @@ private fun Tiles(nav: QuickMenuNav, statsOn: Boolean, onItemSelected: (Int) -> 
 
 /**
  * A label with one short [note] under it, its choices, and the button to its fine page. Every line of the page starts its choices
- * where the one with the most [cells] needs it. Six don't fit: then a piece of the last one shows that there is more.
+ * where the one with the most [cells] needs it.
  */
 @Composable
 private fun TuneLine(short: Boolean, label: String, note: String?, cells: Int, tune: String, onTune: () -> Unit, tuneModifier: Modifier, choices: @Composable (Modifier) -> Unit) {
     BoxWithConstraints(Modifier.fillMaxWidth().padding(start = PanelSide, end = 9.dp)) {
-        val labelWidth = (maxWidth - 48.dp - 10.dp - 48.dp * cells.toFloat().coerceAtMost(5.5f)).coerceIn(62.dp, 86.dp)
+        val labelWidth = (maxWidth - 48.dp - 10.dp - 48.dp * cells).coerceIn(62.dp, 86.dp)
         Row(Modifier.heightIn(min = if (short) 48.dp else 50.dp), verticalAlignment = Alignment.CenterVertically) {
             LineLabel(label, note, Modifier.width(labelWidth))
 
-            // A strip that scrolls draws past its frame, for the focus ring; the cut cell must end at the frame.
-            val cut = if (cells <= 5) Modifier else Modifier.drawWithContent { clipRect(top = -6.dp.toPx(), bottom = size.height + 6.dp.toPx()) { this@drawWithContent.drawContent() } }
-            choices(Modifier.weight(1f).padding(start = 6.dp, end = 4.dp).then(cut))
+            choices(Modifier.weight(1f).padding(start = 6.dp, end = 4.dp))
 
             FwIconButton(FwIcons.Tune, tune, onTune, tuneModifier)
         }

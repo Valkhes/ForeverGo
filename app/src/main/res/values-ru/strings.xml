@@ -532,7 +532,7 @@
     <string name="fw_touch_stick_lock">Закрепить стик: он остаётся на месте, касание в любой точке его зоны управляет им</string>
     <string name="fw_touch_stick_size">Размер стика движения</string>
     <string name="fw_touch_two_finger_turn">Два пальца: ведите вбок, чтобы повернуть, вверх или вниз — чтобы прокрутить</string>
-    <string name="fw_touch_wheel">Круг заклинаний</string>
+    <string name="fw_touch_wheel">Круг магии</string>
     <string name="fw_try_again">Повторить</string>
     <string name="fw_try_anyway">Всё равно попробовать</string>
     <string name="fw_unknown_error">неизвестная ошибка</string>

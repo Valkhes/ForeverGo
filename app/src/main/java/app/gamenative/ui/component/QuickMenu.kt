@@ -294,8 +294,9 @@ fun QuickMenu(
             ),
             modifier = Modifier.align(Alignment.CenterEnd),
         ) {
-            // A fifth choice of the FPS limit, on a 90 Hz screen or faster, needs the room.
-            val panelWidth = adaptivePanelWidth(if (fpsLimitChoices(performance.fpsLimiterMax).size > 3) 400.dp else 373.dp)
+            // Off, 30, 40 and 60 fit the drawn width; each choice more on a faster screen needs its own 48 dp.
+            val choices = fpsLimitChoices(performance.fpsLimiterMax).size
+            val panelWidth = adaptivePanelWidth(if (choices > 4) 440.dp else if (choices > 3) 400.dp else 373.dp)
 
             Surface(
                 modifier = Modifier.fillMaxHeight(),

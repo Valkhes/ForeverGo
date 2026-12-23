@@ -125,7 +125,7 @@ internal fun AppLanguageRow(onOpen: () -> Unit) {
     } else {
         LocaleHelper.getLanguageDisplayName(current)
     }
-    FwNavRow(stringResource(R.string.fw_app_language), onOpen, value = currentLabel, tip = stringResource(R.string.fw_set_app_language_tip), icon = FwIcons.Language)
+    FwNavRow(stringResource(R.string.fw_app_language), onOpen, value = currentLabel, icon = FwIcons.Language)
 }
 
 /** Settings › App › App language: 2 columns on landscape phones. */

@@ -122,11 +122,11 @@
     <string name="fw_qm_live_fps_spoken">%1$d Bilder pro Sekunde</string>
     <string name="fw_qm_live_temp_spoken">Akkutemperatur %1$d Grad</string>
     <string name="fw_qm_live_battery_spoken">Akku %1$d Prozent</string>
-    <string name="fw_qm_fix_stick">Stick reparieren</string>
+    <string name="fw_qm_fix_stick">Stick-Fix</string>
     <string name="fw_qm_touch_ui">Touch-UI</string>
     <string name="fw_qm_stats">Statistik</string>
     <string name="fw_qm_voice">Sprache</string>
-    <string name="fw_qm_idle_saver">Sparen im Leerlauf</string>
+    <string name="fw_qm_idle_saver">Sparmodus</string>
     <string name="fw_qm_fps_limit">FPS-Limit</string>
     <string name="fw_qm_fps_tune">Genaues FPS-Limit festlegen</string>
     <string name="fw_qm_fps_limit_frame_gen">Begrenzt die Bilder des Spiels selbst. Die Frame-Generierung legt noch welche drauf.</string>

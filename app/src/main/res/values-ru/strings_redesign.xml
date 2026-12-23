@@ -122,11 +122,11 @@
     <string name="fw_qm_live_fps_spoken">Кадров в секунду: %1$d</string>
     <string name="fw_qm_live_temp_spoken">Температура батареи, градусов: %1$d</string>
     <string name="fw_qm_live_battery_spoken">Заряд батареи, процентов: %1$d</string>
-    <string name="fw_qm_fix_stick">Починить стик</string>
+    <string name="fw_qm_fix_stick">Фикс стика</string>
     <string name="fw_qm_touch_ui">Тач UI</string>
     <string name="fw_qm_stats">Статистика</string>
     <string name="fw_qm_voice">Голос</string>
-    <string name="fw_qm_idle_saver">Эко в простое</string>
+    <string name="fw_qm_idle_saver">Эко-режим</string>
     <string name="fw_qm_fps_limit">Лимит FPS</string>
     <string name="fw_qm_fps_tune">Задать точный лимит FPS</string>
     <string name="fw_qm_fps_limit_frame_gen">Ограничивает собственные кадры игры. Генерация кадров добавляет ещё сверху.</string>
@@ -212,7 +212,7 @@
     <string name="fw_set_record_hint">Играйте, пока не случится</string>
     <string name="fw_set_record_on">Идёт запись. Коснитесь, чтобы остановить</string>
     <string name="fw_set_share">Отправить отчёт</string>
-    <string name="fw_set_share_hint">Без ваших данных входа и имён</string>
+    <string name="fw_set_share_hint">Без логина и имён</string>
     <string name="fw_set_device_report">Отчёт об устройстве</string>
     <string name="fw_set_device_report_hint">Как игра работает у вас</string>
     <string name="fw_set_up_to_date">Последняя версия</string>

@@ -113,6 +113,7 @@ open class QuickMenuTest {
     private lateinit var back: OnBackPressedDispatcher
 
     private companion object {
+        val TILE_LABELS = listOf(R.string.keyboard, R.string.fw_paste, R.string.fw_qm_fix_stick, R.string.fw_qm_touch_ui, R.string.fw_touch_wheel, R.string.fw_qm_stats, R.string.fw_qm_voice, R.string.fw_qm_idle_saver)
         var clock = 0L
     }
 
@@ -433,10 +434,10 @@ open class QuickMenuTest {
             assertEquals(fpsLimitChoices(hz).size + 1 + 4, cells.size)
             cells.forEach { assertTrue("$language, $hz Hz: a choice is ${it.size.width} px wide", it.size.width >= with(rule.density) { 48.dp.roundToPx() }) }
             text("$hz").assertIsSelected().assertIsDisplayed()
-            listOf(R.string.fw_qm_fps_limit, R.string.fw_qm_tab_lsfg).forEach { id ->
+            (TILE_LABELS + R.string.fw_qm_fps_limit + R.string.fw_qm_tab_lsfg).forEach { id ->
                 val layout = mutableListOf<TextLayoutResult>()
                 text(context.getString(id)).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layout) }
-                assertEquals(1, layout.single().lineCount)
+                assertEquals("$language: ${context.getString(id)}", 1, layout.single().lineCount)
                 assertFalse("$language, $hz Hz: ${context.getString(id)} is cut", layout.single().isLineEllipsized(0))
             }
             val scroll = rule.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)).fetchSemanticsNode()
