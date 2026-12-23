@@ -140,6 +140,17 @@ class AutoStartCheckboxTest {
     private val outdated = VersionCheckResult("1.60.1.1", "1.60.1.2", isOutdated = true)
     private fun button(label: String) = rule.onNode(hasText(label) and hasClickAction())
 
+    @Test
+    fun theLoginRowFollowsThePickBeforePlay() {
+        showHome(launcherWithGame())
+        rule.onNodeWithText("Browser sign-in on Play").assertExists()
+
+        play.performClick()
+        rule.onNodeWithText("Game login").performClick()
+        rule.onNodeWithText("Browser sign-in on Play").assertDoesNotExist()
+        rule.onNodeWithText("No login saved").assertExists()
+    }
+
     /** Every state of the game keeps the button row where it is, and the options with it. */
     @Test
     fun nothingMovesBetweenTheStatesOfTheGame() {

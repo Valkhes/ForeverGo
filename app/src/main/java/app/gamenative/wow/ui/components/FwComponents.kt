@@ -655,7 +655,8 @@ fun FwPickCard(
         Row(verticalAlignment = Alignment.CenterVertically) {
             icon?.let { Icon(it, contentDescription = null, tint = if (selected) Fw.Sky else Fw.Symbol, modifier = Modifier.padding(end = if (tight) 9.dp else 12.dp).size(if (tall && !tight) 25.dp else 22.dp)) }
             Column(Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                // Clear of the check in the corner.
+                Row(Modifier.padding(end = if (tight) 8.dp else 0.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     ShrinkText(title, titleStyle, Modifier.weight(1f, fill = false), maxLines = if (' ' in title) 2 else 1)
                     tag?.let { Text(it, style = Fw.Data.copy(fontSize = 11.sp, color = Fw.Link), maxLines = 1) }
                 }

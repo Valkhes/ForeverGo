@@ -156,6 +156,8 @@ fun HomeScreen(
                         launcher = launcher,
                         addonUpdates = addonUpdates,
                         addonCount = addonCount,
+                        // Read again after a pick in the dialog; it is no Compose state.
+                        browserLogin = remember(askSignIn) { BattleNetBrowserLogin.enabled(context) },
                         rowHeight = if (narrow) 56.dp else 62.dp,
                         addonsFocus = addonsFocus,
                         onOpenAddons = onOpenAddons,
@@ -248,6 +250,7 @@ private fun BoxScope.Shortcuts(
     launcher: LauncherController,
     addonUpdates: Int?,
     addonCount: Int?,
+    browserLogin: Boolean,
     rowHeight: Dp,
     addonsFocus: FocusRequester,
     onOpenAddons: () -> Unit,
@@ -279,7 +282,7 @@ private fun BoxScope.Shortcuts(
         Shortcut(
             title = stringResource(R.string.fw_battle_net_login),
             icon = FwIcons.Account,
-            detail = stringResource(loginTileRes(BattleNetBrowserLogin.enabled(LocalContext.current), launcher.hasSavedLogin)),
+            detail = stringResource(loginTileRes(browserLogin, launcher.hasSavedLogin)),
             height = rowHeight,
             onClick = onOpenAccount,
         )
