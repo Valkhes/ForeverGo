@@ -161,18 +161,20 @@ public class ContainerManager {
      * @return true if extraction succeeded, false otherwise
      */
     private static boolean extractPrefixPack(String wineInstallPath, File destinationDir) {
+        // The pack's own drives lead to the Download folder and another app. WineUtils and BasePrefix make the real ones.
+        OnExtractFileListener withoutDrives = (file, size) -> file.getPath().matches(".*/dosdevices/[abd-z]:") ? null : file;
         if (wineInstallPath == null || wineInstallPath.isEmpty()) {
             return false;
         }
 
         File tzstFile = new File(wineInstallPath, "prefixPack.tzst");
         if (tzstFile.exists()) {
-            return TarCompressorUtils.extract(TarCompressorUtils.Type.ZSTD, tzstFile, destinationDir);
+            return TarCompressorUtils.extract(TarCompressorUtils.Type.ZSTD, tzstFile, destinationDir, withoutDrives);
         }
 
         File txzFile = new File(wineInstallPath, "prefixPack.txz");
         if (txzFile.exists()) {
-            return TarCompressorUtils.extract(TarCompressorUtils.Type.XZ, txzFile, destinationDir);
+            return TarCompressorUtils.extract(TarCompressorUtils.Type.XZ, txzFile, destinationDir, withoutDrives);
         }
 
         Log.d("ContainerManager", "No prefixPack found, returning false");

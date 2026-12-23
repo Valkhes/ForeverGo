@@ -86,6 +86,9 @@ object SessionTelemetry {
         }
     }
 
+    /** The game's frame rate now; null when no game runs. Called outside the lock: the provider is the game screen's code. */
+    fun fps(): Float? = synchronized(lock) { fpsProvider }?.invoke()
+
     /** Captures an immediate point-in-time sample (e.g. when StallWatchdog fires or a report is built). */
     fun sampleNow(tag: String) {
         val isActive = synchronized(lock) { active }

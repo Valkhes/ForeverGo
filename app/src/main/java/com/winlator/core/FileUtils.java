@@ -25,19 +25,35 @@ import java.io.OutputStream;
 import java.io.RandomAccessFile;
 import java.nio.channels.FileChannel;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.FileVisitResult;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.nio.file.SimpleFileVisitor;
 import java.nio.file.StandardCopyOption;
+import java.nio.file.attribute.BasicFileAttributes;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Stack;
 import java.util.UUID;
 import java.util.concurrent.Executors;
+import java.util.regex.Pattern;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
+import app.gamenative.BuildConfig;
+import timber.log.Timber;
+
 public abstract class FileUtils {
+    /** Shared storage, cards and drives, by real path; (?s) for line breaks in names. Not final: FolderDeleteTest changes it. */
+    static Pattern shared = Pattern.compile("(?s)/(storage|sdcard|mnt/(media_rw|user|runtime|pass_through|sdcard))(/.*)?");
+
+    /** The only folders this app makes on shared storage, and so the only ones it may delete there. */
+    private static final Pattern OWN = Pattern.compile("(?is).*/(Data/foreverywhere-(cleared|download|replaced)(/.*)?"
+            + "|Interface/AddOns/[^/]+(/.*)?|[^/]+\\.copying(/.*)?"
+            + "|Android/data/" + Pattern.quote(BuildConfig.APPLICATION_ID) + "/(cache|files/(debug|crash_logs|wine_logs))/.+)");
+
     public static byte[] read(Context context, String assetFile) {
         try (InputStream inStream = context.getAssets().open(assetFile)) {
             return StreamUtils.copyToByteArray(inStream);
@@ -159,24 +175,73 @@ public abstract class FileUtils {
         }
     }
 
+    /** The root of the device or of a storage volume, such as an SD card, or a path without a name of its own. */
+    static boolean isProtected(File file) {
+        if (file.getName().matches("\\.{0,2}")) return true;
+        if (isSymlink(file)) return false;
+        try {
+            return file.getCanonicalPath().matches("/|/storage(/[^/]+)?|/storage/emulated/\\d+|/mnt/media_rw(/[^/]+)?");
+        }
+        catch (IOException e) {
+            return true;
+        }
+    }
+
+    /** True when [real], the real path of a delete, is on shared storage and not one of the app's own folders. */
+    static boolean isForeign(String real) {
+        return shared.matcher(real).matches() && !OWN.matcher(real).matches();
+    }
+
+    /**
+     * The app's only recursive delete, which FolderDeleteTest checks. A link is removed and never followed: Wine folders hold
+     * links to shared storage and the SD card.
+     */
+    public static void deleteTree(Path path) throws IOException {
+        if (isProtected(path.toFile())) throw new IOException("Refused to delete " + path);
+        // Only the parent is resolved: a link itself may go. The walk follows no link, so what's below needs no check.
+        String real = path.toAbsolutePath().getParent().toRealPath().resolve(path.getFileName()).toString();
+        if (isForeign(real)) {
+            Timber.e("Refused to delete %s, which is %s", path, real);
+            throw new IOException("Refused to delete " + path);
+        }
+        Files.walkFileTree(path, new SimpleFileVisitor<Path>() {
+            @Override
+            public FileVisitResult preVisitDirectory(Path dir, BasicFileAttributes attrs) {
+                if (!Files.isWritable(dir)) dir.toFile().setWritable(true, true);
+                return FileVisitResult.CONTINUE;
+            }
+
+            @Override
+            public FileVisitResult visitFile(Path file, BasicFileAttributes attrs) throws IOException {
+                Files.delete(file);
+                return FileVisitResult.CONTINUE;
+            }
+
+            @Override
+            public FileVisitResult postVisitDirectory(Path dir, IOException e) throws IOException {
+                if (e != null) throw e;
+                Files.delete(dir);
+                return FileVisitResult.CONTINUE;
+            }
+        });
+    }
+
+    /** {@link #deleteTree} for callers that carry on without it. False when it's missing or something is left. */
     public static boolean delete(File targetFile) {
         if (targetFile == null) return false;
-        if (targetFile.isDirectory()) {
-            if (!isSymlink(targetFile)) if (!clear(targetFile)) return false;
+        try {
+            deleteTree(targetFile.toPath());
+            return true;
         }
-        return targetFile.delete();
+        catch (IOException e) {
+            return false;
+        }
     }
 
     public static boolean clear(File targetFile) {
-        if (targetFile == null) return false;
-        if (targetFile.isDirectory()) {
-            File[] files = targetFile.listFiles();
-            if (files != null) {
-                for (File file : files) {
-                    if (!delete(file)) return false;
-                }
-            }
-        }
+        if (targetFile == null || isProtected(targetFile) || isSymlink(targetFile)) return false;
+        File[] files = targetFile.listFiles();
+        if (files != null) for (File file : files) if (!delete(file)) return false;
         return true;
     }
 

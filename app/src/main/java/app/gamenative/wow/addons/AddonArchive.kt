@@ -1,5 +1,6 @@
 package app.gamenative.wow.addons
 
+import com.winlator.core.FileUtils
 import java.io.File
 import java.io.IOException
 import java.util.zip.CRC32
@@ -59,7 +60,7 @@ object AddonArchive {
             swapIn(folders, addonsDir)
             return folders.map { it.second }.sorted()
         } finally {
-            staging.deleteRecursively()
+            FileUtils.delete(staging)
         }
     }
 
@@ -158,15 +159,15 @@ object AddonArchive {
         } catch (e: IOException) {
             for ((target, backup) in done.asReversed()) {
                 if (backup != null) {
-                    target.deleteRecursively()
+                    FileUtils.delete(target)
                     backup.renameTo(target)
                 } else {
-                    target.deleteRecursively()
+                    FileUtils.delete(target)
                 }
             }
             throw e
         }
-        done.forEach { (_, backup) -> backup?.deleteRecursively() }
+        done.forEach { (_, backup) -> FileUtils.delete(backup) }
     }
 }
 

@@ -1,13 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="fw_tuning_title">Advanced graphics</string>
-    <string name="fw_tuning_automatic">Everything is automatic</string>
-    <string name="fw_tuning_changed">Settings changed: %1$d</string>
     <string name="fw_tuning_gpu">GPU: %1$s</string>
     <string name="fw_tuning_driver">Driver: %1$s, wrapper: %2$s</string>
     <string name="fw_tuning_dxvk">DXVK: %1$s</string>
     <string name="fw_tuning_flags">Turnip flags: %1$s</string>
-    <string name="fw_tuning_panvk">PanVK is checked when you press Play. If the check fails, that launch uses this device\'s own driver and its automatic settings.</string>
+    <string name="fw_tuning_panvk">PanVK is checked when you press Play. If the check fails, that launch uses the phone\'s own driver and its automatic settings.</string>
     <string name="fw_tuning_explanation">Only options that work with this driver and wrapper are listed. If the game looks wrong or won\'t start, go back to Automatic. Changes apply the next time you press Play.</string>
 
     <string name="fw_tuning_render">Rendering memory</string>

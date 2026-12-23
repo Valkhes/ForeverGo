@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The column of Settings -->
+    <string name="fw_set_fix">Fix a problem</string>
+    <string name="fw_set_show_tips">Show tips</string>
+    <string name="fw_set_next_play">Saved for next Play</string>
+
+    <!-- Controls -->
+    <string name="fw_set_play_with">Play with</string>
+    <string name="fw_set_play_with_tip">Auto switches when you connect a controller</string>
+    <string name="fw_set_touch_controls_tip">Stick, buttons and sizes</string>
+    <string name="fw_set_touch_ui">Touch-friendly game windows and HUD</string>
+    <string name="fw_set_gestures">Gestures</string>
+    <string name="fw_set_gestures_on">%1$d on</string>
+    <string name="fw_set_gestures_tip">Finger shortcuts in the game</string>
+    <string name="fw_set_gestures_when">Applies from the next Play</string>
+    <string name="fw_set_turn">Turn and scroll</string>
+    <string name="fw_set_turn_tip">Drag with two fingers</string>
+    <string name="fw_set_tap">Keyboard and Quick Menu</string>
+    <string name="fw_set_tap_tip">Tap with all fingers at once</string>
+    <string name="fw_set_tap_three">Three fingers: keyboard</string>
+    <string name="fw_set_tap_four">Four fingers: Quick Menu</string>
+    <string name="fw_set_auto_run">Auto-run</string>
+    <string name="fw_set_auto_run_tip">Push the stick far forward</string>
+    <string name="fw_set_connected">Connected</string>
+    <string name="fw_set_not_connected">Not connected</string>
+    <string name="fw_set_controller_tip">Paddles and test</string>
+    <string name="fw_set_paddle_tip">Tap to change what it presses</string>
+    <string name="fw_set_keyboard_tip">Korean, Japanese, Chinese</string>
+    <string name="fw_set_voice_chat">Voice chat</string>
+    <string name="fw_set_voice_chat_note">Mic is open while you play</string>
+    <string name="fw_set_vibration">Vibration</string>
+    <string name="fw_set_vibration_tip">Buttons, combat and alerts</string>
+
+    <!-- Game -->
+    <string name="fw_set_region_tip">The Battle.net region you play in</string>
+    <string name="fw_set_language_tip">Text and voices in the game</string>
+    <string name="fw_set_start_tip">Also after a game update</string>
+    <string name="fw_set_backups_tip">Edit Mode layouts and keybinds</string>
+
+    <!-- Storage -->
+    <string name="fw_set_location">Game location</string>
+    <string name="fw_set_location_tip">Tap another place to copy the game there</string>
+    <string name="fw_set_location_shared">Kept if you uninstall</string>
+    <string name="fw_set_location_app">Deleted with the app</string>
+    <string name="fw_set_copy_tip">Move it or keep both</string>
+    <string name="fw_set_copies">Other copies</string>
+    <string name="fw_set_copies_tip">Switch or free up space</string>
+
+    <!-- Fix a problem -->
+    <string name="fw_set_test_controller">Test controller</string>
+    <string name="fw_set_test_controller_hint">See every press</string>
+    <string name="fw_set_restore_layout">Restore layout</string>
+    <string name="fw_set_restore_layout_hint">Saved: %1$s</string>
+    <string name="fw_set_no_backup">No backup yet</string>
+    <string name="fw_set_reset_graphics">Reset graphics</string>
+    <string name="fw_set_reset_graphics_hint">Back to automatic</string>
+    <string name="fw_set_reset_graphics_title">Reset graphics?</string>
+    <string name="fw_set_reset_graphics_done">Done. Now on automatic</string>
+    <string name="fw_set_reset">Reset</string>
+    <string name="fw_set_record">Record a problem</string>
+    <string name="fw_set_record_hint">Play until it happens</string>
+    <string name="fw_set_record_on">Recording. Tap to stop</string>
+    <string name="fw_set_share">Share the report</string>
+    <string name="fw_set_share_hint">Your login and names removed</string>
+    <string name="fw_set_device_report">Device report</string>
+    <string name="fw_set_device_report_hint">How it runs for you</string>
+
+    <!-- App -->
+    <string name="fw_set_up_to_date">Up to date</string>
+    <string name="fw_set_check_updates">Check for updates</string>
+    <string name="fw_set_tour">Show the touch tour</string>
+    <string name="fw_set_tour_tip">See what every button does</string>
+    <string name="fw_set_made_by">Made by HouseLegend</string>
+    <string name="fw_set_made_by_tip">Opens GitHub</string>
+    <string name="fw_set_credits">Credits and licenses</string>
+    <string name="fw_set_credits_tip">The projects ForeverGo is built on</string>
+</resources>

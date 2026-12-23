@@ -1,5 +1,6 @@
 package app.gamenative.wow.install
 
+import app.gamenative.R
 import app.gamenative.utils.Net
 import app.gamenative.wow.casc.LocalStorage
 import app.gamenative.wow.casc.StorageBuilder
@@ -10,6 +11,7 @@ import app.gamenative.wow.tact.Cdn
 import app.gamenative.wow.tact.DownloadManifest
 import app.gamenative.wow.tact.TactConfig
 import app.gamenative.wow.tact.hex
+import com.winlator.core.FileUtils
 import java.io.EOFException
 import java.io.File
 import java.io.IOException
@@ -85,7 +87,7 @@ class FullDownloader(
                 null,
                 // Earlier runs' bytes came from the network too, so the time left stays honest after a resume.
                 previous + fetched.get(),
-                detail = "Game data · %,d of %,d files".format(work.doneCount.get(), work.size),
+                detail = InstallProgress.Step(R.string.fw_dl_data, work.doneCount.get(), work.size),
             ),
         )
         try {
@@ -108,11 +110,11 @@ class FullDownloader(
         report()
         if (work.skipped.get() > 0) Timber.w("Full download: the CDN has no copy of ${work.skipped.get()} files")
 
-        onProgress(InstallProgress(InstallProgress.Phase.FINALIZING, work.totalBytes, work.totalBytes, null, detail = "Writing the game's index files"))
+        onProgress(InstallProgress(InstallProgress.Phase.FINALIZING, work.totalBytes, work.totalBytes, null, detail = InstallProgress.Step(R.string.fw_dl_writing)))
         val live = File(data, "data")
         builder.finish(LocalStorage.highestIndexVersion(live) + 1)
         while (gameRunning()) {
-            onProgress(InstallProgress(InstallProgress.Phase.FINALIZING, work.totalBytes, work.totalBytes, null, detail = "Waiting for the game to close"))
+            onProgress(InstallProgress(InstallProgress.Phase.FINALIZING, work.totalBytes, work.totalBytes, null, detail = InstallProgress.Step(R.string.fw_dl_waiting)))
             delay(gamePollMs)
         }
         swap(data)
@@ -208,7 +210,7 @@ class FullDownloader(
         val indices = File(data, "indices").apply { mkdirs() }
         archives.forEachIndexed { i, archive ->
             onProgress(
-                InstallProgress(InstallProgress.Phase.RESOLVING, 0, 0, null, detail = "Archive indexes · ${i + 1} of ${archives.size}"),
+                InstallProgress(InstallProgress.Phase.RESOLVING, 0, 0, null, detail = InstallProgress.Step(R.string.fw_dl_indexes_of, i + 1, archives.size)),
             )
             val file = File(indices, "$archive.index")
             if (!file.isFile || file.length() == 0L) {
@@ -237,7 +239,7 @@ class FullDownloader(
         val live = File(data, "data")
         val old = File(data, OLD)
         if (old.exists()) {
-            if (live.exists()) old.deleteRecursively() else old.renameTo(live)
+            if (live.exists()) FileUtils.delete(old) else old.renameTo(live)
         }
         File(live, StorageBuilder.JOURNAL).takeIf { !File(data, STAGING).exists() }?.delete()
     }
@@ -252,7 +254,7 @@ class FullDownloader(
             throw IOException("Couldn't put the downloaded game data in place")
         }
         File(live, StorageBuilder.JOURNAL).delete()
-        old.deleteRecursively()
+        FileUtils.delete(old)
     }
 
     /** One request's worth of files: a run of entries close together in one archive, or a loose file ([archive] -1). */

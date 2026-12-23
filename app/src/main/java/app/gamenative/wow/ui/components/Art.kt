@@ -16,6 +16,17 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import app.gamenative.utils.Net
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
+import app.gamenative.wow.ui.theme.Fw
+import kotlin.math.roundToInt
 import java.io.File
 import java.security.MessageDigest
 import java.util.concurrent.ConcurrentHashMap
@@ -209,6 +220,7 @@ fun ArtImage(
     fitIfNarrowerThan: Int = 0,
     keepOnDisk: Boolean = true,
     maxWidthPx: Int = ArtCache.MAX_WIDTH,
+    colorFilter: ColorFilter? = null,
 ) {
     val context = LocalContext.current
     val cached = remember(url, maxWidthPx) { ArtCache.peek(url, maxWidthPx) }
@@ -219,6 +231,7 @@ fun ArtImage(
         Image(
             bitmap = it,
             contentDescription = null,
+            colorFilter = colorFilter,
             // Small previews stay sharp at their own size instead of being blown up to fill the box.
             contentScale = if (it.width < fitIfNarrowerThan) ContentScale.Fit else ContentScale.Crop,
             modifier = modifier.graphicsLayer {
@@ -231,6 +244,42 @@ fun ArtImage(
 
 @Composable
 fun ArtImage(art: ForeverArt, modifier: Modifier = Modifier) = ArtImage(art.url, modifier, art.zoom)
+
+/**
+ * The page background of every screen but Home and the Quick Menu: a faint crop of Home's key art that fades into [Fw.Ground] by
+ * 44 % of the height. The shell draws it once behind the pages, so a page must not paint a ground of its own.
+ */
+@Composable
+fun FwArtBackground(modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val url = ForeverArt.KEY_ART.url
+    val art by produceState(ArtCache.peek(url, BACKGROUND_WIDTH)) { value = value ?: ArtCache.load(context, url, maxWidthPx = BACKGROUND_WIDTH) }
+    // Its own layer, so what scrolls over it doesn't draw it again.
+    Spacer(
+        modifier.fillMaxSize().graphicsLayer {}.drawWithCache {
+            val fade = size.height * 0.44f
+            val shade = Brush.verticalGradient(listOf(Color(0x9E0D1B29), Fw.Ground), endY = fade)
+            val placed = art?.let { image ->
+                val scale = maxOf(size.width / image.width, size.height / image.height)
+                val shown = IntSize((image.width * scale).roundToInt(), (image.height * scale).roundToInt())
+                image to shown
+            }
+            onDrawBehind {
+                drawRect(Fw.Ground)
+                if (placed == null) return@onDrawBehind
+                val (image, shown) = placed
+                clipRect(bottom = fade) {
+                    drawImage(image, dstOffset = IntOffset(((size.width - shown.width) / 2).roundToInt(), ((size.height - shown.height) * 0.26f).roundToInt()), dstSize = shown)
+                    drawRect(shade)
+                    drawRect(Fw.Ground, alpha = 0.45f)
+                }
+            }
+        },
+    )
+}
+
+/** Faint and shaded, it needs no more. */
+private const val BACKGROUND_WIDTH = 640
 
 /** A Blizzard game icon at [size]; shows [placeholder] until it loads (or when offline). */
 @Composable

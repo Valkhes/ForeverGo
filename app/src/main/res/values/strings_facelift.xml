@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="fw_set_tips">Tips</string>
+    <string name="fw_no_install_in_folder">No %1$s install in %2$s.</string>
+    <string name="fw_no_install_in_folder_pick">No %1$s install in %2$s. Pick the folder that holds .build.info and Data.</string>
+    <string name="fw_share_controller_test">Share controller test</string>
+    <string name="fw_controller_axes">Left stick %1$s · Right stick %2$s · L2 %3$s · R2 %4$s · D-pad %5$s</string>
+    <string name="fw_install_failed">The install failed</string>
+    <string name="fw_install_no_space">Not enough space: %1$d GB needed, %2$d GB free</string>
+    <string name="fw_install_missing_on_server">Blizzard\'s server is missing a file. Try again later.</string>
+    <string name="fw_dl_of">%1$s of %2$s</string>
+    <string name="fw_dl_checking">checking files already here</string>
+    <string name="fw_dl_left_s">about %1$d s left</string>
+    <string name="fw_dl_left_min">about %1$d min left</string>
+    <string name="fw_dl_left_h">about %1$d h %2$d min left</string>
+    <string name="fw_dl_indexes">Archive indexes</string>
+    <string name="fw_dl_config">Build configuration</string>
+    <string name="fw_dl_indexes_of">Archive indexes · %1$d of %2$d</string>
+    <string name="fw_dl_data">Game data · %1$,d of %2$,d files</string>
+    <string name="fw_dl_writing">Writing the game\'s index files</string>
+    <string name="fw_dl_waiting">Waiting for the game to close</string>
+    <string name="fw_ct_scan">%1$s (scan code %2$d)</string>
+    <string name="fw_ct_unknown_device">Unknown device</string>
+    <string name="fw_ct_button">Controller button %1$s</string>
+    <string name="fw_ct_key">A keyboard key</string>
+    <string name="fw_ct_menu">Opens the Quick Menu</string>
+    <string name="fw_ct_nothing">Nothing. This press doesn\'t reach the game.</string>
+    <string name="fw_ct_up">D-pad up</string>
+    <string name="fw_ct_down">D-pad down</string>
+    <string name="fw_ct_left">D-pad left</string>
+    <string name="fw_ct_right">D-pad right</string>
+    <string name="fw_ct_kind_controller">controller</string>
+    <string name="fw_ct_kind_keyboard">keyboard</string>
+    <string name="fw_ct_kind_virtual">virtual</string>
+    <string name="fw_ct_kind_external">external</string>
+    <string name="fw_ct_kind_unused">not used by the game</string>
+</resources>

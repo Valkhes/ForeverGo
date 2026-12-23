@@ -34,11 +34,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.res.stringResource
 import app.gamenative.PluviaApp
 import app.gamenative.R
 import app.gamenative.events.AndroidEvent
@@ -114,9 +114,11 @@ fun OvernightScreen(onBack: () -> Unit) {
     Box(
         Modifier
             .fillMaxSize()
-            .background(Color(0xFF000000))
             .pointerInput(Unit) { detectTapGestures { leave() } },
     ) {
+        // Black beside the camera too, where the shell keeps the content out.
+        Box(Modifier.fillMaxSize().underInsets().background(Color(0xFF000000)))
+
         Box(Modifier.fillMaxSize().padding(bottom = 52.dp)) {
             Column(
                 Modifier.align(BiasAlignment(x, y)).padding(horizontal = 32.dp),
@@ -137,7 +139,7 @@ fun OvernightScreen(onBack: () -> Unit) {
                             OvernightPercentText("${(fraction * 100).toInt()}%")
                             OvernightBar(fraction)
                         }
-                        s.progress?.takeIf { it.totalBytes > 0 }?.let { OvernightDetail(it.sizeText) }
+                        s.progress?.takeIf { it.totalBytes > 0 }?.let { OvernightDetail(it.sizeText(LocalContext.current)) }
                     }
                     is InstallUiState.Failed -> OvernightTitle(stringResource(R.string.fw_the_download_stopped_1_s_3, s.message))
                     InstallUiState.Idle -> OvernightTitle(stringResource(R.string.fw_nothing_is_downloading))
@@ -168,14 +170,14 @@ private fun RunningOvernight(state: InstallUiState.Running, speed: Long?) {
         OvernightTitle(downloading)
         OvernightPercentText("${(fraction * 100).toInt()}%")
         OvernightBar(fraction)
-        OvernightDetail(overnightSizes(progress, speed))
+        OvernightDetail(overnightSizes(LocalContext.current, progress, speed))
     }
 }
 
-private fun overnightSizes(progress: InstallProgress, speed: Long?): String {
+private fun overnightSizes(context: Context, progress: InstallProgress, speed: Long?): String {
     val parts = mutableListOf<String>()
-    if (progress.totalBytes > 0) parts += DownloadSpeed.summary(progress, speed)
-    progress.stepText?.let { parts += it }
+    if (progress.totalBytes > 0) parts += DownloadSpeed.summary(context, progress, speed)
+    progress.stepText(context)?.let { parts += it }
     return parts.joinToString("  ·  ")
 }
 

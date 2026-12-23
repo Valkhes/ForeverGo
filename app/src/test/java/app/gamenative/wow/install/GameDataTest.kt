@@ -124,6 +124,16 @@ class GameDataTest {
     }
 
     @Test
+    fun aFolderThatIsNotAGameIsNeverCleanedUp() {
+        val document = File(base, "documents/Data/${GameData.CLEARING}/document")
+        write(document)
+
+        GameData.finishClearing(File(base, "documents"))
+
+        assertTrue(document.isFile)
+    }
+
+    @Test
     fun clearingTwiceIsFine() {
         GameData.clear(root)
         GameData.clear(root)

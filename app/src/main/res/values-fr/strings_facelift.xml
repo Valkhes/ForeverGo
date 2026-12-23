@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="fw_set_tips">Astuces</string>
+    <string name="fw_no_install_in_folder">Aucune installation de %1$s dans %2$s.</string>
+    <string name="fw_no_install_in_folder_pick">Aucune installation de %1$s dans %2$s. Choisissez le dossier qui contient .build.info et Data.</string>
+    <string name="fw_share_controller_test">Partager le test de la manette</string>
+    <string name="fw_controller_axes">Stick gauche %1$s · Stick droit %2$s · L2 %3$s · R2 %4$s · Croix %5$s</string>
+    <string name="fw_install_failed">L\'installation a échoué</string>
+    <string name="fw_install_no_space">Espace insuffisant : %1$d Go requis, %2$d Go libres</string>
+    <string name="fw_install_missing_on_server">Il manque un fichier sur le serveur de Blizzard. Réessayez plus tard.</string>
+    <string name="fw_dl_of">%1$s sur %2$s</string>
+    <string name="fw_dl_checking">vérification des fichiers déjà présents</string>
+    <string name="fw_dl_left_s">environ %1$d s restantes</string>
+    <string name="fw_dl_left_min">environ %1$d min restantes</string>
+    <string name="fw_dl_left_h">environ %1$d h %2$d min restantes</string>
+    <string name="fw_dl_indexes">Index des archives</string>
+    <string name="fw_dl_config">Configuration de la version</string>
+    <string name="fw_dl_indexes_of">Index des archives · %1$d sur %2$d</string>
+    <string name="fw_dl_data">Données du jeu · %1$,d sur %2$,d fichiers</string>
+    <string name="fw_dl_writing">Écriture des index du jeu</string>
+    <string name="fw_dl_waiting">En attente de la fermeture du jeu</string>
+    <string name="fw_ct_scan">%1$s (code %2$d)</string>
+    <string name="fw_ct_unknown_device">Appareil inconnu</string>
+    <string name="fw_ct_button">Bouton de la manette : %1$s</string>
+    <string name="fw_ct_key">Une touche du clavier</string>
+    <string name="fw_ct_menu">Ouvre le Menu rapide</string>
+    <string name="fw_ct_nothing">Rien. Cette pression n\'arrive pas au jeu.</string>
+    <string name="fw_ct_up">Croix haut</string>
+    <string name="fw_ct_down">Croix bas</string>
+    <string name="fw_ct_left">Croix gauche</string>
+    <string name="fw_ct_right">Croix droite</string>
+    <string name="fw_ct_kind_controller">manette</string>
+    <string name="fw_ct_kind_keyboard">clavier</string>
+    <string name="fw_ct_kind_virtual">virtuel</string>
+    <string name="fw_ct_kind_external">externe</string>
+    <string name="fw_ct_kind_unused">non utilisé par le jeu</string>
+</resources>

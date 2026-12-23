@@ -218,7 +218,7 @@ class GameTransferService : Service() {
         return NotificationCompat.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.fw_ic_download)
             .setContentTitle(getString(R.string.fw_storage_copying))
-            .setContentText(progress?.sizeText ?: getString(R.string.fw_storage_preparing))
+            .setContentText(progress?.sizeText(this) ?: getString(R.string.fw_storage_preparing))
             .setProgress(1000, ((fraction ?: 0f) * 1000).toInt(), fraction == null)
             .setOngoing(true)
             .setOnlyAlertOnce(true)

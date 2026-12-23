@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="fw_set_tips">Sfaturi</string>
+    <string name="fw_no_install_in_folder">Nicio instalare %1$s în %2$s.</string>
+    <string name="fw_no_install_in_folder_pick">Nicio instalare %1$s în %2$s. Alege folderul care conține .build.info și Data.</string>
+    <string name="fw_share_controller_test">Distribuie testul controlerului</string>
+    <string name="fw_controller_axes">Stick stânga %1$s · Stick dreapta %2$s · L2 %3$s · R2 %4$s · D-pad %5$s</string>
+    <string name="fw_install_failed">Instalarea a eșuat</string>
+    <string name="fw_install_no_space">Spațiu insuficient: sunt necesari %1$d GB, liberi %2$d GB</string>
+    <string name="fw_install_missing_on_server">Lipsește un fișier de pe serverul Blizzard. Încearcă din nou mai târziu.</string>
+    <string name="fw_dl_of">%1$s din %2$s</string>
+    <string name="fw_dl_checking">se verifică fișierele existente</string>
+    <string name="fw_dl_left_s">au rămas circa %1$d s</string>
+    <string name="fw_dl_left_min">au rămas circa %1$d min</string>
+    <string name="fw_dl_left_h">au rămas circa %1$d h %2$d min</string>
+    <string name="fw_dl_indexes">Indexurile arhivelor</string>
+    <string name="fw_dl_config">Configurația versiunii</string>
+    <string name="fw_dl_indexes_of">Indexurile arhivelor · %1$d din %2$d</string>
+    <string name="fw_dl_data">Datele jocului · %1$,d din %2$,d fișiere</string>
+    <string name="fw_dl_writing">Se scriu indexurile jocului</string>
+    <string name="fw_dl_waiting">Se așteaptă închiderea jocului</string>
+    <string name="fw_ct_scan">%1$s (cod %2$d)</string>
+    <string name="fw_ct_unknown_device">Dispozitiv necunoscut</string>
+    <string name="fw_ct_button">Buton de controler: %1$s</string>
+    <string name="fw_ct_key">O tastă</string>
+    <string name="fw_ct_menu">Deschide Meniul rapid</string>
+    <string name="fw_ct_nothing">Nimic. Apăsarea nu ajunge în joc.</string>
+    <string name="fw_ct_up">D-pad sus</string>
+    <string name="fw_ct_down">D-pad jos</string>
+    <string name="fw_ct_left">D-pad stânga</string>
+    <string name="fw_ct_right">D-pad dreapta</string>
+    <string name="fw_ct_kind_controller">controler</string>
+    <string name="fw_ct_kind_keyboard">tastatură</string>
+    <string name="fw_ct_kind_virtual">virtual</string>
+    <string name="fw_ct_kind_external">extern</string>
+    <string name="fw_ct_kind_unused">nefolosit de joc</string>
+</resources>

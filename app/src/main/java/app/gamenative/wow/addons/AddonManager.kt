@@ -6,6 +6,7 @@ import app.gamenative.wow.addons.provider.GitHubProvider
 import app.gamenative.wow.addons.provider.RemoteAddon
 import app.gamenative.wow.addons.provider.RemoteFile
 import app.gamenative.wow.addons.provider.pageUrl
+import com.winlator.core.FileUtils
 import java.io.File
 import java.io.IOException
 import kotlinx.coroutines.CancellationException
@@ -496,7 +497,7 @@ class AddonManager(
         if (name.isBlank() || name == "." || name == ".." || '/' in name || '\\' in name || isBundledAddonFolder(name)) return
         val target = File(addonsDir, name)
         if (target.canonicalFile.parentFile != addonsDir.canonicalFile) return
-        target.deleteRecursively()
+        FileUtils.delete(target)
     }
 
     private fun SourceRef?.matches(remote: RemoteAddon): Boolean =

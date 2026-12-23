@@ -1,6 +1,7 @@
 package app.gamenative.wow
 
 import app.gamenative.ui.screen.wow.GpuProfile
+import com.winlator.core.FileUtils
 import java.io.File
 import java.io.InputStream
 import java.security.MessageDigest
@@ -38,7 +39,7 @@ internal object PanVk {
         if (valid(target)) return true
         val staging = File(dir, ".panvk-install")
         return try {
-            staging.deleteRecursively()
+            FileUtils.delete(staging)
             if (!staging.mkdirs()) return false
             if (openAsset().use { GraphicsDrivers.unpack(it, staging) } != true || !valid(staging)) return false
             // Preserve any pre-Beta 3 import that already used this name.
@@ -51,7 +52,7 @@ internal object PanVk {
             Timber.w(e, "Could not install bundled PanVK")
             false
         } finally {
-            staging.deleteRecursively()
+            FileUtils.delete(staging)
         }
     }
 

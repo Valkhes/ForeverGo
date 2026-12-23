@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="fw_set_tips">도움말</string>
+    <string name="fw_no_install_in_folder">%2$s에 %1$s 설치가 없습니다.</string>
+    <string name="fw_no_install_in_folder_pick">%2$s에 %1$s 설치가 없습니다. .build.info와 Data가 있는 폴더를 선택하세요.</string>
+    <string name="fw_share_controller_test">컨트롤러 테스트 공유</string>
+    <string name="fw_controller_axes">왼쪽 스틱 %1$s · 오른쪽 스틱 %2$s · L2 %3$s · R2 %4$s · 방향 패드 %5$s</string>
+    <string name="fw_install_failed">설치하지 못했습니다</string>
+    <string name="fw_install_no_space">공간 부족: %1$d GB 필요, %2$d GB 남음</string>
+    <string name="fw_install_missing_on_server">Blizzard 서버에 파일이 없습니다. 나중에 다시 시도하세요.</string>
+    <string name="fw_dl_of">%1$s / %2$s</string>
+    <string name="fw_dl_checking">이미 있는 파일 확인 중</string>
+    <string name="fw_dl_left_s">약 %1$d초 남음</string>
+    <string name="fw_dl_left_min">약 %1$d분 남음</string>
+    <string name="fw_dl_left_h">약 %1$d시간 %2$d분 남음</string>
+    <string name="fw_dl_indexes">아카이브 색인</string>
+    <string name="fw_dl_config">빌드 구성</string>
+    <string name="fw_dl_indexes_of">아카이브 색인 · %1$d / %2$d</string>
+    <string name="fw_dl_data">게임 데이터 · 파일 %1$,d / %2$,d</string>
+    <string name="fw_dl_writing">게임 색인 파일 쓰는 중</string>
+    <string name="fw_dl_waiting">게임이 닫히기를 기다리는 중</string>
+    <string name="fw_ct_scan">%1$s(스캔 코드 %2$d)</string>
+    <string name="fw_ct_unknown_device">알 수 없는 장치</string>
+    <string name="fw_ct_button">컨트롤러 버튼 %1$s</string>
+    <string name="fw_ct_key">키보드 키</string>
+    <string name="fw_ct_menu">빠른 메뉴 열기</string>
+    <string name="fw_ct_nothing">없음. 이 입력은 게임에 전달되지 않습니다.</string>
+    <string name="fw_ct_up">방향 패드 위</string>
+    <string name="fw_ct_down">방향 패드 아래</string>
+    <string name="fw_ct_left">방향 패드 왼쪽</string>
+    <string name="fw_ct_right">방향 패드 오른쪽</string>
+    <string name="fw_ct_kind_controller">컨트롤러</string>
+    <string name="fw_ct_kind_keyboard">키보드</string>
+    <string name="fw_ct_kind_virtual">가상</string>
+    <string name="fw_ct_kind_external">외장</string>
+    <string name="fw_ct_kind_unused">게임에서 사용하지 않음</string>
+</resources>

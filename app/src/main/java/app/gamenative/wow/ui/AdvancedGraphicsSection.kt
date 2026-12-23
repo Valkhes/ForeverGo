@@ -1,13 +1,11 @@
 package app.gamenative.wow.ui
 
 import androidx.annotation.StringRes
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material3.Icon
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -16,77 +14,111 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.gamenative.R
 import app.gamenative.ui.screen.wow.GpuProfile
 import app.gamenative.wow.DriverKind
-import app.gamenative.wow.GAMENATIVE_WRAPPER
 import app.gamenative.wow.GraphicsDrivers
 import app.gamenative.wow.GraphicsOption
+import app.gamenative.wow.GraphicsPlan
 import app.gamenative.wow.GraphicsTuning
 import app.gamenative.wow.GraphicsWrapper
 import app.gamenative.wow.resolveGraphics
-import app.gamenative.wow.ui.components.FwSegmented
+import app.gamenative.wow.ui.components.FwChevron
+import app.gamenative.wow.ui.components.FwChoiceRow
+import app.gamenative.wow.ui.components.FwGroup
+import app.gamenative.wow.ui.components.FwIcons
 import app.gamenative.wow.ui.components.FwSettingRow
 import app.gamenative.wow.ui.theme.Fw
 import com.winlator.core.envvars.EnvVars
 
 /**
- * Settings, Graphics, Advanced: what the next launch will use, and overrides for this driver and wrapper.
- * It reads the same plan as the launch, and lists only the options that plan accepts.
+ * Settings, Graphics, Driver, Fine tuning: what the next launch will use, and overrides for this driver and wrapper.
+ * It reads the same plan as the launch, and lists only the options that plan accepts. [before] are the rows above its own.
  */
 @Composable
-internal fun AdvancedGraphicsSection(gpu: GpuProfile, driver: String?, wrapper: GraphicsWrapper) {
+internal fun AdvancedGraphicsSection(gpu: GpuProfile, driver: String?, wrapper: GraphicsWrapper, before: @Composable () -> Unit = {}) {
     val context = LocalContext.current
     var open by rememberSaveable { mutableStateOf(false) }
     val saved = GraphicsTuning.load(context)
     val plan = remember(gpu, driver, wrapper, saved) { resolveGraphics(context, gpu, driver, wrapper) }
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    val overrides = plan.overrides
+    FwGroup {
+        before()
+
         FwSettingRow(
-            title = stringResource(R.string.fw_tuning_title),
-            subtitle = if (plan.overrides.isEmpty()) stringResource(R.string.fw_tuning_automatic)
-                else stringResource(R.string.fw_tuning_changed, plan.overrides.size),
+            title = stringResource(R.string.fw_fine_tuning),
             onClick = { open = !open },
+            icon = FwIcons.Tune,
+            value = if (overrides.isEmpty()) stringResource(R.string.fw_wrapper_automatic) else stringResource(R.string.fw_fine_tuning_changed, overrides.size),
         ) {
-            Icon(if (open) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown, contentDescription = null, tint = Fw.Ash)
+            Box(Modifier.rotate(if (open) 90f else 0f)) { FwChevron() }
         }
-        if (open) {
-            val driverName = if (plan.driver == GraphicsDrivers.SYSTEM) stringResource(R.string.fw_graphics_driver_system) else plan.driver
-            val wrapperName = stringResource(if (plan.wrapper == GAMENATIVE_WRAPPER) R.string.fw_wrapper_gamenative else R.string.fw_wrapper_standard)
-            val flags = remember(plan) { EnvVars(plan.env).get("TU_DEBUG") }
-            Text(stringResource(R.string.fw_tuning_gpu, gpu.label), style = Fw.Data)
-            Text(stringResource(R.string.fw_tuning_driver, driverName, wrapperName), style = Fw.Data)
-            Text(stringResource(R.string.fw_tuning_dxvk, plan.dxvk), style = Fw.Data)
-            if (flags.isNotEmpty()) Text(stringResource(R.string.fw_tuning_flags, flags), style = Fw.Data)
-            if (plan.kind == DriverKind.PANVK) Text(stringResource(R.string.fw_tuning_panvk), style = Fw.Secondary)
-            Text(stringResource(R.string.fw_tuning_explanation), style = Fw.Secondary)
-            GraphicsOption.entries.forEach { option ->
-                val values = plan.choices[option].orEmpty()
-                if (values.isNotEmpty()) {
-                    val choices = listOf<String?>(null) + values
-                    TuningRow(
-                        title = option.title,
-                        detail = option.detail,
-                        labels = choices.map { stringResource(valueLabel(option, it)) },
-                        selected = choices.indexOf(plan.overrides[option]),
-                        onSelect = { GraphicsTuning.choose(context, option, choices[it]) },
-                    )
-                }
-            }
+    }
+    if (!open) return
+
+    FwGroup {
+        PlanFacts(gpu, plan)
+
+        GraphicsOption.entries.forEach { option ->
+            val values = plan.choices[option].orEmpty()
+            if (values.isEmpty()) return@forEach
+
+            val choices = listOf<String?>(null) + values
+            TuningRow(
+                icon = option.icon,
+                title = option.title,
+                detail = option.detail,
+                labels = choices.map { stringResource(valueLabel(option, it)) },
+                selected = choices.indexOf(overrides[option]),
+                onSelect = {
+                    GraphicsTuning.choose(context, option, choices[it])
+                    NextPlay.pending = true
+                },
+            )
         }
     }
 }
 
 @Composable
-private fun TuningRow(@StringRes title: Int, @StringRes detail: Int, labels: List<String>, selected: Int, onSelect: (Int) -> Unit) {
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(stringResource(title), style = Fw.Text)
-        Text(stringResource(detail), style = Fw.Secondary)
-        FwSegmented(options = labels, selected = selected, onSelect = onSelect, modifier = Modifier.fillMaxWidth())
+private fun PlanFacts(gpu: GpuProfile, plan: GraphicsPlan) {
+    val driverName = if (plan.driver == GraphicsDrivers.SYSTEM) driverTitle(plan.driver) else plan.driver
+    val flags = remember(plan) { EnvVars(plan.env).get("TU_DEBUG") }
+    Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp)) {
+        Text(stringResource(R.string.fw_tuning_gpu, gpu.label), style = Fw.Data)
+        Text(stringResource(R.string.fw_tuning_driver, driverName, wrapperTitle(plan.wrapper)), style = Fw.Data)
+        Text(stringResource(R.string.fw_tuning_dxvk, plan.dxvk), style = Fw.Data)
+        if (flags.isNotEmpty()) Text(stringResource(R.string.fw_tuning_flags, flags), style = Fw.Data)
+
+        if (plan.kind == DriverKind.PANVK) Text(stringResource(R.string.fw_tuning_panvk), style = Fw.Secondary, modifier = Modifier.padding(top = 8.dp))
+        Text(stringResource(R.string.fw_tuning_explanation), style = Fw.Secondary, modifier = Modifier.padding(top = 8.dp))
     }
 }
+
+@Composable
+private fun TuningRow(icon: ImageVector, @StringRes title: Int, @StringRes detail: Int, labels: List<String>, selected: Int, onSelect: (Int) -> Unit) {
+    Column {
+        FwChoiceRow(stringResource(title), labels, selected, onSelect, icon = icon)
+
+        Text(stringResource(detail), style = Fw.Data, modifier = Modifier.padding(start = 46.dp, end = 14.dp, bottom = 10.dp))
+    }
+}
+
+private val GraphicsOption.icon: ImageVector
+    get() = when (this) {
+        GraphicsOption.RENDER -> FwIcons.FrameGen
+        GraphicsOption.LRZ -> FwIcons.Detailed
+        GraphicsOption.UBWC -> FwIcons.Phone
+        GraphicsOption.BCN -> FwIcons.Picture
+        GraphicsOption.TEXTURE_CACHE, GraphicsOption.SHADER_CACHE -> FwIcons.Storage
+        GraphicsOption.MEMORY -> FwIcons.Chip
+        GraphicsOption.SHADER_HUD -> FwIcons.Stats
+        GraphicsOption.DXVK -> FwIcons.Addons
+    }
 
 private val GraphicsOption.title: Int
     get() = when (this) {

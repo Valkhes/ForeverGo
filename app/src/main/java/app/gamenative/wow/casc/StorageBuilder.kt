@@ -12,6 +12,7 @@ import java.io.InputStream
 import java.io.RandomAccessFile
 import java.nio.ByteBuffer
 import java.security.MessageDigest
+import java.util.Locale
 import java.util.concurrent.CancellationException
 
 /**
@@ -102,7 +103,7 @@ class StorageBuilder(val dir: File) {
         if (!next.renameTo(journalFile)) throw IOException("Couldn't rewrite the download journal")
     }
 
-    private fun segmentFile(number: Int) = File(dir, "data.%03d".format(number))
+    private fun segmentFile(number: Int) = File(dir, "data.%03d".format(Locale.ROOT, number))
 
     /** Cuts each segment back to its last journaled file and remembers the ones with room left. */
     private fun recoverSegments() {

@@ -28,7 +28,7 @@ body:
     id: version
     attributes:
       label: ForeverGo version
-      description: Find the version and build number in Settings → Troubleshooting → Copy diagnostics.
+      description: Find the version and build number in Settings → Fix a problem → Device report → Copy diagnostics.
       placeholder: "0.0.1-beta.3 (124)"
     validations:
       required: true
@@ -69,5 +69,5 @@ body:
     attributes:
       label: Redacted diagnostics
       description: |
-        Use Settings → Troubleshooting → Copy diagnostics or save a private copy via Share debug report. Review the files first.
+        Use Settings → Fix a problem → Device report → Copy diagnostics or save a private copy via Settings → Fix a problem → Share the report. Review the files first.
         Paste only relevant, sanitized errors and matching exit reasons. Ignore any prefilled ZIP reminder. Omit raw archives, account details, names, codes, identifiers, paths and private URLs.

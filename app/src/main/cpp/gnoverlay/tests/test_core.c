@@ -805,6 +805,16 @@ static void test_copy_up_race(void)
     CHECK(l && !strstr(l, "gnoverlay-tmp"));
 }
 
+static void test_ioctl_refused(void)
+{
+    const unsigned get_flags = 0x80086601u, set_flags = 0x40086602u, binder = 0xc0306201u;
+    const unsigned long fuse = 0x65735546ul, ext4 = 0xef53ul;
+    CHECK(gno_ioctl_refused(get_flags, fuse));
+    CHECK(gno_ioctl_refused(set_flags, fuse));
+    CHECK(!gno_ioctl_refused(get_flags, ext4));
+    CHECK(!gno_ioctl_refused(binder, fuse));
+}
+
 int main(void)
 {
     setup();
@@ -826,6 +836,7 @@ int main(void)
     test_listing();
     test_fuzz_normalize();
     test_dlsym_pick();
+    test_ioctl_refused();
     test_copy_up_race();
     test_fontconfig_rename(&ops);
     gno_shutdown();

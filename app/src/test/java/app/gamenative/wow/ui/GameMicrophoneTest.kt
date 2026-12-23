@@ -24,6 +24,11 @@ class GameMicrophoneTest {
 
     @Test fun offUntilThePlayerTurnsItOn() = assertFalse(GameMicrophone.isOn(context))
 
+    @Test fun theGameSeesOnlyItsOwnFolder() {
+        val plan = GraphicsPlan("System", "wrapper", DXVK_STANDARD, "", "", "")
+        assertEquals("G:/game", containerConfig(File("/game"), WowProduct.FOREVER, plan, "1280x720", false).getString("drives"))
+    }
+
     @Test fun containerGetsTheMicrophoneOnlyWithTheSettingOnAndThePermission() {
         val plan = GraphicsPlan("System", "wrapper", DXVK_STANDARD, "", "", "")
         for ((on, granted) in listOf(true to true, true to false, false to true, false to false)) {

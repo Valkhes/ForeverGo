@@ -1,5 +1,8 @@
 package app.gamenative.wow.install
 
+import android.content.Context
+import androidx.annotation.StringRes
+import app.gamenative.R
 import app.gamenative.ui.screen.wow.WowClientDownloader
 import app.gamenative.utils.Net
 import app.gamenative.wow.product.BuildInfo
@@ -50,21 +53,25 @@ data class InstallProgress(
     val currentFile: String?,
     val fetchedBytes: Long = 0,
     /** Replaces the file name as the step line, for work that isn't one file at a time. */
-    val detail: String? = null,
+    val detail: Step? = null,
 ) {
     enum class Phase { RESOLVING, DOWNLOADING, FINALIZING, DONE }
 
     val fraction get() = if (totalBytes > 0) (doneBytes.toFloat() / totalBytes).coerceIn(0f, 1f) else null
 
+    class Step(@param:StringRes val text: Int, vararg val args: Any)
+
     /** "120 MB of 472 MB", switching to GB from 1 GB up. */
-    val sizeText get() = "${bytesText(doneBytes)} of ${bytesText(totalBytes)}"
+    fun sizeText(context: Context): String = context.getString(R.string.fw_dl_of, bytesText(doneBytes), bytesText(totalBytes))
 
     /** What's being downloaded, in words: the stage for configs and indexes, the file name otherwise. */
-    val stepText: String? get() = detail ?: currentFile?.let {
-        when {
-            it.startsWith("Data/indices/") -> "Archive indexes"
-            it.startsWith("Data/config/") -> "Build configuration"
-            else -> it.substringAfterLast('/')
+    fun stepText(context: Context): String? {
+        if (detail != null) return context.getString(detail.text, *detail.args)
+        return when {
+            currentFile == null -> null
+            currentFile.startsWith("Data/indices/") -> context.getString(R.string.fw_dl_indexes)
+            currentFile.startsWith("Data/config/") -> context.getString(R.string.fw_dl_config)
+            else -> currentFile.substringAfterLast('/')
         }
     }
 
@@ -256,7 +263,7 @@ class GameInstaller(
                 throw IOException("Checksum mismatch for ${item.dest}")
             }
         } else {
-            val encoded = cdn.fetch("data", item.key) ?: archives.read(item.key) ?: throw IOException("${item.dest} isn't on Blizzard's CDN")
+            val encoded = cdn.fetch("data", item.key) ?: archives.read(item.key) ?: throw MissingOnCdnException(item.dest)
             val digest = MessageDigest.getInstance("MD5")
             DigestOutputStream(temp.outputStream().buffered(), digest).use { Blte.decode(encoded, it) }
             if (hex(digest.digest()) != item.ckey) {

@@ -6,8 +6,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import app.gamenative.R
+import app.gamenative.GameSessionService
 import app.gamenative.PluviaApp
+import app.gamenative.R
 import app.gamenative.events.AndroidEvent
 import app.gamenative.ui.screen.wow.BattleNetSignIn
 import app.gamenative.ui.screen.wow.GamePath
@@ -19,29 +20,14 @@ import app.gamenative.ui.screen.wow.configPortal
 import app.gamenative.ui.screen.wow.configTextLocale
 import app.gamenative.ui.screen.wow.fitScreenSizeToWindow
 import app.gamenative.ui.screen.wow.installLocale
-import app.gamenative.wow.install.GameData
-import app.gamenative.wow.install.GameInstaller
-import app.gamenative.wow.install.GameTransfer
-import app.gamenative.wow.install.GameTransferController
-import app.gamenative.wow.install.TransferState
-import app.gamenative.wow.debug.DebugLog
-import app.gamenative.wow.install.DownloadSpeed
-import app.gamenative.wow.install.InstallProgress
-import app.gamenative.wow.install.InstallRequest
 import app.gamenative.ui.screen.wow.isPermissionDenied
 import app.gamenative.ui.screen.wow.prepareLaunch
+import app.gamenative.ui.util.SnackbarManager
 import app.gamenative.utils.AppUpdater
 import app.gamenative.utils.StorageUtils
-import app.gamenative.wow.product.GameInstall
-import app.gamenative.wow.product.InstallScanner
-import app.gamenative.wow.product.GameVersion
-import app.gamenative.wow.product.GameRegions
-import app.gamenative.wow.product.RenderSizes
-import app.gamenative.GameSessionService
 import app.gamenative.wow.FrameGeneration
-import app.gamenative.wow.GameGraphicsPresets
-import app.gamenative.ui.util.SnackbarManager
 import app.gamenative.wow.GameCloser
+import app.gamenative.wow.GameGraphicsPresets
 import app.gamenative.wow.GraphicsDrivers
 import app.gamenative.wow.GraphicsPreset
 import app.gamenative.wow.GraphicsRecovery
@@ -50,10 +36,27 @@ import app.gamenative.wow.GraphicsWrapper
 import app.gamenative.wow.RecoveryChoice
 import app.gamenative.wow.RecoveryPrompt
 import app.gamenative.wow.WrapperSettings
-import app.gamenative.wow.resolveWrapper
+import app.gamenative.wow.debug.DebugLog
+import app.gamenative.wow.install.DownloadSpeed
+import app.gamenative.wow.install.GameData
+import app.gamenative.wow.install.GameInstaller
+import app.gamenative.wow.install.GameTransfer
+import app.gamenative.wow.install.GameTransferController
+import app.gamenative.wow.install.InstallProgress
+import app.gamenative.wow.install.InstallRequest
+import app.gamenative.wow.install.TransferState
+import app.gamenative.wow.install.installError
+import app.gamenative.wow.product.DeviceClock
+import app.gamenative.wow.product.DeviceMemory
+import app.gamenative.wow.product.GameInstall
+import app.gamenative.wow.product.GameRegions
+import app.gamenative.wow.product.GameVersion
 import app.gamenative.wow.product.InstallRegistry
+import app.gamenative.wow.product.InstallScanner
 import app.gamenative.wow.product.ProductConverter
+import app.gamenative.wow.product.RenderSizes
 import app.gamenative.wow.product.WowProduct
+import app.gamenative.wow.resolveWrapper
 import java.io.File
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -68,8 +71,6 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import timber.log.Timber
-import app.gamenative.wow.product.DeviceClock
-import app.gamenative.wow.product.DeviceMemory
 
 /**
  * Launch, game-update and app-update state for the active install. The logic is moved from upstream's
@@ -118,6 +119,12 @@ class LauncherController(
         private set
     var appUpdateCheckFailed by mutableStateOf(false)
         private set
+    var isCheckingAppUpdate by mutableStateOf(false)
+        private set
+
+    /** A check has reached GitHub since the app opened. */
+    var appUpdateChecked by mutableStateOf(false)
+        internal set
     var isDownloadingAppUpdate by mutableStateOf(false)
         private set
     var appUpdateProgress by mutableFloatStateOf(0f)
@@ -311,9 +318,15 @@ class LauncherController(
         scope.launch { fetchVersionStatus() }
     }
 
-    private suspend fun fetchAppUpdate(): AppUpdater.Release? = AppUpdater.check().also {
-        appUpdate = it
-        appUpdateCheckFailed = AppUpdater.lastCheckFailed
+    private suspend fun fetchAppUpdate() {
+        isCheckingAppUpdate = true
+        try {
+            appUpdate = AppUpdater.check()
+            appUpdateCheckFailed = AppUpdater.lastCheckFailed
+            if (!appUpdateCheckFailed) appUpdateChecked = true
+        } finally {
+            isCheckingAppUpdate = false
+        }
     }
 
     fun checkAppUpdate() {
@@ -324,12 +337,15 @@ class LauncherController(
         DeviceMemory.dismissWarning(context)
     }
 
-    fun applyGraphicsPreset(preset: GraphicsPreset, thenLaunch: Boolean = false, onDone: (GameGraphicsPresets.Result) -> Unit = {}) {
+    /** [unlessItMatches]: nothing is written, and [onDone] gets null, while the settings are still the preset's. */
+    fun applyGraphicsPreset(preset: GraphicsPreset, thenLaunch: Boolean = false, unlessItMatches: Boolean = false, onDone: (GameGraphicsPresets.Result?) -> Unit = {}) {
         val root = gamePath.takeIf { it.isNotBlank() }?.let(::File)
         val product = files.product
         val gameRunning = isLaunching || PluviaApp.xEnvironment != null || GameCloser.closing
         scope.launch {
-            val result = withContext(Dispatchers.IO) { GameGraphicsPresets.apply(context, root, product, preset, gameRunning) }
+            val result = withContext(Dispatchers.IO) {
+                if (unlessItMatches && GameGraphicsPresets.matches(context, root, product, preset)) null else GameGraphicsPresets.apply(context, root, product, preset, gameRunning)
+            }
             onDone(result)
             if (thenLaunch && result == GameGraphicsPresets.Result.FAILED) SnackbarManager.show(context.getString(R.string.fw_preset_failed))
             if (thenLaunch) launchGame(confirmedUnsupported = true, confirmedLowRam = true, confirmedPreset = true)
@@ -474,7 +490,7 @@ class LauncherController(
             } catch (e: Exception) {
                 Timber.e(e, "Error updating game")
                 if (e.isPermissionDenied()) needsStoragePermission = true
-                errorMessage = context.getString(R.string.fw_update_failed, e.message)
+                errorMessage = context.getString(R.string.fw_update_failed, context.installError(e))
                 isUpdating = false
             }
         }
@@ -528,7 +544,7 @@ class LauncherController(
             } catch (e: Exception) {
                 Timber.e(e, "Error downloading the game language")
                 if (e.isPermissionDenied()) needsStoragePermission = true
-                errorMessage = context.getString(R.string.fw_update_failed, e.message)
+                errorMessage = context.getString(R.string.fw_update_failed, context.installError(e))
                 isUpdating = false
             }
         }
@@ -567,7 +583,7 @@ class LauncherController(
             } catch (e: Exception) {
                 Timber.e(e, "Error converting to launch product")
                 if (e.isPermissionDenied()) needsStoragePermission = true
-                errorMessage = context.getString(R.string.fw_switch_release_failed, e.message)
+                errorMessage = context.getString(R.string.fw_switch_release_failed, context.installError(e))
                 isUpdating = false
                 isConverting = false
                 convertProgress = null

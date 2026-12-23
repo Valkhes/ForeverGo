@@ -119,7 +119,8 @@ public abstract class SharedComponents {
                     FileUtils.chmod(destFile, 0771);
                 }
                 else if (isSymlink) {
-                    FileUtils.symlink(FileUtils.readSymlink(file), destFile.getAbsolutePath());
+                    String target = FileUtils.readSymlink(file);
+                    if (!TarCompressorUtils.isOutsideDrive(destFile, target)) FileUtils.symlink(target, destFile.getAbsolutePath());
                 }
                 else if (!FileUtils.copy(file, destFile)) return false;
             }

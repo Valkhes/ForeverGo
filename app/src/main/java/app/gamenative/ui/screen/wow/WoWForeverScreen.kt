@@ -13,6 +13,7 @@ import app.gamenative.BuildConfig
 import app.gamenative.R
 import app.gamenative.ui.screen.wow.WowClientDownloader.BUILD_INFO
 import app.gamenative.utils.StorageUtils
+import app.gamenative.utils.writeTextSafely
 import app.gamenative.wow.product.WowProduct
 import app.gamenative.utils.LsfgVkManager
 import app.gamenative.wow.FrameGenEngine
@@ -424,6 +425,7 @@ internal suspend fun prepareLaunch(
         ensureGameConfig(gameRoot, product, screenSize, gamePadEnable)
         if (GameGraphicsPresets.applyPendingIfAny(context, gameRoot, product) == GameGraphicsPresets.Result.FAILED) {
             app.gamenative.ui.util.SnackbarManager.show(context.getString(R.string.fw_preset_failed))
+            app.gamenative.wow.ui.NextPlay.pending = true
         }
         app.gamenative.wow.LayoutBackup.backup(context, File(gameRoot, product.flavorDir))
         TouchAddonInstaller.sync(context, gameRoot, product, touch)
@@ -585,7 +587,7 @@ internal fun containerConfig(gameRoot: File, product: WowProduct, plan: Graphics
         put("wineVersion", "$PROTON_VERSION-1")
         put("containerVariant", "bionic")
         put("fexcoreVersion", "2609-0")
-        put("drives", "D:/storage/emulated/0/DownloadE:/data/data/${BuildConfig.APPLICATION_ID}/storageG:${gameRoot.path}")
+        put("drives", "G:${gameRoot.path}")
         put("executablePath", "G:\\${product.flavorDir}\\${product.armExe}")
         put("execArgs", "-d3d11")
         put("showFPS", true)
@@ -698,7 +700,7 @@ private fun ensureGameConfig(root: File, product: WowProduct, screenSize: String
         gamePadEnable = gamePadEnable,
     ) ?: return
     configWtf.parentFile?.mkdirs()
-    configWtf.writeText(updated.joinToString("\n") + "\n")
+    configWtf.writeTextSafely(updated.joinToString("\n") + "\n")
 }
 
 /**
@@ -829,12 +831,7 @@ private fun installBundledComponents(context: Context, gpu: GpuProfile, onStatus
             it.setExecutable(true, false)
             it.setReadable(true, false)
         }
-        // Reclaim ~150 MB from previous bundled Proton builds after upgrading.
-        sharedProtonDir.listFiles()?.forEach { dir ->
-            if (dir.isDirectory && dir.name != PROTON_VERSION && dir.name.startsWith("proton-")) {
-                dir.deleteRecursively()
-            }
-        }
+        removeOldProton(sharedProtonDir)
     }
 
     ProtonMouseFix.apply(protonDir)
@@ -843,6 +840,11 @@ private fun installBundledComponents(context: Context, gpu: GpuProfile, onStatus
 
     ImageFsInstaller.ensureBionicLib(context, ImageFs.find(context).rootDir)
     ContentsManager(context).syncContents()
+}
+
+/** Reclaims ~150 MB from previous bundled Proton builds after upgrading. Their Wine bases hold drive links that lead out of the folder. */
+internal fun removeOldProton(sharedProtonDir: File) {
+    sharedProtonDir.listFiles()?.forEach { if (it.isDirectory && it.name != PROTON_VERSION && it.name.startsWith("proton-")) FileUtils.delete(it) }
 }
 
 /** Extracts the bundled DXVK [version] unless it's there already. False if that failed. */

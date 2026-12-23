@@ -1,345 +1,204 @@
 package app.gamenative.wow.ui
 
+import app.gamenative.utils.writeTextSafely
 import java.io.File
-import timber.log.Timber
-import app.gamenative.wow.LayoutBackup
-import java.util.Locale
-import kotlin.math.roundToInt
-import android.app.Activity
-import android.content.Context
-import android.content.ContextWrapper
-import android.content.ClipData
-import android.content.ClipboardManager
 import kotlinx.coroutines.launch
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.Modifier
-import androidx.annotation.StringRes
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.draw.alpha
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.geometry.Size
-import androidx.compose.foundation.border
-import androidx.compose.ui.graphics.Color
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
-import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.focusable
-import androidx.compose.material.icons.Icons
 import androidx.compose.runtime.produceState
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.size
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.withFrameNanos
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.OpenInNew
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.relocation.BringIntoViewRequester
-import androidx.compose.foundation.relocation.bringIntoViewRequester
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 
 import app.gamenative.R
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.foundation.Image
-import android.graphics.Bitmap
-import app.gamenative.BuildConfig
-import app.gamenative.PrefManager
-import app.gamenative.utils.LocaleHelper
-import app.gamenative.wow.input.ControllerPaddles
-import app.gamenative.wow.input.KeyboardAppTyping
 import app.gamenative.wow.ui.theme.Fw
-import app.gamenative.wow.debug.DebugLog
-import app.gamenative.wow.debug.DebugMark
-import app.gamenative.wow.debug.DebugSessions
-import app.gamenative.wow.FrameGenEngine
-import app.gamenative.wow.FrameGeneration
-import app.gamenative.wow.GameGraphicsPresets
-import app.gamenative.wow.DriverDevice
-import app.gamenative.wow.GraphicsDrivers
-import app.gamenative.wow.GraphicsPreset
-import app.gamenative.wow.GraphicsTuning
-import app.gamenative.wow.GraphicsWrapper
-import app.gamenative.wow.TurnipCatalog
-import app.gamenative.wow.WrapperSettings
-import app.gamenative.wow.showsNotSnapdragonNotice
-import app.gamenative.wow.canUsePanVk
-import app.gamenative.wow.DriverOrigin
-import app.gamenative.wow.driverOrigin
-import app.gamenative.wow.resolveGraphics
-import app.gamenative.wow.touch.TouchSide
-import app.gamenative.wow.debug.DebugReport
-import app.gamenative.wow.debug.DeviceTestReport
-import app.gamenative.wow.touch.TouchOption
-import app.gamenative.wow.product.GameRegion
-import app.gamenative.wow.product.RenderSize
-import app.gamenative.wow.product.DeviceMemory
 import app.gamenative.wow.product.WowProduct
-import app.gamenative.ui.component.UiModeLabels
-import app.gamenative.wow.touch.UiMode
-import app.gamenative.wow.product.GameRegions
-import app.gamenative.wow.product.RenderSizes
-import app.gamenative.wow.touch.TouchSettings
-import app.gamenative.wow.touch.TouchSpec
-import app.gamenative.wow.ui.components.FwRow
 import app.gamenative.wow.ui.components.Links
-import app.gamenative.utils.renderReleaseNotes
 import app.gamenative.wow.product.GameAccounts
-import app.gamenative.wow.product.GameLanguage
 import app.gamenative.wow.ui.components.FwChip
-import app.gamenative.wow.product.GameLanguages
-import app.gamenative.wow.ui.components.fwFocus
-import app.gamenative.wow.touch.TouchLayoutStore
 import app.gamenative.wow.ui.components.FwButton
 import app.gamenative.wow.ui.components.FwDialog
-import app.gamenative.wow.ui.components.FwLink
-import app.gamenative.wow.ui.components.FwSlider
-import app.gamenative.wow.ui.components.FwSwitch
 import app.gamenative.wow.ui.components.FwTopBar
-import app.gamenative.wow.ui.components.FwProgress
-import app.gamenative.wow.ui.components.FwSegmented
 import app.gamenative.wow.ui.components.FwButtonKind
 import app.gamenative.wow.ui.components.FwSettingRow
-import app.gamenative.ui.screen.wow.GpuProfile
-import app.gamenative.ui.screen.wow.fitScreenSizeToWindow
 import app.gamenative.ui.screen.wow.auth.BattleNetBrowserLogin
-import app.gamenative.ui.screen.wow.WoWLauncherState
+import app.gamenative.wow.ui.components.FwField
+import app.gamenative.wow.ui.components.FwGroup
+import app.gamenative.wow.ui.components.FwIcons
+import app.gamenative.wow.ui.components.FwNavRow
+import app.gamenative.wow.ui.components.FwChevron
+import app.gamenative.wow.ui.components.FwPickCard
+import app.gamenative.wow.ui.components.fwCard
+import app.gamenative.wow.ui.components.keepFocus
 
-
+/** A page of its own under a bar. Without [onBack] it is one of the rail's. */
 @Composable
 internal fun FwPage(title: String, onBack: (() -> Unit)?, content: @Composable () -> Unit) {
-    Column(Modifier.fillMaxSize().background(Fw.Ground)) {
-        if (onBack != null) {
-            FwTopBar(title, onBack)
-        } else {
-            Box(Modifier.fillMaxWidth().height(52.dp), contentAlignment = Alignment.CenterStart) {
-                Text(
-                    title,
-                    style = Fw.Title.copy(fontSize = 18.sp),
-                    modifier = Modifier.padding(start = 20.dp),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            Box(Modifier.fillMaxWidth().height(1.dp).background(Fw.Rule))
-        }
+    val group = remember { FocusRequester() }
+    Column(Modifier.fillMaxSize().imePadding()) {
+        FwTopBar(title, onBack)
+
         Column(
             Modifier
                 .weight(1f)
+                // The cap goes first: after fillMaxWidth the width is fixed and a later widthIn has no effect.
+                .widthIn(max = 802.dp)
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 16.dp)
-                .widthIn(max = 760.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+                .padding(horizontal = 21.dp, vertical = 12.dp)
+                .keepFocus(group),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) { content() }
     }
 }
 
 @Composable
-internal fun FwSection(title: String, content: @Composable () -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(title.uppercase(), style = Fw.Label)
-        content()
-    }
-}
-
-@Composable
 fun AccountScreen(launcher: LauncherController, onBack: () -> Unit, onEditLogin: () -> Unit) {
-    FwPage(stringResource(R.string.fw_account), onBack = null) {
-        BoxWithConstraints(Modifier.fillMaxWidth()) {
-            if (maxWidth < 600.dp) {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    LoginCard(launcher, onEditLogin)
-                    AccountCard(stringResource(R.string.fw_game_account)) { GameAccountSection(launcher) }
-                    AccountCard(stringResource(R.string.fw_sign_in_method)) { BrowserLoginSection(launcher) }
-                    AccountHelpCard()
-                }
-            } else {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top) {
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        LoginCard(launcher, onEditLogin)
-                        AccountCard(stringResource(R.string.fw_game_account)) { GameAccountSection(launcher) }
-                    }
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        AccountCard(stringResource(R.string.fw_sign_in_method)) { BrowserLoginSection(launcher) }
-                        AccountHelpCard()
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun AccountCard(title: String? = null, content: @Composable () -> Unit) {
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .background(Fw.Stone, Fw.CardShape)
-            .border(1.dp, Fw.Rule, Fw.CardShape)
-            .padding(horizontal = 14.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        if (title != null) Text(title, style = Fw.Heading)
-        content()
-    }
-}
-
-@Composable
-private fun LoginCard(launcher: LauncherController, onEditLogin: () -> Unit) {
-    AccountCard(stringResource(R.string.fw_battle_net_login)) {
-        if (launcher.hasSavedLogin) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Icon(Icons.Filled.Check, contentDescription = null, tint = Fw.Ok, modifier = Modifier.size(18.dp))
-                Text(stringResource(R.string.fw_saved), style = Fw.Text.copy(color = Fw.Ok))
-            }
-        }
-        Text(
-            if (launcher.hasSavedLogin) {
-                stringResource(R.string.fw_your_email_and_password_are_saved_on)
-            } else {
-                stringResource(R.string.fw_no_login_saved_save_one_to_skip)
-            },
-            style = Fw.Text,
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            if (launcher.hasSavedLogin) {
-                FwButton(stringResource(R.string.fw_change_login), onEditLogin, kind = FwButtonKind.Ghost)
-                FwButton(stringResource(R.string.fw_forget_login), launcher::forgetLogin, kind = FwButtonKind.Danger)
-            } else {
-                FwButton(stringResource(R.string.fw_save_login), onEditLogin)
-            }
-        }
-    }
-}
-
-@Composable
-private fun AccountHelpCard() {
-    var blocked by rememberSaveable { mutableStateOf(false) }
-    var how by rememberSaveable { mutableStateOf(false) }
-    AccountCard {
-        ExpandRow(stringResource(R.string.fw_can_t_log_in), blocked) { blocked = !blocked }
-        if (blocked) BlockedLoginSection()
-        ExpandRow(stringResource(R.string.fw_how_it_works), how) { how = !how }
-        if (how) Text(stringResource(R.string.fw_when_you_press_play_the_app_hands), style = Fw.Secondary)
-    }
-}
-
-@Composable
-private fun ExpandRow(title: String, open: Boolean, onClick: () -> Unit) {
-    FwSettingRow(title = title, onClick = onClick) {
-        Icon(
-            Icons.AutoMirrored.Filled.KeyboardArrowRight,
-            contentDescription = null,
-            tint = Fw.Ash,
-            modifier = Modifier.graphicsLayer { rotationZ = if (open) 90f else 0f },
-        )
-    }
-}
-
-/**
- * Account, Can't log in: Blizzard locks direct game logins from a network the account hasn't used (BLZ51914400,
- * after any CAPTCHA), and one sign-in on the web lifts it. BLZ51914500 is a password that didn't match.
- */
-/**
- * How the game signs in: the saved email and password (the game's own login form), or Battle.net's sign-in page, which
- * gets the game a launcher session like the Battle.net app does. Battle.net rejects the password login on devices it
- * hasn't confirmed (BLZ51914400, upstream #57). The default; the first Play asks if the player hasn't picked one.
- */
-@Composable
-internal fun SignInMethodPicker(selected: Boolean, onPick: (Boolean) -> Unit) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Top) {
-        SignInCard(
-            stringResource(R.string.fw_sign_in_battlenet),
-            stringResource(R.string.fw_sign_in_recommended),
-            selected,
-            Modifier.weight(1f),
-        ) { onPick(true) }
-        SignInCard(
-            stringResource(R.string.fw_sign_in_game),
-            stringResource(R.string.fw_sign_in_email),
-            !selected,
-            Modifier.weight(1f),
-        ) { onPick(false) }
-    }
-}
-
-@Composable
-private fun SignInCard(title: String, detail: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    FwRow(selected = selected, onClick = onClick, modifier = modifier) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(title, style = Fw.Heading, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Text(detail, style = Fw.Secondary, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        }
-    }
-}
-
-@Composable
-private fun BrowserLoginSection(launcher: LauncherController) {
     val context = LocalContext.current
     var browser by remember { mutableStateOf(BattleNetBrowserLogin.enabled(context)) }
+    val pick = { on: Boolean ->
+        BattleNetBrowserLogin.setEnabled(context, on)
+        browser = on
+    }
+    FwPage(stringResource(R.string.fw_account), onBack = null) {
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            if (maxWidth < 560.dp) {
+                Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                    LoginSection(launcher, onEditLogin)
+                    SignInSection(launcher, browser, pick)
+                    GameAccountSection(launcher)
+                    AccountHelp(browser)
+                }
+            } else {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                        LoginSection(launcher, onEditLogin)
+                        GameAccountSection(launcher)
+                    }
+
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                        SignInSection(launcher, browser, pick)
+                        AccountHelp(browser)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Section(title: String, content: @Composable () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        SettingsHeading(title)
+        content()
+    }
+}
+
+/** For what ends in a button, whose 48 dp target already leaves room below it. */
+@Composable
+private fun SectionCard(content: @Composable () -> Unit) {
+    Column(Modifier.fillMaxWidth().fwCard().padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) { content() }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun LoginSection(launcher: LauncherController, onEditLogin: () -> Unit) = Section(stringResource(R.string.fw_battle_net_login)) {
+    SectionCard {
+        if (launcher.hasSavedLogin) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Icon(FwIcons.Checked, contentDescription = null, tint = Fw.Ok, modifier = Modifier.size(19.dp))
+                Text(stringResource(R.string.fw_login_saved_on_this_device), style = Fw.RowTitle)
+            }
+        }
+
+        Text(stringResource(if (launcher.hasSavedLogin) R.string.fw_your_email_and_password_are_saved_on else R.string.fw_no_login_saved_save_one_to_skip), style = Fw.Data)
+
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (launcher.hasSavedLogin) {
+                FwButton(stringResource(R.string.fw_change_login), onEditLogin, kind = FwButtonKind.Ghost, small = true)
+
+                FwButton(stringResource(R.string.fw_forget_login), launcher::forgetLogin, kind = FwButtonKind.Danger, small = true)
+            } else {
+                FwButton(stringResource(R.string.fw_save_login), onEditLogin, small = true)
+            }
+        }
+    }
+}
+
+@Composable
+private fun SignInSection(launcher: LauncherController, browser: Boolean, onPick: (Boolean) -> Unit) = Section(stringResource(R.string.fw_sign_in_method)) {
+    if (launcher.files.product != WowProduct.FOREVER) Text(stringResource(R.string.fw_browser_login_forever_only), style = Fw.Data.copy(color = Fw.Warn))
+
+    SignInMethodPicker(browser, onPick)
+}
+
+/** Everything around signing in that isn't a choice, in one card. */
+@Composable
+private fun AccountHelp(browser: Boolean) {
     var which by remember { mutableStateOf(false) }
-    if (launcher.files.product != app.gamenative.wow.product.WowProduct.FOREVER) {
-        Text(stringResource(R.string.fw_browser_login_forever_only), style = Fw.Secondary.copy(color = Fw.Warn))
+    var blocked by rememberSaveable { mutableStateOf(false) }
+    var how by rememberSaveable { mutableStateOf(false) }
+    var signedOut by remember { mutableStateOf(false) }
+    FwGroup {
+        FwNavRow(stringResource(R.string.fw_sign_in_which), { which = true }, icon = FwIcons.Help)
+
+        // The page's cookies keep the last account signed in; signing out lets another account sign in next time.
+        if (browser) {
+            FwSettingRow(
+                title = stringResource(R.string.fw_browser_login_sign_out),
+                subtitle = if (signedOut) stringResource(R.string.fw_browser_login_signed_out) else null,
+                icon = FwIcons.Exit,
+                onClick = {
+                    BattleNetBrowserLogin.signOut()
+                    signedOut = true
+                },
+            )
+        }
+
+        ExpandRow(stringResource(R.string.fw_can_t_log_in), FwIcons.Lock, blocked, { blocked = !blocked }) { BlockedLogin() }
+
+        ExpandRow(stringResource(R.string.fw_how_it_works), FwIcons.AppInfo, how, { how = !how }) {
+            Text(stringResource(R.string.fw_when_you_press_play_the_app_hands), style = Fw.Data)
+        }
     }
-    SignInMethodPicker(browser) {
-        BattleNetBrowserLogin.setEnabled(context, it)
-        browser = it
-    }
-    FwLink(stringResource(R.string.fw_sign_in_which), onClick = { which = true })
+
     if (which) {
         FwDialog(
             title = stringResource(R.string.fw_sign_in_which),
@@ -349,26 +208,67 @@ private fun BrowserLoginSection(launcher: LauncherController) {
             onDismiss = { which = false },
             dismiss = null,
         ) {
-            Text(stringResource(R.string.fw_sign_in_which_game), style = Fw.Secondary)
+            Text(stringResource(R.string.fw_sign_in_which_game), style = Fw.Secondary.copy(lineHeight = 19.sp))
         }
-    }
-    // The page's cookies keep the last account signed in; signing out lets another account sign in next time.
-    if (browser) {
-        var signedOut by remember { mutableStateOf(false) }
-        FwButton(stringResource(R.string.fw_browser_login_sign_out), {
-            BattleNetBrowserLogin.signOut()
-            signedOut = true
-        }, kind = FwButtonKind.Ghost)
-        if (signedOut) Text(stringResource(R.string.fw_browser_login_signed_out), style = Fw.Secondary)
     }
 }
 
 @Composable
-private fun BlockedLoginSection() {
+private fun ExpandRow(title: String, icon: ImageVector, open: Boolean, onClick: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+    Column {
+        FwSettingRow(title = title, icon = icon, onClick = onClick) {
+            Box(Modifier.graphicsLayer { rotationZ = if (open) 90f else 0f }) { FwChevron() }
+        }
+
+        if (open) Column(Modifier.padding(start = 46.dp, end = 14.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp), content = content)
+    }
+}
+
+/**
+ * How the game signs in: the saved email and password (the game's own login form), or Battle.net's sign-in page, which
+ * gets the game a launcher session like the Battle.net app does. Battle.net rejects the password login on devices it
+ * hasn't confirmed (BLZ51914400, upstream #57). The default; the first Play asks if the player hasn't picked one.
+ */
+@Composable
+internal fun SignInMethodPicker(selected: Boolean, onPick: (Boolean) -> Unit) {
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val tight = maxWidth < 352.dp
+        Row(Modifier.height(IntrinsicSize.Min).selectableGroup(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            FwPickCard(
+                title = stringResource(R.string.fw_sign_in_battlenet),
+                selected = selected,
+                onClick = { onPick(true) },
+                modifier = Modifier.weight(1f).fillMaxHeight(),
+                icon = FwIcons.Language,
+                line = stringResource(R.string.fw_sign_in_recommended),
+                tall = true,
+                tight = tight,
+            )
+
+            FwPickCard(
+                title = stringResource(R.string.fw_sign_in_game),
+                selected = !selected,
+                onClick = { onPick(false) },
+                modifier = Modifier.weight(1f).fillMaxHeight(),
+                icon = FwIcons.Keyboard,
+                line = stringResource(R.string.fw_sign_in_email),
+                tall = true,
+                tight = tight,
+            )
+        }
+    }
+}
+
+/**
+ * Account, Can't log in: Blizzard locks direct game logins from a network the account hasn't used (BLZ51914400,
+ * after any CAPTCHA), and one sign-in on the web lifts it. BLZ51914500 is a password that didn't match.
+ */
+@Composable
+private fun BlockedLogin() {
     val context = LocalContext.current
     var open by remember { mutableStateOf(false) }
-    Text(stringResource(R.string.fw_login_blocked_hint), style = Fw.Secondary)
-    FwButton(stringResource(R.string.fw_fix_a_blocked_login), { open = true }, kind = FwButtonKind.Ghost)
+    Text(stringResource(R.string.fw_login_blocked_hint), style = Fw.Data)
+    FwButton(stringResource(R.string.fw_fix_a_blocked_login), { open = true }, kind = FwButtonKind.Ghost, small = true)
     if (open) {
         FwDialog(
             title = stringResource(R.string.fw_blocked_login),
@@ -386,12 +286,13 @@ private fun BlockedLoginSection() {
                 stringResource(R.string.fw_login_blocked_step_two),
                 stringResource(R.string.fw_login_blocked_step_three),
                 stringResource(R.string.fw_login_blocked_step_four),
-            ).forEach { Text(it, style = Fw.Text) }
+            ).forEach { Text(it, style = Fw.Secondary.copy(lineHeight = 19.sp)) }
         }
     }
 }
 
 /** Account, Game account: which WoW account to play when the Battle.net login has several. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun GameAccountSection(launcher: LauncherController) {
     val context = LocalContext.current
@@ -408,1685 +309,40 @@ private fun GameAccountSection(launcher: LauncherController) {
         if (name == null && configWtf != null) {
             // The app's last pick is still marked there, so the game would keep logging into it.
             scope.launch(Dispatchers.IO) {
-                runCatching { if (configWtf.isFile) configWtf.writeText(GameAccounts.withoutAccountList(configWtf.readLines()).joinToString("\n") + "\n") }
+                runCatching { if (configWtf.isFile) configWtf.writeTextSafely(GameAccounts.withoutAccountList(configWtf.readLines()).joinToString("\n") + "\n") }
             }
         }
     }
-    Text(stringResource(R.string.fw_game_account_explanation), style = Fw.Secondary)
-    Text(stringResource(R.string.fw_game_account_type_it), style = Fw.Secondary)
-    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        FwChip(stringResource(R.string.fw_the_game_s_choice), current == null, { pick(null) })
-        GameAccounts.suggestions(known, current).forEach { name ->
-            FwChip(name, current.equals(name, ignoreCase = true), { pick(name) })
-        }
-    }
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-        OutlinedTextField(
-            typed,
-            { typed = it },
-            Modifier.weight(1f),
-            singleLine = true,
-            label = { Text(stringResource(R.string.fw_account_name)) },
-            textStyle = Fw.Text,
-        )
-        val name = GameAccounts.clean(typed)
-        FwButton(stringResource(R.string.fw_use), {
-            pick(name)
-            typed = ""
-        }, enabled = name != null)
-    }
-}
+    Section(stringResource(R.string.fw_game_account)) {
+        SectionCard {
+            // Wraps, so the chosen account is always in sight.
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FwChip(stringResource(R.string.fw_the_game_s_choice), current == null, { pick(null) })
 
-private enum class SettingsPane(@StringRes val label: Int) {
-    App(R.string.fw_app),
-    Game(R.string.fw_settings_game),
-    Storage(R.string.fw_storage),
-    Controls(R.string.fw_controls),
-    Graphics(R.string.fw_settings_graphics),
-    Troubleshooting(R.string.fw_troubleshooting),
-    About(R.string.fw_about),
-}
-
-@Composable
-fun SettingsScreen(
-    launcher: LauncherController,
-    onBack: () -> Unit,
-    onOpenControllerTest: () -> Unit = {},
-    onShowTour: () -> Unit = {},
-) {
-    var touchPage by rememberSaveable { mutableStateOf(false) }
-    BackHandler(enabled = touchPage) { touchPage = false }
-    var deviceTestPage by rememberSaveable { mutableStateOf(false) }
-    BackHandler(enabled = deviceTestPage) { deviceTestPage = false }
-    var languagePage by rememberSaveable { mutableStateOf(false) }
-    BackHandler(enabled = languagePage) { languagePage = false }
-    var selectedName by rememberSaveable { mutableStateOf(SettingsPane.App.name) }
-    val panes = SettingsPane.entries
-    val selected = panes.firstOrNull { it.name == selectedName } ?: panes.first()
-    val paneWidth = if (LocalConfiguration.current.screenWidthDp < 720) 140.dp else 168.dp
-    Column(Modifier.fillMaxSize().background(Fw.Ground)) {
-        if (touchPage) {
-            TouchControlsPage(onClose = { touchPage = false })
-        } else if (deviceTestPage) {
-            DeviceTestPage(onClose = { deviceTestPage = false })
-        } else if (languagePage) {
-            AppLanguagePage(onClose = { languagePage = false })
-        } else {
-            Row(Modifier.fillMaxSize()) {
-                Column(Modifier.width(paneWidth).fillMaxHeight().padding(horizontal = 8.dp, vertical = 12.dp)) {
-                    Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            stringResource(R.string.fw_settings),
-                            style = Fw.Title.copy(fontSize = 18.sp),
-                            modifier = Modifier.padding(start = 10.dp).weight(1f),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                    Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-                        panes.forEach { pane ->
-                            SettingsCategoryButton(
-                                label = stringResource(pane.label),
-                                selected = pane == selected,
-                                dot = pane == SettingsPane.App && launcher.appUpdate != null,
-                                onClick = { selectedName = pane.name },
-                            )
-                        }
-                    }
-                }
-                Box(Modifier.width(1.dp).fillMaxHeight().background(Fw.Rule))
-                val scroll = rememberScrollState()
-                LaunchedEffect(selected.name) { scroll.scrollTo(0) }
-                Column(
-                    Modifier.weight(1f).fillMaxHeight().verticalScroll(scroll).padding(horizontal = 20.dp, vertical = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
-                ) {
-                    when (selected) {
-                        SettingsPane.App -> {
-                            AppSection(launcher)
-                            StartOnOpenRow()
-                            AppLanguageRow(onOpen = { languagePage = true })
-                        }
-                        SettingsPane.Game -> {
-                            RegionSection(launcher)
-                            LanguageSection(launcher)
-                        }
-                        SettingsPane.Storage -> StorageSection(launcher)
-                        SettingsPane.Controls -> {
-                            ControlsSection()
-                            PhysicalKeyboardSection()
-                            MicrophoneSection()
-                            PaddlesSection()
-                            FwSettingRow(
-                                title = stringResource(R.string.fw_touch_controls),
-                                subtitle = stringResource(R.string.fw_touch_controls_subtitle),
-                                onClick = { touchPage = true },
-                            ) {
-                                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = Fw.Ash)
-                            }
-                            FwSettingRow(title = stringResource(R.string.fw_tour_again), onClick = onShowTour)
-                            FwSection(stringResource(R.string.fw_device)) {
-                                Text(stringResource(R.string.fw_gpu_profile, launcher.gpu.edition), style = Fw.Data)
-                            }
-                        }
-                        SettingsPane.Graphics -> {
-                            if (launcher.files.product != WowProduct.RETAIL) GamePresetSection(launcher)
-                            WrapperAndDriverSection(launcher)
-                            ResolutionSection(launcher)
-                            FrameGenerationSection(launcher.gpu)
-                            BatterySaverSection()
-                        }
-                        SettingsPane.Troubleshooting -> {
-                            TroubleshootingSection(launcher, onOpenControllerTest, onOpenDeviceTest = { deviceTestPage = true })
-                            LayoutBackupSection(launcher)
-                        }
-                        SettingsPane.About -> {
-                            AboutSection()
-                        }
-                    }
-                }
+                GameAccounts.suggestions(known, current).forEach { name -> FwChip(name, current.equals(name, ignoreCase = true), { pick(name) }) }
             }
-        }
-    }
-}
 
-private const val SOURCE_URL = "https://github.com/racha/ForeverGo"
+            Text(stringResource(R.string.fw_game_account_explanation), style = Fw.Data)
 
-// Credits shown in About; URLs mirror THIRD_PARTY_NOTICES.
-private val AUTHOR_LINKS = listOf(
-    "GitHub" to "https://github.com/racha",
-    "CurseForge" to "https://www.curseforge.com/members/houselegend/projects",
-)
+            Text(stringResource(R.string.fw_game_account_type_it), style = Fw.Data)
 
-private val UPSTREAM_PROJECTS = listOf(
-    "WoW Foreverywhere" to "https://github.com/YoruDev-Ryland/WoWForeverywhere",
-    "wow-forever-android" to "https://github.com/jaredgei/wow-forever-android",
-    "GameNative" to "https://github.com/utkarshdalal/GameNative",
-    "Winlator" to "https://github.com/brunodev85/winlator",
-    "ZeroFG" to "https://github.com/ZeroFGLabs/ZeroFG",
-    "WinNative (WFG)" to "https://github.com/WinNative-Emu/WinNative",
-)
-
-@Composable
-private fun AboutSection() {
-    val context = LocalContext.current
-    val link: @Composable (String, String?, String) -> Unit = { title, subtitle, url ->
-        FwSettingRow(title = title, subtitle = subtitle, onClick = { Links.open(context, url) }) {
-            Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null, tint = Fw.Ash, modifier = Modifier.size(18.dp))
-        }
-    }
-
-    FwSection(stringResource(R.string.fw_about)) {
-        Text(stringResource(R.string.fw_about_made_by), style = Fw.Heading)
-
-        AUTHOR_LINKS.forEach { (name, url) -> link(name, url.removePrefix("https://"), url) }
-
-        link(stringResource(R.string.fw_source_code_on_github), SOURCE_URL.removePrefix("https://"), SOURCE_URL)
-    }
-
-    FwSection(stringResource(R.string.fw_about_built_on)) {
-        Text(stringResource(R.string.fw_about_built_on_note), style = Fw.Secondary)
-
-        UPSTREAM_PROJECTS.forEach { (name, url) -> link(name, url.removePrefix("https://"), url) }
-    }
-
-    Text(stringResource(R.string.fw_about_project), style = Fw.Secondary)
-}
-
-@Composable
-private fun SettingsBackButton(onClick: () -> Unit) {
-    val interaction = remember { MutableInteractionSource() }
-    Box(
-        Modifier
-            .size(44.dp)
-            .fwFocus(interaction, Fw.Shape, lift = false)
-            .clickable(interactionSource = interaction, indication = null, onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(
-            Icons.AutoMirrored.Filled.ArrowBack,
-            contentDescription = stringResource(R.string.fw_back),
-            tint = Color(0xFFE6DCCB),
-        )
-    }
-}
-
-@Composable
-private fun SettingsCategoryButton(label: String, selected: Boolean, dot: Boolean, onClick: () -> Unit) {
-    val interaction = remember { MutableInteractionSource() }
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .heightIn(min = 44.dp)
-            .fwFocus(interaction, Fw.Shape, lift = false)
-            .clickable(interactionSource = interaction, indication = null, onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .heightIn(min = 34.dp)
-                .background(if (selected) Color(0xFF213441) else Color.Transparent, Fw.Shape)
-                .padding(start = 10.dp, end = 8.dp, top = 3.dp, bottom = 3.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            Text(
-                label,
-                style = Fw.Heading.copy(fontSize = 13.sp, lineHeight = 16.sp, color = if (selected) Fw.Bone else Fw.Ash),
-                modifier = Modifier.weight(1f),
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-            if (dot) Box(Modifier.size(7.dp).background(Fw.Accent, CircleShape))
-        }
-    }
-}
-
-@Composable
-private fun AppSection(launcher: LauncherController) {
-    FwSection(stringResource(R.string.fw_app)) {
-        Text("ForeverGo v${BuildConfig.VERSION_NAME}", style = Fw.Text)
-        val update = launcher.appUpdate
-        if (update == null) {
-            Text(
-                if (launcher.appUpdateCheckFailed) stringResource(R.string.fw_couldn_t_reach_github_to_check_for) else stringResource(R.string.fw_no_app_update_found),
-                style = Fw.Secondary,
-            )
-            FwButton(stringResource(R.string.fw_check_for_app_update), launcher::checkAppUpdate, kind = FwButtonKind.Ghost)
-        } else {
-            Text(stringResource(R.string.fw_version_1_s_is_available, update.version), style = Fw.Text.copy(color = Fw.Brass))
-            if (update.notes.isNotBlank()) Text(renderReleaseNotes(update.notes), style = Fw.Secondary)
-            if (launcher.isDownloadingAppUpdate) {
-                Text(stringResource(R.string.fw_app_update_progress, (launcher.appUpdateProgress * 100).toInt()), style = Fw.Data)
-                FwProgress(launcher.appUpdateProgress)
-            } else {
-                FwButton(if (launcher.downloadedApk?.exists() == true) stringResource(R.string.fw_install_update) else stringResource(R.string.fw_update_app), launcher::performAppUpdate)
+            val name = GameAccounts.clean(typed)
+            val use = {
+                pick(name)
+                typed = ""
             }
-        }
-    }
-}
-
-/** Settings, App: whether opening the app also starts the game. */
-@Composable
-internal fun StartOnOpenRow() {
-    val context = LocalContext.current
-    var on by remember { mutableStateOf(WoWLauncherState.startsOnOpen(context)) }
-    fun change(next: Boolean) {
-        on = next
-        WoWLauncherState.setStartsOnOpen(context, next)
-    }
-    FwSettingRow(
-        title = stringResource(R.string.fw_start_on_open),
-        subtitle = stringResource(R.string.fw_start_on_open_hint),
-        onClick = { change(!on) },
-    ) {
-        FwSwitch(on, { change(it) }, enabled = true)
-    }
-}
-
-/** Settings, App: compact entry showing the active app language and opening [AppLanguagePage]. */
-@Composable
-internal fun AppLanguageRow(onOpen: () -> Unit) {
-    val context = LocalContext.current
-    val current = remember {
-        PrefManager.init(context.applicationContext)
-        LocaleHelper.normalizeLanguageCode(PrefManager.appLanguage)
-    }
-    val currentLabel = if (current.isEmpty()) {
-        stringResource(R.string.fw_app_language_system)
-    } else {
-        LocaleHelper.getLanguageDisplayName(current)
-    }
-    FwSettingRow(
-        title = stringResource(R.string.fw_app_language),
-        subtitle = stringResource(R.string.fw_app_language_explanation),
-        onClick = onOpen,
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(currentLabel, style = Fw.Data.copy(color = Fw.Bone))
-            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = Fw.Ash)
-        }
-    }
-}
-
-/** Settings › App › App language: full-screen picker matching [TouchControlsPage], 2 columns on landscape phones. */
-@Composable
-internal fun AppLanguagePage(onClose: () -> Unit, onLanguageApplied: (() -> Unit)? = null) {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    var current by remember {
-        PrefManager.init(context.applicationContext)
-        mutableStateOf(LocaleHelper.normalizeLanguageCode(PrefManager.appLanguage))
-    }
-    var applying by remember { mutableStateOf(false) }
-    val entries = remember { LocaleHelper.SUPPORTED_LANGUAGES.entries.toList() }
-
-    Column(Modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxWidth().height(52.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            SettingsBackButton(onClose)
-            Text(
-                stringResource(R.string.fw_app_language),
-                style = Fw.Title.copy(fontSize = 18.sp),
-                modifier = Modifier.weight(1f),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                "${stringResource(R.string.fw_settings)} › ${stringResource(R.string.fw_app)}",
-                style = Fw.Data,
-                modifier = Modifier.padding(end = 12.dp),
-            )
-        }
-        Box(Modifier.fillMaxWidth().height(1.dp).background(Fw.Rule))
-        BoxWithConstraints(
-            Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 16.dp),
-        ) {
-            val columns = if (maxWidth >= 520.dp) 2 else 1
-            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(stringResource(R.string.fw_app_language_explanation), style = Fw.Secondary)
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    entries.chunked(columns).forEach { rowEntries ->
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            rowEntries.forEach { (code, name) ->
-                                val selected = code == current
-                                val label = if (code.isEmpty()) stringResource(R.string.fw_app_language_system) else name
-                                FwRow(
-                                    selected = selected,
-                                    onClick = {
-                                        if (applying || selected) return@FwRow
-                                        applying = true
-                                        current = code
-                                        scope.launch {
-                                            PrefManager.setAppLanguage(code)
-                                            onClose()
-                                            if (onLanguageApplied != null) {
-                                                onLanguageApplied()
-                                                applying = false
-                                            } else {
-                                                context.findActivity()?.recreate() ?: run { applying = false }
-                                            }
-                                        }
-                                    },
-                                    modifier = Modifier.weight(1f),
-                                ) {
-                                    Text(
-                                        label,
-                                        style = Fw.Text,
-                                        modifier = Modifier.weight(1f),
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                    if (code.isNotEmpty()) Text(code, style = Fw.Data.copy(color = Fw.Ash))
-                                    if (selected) {
-                                        Icon(
-                                            Icons.Filled.Check,
-                                            contentDescription = stringResource(R.string.fw_selected),
-                                            tint = Fw.Brass,
-                                            modifier = Modifier.size(18.dp),
-                                        )
-                                    }
-                                }
-                            }
-                            if (rowEntries.size < columns) Box(Modifier.weight(1f))
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-private tailrec fun Context.findActivity(): Activity? = when (this) {
-    is Activity -> this
-    is ContextWrapper -> baseContext.findActivity()
-    else -> null
-}
-
-/** Settings, Troubleshooting: the controller test, the device test report, debug logging and a debug report for the maintainers. */
-@Composable
-private fun TroubleshootingSection(launcher: LauncherController, onOpenControllerTest: () -> Unit, onOpenDeviceTest: () -> Unit) {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    var logging by remember { mutableStateOf(DebugLog.isEnabled(context)) }
-    var deleting by remember { mutableStateOf(false) }
-    var marks by remember { mutableStateOf(emptyList<File>()) }
-    var building by remember { mutableStateOf(false) }
-    var failed by remember { mutableStateOf(false) }
-    var copied by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) { marks = withContext(Dispatchers.IO) { DebugMark.pictures(context) } }
-    FwSection(stringResource(R.string.fw_troubleshooting)) {
-        Text(stringResource(R.string.fw_if_a_button_doesn_t_work_in), style = Fw.Secondary)
-        FwButton(stringResource(R.string.fw_controller_test), onOpenControllerTest, kind = FwButtonKind.Ghost)
-        Text(stringResource(R.string.fw_device_test_explanation), style = Fw.Secondary)
-        FwButton(stringResource(R.string.fw_device_test), onOpenDeviceTest, kind = FwButtonKind.Ghost)
-        FwSettingRow(stringResource(R.string.fw_debugging), subtitle = stringResource(R.string.fw_debugging_hint)) {
-            FwSwitch(logging, { on ->
-                DebugLog.setEnabled(context, on)
-                logging = on
-                deleting = !on
-            })
-        }
-
-        if (marks.isNotEmpty()) MarkedPictures(marks)
-
-        Text(stringResource(R.string.fw_debug_report_contents), style = Fw.Secondary)
-        FwButton(if (building) stringResource(R.string.fw_preparing_report) else stringResource(R.string.fw_share_debug_report), {
-            building = true
-            failed = false
-            scope.launch {
-                val zip = withContext(Dispatchers.IO) {
-                    runCatching { launcher.debugReport() }.onFailure { Timber.w(it, "Report failed") }.getOrNull()
-                }
-                building = false
-                if (zip != null) DebugReport.share(context, zip) else failed = true
-            }
-        }, kind = FwButtonKind.Ghost, enabled = !building)
-        if (failed) Text(stringResource(R.string.fw_couldn_t_put_the_report_together_try), style = Fw.Secondary.copy(color = Fw.Warn))
-
-        FwButton(stringResource(R.string.fw_copy_diagnostics), {
-            scope.launch { copied = copyText(context, withContext(Dispatchers.IO) { DebugReport.diagnostics(context) }) }
-        }, kind = FwButtonKind.Ghost)
-
-        if (copied) Text(stringResource(R.string.fw_diagnostics_copied), style = Fw.Secondary)
-    }
-
-    if (!deleting) return
-    FwDialog(
-        title = stringResource(R.string.fw_debug_delete_title),
-        message = stringResource(R.string.fw_debug_delete_text),
-        confirm = stringResource(R.string.fw_storage_delete),
-        onConfirm = {
-            deleting = false
-            scope.launch {
-                withContext(Dispatchers.IO) { DebugSessions.clear(context) }
-                marks = emptyList()
-            }
-        },
-        onDismiss = { deleting = false },
-        dismiss = stringResource(R.string.fw_debug_keep),
-        destructive = true,
-    )
-}
-
-/** The pictures of the marked problems. They stay on the phone, for the player to show what went wrong. */
-@Composable
-private fun MarkedPictures(marks: List<File>) {
-    Text(stringResource(R.string.fw_debug_pictures), style = Fw.Secondary)
-
-    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        marks.forEachIndexed { index, mark ->
-            val picture by produceState<Bitmap?>(null, mark) { value = withContext(Dispatchers.IO) { DebugMark.preview(mark) } }
-            Column(Modifier.width(168.dp)) {
-                picture?.let { Image(it.asImageBitmap(), contentDescription = null, Modifier.fillMaxWidth().height(78.dp), contentScale = ContentScale.Crop) }
-
-                Text(stringResource(R.string.fw_debug_picture, index + 1), style = Fw.Secondary)
-            }
-        }
-    }
-}
-
-internal fun copyText(context: Context, text: String): Boolean {
-    val clipboard = context.getSystemService(ClipboardManager::class.java) ?: return false
-    clipboard.setPrimaryClip(ClipData.newPlainText("ForeverGo report", text))
-    return true
-}
-
-/** An answer in the device test report. [report] is what the copied text says, in English for the maintainers. */
-private class TestAnswer(@StringRes val label: Int, val report: String)
-
-private val TEST_RESULTS = listOf(
-    TestAnswer(R.string.fw_device_test_works, "Works"),
-    TestAnswer(R.string.fw_device_test_partly, "Partly"),
-    TestAnswer(R.string.fw_device_test_fails, "Doesn't work"),
-)
-
-private val TEST_HEAT = listOf(
-    TestAnswer(R.string.fw_device_test_cool, "Cool"),
-    TestAnswer(R.string.fw_device_test_warm, "Warm"),
-    TestAnswer(R.string.fw_device_test_hot, "Hot"),
-)
-
-/** Troubleshooting, Device test report: the player's answers, the exact text to copy and two ways to copy it. */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-internal fun DeviceTestPage(onClose: () -> Unit) {
-    val context = LocalContext.current
-    var result by rememberSaveable { mutableStateOf<String?>(null) }
-    var heat by rememberSaveable { mutableStateOf<String?>(null) }
-    var notes by rememberSaveable { mutableStateOf("") }
-    var copied by remember { mutableStateOf<Int?>(null) }
-    val report by produceState<DeviceTestReport?>(null) { value = withContext(Dispatchers.IO) { DeviceTestReport.of(context) } }
-    val text = remember(report, result, heat, notes) { report?.forDiscord(result, heat, notes) }
-    Column(Modifier.fillMaxSize().imePadding()) {
-        Row(Modifier.fillMaxWidth().height(52.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            SettingsBackButton(onClose)
-            Text(
-                stringResource(R.string.fw_device_test),
-                style = Fw.Title.copy(fontSize = 18.sp),
-                modifier = Modifier.weight(1f),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(stringResource(R.string.fw_device_test_path), style = Fw.Data, modifier = Modifier.padding(end = 12.dp))
-        }
-        Box(Modifier.fillMaxWidth().height(1.dp).background(Fw.Rule))
-        Column(
-            Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            Text(stringResource(R.string.fw_device_test_hint), style = Fw.Secondary)
-            TestAnswerRow(R.string.fw_device_test_result, TEST_RESULTS, result) { result = it }
-            TestAnswerRow(R.string.fw_device_test_heat, TEST_HEAT, heat) { heat = it }
-            OutlinedTextField(
-                notes,
-                { notes = it.take(DeviceTestReport.NOTES_LIMIT) },
-                Modifier.fillMaxWidth(),
-                label = { Text(stringResource(R.string.fw_device_test_notes)) },
-                textStyle = Fw.Text,
-                maxLines = 4,
-            )
-            CopiedText(R.string.fw_device_test_preview, text ?: stringResource(R.string.fw_preparing_report))
-            CopiedText(R.string.fw_device_test_prompt, DeviceTestReport.ASSISTANT_PROMPT)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                FwButton(stringResource(R.string.fw_device_test_copy), {
-                    if (copyText(context, text.orEmpty())) copied = R.string.fw_device_test_copied
-                }, enabled = text != null)
-                FwButton(stringResource(R.string.fw_device_test_copy_ai), {
-                    if (copyText(context, DeviceTestReport.ASSISTANT_PROMPT + "\n\n" + text)) copied = R.string.fw_device_test_copied_ai
-                }, kind = FwButtonKind.Ghost, enabled = text != null)
-            }
-            copied?.let { message ->
-                Text(
-                    stringResource(message),
-                    style = Fw.Secondary,
-                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                FwField(
+                    value = typed,
+                    onValueChange = { typed = it },
+                    placeholder = stringResource(R.string.fw_account_name),
+                    modifier = Modifier.weight(1f),
+                    keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Done),
+                    drawn = 36.dp,
                 )
+
+                FwButton(stringResource(R.string.fw_use), use, kind = FwButtonKind.Ghost, enabled = name != null, small = true)
             }
         }
     }
 }
-
-/** One question of the device test report. Picking the chosen answer again takes it back. */
-@Composable
-private fun TestAnswerRow(@StringRes label: Int, answers: List<TestAnswer>, picked: String?, onPick: (String?) -> Unit) {
-    val question = stringResource(label)
-    FwSection(question) {
-        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            answers.forEach { answer ->
-                val name = stringResource(answer.label)
-                val on = answer.report == picked
-                FwChip(
-                    name,
-                    on,
-                    { onPick(if (on) null else answer.report) },
-                    Modifier.semantics {
-                        selected = on
-                        contentDescription = "$question, $name"
-                    },
-                )
-            }
-        }
-    }
-}
-
-/** A text as it will be copied. It takes focus, so a controller can scroll to it. */
-@Composable
-private fun CopiedText(@StringRes label: Int, text: String) {
-    val interaction = remember { MutableInteractionSource() }
-    FwSection(stringResource(label)) {
-        Text(
-            text,
-            style = Fw.Data,
-            modifier = Modifier
-                .fillMaxWidth()
-                .fwFocus(interaction, Fw.CardShape, lift = false)
-                .background(Fw.Stone, Fw.CardShape)
-                .border(1.dp, Fw.Rule, Fw.CardShape)
-                .focusable(interactionSource = interaction)
-                .padding(horizontal = 14.dp, vertical = 12.dp),
-        )
-    }
-}
-
-/** Settings, Troubleshooting: put back the Edit Mode layouts and keybinds the app saved before a launch. */
-@Composable
-private fun LayoutBackupSection(launcher: LauncherController) {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val gameFolder = launcher.gameFolder() ?: return
-    var backups by remember(gameFolder) { mutableStateOf<List<String>>(emptyList()) }
-    LaunchedEffect(gameFolder) {
-        backups = withContext(Dispatchers.IO) { LayoutBackup.list(context, gameFolder) }
-    }
-    var picking by remember { mutableStateOf(false) }
-    var confirming by remember { mutableStateOf<String?>(null) }
-    var result by remember { mutableStateOf<LayoutBackup.Restore?>(null) }
-    FwSection(stringResource(R.string.fw_layout_backups)) {
-        Text(stringResource(R.string.fw_layout_backups_explanation, LayoutBackup.KEEP), style = Fw.Secondary)
-        if (backups.isEmpty()) Text(stringResource(R.string.fw_layout_backups_none), style = Fw.Secondary)
-        FwButton(stringResource(R.string.fw_restore_last_backup), { confirming = backups.first() }, kind = FwButtonKind.Ghost, enabled = backups.isNotEmpty())
-        FwButton(stringResource(R.string.fw_restore_from), { picking = true }, kind = FwButtonKind.Ghost, enabled = backups.isNotEmpty())
-        when (result) {
-            LayoutBackup.Restore.DONE -> Text(stringResource(R.string.fw_restore_done), style = Fw.Secondary.copy(color = Fw.Brass))
-            LayoutBackup.Restore.GAME_RUNNING -> Text(stringResource(R.string.fw_restore_game_running), style = Fw.Secondary.copy(color = Fw.Warn))
-            LayoutBackup.Restore.MISSING -> Text(stringResource(R.string.fw_restore_failed), style = Fw.Secondary.copy(color = Fw.Warn))
-            null -> Unit
-        }
-    }
-    if (picking) {
-        FwDialog(
-            title = stringResource(R.string.fw_restore_from),
-            message = stringResource(R.string.fw_restore_pick),
-            confirm = stringResource(R.string.fw_close),
-            onConfirm = { picking = false },
-            onDismiss = { picking = false },
-            dismiss = null,
-        ) {
-            Column {
-                backups.forEach { name ->
-                    FwButton(LayoutBackup.label(name), {
-                        picking = false
-                        confirming = name
-                    }, kind = FwButtonKind.Ghost, modifier = Modifier.fillMaxWidth())
-                }
-            }
-        }
-    }
-    confirming?.let { name ->
-        FwDialog(
-            title = stringResource(R.string.fw_restore_backup_title, LayoutBackup.label(name)),
-            message = stringResource(R.string.fw_restore_backup_message),
-            confirm = stringResource(R.string.fw_restore),
-            onConfirm = {
-                confirming = null
-                scope.launch {
-                    result = withContext(Dispatchers.IO) { runCatching { LayoutBackup.restore(context, gameFolder, name) }.getOrDefault(LayoutBackup.Restore.MISSING) }
-                    backups = withContext(Dispatchers.IO) { LayoutBackup.list(context, gameFolder) }
-                }
-            },
-            onDismiss = { confirming = null },
-            destructive = true,
-        )
-    }
-}
-
-/** Settings, Frame generation: on or off, the engine, and for LSFG the player's own Lossless.dll. */
-@Composable
-private fun FrameGenerationSection(gpu: GpuProfile) {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    var hasDll by remember { mutableStateOf(FrameGeneration.hasDll(context)) }
-    var enabled by remember { mutableStateOf(FrameGeneration.isEnabled(context)) }
-    var engine by remember { mutableStateOf(FrameGeneration.engine(context)) }
-    var message by remember { mutableStateOf<String?>(null) }
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri == null) return@rememberLauncherForActivityResult
-        scope.launch {
-            val result = withContext(Dispatchers.IO) {
-                runCatching { context.contentResolver.openInputStream(uri) }.getOrNull()
-                    ?.let { FrameGeneration.import(context, it) } ?: FrameGeneration.ImportResult.FAILED
-            }
-            message = when (result) {
-                FrameGeneration.ImportResult.OK -> null
-                FrameGeneration.ImportResult.NOT_A_DLL -> context.getString(R.string.fw_lossless_invalid)
-                FrameGeneration.ImportResult.NO_SHADERS -> context.getString(R.string.fw_lossless_no_shaders)
-                FrameGeneration.ImportResult.FAILED -> context.getString(R.string.fw_lossless_read_failed)
-            }
-            hasDll = FrameGeneration.hasDll(context)
-            enabled = FrameGeneration.isEnabled(context)
-        }
-    }
-    FwSection(stringResource(R.string.fw_frame_generation)) {
-        FwSegmented(listOf(stringResource(R.string.fw_on), stringResource(R.string.fw_off)), if (enabled) 0 else 1, {
-            enabled = it == 0
-            FrameGeneration.setEnabled(context, enabled)
-        }, Modifier.fillMaxWidth())
-
-        if (showsNotSnapdragonNotice(gpu, "${DebugReport.soc} ${android.os.Build.HARDWARE}")) {
-            Text(stringResource(R.string.fw_frame_generation_not_snapdragon), style = Fw.Secondary.copy(color = Fw.Warn))
-        }
-
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            FrameGenEngine.entries.forEach { option ->
-                FwRow(selected = engine == option, compact = true, onClick = {
-                    FrameGeneration.setEngine(context, option)
-                    engine = option
-                }) {
-                    Column(Modifier.weight(1f)) {
-                        Text(option.label, style = Fw.Text)
-                        Text(stringResource(if (option == FrameGenEngine.LSFG) R.string.fw_frame_gen_lsfg_line else R.string.fw_frame_gen_free_line), style = Fw.Secondary)
-                    }
-                    if (engine == option) Text(stringResource(R.string.fw_selected), style = Fw.Data.copy(color = Fw.Brass))
-                }
-            }
-        }
-        if (engine != FrameGenEngine.LSFG) return@FwSection
-
-        Text(stringResource(R.string.fw_frame_generation_explanation), style = Fw.Secondary)
-        if (hasDll) {
-            val usable = remember(hasDll, message) { FrameGeneration.hasShaders(context) }
-            if (usable) {
-                Text(stringResource(R.string.fw_lossless_dll_added_a_change_applies_the), style = Fw.Data)
-            } else {
-                Text(stringResource(R.string.fw_frame_generation_missing_shaders), style = Fw.Secondary.copy(color = Fw.Warn))
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                FwButton(stringResource(R.string.fw_choose_another_file), { picker.launch(arrayOf("*/*")) }, kind = FwButtonKind.Ghost)
-                FwButton(stringResource(R.string.fw_remove), {
-                    FrameGeneration.remove(context)
-                    hasDll = false
-                    enabled = FrameGeneration.isEnabled(context)
-                }, kind = FwButtonKind.Ghost)
-            }
-        } else {
-            FwButton(stringResource(R.string.fw_choose_lossless_dll), { picker.launch(arrayOf("*/*")) }, kind = FwButtonKind.Ghost)
-        }
-        message?.let { Text(it, style = Fw.Secondary.copy(color = Fw.Warn)) }
-    }
-}
-
-@Composable
-private fun BatterySaverSection() {
-    val context = LocalContext.current
-    var on by remember { mutableStateOf(TouchSettings.batterySaver(context)) }
-    var seconds by remember { mutableStateOf(TouchSettings.idleSeconds(context)) }
-    var thermal by remember { mutableStateOf(TouchSettings.thermalProtection(context)) }
-    fun change(next: Boolean) {
-        on = next
-        TouchSettings.setBatterySaver(context, next)
-    }
-    fun changeThermal(next: Boolean) {
-        thermal = next
-        TouchSettings.setThermalProtection(context, next)
-    }
-    FwSection(stringResource(R.string.fw_battery)) {
-        Text(stringResource(R.string.fw_battery_saver_hint), style = Fw.Secondary)
-        FwSettingRow(title = stringResource(R.string.fw_battery_saver), onClick = { change(!on) }) {
-            FwSwitch(on, { change(it) }, enabled = true)
-        }
-        FwSettingRow(title = stringResource(R.string.fw_battery_idle_after), modifier = if (on) Modifier else Modifier.alpha(0.4f)) {
-            FwSlider(
-                value = seconds.toFloat(),
-                range = TouchSettings.IDLE_SECONDS_STEP.toFloat()..TouchSettings.IDLE_SECONDS_MAX.toFloat(),
-                step = TouchSettings.IDLE_SECONDS_STEP.toFloat(),
-                onChange = { raw ->
-                    val next = (raw / TouchSettings.IDLE_SECONDS_STEP).roundToInt() * TouchSettings.IDLE_SECONDS_STEP
-                    if (next == seconds) return@FwSlider
-                    seconds = next
-                    TouchSettings.setIdleSeconds(context, next)
-                },
-                valueLabel = stringResource(R.string.fw_battery_seconds, seconds),
-                modifier = Modifier.width(200.dp),
-            )
-        }
-        FwSettingRow(
-            title = stringResource(R.string.fw_thermal_protection),
-            subtitle = stringResource(R.string.fw_thermal_protection_hint),
-            onClick = { changeThermal(!thermal) },
-        ) {
-            FwSwitch(thermal, { changeThermal(it) }, enabled = true)
-        }
-    }
-}
-
-/** Settings, Physical keyboard: type Korean, Japanese or Chinese on a Bluetooth or USB keyboard (#101). */
-@Composable
-private fun PhysicalKeyboardSection() {
-    val context = LocalContext.current
-    var enabled by remember { mutableStateOf(KeyboardAppTyping.isEnabled(context)) }
-    FwSection(stringResource(R.string.fw_physical_keyboard)) {
-        Text(stringResource(R.string.fw_physical_keyboard_through_keyboard_app), style = Fw.Text)
-        Text(stringResource(R.string.fw_physical_keyboard_through_keyboard_app_explanation), style = Fw.Secondary)
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            listOf(true to stringResource(R.string.fw_on), false to stringResource(R.string.fw_off)).forEach { (value, label) ->
-                FwRow(selected = enabled == value, onClick = {
-                    KeyboardAppTyping.setEnabled(context, value)
-                    enabled = value
-                }) {
-                    Text(label, style = Fw.Text, modifier = Modifier.weight(1f))
-                    if (enabled == value) Text(stringResource(R.string.fw_selected), style = Fw.Data.copy(color = Fw.Brass))
-                }
-            }
-        }
-    }
-}
-
-/** Settings, Controls: back paddles on a handheld copy a pad button (#102). */
-@Composable
-private fun PaddlesSection() {
-    val context = LocalContext.current
-    var left by remember { mutableStateOf(ControllerPaddles.get(context, false)) }
-    var right by remember { mutableStateOf(ControllerPaddles.get(context, true)) }
-    val choices = ControllerPaddles.CHOICES
-    // Same order as CHOICES.
-    val labels = listOf(stringResource(R.string.fw_paddle_off), "A", "B", "X", "Y", "LB", "RB", "L3", "R3", "View", "Menu")
-    fun cycle(rightPaddle: Boolean, current: Int): Int {
-        val next = choices[(choices.indexOf(current) + 1) % choices.size]
-        ControllerPaddles.set(context, rightPaddle, next)
-        return next
-    }
-    FwSection(stringResource(R.string.fw_paddles)) {
-        Text(stringResource(R.string.fw_paddles_explanation), style = Fw.Secondary)
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            FwRow(selected = false, onClick = { left = cycle(false, left) }) {
-                Text(stringResource(R.string.fw_paddle_left), style = Fw.Text, modifier = Modifier.weight(1f))
-                Text(labels[choices.indexOf(left).coerceAtLeast(0)], style = Fw.Data)
-            }
-            FwRow(selected = false, onClick = { right = cycle(true, right) }) {
-                Text(stringResource(R.string.fw_paddle_right), style = Fw.Text, modifier = Modifier.weight(1f))
-                Text(labels[choices.indexOf(right).coerceAtLeast(0)], style = Fw.Data)
-            }
-        }
-    }
-}
-
-/** Settings, Controls: the same UI mode as the in-game quick menu. */
-@Composable
-private fun ControlsSection() {
-    val context = LocalContext.current
-    var mode by remember { mutableStateOf(TouchSettings.uiMode(context)) }
-    FwSection(stringResource(R.string.fw_controls)) {
-        Text(stringResource(R.string.fw_controls_hint), style = Fw.Secondary)
-        FwSegmented(
-            options = UiMode.entries.map { stringResource(UiModeLabels.getValue(it)) },
-            selected = UiMode.entries.indexOf(mode),
-            onSelect = { index -> mode = UiMode.entries[index].also { TouchSettings.setUiMode(context, it) } },
-            modifier = Modifier.fillMaxWidth(),
-        )
-    }
-}
-
-private class TouchRow(val option: TouchOption, @StringRes val label: Int, val parent: TouchOption? = null)
-
-private val APP_TOUCH_ROWS = listOf(
-    TouchRow(TouchOption.STICK, R.string.fw_touch_stick),
-    TouchRow(TouchOption.STICK_AUTORUN, R.string.fw_touch_stick_autorun, TouchOption.STICK),
-    TouchRow(TouchOption.STICK_LOCK, R.string.fw_touch_stick_lock, TouchOption.STICK),
-    TouchRow(TouchOption.KEY_BUTTONS, R.string.fw_touch_key_buttons),
-    TouchRow(TouchOption.MOD_LATCH, R.string.fw_touch_mod_latch),
-    TouchRow(TouchOption.MIC, R.string.fw_touch_mic),
-    TouchRow(TouchOption.TWO_FINGER_TURN, R.string.fw_touch_two_finger_turn),
-    TouchRow(TouchOption.KB_SWIPE, R.string.fw_touch_kb_swipe),
-    TouchRow(TouchOption.HAPTICS, R.string.fw_touch_haptics),
-    TouchRow(TouchOption.PAD_HANDOFF, R.string.fw_touch_pad_handoff),
-)
-
-// Owned or shared by the in-game hub: listed read-only, with the value the app read back from the game.
-private val ADDON_TOUCH_ROWS = listOf(
-    TouchRow(TouchOption.WHEEL, R.string.fw_touch_wheel),
-    TouchRow(TouchOption.WHEEL_FOLD, R.string.fw_touch_wheel_fold, TouchOption.WHEEL),
-    TouchRow(TouchOption.WHEEL_ROW3_HIDE, R.string.fw_touch_wheel_row3_hide, TouchOption.WHEEL),
-    TouchRow(TouchOption.WHEEL_EMPTY_FADE, R.string.fw_touch_wheel_empty_fade, TouchOption.WHEEL),
-    TouchRow(TouchOption.QUICK_BUTTONS, R.string.fw_touch_quick_buttons),
-    TouchRow(TouchOption.PET_CLUSTER, R.string.fw_touch_pet_cluster),
-    TouchRow(TouchOption.CAST_ON_DOWN, R.string.fw_touch_cast_on_down),
-    TouchRow(TouchOption.DOCK_LEFT, R.string.fw_touch_dock_left),
-    TouchRow(TouchOption.ONE_WINDOW, R.string.fw_touch_one_window, TouchOption.DOCK_LEFT),
-    TouchRow(TouchOption.WINDOW_SCALE, R.string.fw_touch_window_scale, TouchOption.DOCK_LEFT),
-    TouchRow(TouchOption.DIM, R.string.fw_touch_dim, TouchOption.DOCK_LEFT),
-    TouchRow(TouchOption.DIM_ALPHA, R.string.fw_touch_dim_alpha, TouchOption.DIM),
-    TouchRow(TouchOption.BIG_CLOSE, R.string.fw_touch_big_close, TouchOption.DOCK_LEFT),
-    TouchRow(TouchOption.WIN_CHARACTER, R.string.fw_touch_win_character, TouchOption.DOCK_LEFT),
-    TouchRow(TouchOption.WIN_SPELLS, R.string.fw_touch_win_spells, TouchOption.DOCK_LEFT),
-    TouchRow(TouchOption.WIN_MAP, R.string.fw_touch_win_map, TouchOption.DOCK_LEFT),
-    TouchRow(TouchOption.WIN_SOCIAL, R.string.fw_touch_win_social, TouchOption.DOCK_LEFT),
-    TouchRow(TouchOption.WIN_GROUP, R.string.fw_touch_win_group, TouchOption.DOCK_LEFT),
-    TouchRow(TouchOption.WIN_COLLECTIONS, R.string.fw_touch_win_collections, TouchOption.DOCK_LEFT),
-    TouchRow(TouchOption.WIN_NPC, R.string.fw_touch_win_npc, TouchOption.DOCK_LEFT),
-    TouchRow(TouchOption.WIN_BANK, R.string.fw_touch_win_bank, TouchOption.DOCK_LEFT),
-    TouchRow(TouchOption.WIN_MENUS, R.string.fw_touch_win_menus, TouchOption.DOCK_LEFT),
-    TouchRow(TouchOption.WIN_OTHER, R.string.fw_touch_win_other, TouchOption.DOCK_LEFT),
-    TouchRow(TouchOption.WIN_SIDE_FIT, R.string.fw_touch_win_side_fit, TouchOption.DOCK_LEFT),
-    TouchRow(TouchOption.ITEM_MENU, R.string.fw_touch_item_menu),
-    TouchRow(TouchOption.BAGS, R.string.fw_touch_bags),
-    TouchRow(TouchOption.COMBINED_BAGS, R.string.fw_touch_combined_bags, TouchOption.BAGS),
-    TouchRow(TouchOption.BAG_SCALE, R.string.fw_touch_bag_scale, TouchOption.BAGS),
-    TouchRow(TouchOption.HUD, R.string.fw_touch_hud),
-    TouchRow(TouchOption.HUD_TRACKER, R.string.fw_touch_hud_tracker, TouchOption.HUD),
-    TouchRow(TouchOption.QUEST_BOX, R.string.fw_touch_quest_box, TouchOption.HUD_TRACKER),
-    TouchRow(TouchOption.HUD_MINIMAP, R.string.fw_touch_hud_minimap, TouchOption.HUD),
-    TouchRow(TouchOption.HUD_BUFFS, R.string.fw_touch_hud_buffs, TouchOption.HUD),
-    TouchRow(TouchOption.HUD_CHAT, R.string.fw_touch_hud_chat, TouchOption.HUD),
-    TouchRow(TouchOption.HUD_MICRO_MENU, R.string.fw_touch_hud_micro_menu, TouchOption.HUD),
-    TouchRow(TouchOption.HUD_HIDE_BARS, R.string.fw_touch_hud_hide_bars),
-    TouchRow(TouchOption.HUD_UNIT_FRAMES, R.string.fw_touch_hud_unit_frames),
-    TouchRow(TouchOption.CHAT_PREVIEW, R.string.fw_touch_chat_preview),
-    TouchRow(TouchOption.CHAT_PREVIEW_LINES, R.string.fw_touch_chat_preview_lines, TouchOption.CHAT_PREVIEW),
-    TouchRow(TouchOption.TOUCH_STYLE, R.string.fw_touch_touch_style),
-    TouchRow(TouchOption.PAD_STYLE, R.string.fw_touch_pad_style),
-    TouchRow(TouchOption.FEEL_TARGETING, R.string.fw_touch_feel_targeting),
-    TouchRow(TouchOption.FEEL_CAMERA, R.string.fw_touch_feel_camera),
-    TouchRow(TouchOption.AUTO_LOOT, R.string.fw_touch_auto_loot),
-    TouchRow(TouchOption.BIG_NAMEPLATES, R.string.fw_touch_big_nameplates),
-    TouchRow(TouchOption.HIDE_TUTORIALS, R.string.fw_touch_hide_tutorials),
-    TouchRow(TouchOption.BEACON, R.string.fw_touch_beacon),
-)
-
-private val TOUCH_PARENTS = (APP_TOUCH_ROWS + ADDON_TOUCH_ROWS).associate { it.option to it.parent }
-
-@Composable
-private fun TouchControlsPage(onClose: () -> Unit) {
-    val context = LocalContext.current
-    val values = remember { mutableStateMapOf<TouchOption, Any>().apply { TouchOption.entries.forEach { put(it, readTouch(context, it)) } } }
-    fun on(option: TouchOption) = values[option] == true
-    fun active(option: TouchOption): Boolean = (option.side == TouchSide.OVERLAY || on(TouchOption.ADDON_UI)) && (TOUCH_PARENTS[option]?.let { on(it) && active(it) } ?: true)
-    fun change(option: TouchOption, value: Any) {
-        TouchSettings.set(context, option, value)
-        values[option] = value
-    }
-    fun valueOf(option: TouchOption) = values.getValue(option)
-    val addonOn = on(TouchOption.ADDON_UI)
-    Column(Modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxWidth().height(52.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            SettingsBackButton(onClose)
-            Text(
-                stringResource(R.string.fw_touch_controls),
-                style = Fw.Title.copy(fontSize = 18.sp),
-                modifier = Modifier.weight(1f),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(stringResource(R.string.fw_settings_controls_path), style = Fw.Data, modifier = Modifier.padding(end = 12.dp))
-        }
-        Box(Modifier.fillMaxWidth().height(1.dp).background(Fw.Rule))
-        Column(
-            Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            Text(stringResource(R.string.fw_touch_controls_hint), style = Fw.Secondary)
-            Box(
-                Modifier
-                    .fillMaxWidth()
-                    .background(Fw.Selected, Fw.CardShape)
-                    .border(1.dp, Fw.SelectedLine, Fw.CardShape)
-                    .padding(horizontal = 12.dp),
-            ) {
-                FwSettingRow(
-                    title = stringResource(R.string.fw_touch_addon_ui),
-                    onClick = { change(TouchOption.ADDON_UI, !addonOn) },
-                ) {
-                    FwSwitch(addonOn, { change(TouchOption.ADDON_UI, it) }, enabled = true)
-                }
-            }
-            TouchGroupCard(R.string.fw_touch_group_overlay, APP_TOUCH_ROWS, { valueOf(it) }, { active(it) }, { option, value -> change(option, value) })
-            AddonSettingsAccordion(ADDON_TOUCH_ROWS, { valueOf(it) }, { active(it) })
-        }
-    }
-}
-
-@Composable
-private fun TouchGroupCard(
-    title: Int,
-    rows: List<TouchRow>,
-    valueOf: (TouchOption) -> Any,
-    active: (TouchOption) -> Boolean,
-    onChange: (TouchOption, Any) -> Unit,
-) {
-    Column(TouchCard) {
-        Text(stringResource(title).uppercase(), style = Fw.Label, modifier = Modifier.padding(vertical = 4.dp))
-        rows.forEach { row ->
-            val option = row.option
-            TouchSettingLine(row, valueOf(option), active(option)) { onChange(option, it) }
-            if (option == TouchOption.STICK) {
-                TouchScaleRow(R.string.fw_touch_stick_size, listOf("stick"), active(option))
-                StickDeadzoneRow(active(option))
-            }
-            if (option == TouchOption.KEY_BUTTONS) TouchScaleRow(R.string.fw_touch_key_size, TouchLayoutStore.KEY_IDS, active(option))
-        }
-    }
-}
-
-@Composable
-private fun AddonSettingsAccordion(rows: List<TouchRow>, valueOf: (TouchOption) -> Any, active: (TouchOption) -> Boolean) {
-    var open by rememberSaveable { mutableStateOf(false) }
-    Column(TouchCard) {
-        FwSettingRow(title = stringResource(R.string.fw_touch_addon_settings), subtitle = stringResource(R.string.fw_touch_change_in_game), onClick = { open = !open }) {
-            Icon(if (open) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown, contentDescription = null, tint = Fw.Ash)
-        }
-        if (open) rows.forEach { row -> TouchSettingLine(row, valueOf(row.option), active(row.option)) {} }
-    }
-}
-
-private val TouchCard = Modifier
-    .fillMaxWidth()
-    .background(Color(0xFF132029), Fw.CardShape)
-    .border(1.dp, Color(0xFF1C2B36), Fw.CardShape)
-    .padding(horizontal = 12.dp, vertical = 6.dp)
-
-private fun readTouch(context: Context, option: TouchOption): Any = if (option.default is Boolean) TouchSettings.bool(context, option) else TouchSettings.float(context, option)
-
-private fun touchDepth(option: TouchOption): Int {
-    var depth = 0
-    var parent = TOUCH_PARENTS[option]
-    while (parent != null) {
-        depth++
-        parent = TOUCH_PARENTS[parent]
-    }
-    return depth
-}
-
-/** Depth 1 starts 10dp in. Depth 2+ starts at 12dp per level, so a grandchild is 24dp. */
-@Composable
-private fun TouchIndent(depth: Int, active: Boolean, content: @Composable () -> Unit) {
-    val dim = if (active) Modifier else Modifier.alpha(0.4f)
-    if (depth <= 0) {
-        Box(dim.fillMaxWidth()) { content() }
-        return
-    }
-    val lead = if (depth >= 2) (12 * depth).dp else 10.dp
-    Box(
-        dim
-            .fillMaxWidth()
-            .drawBehind {
-                val x = lead.toPx()
-                val w = 2.dp.toPx()
-                drawRect(color = Fw.Rule, topLeft = Offset(x, 0f), size = Size(w, size.height))
-            }
-            .padding(start = lead + 2.dp + 12.dp),
-    ) { content() }
-}
-
-@Composable
-private fun TouchSettingLine(row: TouchRow, value: Any, active: Boolean, onChange: (Any) -> Unit) {
-    TouchIndent(touchDepth(row.option), active) {
-        // The in-game hub owns or shares these; the no-op click only lets a controller's focus walk the list.
-        if (row.option.side == TouchSide.ADDON) {
-            val shown = if (value is Boolean) stringResource(if (value) R.string.fw_on else R.string.fw_off) else touchSliderLabel(row.option, value as Float)
-            FwSettingRow(title = stringResource(row.label), onClick = {}) { Text(shown, style = Fw.Data) }
-        } else if (value is Boolean) {
-            // Dimmed rows stay clickable. FwSettingRow.enabled would swallow the click.
-            FwSettingRow(title = stringResource(row.label), onClick = { onChange(!value) }) {
-                FwSwitch(value, { onChange(it) }, enabled = true)
-            }
-        } else {
-            val option = row.option
-            val number = value as Float
-            FwSettingRow(title = stringResource(row.label)) {
-                FwSlider(
-                    value = number,
-                    range = option.min..option.max,
-                    step = option.step,
-                    onChange = { raw ->
-                        val next = snapStep(raw, option.min, option.max, option.step)
-                        if (next != number) onChange(next)
-                    },
-                    valueLabel = touchSliderLabel(option, number),
-                    modifier = Modifier.width(200.dp),
-                )
-            }
-        }
-    }
-}
-
-private fun snapStep(raw: Float, min: Float, max: Float, step: Float): Float {
-    val clamped = raw.coerceIn(min, max)
-    if (step <= 0f) return clamped
-    return ((clamped / step).roundToInt() * step).coerceIn(min, max)
-}
-
-private fun touchSliderLabel(option: TouchOption, value: Float): String = when (option) {
-    TouchOption.BAG_SCALE -> "%.2f×".format(Locale.US, value)
-    TouchOption.WINDOW_SCALE, TouchOption.DIM_ALPHA -> "${(value * 100).roundToInt()}%"
-    TouchOption.CHAT_PREVIEW_LINES -> "${value.roundToInt()}"
-    else -> if (option.step >= 1f) "${value.roundToInt()}" else "%.2f".format(Locale.US, value)
-}
-
-/** Size of an Android-owned control, kept in the touch layout. Several ids share one row (both key buttons). */
-@Composable
-private fun TouchScaleRow(@StringRes label: Int, ids: List<String>, enabled: Boolean) {
-    val context = LocalContext.current
-    var scale by remember { mutableStateOf(TouchLayoutStore.scaleOf(context, ids.first())) }
-    val range = TouchLayoutStore.scaleRange(ids.first())
-    fun apply(raw: Float) {
-        val next = ((raw.coerceIn(range.start, range.endInclusive) * 20).roundToInt() / 20f).coerceIn(range.start, range.endInclusive)
-        if (next == scale) return
-        scale = next
-        ids.forEach { TouchLayoutStore.setScale(context, it, next) }
-    }
-    FwSettingRow(title = stringResource(label), modifier = if (enabled) Modifier else Modifier.alpha(0.4f)) {
-        FwSlider(
-            value = scale,
-            range = range,
-            step = 0.05f,
-            onChange = { apply(it) },
-            valueLabel = "%.2f×".format(Locale.US, scale),
-            modifier = Modifier.width(200.dp),
-        )
-    }
-}
-
-/** Stick dead zone in whole percent; the overlay reads it when the game starts. */
-@Composable
-private fun StickDeadzoneRow(enabled: Boolean) {
-    val context = LocalContext.current
-    var percent by remember { mutableStateOf((TouchSettings.stickDeadzone(context) * 100).roundToInt()) }
-    FwSettingRow(title = stringResource(R.string.fw_touch_stick_deadzone), modifier = if (enabled) Modifier else Modifier.alpha(0.4f)) {
-        FwSlider(
-            value = percent.toFloat(),
-            range = 0f..TouchSpec.STICK_DEADZONE_MAX * 100,
-            step = 1f,
-            onChange = { raw ->
-                val next = raw.roundToInt()
-                if (next == percent) return@FwSlider
-                percent = next
-                TouchSettings.setStickDeadzone(context, next / 100f)
-            },
-            valueLabel = "$percent%",
-            modifier = Modifier.width(200.dp),
-        )
-    }
-}
-
-@Composable
-private fun presetTitle(preset: GraphicsPreset): String = stringResource(
-    when (preset) {
-        GraphicsPreset.MINIMUM -> R.string.fw_preset_minimum
-        GraphicsPreset.LOW -> R.string.fw_preset_low
-        GraphicsPreset.MEDIUM -> R.string.fw_preset_medium
-    },
-)
-
-@Composable
-private fun presetDescription(preset: GraphicsPreset): String = stringResource(
-    when (preset) {
-        GraphicsPreset.MINIMUM -> R.string.fw_preset_minimum_desc
-        GraphicsPreset.LOW -> R.string.fw_preset_low_desc
-        GraphicsPreset.MEDIUM -> R.string.fw_preset_medium_desc
-    },
-)
-
-/** [GameGraphicsPresets.overriddenByAddon]; null until the files are read, so the dialog opens at its final height. */
-@Composable
-internal fun presetOverridden(gameFolder: File?): Boolean? =
-    produceState<Boolean?>(null, gameFolder) { value = withContext(Dispatchers.IO) { GameGraphicsPresets.overriddenByAddon(gameFolder) } }.value
-
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-internal fun GraphicsPresetDialog(
-    gpu: GpuProfile,
-    confirmLabel: String,
-    dismissLabel: String,
-    onApply: (GraphicsPreset) -> Unit,
-    onDismiss: () -> Unit,
-    /** The dismiss button's own action; closing the dialog any other way is always [onDismiss]. */
-    onSkip: () -> Unit = onDismiss,
-    message: String? = null,
-    /** Says so in place of [message]; a short screen has no room for both. */
-    overridden: Boolean = false,
-) {
-    val context = LocalContext.current
-    val recommended = remember(gpu) { GameGraphicsPresets.recommended(gpu, DeviceMemory.totalBytes(context)) }
-    var selected by remember(recommended) { mutableStateOf(recommended) }
-    val selectedRow = remember { BringIntoViewRequester() }
-    LaunchedEffect(selected) {
-        // Only a small screen or a large font scrolls. Before the first layout there is nothing to scroll yet.
-        withFrameNanos {}
-        selectedRow.bringIntoView()
-    }
-    FwDialog(
-        title = stringResource(R.string.fw_preset_dialog_title),
-        message = message.takeUnless { overridden },
-        confirm = confirmLabel,
-        onConfirm = { onApply(selected) },
-        onDismiss = onDismiss,
-        dismiss = dismissLabel,
-        onDismissButton = onSkip,
-        wide = true,
-    ) {
-        if (overridden) Text(stringResource(R.string.fw_preset_overridden), style = Fw.Secondary.copy(color = Fw.Warn))
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            GraphicsPreset.entries.forEach { preset ->
-                val shown = if (preset == selected) Modifier.bringIntoViewRequester(selectedRow) else Modifier
-                FwRow(selected = preset == selected, onClick = { selected = preset }, modifier = shown, compact = true) {
-                    Column(Modifier.weight(1f)) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(presetTitle(preset), style = Fw.Text.copy(fontWeight = FontWeight(500), lineHeight = 18.sp), modifier = Modifier.alignByBaseline())
-                            if (preset == recommended) {
-                                Text(stringResource(R.string.fw_preset_recommended), style = Fw.Data.copy(fontSize = 11.sp), modifier = Modifier.alignByBaseline())
-                            }
-                        }
-                        Text(presetDescription(preset), style = Fw.Secondary.copy(fontSize = 12.sp, lineHeight = 16.sp))
-                    }
-                    // Always takes its place, so selecting a row moves nothing.
-                    val check = if (preset == selected) Fw.Brass else Color.Transparent
-                    Icon(Icons.Filled.Check, contentDescription = null, tint = check, modifier = Modifier.size(18.dp))
-                }
-            }
-        }
-    }
-}
-
-/** Reads the game's own value again after every change, so a preset or a pick inside the game shows too; any other scale selects none. */
-@Composable
-private fun RenderScaleRow(launcher: LauncherController, changes: Int, onDone: (GameGraphicsPresets.Result) -> Unit) {
-    val context = LocalContext.current
-    val root = launcher.gamePath.takeIf { it.isNotBlank() }?.let(::File) ?: return
-    val product = launcher.files.product ?: return
-    val scale by produceState<Float?>(null, root, product, changes) { value = withContext(Dispatchers.IO) { GameGraphicsPresets.renderScale(context, root, product) } }
-
-    Text(stringResource(R.string.fw_render_scale), style = Fw.Text.copy(fontWeight = FontWeight(500)))
-    FwSegmented(
-        options = GameGraphicsPresets.RENDER_SCALES.map { "${(it * 100).roundToInt()}%" },
-        selected = GameGraphicsPresets.RENDER_SCALES.indexOf(scale),
-        onSelect = { launcher.applyRenderScale(GameGraphicsPresets.RENDER_SCALES[it], onDone) },
-        modifier = Modifier.fillMaxWidth(),
-    )
-}
-
-@Composable
-private fun GamePresetSection(launcher: LauncherController) {
-    val context = LocalContext.current
-    var showDialog by remember { mutableStateOf(false) }
-    var appliedPreset by remember { mutableStateOf(GameGraphicsPresets.lastApplied(context)) }
-    var result by remember { mutableStateOf<GameGraphicsPresets.Result?>(null) }
-    var changes by remember { mutableIntStateOf(0) }
-    var appliedText by remember { mutableIntStateOf(R.string.fw_preset_applied) }
-
-    FwSection(stringResource(R.string.fw_preset_section)) {
-        FwSettingRow(
-            title = stringResource(R.string.fw_preset_dialog_title),
-            subtitle = stringResource(R.string.fw_preset_settings_subtitle),
-            onClick = { showDialog = true },
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                appliedPreset?.let { Text(presetTitle(it), style = Fw.Data.copy(color = Fw.Bone)) }
-                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = Fw.Ash)
-            }
-        }
-
-        RenderScaleRow(launcher, changes) {
-            result = it
-            appliedText = R.string.fw_render_scale_applied
-            changes++
-        }
-
-        when (result) {
-            null -> Unit
-            GameGraphicsPresets.Result.FAILED -> Text(stringResource(R.string.fw_preset_failed), style = Fw.Secondary.copy(color = Fw.Warn))
-            else -> Text(stringResource(appliedText), style = Fw.Secondary.copy(color = Fw.Brass))
-        }
-    }
-
-    val overridden = if (showDialog) presetOverridden(launcher.gameFolder()) else null
-    if (overridden != null) {
-        GraphicsPresetDialog(
-            gpu = launcher.gpu,
-            confirmLabel = stringResource(R.string.fw_preset_apply),
-            dismissLabel = stringResource(R.string.fw_cancel),
-            onApply = { preset ->
-                showDialog = false
-                launcher.applyGraphicsPreset(preset) {
-                    result = it
-                    appliedText = R.string.fw_preset_applied
-                    changes++
-                    appliedPreset = GameGraphicsPresets.lastApplied(context)
-                }
-            },
-            onDismiss = { showDialog = false },
-            overridden = overridden,
-        )
-    }
-}
-
-/** Settings, Resolution: the game's screen size, from the device profile or picked here. */
-@Composable
-private fun ResolutionSection(launcher: LauncherController) {
-    val context = LocalContext.current
-    var current by remember { mutableStateOf(RenderSizes.selected) }
-    FwSection(stringResource(R.string.fw_resolution)) {
-        Text(stringResource(R.string.fw_the_size_the_game_runs_at_higher), style = Fw.Secondary)
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            RenderSize.entries.forEach { r ->
-                val result = remember(r) { fitScreenSizeToWindow(context, launcher.gpu.screenSize, r) }
-                FwRow(selected = r == current, onClick = {
-                    RenderSizes.save(context, r)
-                    current = r
-                }) {
-                    Text(if (r == RenderSize.AUTO) stringResource(R.string.fw_automatic_for_this_device) else r.label, style = Fw.Text, modifier = Modifier.weight(1f))
-                    Text(result, style = Fw.Data.copy(color = Fw.Ash))
-                    if (r == current) Text(stringResource(R.string.fw_selected), style = Fw.Data.copy(color = Fw.Brass))
-                }
-            }
-        }
-    }
-}
-
-/**
- * The drivers on disk, read in one go. Not a data class: every read counts as a change, also when only a receipt or an
- * unusable driver differs.
- */
-private class InstalledDrivers(val usable: List<GraphicsDrivers.Driver>, val unusable: List<GraphicsDrivers.Driver>, val receipts: Map<String, String>)
-
-@Volatile
-private var cachedInstalledDrivers: Pair<String, InstalledDrivers>? = null
-
-private fun readInstalledDrivers(context: Context, gpu: GpuProfile): InstalledDrivers {
-    val dir = GraphicsDrivers.driversDir(context)
-    val usable = GraphicsDrivers.list(context, gpu)
-    val unusable = GraphicsDrivers.unusable(dir, gpu)
-    val receipts = (usable + unusable).filter { it.added }
-        .mapNotNull { d -> TurnipCatalog.installed(dir, d.name)?.let { d.name to it } }.toMap()
-    return InstalledDrivers(usable, unusable, receipts)
-}
-
-@Composable
-private fun WrapperAndDriverSection(launcher: LauncherController) {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val gpu = launcher.gpu
-    val driversDir = remember { GraphicsDrivers.driversDir(context) }
-    val cacheKey = remember(driversDir, gpu) { "${driversDir.path}|${gpu.label}|${gpu.driver}" }
-    var wrapper by remember { mutableStateOf(WrapperSettings.chosen(context)) }
-    var installed by remember(cacheKey) {
-        mutableStateOf(cachedInstalledDrivers?.takeIf { it.first == cacheKey }?.second)
-    }
-    val drivers = installed?.usable.orEmpty()
-    val unusable = installed?.unusable.orEmpty()
-    // Installed catalog downloads, by driver ID.
-    val receipts = installed?.receipts.orEmpty()
-    val refreshLock = remember { Mutex() }
-    var savedDriver by remember { mutableStateOf(GraphicsDrivers.chosen(context)) }
-    val current = if (installed == null) savedDriver else savedDriver?.takeIf { name -> drivers.any { it.name == name } }
-    // The same resolution a launch uses. Advanced options don't change the driver or wrapper.
-    val automatic = remember(installed) { resolveGraphics(context, gpu, null, GraphicsWrapper.AUTO) }
-    val next = remember(installed, current, wrapper) { resolveGraphics(context, gpu, current, wrapper) }
-    var message by remember { mutableStateOf<String?>(null) }
-    val pageSize = remember { DriverDevice.current().pageSize }
-    val optional = remember(gpu, pageSize) { TurnipCatalog.options(gpu, pageSize) }
-    var download by remember { mutableStateOf<TurnipCatalog.Build?>(null) }
-    var installing by remember { mutableStateOf<String?>(null) }
-    var removing by remember { mutableStateOf<String?>(null) }
-    var pendingDriver by rememberSaveable { mutableStateOf<String?>(null) }
-
-    // Call after every import, download and removal. They can overlap, so the reads take turns: the last one to finish
-    // also started last, and an older read can't replace a newer one.
-    suspend fun refreshDrivers() = refreshLock.withLock {
-        val loaded = withContext(Dispatchers.IO) { readInstalledDrivers(context, gpu) }
-        cachedInstalledDrivers = cacheKey to loaded
-        installed = loaded
-        savedDriver = GraphicsDrivers.chosen(context)
-    }
-
-    LaunchedEffect(cacheKey) { refreshDrivers() }
-
-    // An added driver runs as native code with the app's access, so picking one always asks first.
-    // By name, so the warning also shows when the dialog comes back before the list is read again.
-    fun isAdded(name: String?) = name != null && name !in GraphicsDrivers.BUILT_IN
-
-    fun requestDriver(name: String?, confirmed: Boolean = false) {
-        message = null
-        if (!confirmed && isAdded(name)) return run { pendingDriver = name }
-        if (WrapperSettings.chooseDriver(context, gpu, name, confirmed)) {
-            savedDriver = name
-        } else {
-            pendingDriver = name
-        }
-    }
-
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri == null) return@rememberLauncherForActivityResult
-        scope.launch {
-            val (result, name) = withContext(Dispatchers.IO) {
-                runCatching { context.contentResolver.openInputStream(uri) }.getOrNull()
-                    ?.let { GraphicsDrivers.import(context, it, gpu) } ?: (GraphicsDrivers.ImportResult.FAILED to null)
-            }
-            message = when (result) {
-                GraphicsDrivers.ImportResult.OK -> null
-                GraphicsDrivers.ImportResult.INCOMPATIBLE -> context.getString(R.string.fw_driver_incompatible)
-                GraphicsDrivers.ImportResult.NEEDS_NEWER_ANDROID -> context.getString(R.string.fw_selector_needs_newer_android)
-                GraphicsDrivers.ImportResult.WRONG_ARCHITECTURE -> context.getString(R.string.fw_selector_wrong_architecture)
-                GraphicsDrivers.ImportResult.WRONG_PAGE_SIZE -> context.getString(R.string.fw_selector_wrong_page_size)
-                GraphicsDrivers.ImportResult.NOT_A_DRIVER -> context.getString(R.string.fw_graphics_driver_invalid)
-                GraphicsDrivers.ImportResult.NAME_TAKEN -> context.getString(R.string.fw_graphics_driver_name_taken, name.orEmpty())
-                GraphicsDrivers.ImportResult.TOO_LARGE -> context.getString(R.string.fw_graphics_driver_too_large)
-                GraphicsDrivers.ImportResult.FAILED -> context.getString(R.string.fw_graphics_driver_read_failed)
-            }
-            refreshDrivers()
-            if (result == GraphicsDrivers.ImportResult.OK && name != null) {
-                message = context.getString(R.string.fw_driver_added, name)
-            }
-        }
-    }
-
-    download?.let { build ->
-        FwDialog(
-            title = driverTitle(build.name),
-            message = stringResource(R.string.fw_turnip_confirm, driverTitle(build.name), build.source),
-            confirm = stringResource(R.string.fw_turnip_download),
-            onConfirm = {
-                download = null
-                installing = build.name
-                message = null
-                scope.launch {
-                    try {
-                        val name = withContext(Dispatchers.IO) {
-                            TurnipCatalog.download(driversDir, gpu, build, pageSize)
-                        }
-                        refreshDrivers()
-                        message = if (name != null) context.getString(R.string.fw_driver_added, name)
-                            else context.getString(R.string.fw_turnip_failed)
-                    } finally {
-                        installing = null
-                    }
-                }
-            },
-            onDismiss = { download = null },
-        )
-    }
-
-    removing?.let { name ->
-        FwDialog(
-            title = stringResource(R.string.fw_selector_remove_title),
-            message = if (name == savedDriver) stringResource(R.string.fw_selector_remove_current, driverTitle(name)) else driverTitle(name),
-            confirm = stringResource(R.string.fw_remove),
-            destructive = true,
-            onConfirm = {
-                removing = null
-                message = null
-                scope.launch {
-                    withContext(Dispatchers.IO) { GraphicsDrivers.remove(context, name) }
-                    refreshDrivers()
-                }
-            },
-            onDismiss = { removing = null },
-        )
-    }
-
-    pendingDriver?.let { name ->
-        val experimental = WrapperSettings.needsWarning(gpu, name)
-        val warnings = listOfNotNull(
-            stringResource(R.string.fw_added_driver_warning).takeIf { isAdded(name) },
-            stringResource(R.string.fw_experimental_driver_warning).takeIf { experimental },
-        )
-        FwDialog(
-            title = stringResource(if (experimental) R.string.fw_experimental_driver_title else R.string.fw_added_driver_title, name),
-            message = warnings.joinToString("\n\n"),
-            confirm = stringResource(R.string.fw_enable_driver),
-            onConfirm = {
-                pendingDriver = null
-                requestDriver(name, confirmed = true)
-            },
-            onDismiss = { pendingDriver = null },
-        )
-    }
-
-    NextLaunchSection(gpu, next, automatic, wrapper, current)
-
-    FwSection(stringResource(R.string.fw_graphics_wrapper)) {
-        Text(stringResource(R.string.fw_selector_wrapper_about), style = Fw.Secondary)
-        FwSegmented(
-            options = GraphicsWrapper.entries.map { choice ->
-                stringResource(
-                    when (choice) {
-                        GraphicsWrapper.AUTO -> R.string.fw_wrapper_automatic
-                        GraphicsWrapper.STANDARD -> R.string.fw_wrapper_standard
-                        GraphicsWrapper.GAMENATIVE -> R.string.fw_wrapper_gamenative
-                    },
-                )
-            },
-            selected = GraphicsWrapper.entries.indexOf(wrapper),
-            onSelect = { index ->
-                wrapper = GraphicsWrapper.entries[index]
-                WrapperSettings.choose(context, wrapper)
-            },
-            modifier = Modifier.fillMaxWidth(),
-        )
-        Text(
-            when (wrapper) {
-                GraphicsWrapper.AUTO -> stringResource(R.string.fw_selector_wrapper_auto, wrapperTitle(automatic.wrapper))
-                GraphicsWrapper.STANDARD -> stringResource(R.string.fw_selector_wrapper_standard)
-                GraphicsWrapper.GAMENATIVE -> stringResource(R.string.fw_selector_wrapper_gamenative)
-            },
-            style = Fw.Secondary,
-        )
-        if (next.wrapper != automatic.wrapper) {
-            Text(stringResource(R.string.fw_selector_wrapper_caution), style = Fw.Secondary.copy(color = Fw.Warn))
-        }
-    }
-
-    FwSection(stringResource(R.string.fw_graphics_driver)) {
-        val explanation = when {
-            canUsePanVk(gpu) -> stringResource(R.string.fw_mali_driver)
-            gpu.isMali -> stringResource(R.string.fw_mali_unsupported, gpu.label)
-            else -> stringResource(R.string.fw_graphics_driver_explanation)
-        }
-        Text(explanation, style = Fw.Secondary)
-        driverCaution(gpu)?.let { Text(stringResource(it), style = Fw.Secondary.copy(color = Fw.Warn)) }
-        if (installed != null) {
-            savedDriver?.takeIf { it != current }?.let {
-                Text(stringResource(R.string.fw_selector_missing, driverTitle(it)), style = Fw.Secondary.copy(color = Fw.Warn))
-            }
-        }
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            DriverChoice(
-                title = stringResource(R.string.fw_selector_automatic),
-                details = emptyList(),
-                note = stringResource(R.string.fw_selector_automatic_uses, driverTitle(automatic.driver)),
-                selected = current == null,
-                onSelect = { requestDriver(null) },
-            )
-            drivers.forEach { d ->
-                val receipt = receipts[d.name]
-                val build = optional.firstOrNull { it.sha256 == receipt }
-                val origin = driverOrigin(d, receipt)
-                DriverChoice(
-                    title = driverTitle(d.name),
-                    details = listOfNotNull(
-                        stringResource(R.string.fw_selector_automatic_uses_this).takeIf { d.name == automatic.driver },
-                        // System's description already says where it came from.
-                        originLabel(origin).takeIf { origin != DriverOrigin.SYSTEM },
-                    ) + build?.let { buildDetails(it) }.orEmpty(),
-                    // A player's ZIP can carry a catalog name without being that build.
-                    note = if (origin == DriverOrigin.IMPORTED) stringResource(R.string.fw_selector_imported_note)
-                        else driverNote(build?.name ?: d.name),
-                    selected = d.name == current,
-                    onSelect = { requestDriver(d.name) },
-                ) {
-                    if (d.added) FwButton(stringResource(R.string.fw_remove), { removing = d.name }, kind = FwButtonKind.Ghost)
-                }
-            }
-        }
-        if (unusable.isNotEmpty()) {
-            Text(stringResource(R.string.fw_selector_unusable), style = Fw.Secondary.copy(color = Fw.Warn))
-            unusable.forEach { d ->
-                DriverEntry(driverTitle(d.name), listOf(originLabel(driverOrigin(d, receipts[d.name]))), note = null) {
-                    FwButton(stringResource(R.string.fw_remove), { removing = d.name }, kind = FwButtonKind.Ghost)
-                }
-            }
-        }
-    }
-
-    FwSection(stringResource(R.string.fw_selector_add)) {
-        Text(stringResource(R.string.fw_selector_add_note), style = Fw.Secondary)
-        val remaining = if (installed == null) emptyList() else optional.filterNot { it.sha256 in receipts.values }
-        if (remaining.isNotEmpty()) Text(stringResource(R.string.fw_selector_matched, gpu.label), style = Fw.Secondary)
-        remaining.forEach { build ->
-            DriverEntry(
-                title = driverTitle(build.name),
-                details = buildDetails(build),
-                note = driverNote(build.name),
-            ) {
-                FwButton(
-                    stringResource(if (installing == build.name) R.string.fw_turnip_loading else R.string.fw_turnip_download),
-                    { download = build }, kind = FwButtonKind.Ghost, enabled = installing == null,
-                )
-            }
-        }
-        // Above the button: below it, the last line of the section can be off the screen.
-        message?.let { Text(it, style = Fw.Secondary) }
-        FwButton(
-            stringResource(R.string.fw_graphics_driver_add),
-            { picker.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream")) },
-            kind = FwButtonKind.Ghost, enabled = installing == null,
-        )
-    }
-
-    AdvancedGraphicsSection(gpu, current, wrapper)
-
-    // Always enabled: the advanced options can differ from Automatic while the wrapper and driver don't.
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(stringResource(R.string.fw_selector_reset_note), style = Fw.Secondary)
-        FwButton(stringResource(R.string.fw_selector_reset), {
-            WrapperSettings.reset(context, gpu)
-            GraphicsTuning.reset(context)
-            wrapper = GraphicsWrapper.AUTO
-            savedDriver = null
-            message = null
-        }, kind = FwButtonKind.Ghost)
-    }
-}
-
-/** Settings, Region: the Battle.net region the game plays in, written as its portal at the next launch. */
-@Composable
-private fun RegionSection(launcher: LauncherController) {
-    val context = LocalContext.current
-    val gamePath = launcher.gamePath
-    val product = launcher.files.product
-    // Where the game will log in: until a region is picked, that's the portal already in its Config.wtf (#46).
-    var current by remember(gamePath, product) { mutableStateOf(GameRegions.chosen) }
-    LaunchedEffect(gamePath, product) {
-        val detected = withContext(Dispatchers.IO) {
-            val branch = app.gamenative.wow.product.BuildInfo.read(File(gamePath))?.active(product)?.get("Branch")
-            GameRegions.shown(branch, launcher.gamePortal())
-        }
-        if (GameRegions.chosen == null) current = detected
-    }
-    FwSection(stringResource(R.string.fw_region)) {
-        Text(stringResource(R.string.fw_the_battle_net_region_you_play_in), style = Fw.Secondary)
-        // An update in progress downloads the region it started with, so the region can't change under it.
-        if (launcher.isUpdating) Text(stringResource(R.string.fw_you_can_change_the_region_once_the), style = Fw.Secondary.copy(color = Fw.Warn))
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            GameRegion.entries.forEach { r ->
-                FwRow(selected = r == current, onClick = {
-                    // Picking the region already shown still saves it when none was picked, so the game is set to it.
-                    if (launcher.isUpdating || (r == current && GameRegions.chosen != null)) return@FwRow
-                    GameRegions.save(context, r)
-                    current = r
-                    // Regions can be on different builds, so the install may now need an update.
-                    launcher.checkVersionStatus()
-                }) {
-                    Text(regionLabel(r), style = Fw.Text, modifier = Modifier.weight(1f))
-                    Text(r.portal, style = Fw.Data.copy(color = Fw.Ash))
-                    if (r == current) Text(stringResource(R.string.fw_selected), style = Fw.Data.copy(color = Fw.Brass))
-                }
-            }
-        }
-    }
-}
-
-/**
- * Settings, Game language: the language of the game's text and voices (#63). A pick the install doesn't have yet
- * offers a download, a repair in that language; the game starts in it once that's done.
- */
-@Composable
-private fun LanguageSection(launcher: LauncherController) {
-    val context = LocalContext.current
-    val gamePath = launcher.gamePath
-    val product = launcher.files.product
-    val isUpdating = launcher.isUpdating
-    var installed by remember(gamePath, product, isUpdating) { mutableStateOf<String?>(null) }
-    var installedLoaded by remember(gamePath, product, isUpdating) { mutableStateOf(false) }
-    var current by remember(gamePath, product, isUpdating) { mutableStateOf(GameLanguages.chosen) }
-    LaunchedEffect(gamePath, product, isUpdating) {
-        val detected = withContext(Dispatchers.IO) { launcher.installedLanguage() }
-        installed = detected
-        installedLoaded = true
-        if (GameLanguages.chosen == null) current = GameLanguage.fromCode(detected)
-    }
-    val needsDownload = installedLoaded && current != null && !current!!.code.equals(installed, ignoreCase = true)
-    FwSection(stringResource(R.string.fw_game_language)) {
-        Text(stringResource(R.string.fw_game_language_explanation), style = Fw.Secondary)
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            GameLanguage.entries.forEach { l ->
-                FwRow(selected = l == current, onClick = {
-                    if (launcher.isUpdating) return@FwRow
-                    GameLanguages.save(context, l)
-                    current = l
-                }) {
-                    Text(l.label, style = Fw.Text, modifier = Modifier.weight(1f))
-                    Text(l.code, style = Fw.Data.copy(color = Fw.Ash))
-                    if (l == current) Text(stringResource(R.string.fw_selected), style = Fw.Data.copy(color = Fw.Brass))
-                }
-            }
-        }
-        if (launcher.isUpdating) {
-            Text(launcher.updateStatusText, style = Fw.Secondary)
-        } else if (needsDownload) {
-            FwButton(stringResource(R.string.fw_download_language, current!!.label), { launcher.downloadLanguage() }, enabled = !launcher.busy)
-        }
-        launcher.errorMessage?.let { Text(it, style = Fw.Secondary.copy(color = Fw.Warn)) }
-    }
-}
-
-@Composable
-internal fun regionLabel(region: GameRegion): String = stringResource(when (region) {
-    GameRegion.US -> R.string.fw_region_us
-    GameRegion.EU -> R.string.fw_region_eu
-    GameRegion.KR -> R.string.fw_region_kr
-    GameRegion.TW -> R.string.fw_region_tw
-})

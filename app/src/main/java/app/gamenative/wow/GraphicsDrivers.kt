@@ -4,6 +4,7 @@ import android.content.Context
 import app.gamenative.ui.screen.wow.ADRENO_8XX_DRIVER
 import app.gamenative.ui.screen.wow.DEFAULT_DRIVER
 import app.gamenative.ui.screen.wow.GpuProfile
+import com.winlator.core.FileUtils
 import java.io.File
 import java.io.InputStream
 import java.security.MessageDigest
@@ -137,7 +138,7 @@ object GraphicsDrivers {
     @Synchronized
     internal fun import(dir: File, input: InputStream, gpu: GpuProfile? = null, device: DriverDevice? = null): Pair<ImportResult, String?> {
         val temp = File(dir, ".import")
-        temp.deleteRecursively()
+        FileUtils.delete(temp)
         try {
             temp.mkdirs()
             val unpacked = unpack(input, temp) ?: return ImportResult.TOO_LARGE to null
@@ -184,7 +185,7 @@ object GraphicsDrivers {
             Timber.w(e, "Couldn't add the graphics driver")
             return ImportResult.FAILED to null
         } finally {
-            temp.deleteRecursively()
+            FileUtils.delete(temp)
         }
     }
 
@@ -202,7 +203,7 @@ object GraphicsDrivers {
         if (name in BUILT_IN || !SAFE_NAME.matches(name)) return false
         val target = File(dir, name)
         if (target.parentFile?.canonicalFile != dir.canonicalFile || !target.isDirectory) return false
-        return target.deleteRecursively()
+        return FileUtils.delete(target)
     }
 
     private fun isInstalled(dir: File, name: String): Boolean {

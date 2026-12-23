@@ -20,6 +20,7 @@ import okhttp3.mockwebserver.RecordedRequest
 import okio.Buffer
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
+import app.gamenative.R
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -239,7 +240,7 @@ class FullDownloaderTest {
         assertEquals(near1, downloading.first().doneBytes)
         assertTrue(progress.all { it.doneBytes <= it.totalBytes })
         assertEquals(total to total, downloading.last().let { it.doneBytes to it.totalBytes })
-        assertTrue(downloading.last().detail!!.contains("6 of 6"))
+        assertEquals(listOf<Any>(6, 6), downloading.last().detail!!.args.toList())
 
         val keys = stored(1)
         assertEquals("the five selected files and the German one already there", 6, keys.size)
@@ -307,9 +308,9 @@ class FullDownloaderTest {
     @Test
     fun waitsForTheGameToCloseBeforeSwapping() = runBlocking {
         var checks = 0
-        val details = CopyOnWriteArrayList<String?>()
-        downloader(gameRunning = { checks++ < 3 }).run(req) { details += it.detail }
-        assertTrue(details.contains("Waiting for the game to close"))
+        val details = CopyOnWriteArrayList<Int?>()
+        downloader(gameRunning = { checks++ < 3 }).run(req) { details += it.detail?.text }
+        assertTrue(details.contains(R.string.fw_dl_waiting))
         assertEquals(5, stored(1).size)
     }
 

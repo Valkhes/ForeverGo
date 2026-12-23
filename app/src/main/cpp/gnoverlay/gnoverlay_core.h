@@ -153,6 +153,15 @@ int gno_dirfd(gno_dir *d);
 int gno_fd_lower_copyup(int fd, char *out);
 
 /**
+ * Whether an ioctl must be answered with ENOTTY instead of reaching the kernel. fs_type is statfs.f_type.
+ * Android 17: the inode flags ioctl on a FUSE folder under Android/data aborts MediaProvider (untracked
+ * node in pf_opendir), and vold then stops every process with files open on shared storage, Wine and
+ * the app included. Other FUSE folders already answer ENOTTY, so nothing is lost.
+ */
+int gno_is_flags_ioctl(unsigned request);
+int gno_ioctl_refused(unsigned request, unsigned long fs_type);
+
+/**
  * dlsym hook decision. Returns hooks[i] when name == names[i], the lookup was not RTLD_NEXT, and
  * resolved is either the real libc function reals[i] or hooks[i]; otherwise returns resolved.
  */

@@ -283,18 +283,21 @@ object TouchSession {
         return { listeners.remove(listener) }
     }
 
+    /** A setting the overlay reads changed: show it now. */
+    fun refresh() = listeners.toList().forEach { it() }
+
     fun onBeacon(bits: Int?) {
         val next = bits?.let { BeaconState(it) }
         beaconChange(beacon, next)?.let { Log.i(TAG, it) }
         if (BuildConfig.DEV && next?.bits != beacon?.bits) DevLog.session("beacon ${DevLog.beacon(next)}")
         beacon = next
         if (bits != null) beaconAt = SystemClock.uptimeMillis()
-        listeners.toList().forEach { it() }
+        refresh()
     }
 
     fun onBeaconUi(ui: BeaconUi?) {
         this.ui = ui
-        listeners.toList().forEach { it() }
+        refresh()
     }
 
     /** Escape opens the game's own "skip cinematic?" dialog; the addon clears the movie flag while it is up. */
@@ -314,7 +317,11 @@ object TouchSession {
     fun openHub() = sink?.control(Control.OPEN_HUB)
 
     /** The addon follows Debug Log while the game runs; Settings.lua carries it from the next UI load. */
-    fun debug(on: Boolean) = handler.post { sink?.control(if (on) Control.DEBUG_ON else Control.DEBUG_OFF) }
+    fun debug(on: Boolean) = handler.post {
+        sink?.control(if (on) Control.DEBUG_ON else Control.DEBUG_OFF)
+        // The black mask over the addon's strips is taller and wider while debugging; only a layout pass resizes it.
+        WowTouchLayer.root?.requestLayout()
+    }
 
     /** Mark problem: the addon writes its full state into the log. */
     fun markProblem() = handler.post { sink?.control(Control.DEBUG_MARK) }
@@ -353,6 +360,6 @@ object TouchSession {
             target.releaseAll()
         }
         step.send?.let(target::control)
-        if (step.changed) listeners.toList().forEach { it() }
+        if (step.changed) refresh()
     }
 }

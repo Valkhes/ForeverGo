@@ -1,9 +1,6 @@
 package app.gamenative.ui.screen.wow.auth
 
 import android.content.Context
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.res.stringResource
@@ -37,6 +34,7 @@ import java.io.File
 import java.io.IOException
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicReference
+import app.gamenative.wow.ui.components.FwDialog
 
 /** Browser authentication (the default). Tokens never enter game files, arguments, preferences, or logs. */
 internal object BattleNetBrowserLogin {
@@ -358,15 +356,13 @@ internal fun BattleNetBrowserLoginHost() {
             onCancel = { BattleNetBrowserLogin.abort(current) },
             onError = { BattleNetBrowserLogin.webError(current, it) },
         )
-        else -> AlertDialog(
-            onDismissRequest = { BattleNetBrowserLogin.abort(current) },
-            title = { Text(stringResource(R.string.fw_browser_login_title)) },
-            text = { Text((current as? BattleNetBrowserLogin.Ui.Failed)?.text.orEmpty()) },
-            confirmButton = {
-                TextButton(onClick = { BattleNetBrowserLogin.abort(current) }) {
-                    Text(stringResource(if (current is BattleNetBrowserLogin.Ui.Failed) R.string.close else R.string.cancel))
-                }
-            },
+        is BattleNetBrowserLogin.Ui.Failed -> FwDialog(
+            title = stringResource(R.string.fw_browser_login_title),
+            message = current.text,
+            confirm = stringResource(R.string.close),
+            onConfirm = { BattleNetBrowserLogin.abort(current) },
+            onDismiss = { BattleNetBrowserLogin.abort(current) },
+            dismiss = null,
         )
     }
 }

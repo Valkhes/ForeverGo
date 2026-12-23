@@ -242,7 +242,7 @@ class ContainerOverlayFilesTest {
     }
 
     @Test
-    fun basePrefix_normalizeKeepsOnlyCAndZDrives() {
+    fun basePrefix_normalizeKeepsOnlyCDrive() {
         val wine = tmp.newFolder("base_prefix", ".wine")
         val dosdevices = File(wine, "dosdevices").apply { mkdirs() }
         Files.createSymbolicLink(File(dosdevices, "c:").toPath(), Paths.get("../drive_c"))
@@ -253,7 +253,7 @@ class ContainerOverlayFilesTest {
 
         assertTrue(BasePrefix.normalize(wine))
 
-        assertEquals(setOf("c:", "z:"), dosdevices.list()!!.toSet())
+        assertEquals(setOf("c:"), dosdevices.list()!!.toSet())
     }
 
     @Test
@@ -266,9 +266,24 @@ class ContainerOverlayFilesTest {
 
         assertTrue(BasePrefix.upgradeLegacyBase(baseDir, "2:proton-10.0-arm64ec:31", "3:proton-10.0-arm64ec:31"))
 
-        assertEquals(setOf("c:", "z:"), dosdevices.list()!!.toSet())
-        assertEquals("/", Files.readSymbolicLink(File(dosdevices, "z:").toPath()).toString())
+        assertEquals(setOf("c:"), dosdevices.list()!!.toSet())
         assertTrue(BasePrefix.isComplete(baseDir, "3:proton-10.0-arm64ec:31"))
+    }
+
+    @Test
+    fun aVersion3BaseLosesItsRootDrive() {
+        val baseDir = tmp.newFolder("base_prefix")
+        val keep = File(tmp.newFolder("root"), "keep.txt").apply { writeText("keep") }
+        val dosdevices = File(baseDir, ".wine/dosdevices").apply { mkdirs() }
+        Files.createSymbolicLink(File(dosdevices, "c:").toPath(), Paths.get("../drive_c"))
+        Files.createSymbolicLink(File(dosdevices, "z:").toPath(), keep.parentFile!!.toPath())
+        File(baseDir, ".complete").writeText("3:proton-11.0-3-arm64ec:31")
+
+        assertTrue(BasePrefix.upgradeLegacyBase(baseDir, "3:proton-11.0-3-arm64ec:31", "4:proton-11.0-3-arm64ec:31"))
+
+        assertEquals(listOf("c:"), dosdevices.list()!!.toList())
+        assertEquals("keep", keep.readText())
+        assertTrue(BasePrefix.isComplete(baseDir, "4:proton-11.0-3-arm64ec:31"))
     }
 
     @Test

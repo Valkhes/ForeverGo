@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="fw_set_tips">Consejos</string>
+    <string name="fw_no_install_in_folder">No hay ninguna instalación de %1$s en %2$s.</string>
+    <string name="fw_no_install_in_folder_pick">No hay ninguna instalación de %1$s en %2$s. Elige la carpeta que contiene .build.info y Data.</string>
+    <string name="fw_share_controller_test">Compartir prueba del mando</string>
+    <string name="fw_controller_axes">Stick izquierdo %1$s · Stick derecho %2$s · L2 %3$s · R2 %4$s · Cruceta %5$s</string>
+    <string name="fw_install_failed">La instalación ha fallado</string>
+    <string name="fw_install_no_space">No hay espacio suficiente: se necesitan %1$d GB, hay %2$d GB libres</string>
+    <string name="fw_install_missing_on_server">Falta un archivo en el servidor de Blizzard. Inténtalo más tarde.</string>
+    <string name="fw_dl_of">%1$s de %2$s</string>
+    <string name="fw_dl_checking">comprobando los archivos que ya están</string>
+    <string name="fw_dl_left_s">quedan unos %1$d s</string>
+    <string name="fw_dl_left_min">quedan unos %1$d min</string>
+    <string name="fw_dl_left_h">quedan unas %1$d h %2$d min</string>
+    <string name="fw_dl_indexes">Índices de archivos</string>
+    <string name="fw_dl_config">Configuración de la versión</string>
+    <string name="fw_dl_indexes_of">Índices de archivos · %1$d de %2$d</string>
+    <string name="fw_dl_data">Datos del juego · %1$,d de %2$,d archivos</string>
+    <string name="fw_dl_writing">Escribiendo los índices del juego</string>
+    <string name="fw_dl_waiting">Esperando a que se cierre el juego</string>
+    <string name="fw_ct_scan">%1$s (código %2$d)</string>
+    <string name="fw_ct_unknown_device">Dispositivo desconocido</string>
+    <string name="fw_ct_button">Botón del mando: %1$s</string>
+    <string name="fw_ct_key">Una tecla del teclado</string>
+    <string name="fw_ct_menu">Abre el Menú rápido</string>
+    <string name="fw_ct_nothing">Nada. Esta pulsación no llega al juego.</string>
+    <string name="fw_ct_up">Cruceta arriba</string>
+    <string name="fw_ct_down">Cruceta abajo</string>
+    <string name="fw_ct_left">Cruceta izquierda</string>
+    <string name="fw_ct_right">Cruceta derecha</string>
+    <string name="fw_ct_kind_controller">mando</string>
+    <string name="fw_ct_kind_keyboard">teclado</string>
+    <string name="fw_ct_kind_virtual">virtual</string>
+    <string name="fw_ct_kind_external">externo</string>
+    <string name="fw_ct_kind_unused">el juego no lo usa</string>
+</resources>

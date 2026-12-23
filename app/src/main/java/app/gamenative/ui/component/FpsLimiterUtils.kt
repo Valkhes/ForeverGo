@@ -11,6 +11,9 @@ internal fun parseBooleanExtra(value: String): Boolean? =
         else -> null
     }
 
+/** The limits offered at a tap, up to the screen's own rate. */
+internal fun fpsLimitChoices(max: Int): List<Int> = listOf(30, 40, 60, 120).filter { it < max } + max
+
 internal fun fpsLimiterSteps(maxFps: Int): List<Int> {
     val sanitizedMax = maxFps.coerceAtLeast(5)
     val flooredMax = (sanitizedMax / 5) * 5

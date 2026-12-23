@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="fw_set_tips">Porady</string>
+    <string name="fw_no_install_in_folder">Brak instalacji %1$s w %2$s.</string>
+    <string name="fw_no_install_in_folder_pick">Brak instalacji %1$s w %2$s. Wybierz folder z .build.info i Data.</string>
+    <string name="fw_share_controller_test">Udostępnij test kontrolera</string>
+    <string name="fw_controller_axes">Lewa gałka %1$s · Prawa gałka %2$s · L2 %3$s · R2 %4$s · Krzyżak %5$s</string>
+    <string name="fw_install_failed">Instalacja nie powiodła się</string>
+    <string name="fw_install_no_space">Za mało miejsca: potrzeba %1$d GB, wolne %2$d GB</string>
+    <string name="fw_install_missing_on_server">Na serwerze Blizzarda brakuje pliku. Spróbuj ponownie później.</string>
+    <string name="fw_dl_of">%1$s z %2$s</string>
+    <string name="fw_dl_checking">sprawdzanie plików, które już są</string>
+    <string name="fw_dl_left_s">zostało około %1$d s</string>
+    <string name="fw_dl_left_min">zostało około %1$d min</string>
+    <string name="fw_dl_left_h">zostało około %1$d godz. %2$d min</string>
+    <string name="fw_dl_indexes">Indeksy archiwów</string>
+    <string name="fw_dl_config">Konfiguracja kompilacji</string>
+    <string name="fw_dl_indexes_of">Indeksy archiwów · %1$d z %2$d</string>
+    <string name="fw_dl_data">Dane gry · pliki: %1$,d z %2$,d</string>
+    <string name="fw_dl_writing">Zapisywanie indeksów gry</string>
+    <string name="fw_dl_waiting">Czekanie na zamknięcie gry</string>
+    <string name="fw_ct_scan">%1$s (kod %2$d)</string>
+    <string name="fw_ct_unknown_device">Nieznane urządzenie</string>
+    <string name="fw_ct_button">Przycisk kontrolera: %1$s</string>
+    <string name="fw_ct_key">Klawisz klawiatury</string>
+    <string name="fw_ct_menu">Otwiera Menu szybkie</string>
+    <string name="fw_ct_nothing">Nic. To naciśnięcie nie dociera do gry.</string>
+    <string name="fw_ct_up">Krzyżak w górę</string>
+    <string name="fw_ct_down">Krzyżak w dół</string>
+    <string name="fw_ct_left">Krzyżak w lewo</string>
+    <string name="fw_ct_right">Krzyżak w prawo</string>
+    <string name="fw_ct_kind_controller">kontroler</string>
+    <string name="fw_ct_kind_keyboard">klawiatura</string>
+    <string name="fw_ct_kind_virtual">wirtualne</string>
+    <string name="fw_ct_kind_external">zewnętrzne</string>
+    <string name="fw_ct_kind_unused">nieużywane przez grę</string>
+</resources>

@@ -1,10 +1,13 @@
 package app.gamenative.wow
 
 import java.io.File
+import java.io.IOException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeFalse
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -82,6 +85,20 @@ class LayoutBackupTest {
         assertEquals(LayoutBackup.Restore.DONE, LayoutBackup.restore(backup, wtf) { false })
         assertEquals("layouts v1", layouts.readText())
         assertEquals("hero binds", charBinds.readText())
+    }
+
+    @Test
+    fun aRestoreThatFailsLeavesTheFilesWhole() {
+        seed()
+        val backup = LayoutBackup.backup(store, wtf, now = 0L)!!
+        write(layouts, "layouts v2")
+        File(backup, "Account/ACC1/edit-mode-cache-account.txt").run {
+            setReadable(false)
+            assumeFalse(canRead())
+        }
+
+        assertThrows(IOException::class.java) { LayoutBackup.restore(backup, wtf) { false } }
+        assertEquals("layouts v2", layouts.readText())
     }
 
     @Test

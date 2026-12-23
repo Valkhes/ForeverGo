@@ -2,6 +2,7 @@ package app.gamenative.wow.debug
 
 import android.content.Context
 import android.os.Process
+import com.winlator.core.FileUtils
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -63,7 +64,7 @@ internal object DebugSessions {
         val kept = (games.take(KEEP_GAMES) + others.take(KEEP_OTHERS)).map { it.dir }.sortedByDescending { it.name }.toMutableList()
         var total = kept.sumOf(::size)
         while (total > maxBytes && kept.size > 1) total -= size(kept.removeAt(kept.lastIndex))
-        root.listFiles().orEmpty().filter { it != keep && it !in kept }.forEach { it.deleteRecursively() }
+        root.listFiles().orEmpty().filter { it != keep && it !in kept }.forEach { FileUtils.delete(it) }
     }
 
     fun size(dir: File) = dir.walkTopDown().filter { it.isFile }.sumOf { it.length() }
@@ -72,7 +73,7 @@ internal object DebugSessions {
 
     /** Everything recorded with Debug Log on, also the files older versions kept elsewhere. */
     fun clear(context: Context) {
-        root(context).deleteRecursively()
+        FileUtils.delete(root(context))
         listOf("app.log", "app.log.1").forEach { File(DebugLog.dir(context), it).delete() }
         listOf(WineFlightRecorder.DEBUG_CURRENT, WineFlightRecorder.DEBUG_PREVIOUS).forEach { File(WineFlightRecorder.dir(context), it).delete() }
     }

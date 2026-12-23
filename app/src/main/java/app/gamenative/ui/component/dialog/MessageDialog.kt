@@ -1,28 +1,20 @@
 package app.gamenative.ui.component.dialog
 
 import android.content.res.Configuration
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Gamepad
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
-import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.fromHtml
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.sp
 import app.gamenative.ui.theme.PluviaTheme
+import app.gamenative.wow.ui.components.FwButton
+import app.gamenative.wow.ui.components.FwButtonKind
+import app.gamenative.wow.ui.components.FwDialog
+import app.gamenative.wow.ui.theme.Fw
 
 @Composable
 fun MessageDialog(
@@ -34,65 +26,28 @@ fun MessageDialog(
     confirmBtnText: String = "Confirm",
     dismissBtnText: String = "Dismiss",
     actionBtnText: String? = null,
-    icon: ImageVector? = null,
     title: String? = null,
     message: String? = null,
     useHtmlInMsg: Boolean = false,
 ) {
-    when {
-        visible -> {
-            AlertDialog(
-                icon = icon?.let { { Icon(imageVector = icon, contentDescription = null) } },
-                title = title?.let { { Text(it) } },
-                text = message?.let {
-                    {
-                        Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                            if (useHtmlInMsg) {
-                                Text(
-                                    text = AnnotatedString.fromHtml(
-                                        htmlString = it,
-                                        linkStyles = TextLinkStyles(
-                                            style = SpanStyle(
-                                                textDecoration = TextDecoration.Underline,
-                                                fontStyle = FontStyle.Italic,
-                                                color = Color.Blue,
-                                            ),
-                                        ),
-                                    ),
-                                )
-                            } else {
-                                Text(it)
-                            }
-                        }
-                    }
-                },
-                onDismissRequest = { onDismissRequest?.invoke() },
-                dismissButton = onDismissClick?.let {
-                    {
-                        TextButton(onClick = it) {
-                            Text(dismissBtnText)
-                        }
-                    }
-                },
-                confirmButton = {
-                    Row {
-                        // Action button (displayed first if available)
-                        if (actionBtnText != null && onActionClick != null) {
-                            TextButton(onClick = onActionClick) {
-                                Text(actionBtnText)
-                            }
-                        }
+    if (!visible) return
 
-                        // Confirm button
-                        onConfirmClick?.let {
-                            TextButton(onClick = it) {
-                                Text(confirmBtnText)
-                            }
-                        }
-                    }
-                },
-            )
+    // A dialog with one button shows it as the main one, also when it only closes the dialog.
+    val onlyDismiss = onConfirmClick == null && onDismissClick != null
+    FwDialog(
+        title = title.orEmpty(),
+        message = message.takeUnless { useHtmlInMsg },
+        confirm = if (onlyDismiss) dismissBtnText else confirmBtnText.takeIf { onConfirmClick != null },
+        onConfirm = { (onConfirmClick ?: onDismissClick)?.invoke() },
+        onDismiss = { onDismissRequest?.invoke() },
+        dismiss = dismissBtnText.takeIf { onDismissClick != null && !onlyDismiss },
+        onDismissButton = { onDismissClick?.invoke() },
+    ) {
+        if (useHtmlInMsg && message != null) {
+            val link = SpanStyle(textDecoration = TextDecoration.Underline, color = Fw.Link)
+            Text(AnnotatedString.fromHtml(message, linkStyles = TextLinkStyles(style = link)), style = Fw.Secondary.copy(lineHeight = 19.sp))
         }
+        if (actionBtnText != null && onActionClick != null) FwButton(actionBtnText, onActionClick, kind = FwButtonKind.Ghost)
     }
 }
 
@@ -102,7 +57,6 @@ private fun Preview_MessageDialog() {
     PluviaTheme {
         MessageDialog(
             visible = true,
-            icon = Icons.Default.Gamepad,
             title = "Title",
             message = "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed " +
                 "do eiusmod tempor incididunt ut labore et dolore magna aliqua. " +

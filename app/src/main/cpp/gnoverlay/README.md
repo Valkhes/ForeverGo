@@ -49,7 +49,9 @@ line (when either var is set, or debug is on) and every hook passes through.
 - Paths are made absolute (cwd, or `readlink(/proc/self/fd/N)` for `*at()` dirfds), and `//`,
   `.`, `..` are collapsed textually. Every scan is bounded by the input length. Intermediate
   symlinks are resolved by the kernel: lookups try `<UPPER>/<rel>` with `lstat`, then
-  `<LOWER>/<rel>`. This relies on upper and lower carrying the same `dosdevices` links.
+  `<LOWER>/<rel>`. This relies on upper and lower carrying the same `dosdevices/c:` link. Lower has
+  no other drive: `z:` and the game's drive are in upper only, so a path missing behind them is
+  missing in the merged view too.
 - A final-component symlink is followed in the merged view (at most 8 hops) for calls that
   follow links (`stat`, `open` without `O_NOFOLLOW`, `opendir`, `chdir`, `chmod`, ...). This
   keeps an upper link whose target exists only in lower working. Targets outside the overlay are
@@ -90,14 +92,18 @@ line (when either var is set, or debug is on) and every hook passes through.
   intercepted.
 - `realpath` returns the canonical path in upper spelling, even for files that live in lower.
 
-## Exported hooks (62)
+## Exported hooks (63)
 
 `open open64 openat openat64 __open_2 __openat_2 creat fopen fopen64 stat lstat fstatat
 fstatat64 statx access faccessat readlink readlinkat __readlink_chk __readlinkat_chk getxattr
 lgetxattr listxattr llistxattr setxattr lsetxattr removexattr lremovexattr fsetxattr
 fremovexattr fchmod chmod fchmodat utimensat truncate unlink unlinkat rmdir mkdir mkdirat rename
 renameat renameat2 symlink symlinkat link linkat opendir fdopendir readdir readdir64 readdir_r
-readdir64_r rewinddir telldir seekdir closedir dirfd scandir chdir realpath dlsym`
+readdir64_r rewinddir telldir seekdir closedir dirfd scandir chdir realpath ioctl
+dlsym`
+
+`ioctl` answers `ENOTTY` for `FS_IOC_GETFLAGS`/`FS_IOC_SETFLAGS` on FUSE, with or without an overlay
+configured. On Android 17 that call on a folder under `Android/data` crashes MediaProvider.
 
 ## Interposition model (bionic)
 

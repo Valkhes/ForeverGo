@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="fw_set_tips">Поради</string>
+    <string name="fw_no_install_in_folder">У папці %2$s немає встановленої гри %1$s.</string>
+    <string name="fw_no_install_in_folder_pick">У папці %2$s немає встановленої гри %1$s. Виберіть папку, де лежать .build.info і Data.</string>
+    <string name="fw_share_controller_test">Поділитися перевіркою контролера</string>
+    <string name="fw_controller_axes">Лівий стік %1$s · Правий стік %2$s · L2 %3$s · R2 %4$s · Хрестовина %5$s</string>
+    <string name="fw_install_failed">Не вдалося встановити</string>
+    <string name="fw_install_no_space">Недостатньо місця: потрібно %1$d ГБ, вільно %2$d ГБ</string>
+    <string name="fw_install_missing_on_server">На сервері Blizzard бракує файлу. Спробуйте пізніше.</string>
+    <string name="fw_dl_of">%1$s з %2$s</string>
+    <string name="fw_dl_checking">перевірка наявних файлів</string>
+    <string name="fw_dl_left_s">залишилося близько %1$d с</string>
+    <string name="fw_dl_left_min">залишилося близько %1$d хв</string>
+    <string name="fw_dl_left_h">залишилося близько %1$d год %2$d хв</string>
+    <string name="fw_dl_indexes">Індекси архівів</string>
+    <string name="fw_dl_config">Конфігурація збірки</string>
+    <string name="fw_dl_indexes_of">Індекси архівів · %1$d з %2$d</string>
+    <string name="fw_dl_data">Дані гри · файли: %1$,d з %2$,d</string>
+    <string name="fw_dl_writing">Запис індексів гри</string>
+    <string name="fw_dl_waiting">Очікування закриття гри</string>
+    <string name="fw_ct_scan">%1$s (скан-код %2$d)</string>
+    <string name="fw_ct_unknown_device">Невідомий пристрій</string>
+    <string name="fw_ct_button">Кнопка геймпада: %1$s</string>
+    <string name="fw_ct_key">Клавіша клавіатури</string>
+    <string name="fw_ct_menu">Відкриває швидке меню</string>
+    <string name="fw_ct_nothing">Нічого. Це натискання не доходить до гри.</string>
+    <string name="fw_ct_up">Хрестовина вгору</string>
+    <string name="fw_ct_down">Хрестовина вниз</string>
+    <string name="fw_ct_left">Хрестовина вліво</string>
+    <string name="fw_ct_right">Хрестовина вправо</string>
+    <string name="fw_ct_kind_controller">геймпад</string>
+    <string name="fw_ct_kind_keyboard">клавіатура</string>
+    <string name="fw_ct_kind_virtual">віртуальний</string>
+    <string name="fw_ct_kind_external">зовнішній</string>
+    <string name="fw_ct_kind_unused">гра не використовує</string>
+</resources>

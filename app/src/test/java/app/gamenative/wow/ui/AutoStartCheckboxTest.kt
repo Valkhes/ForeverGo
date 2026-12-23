@@ -55,7 +55,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/** The Auto-start checkbox next to Play and in the Quick Menu. */
+/** The Auto-start checkbox next to Play and its switch in the Quick Menu. */
 @OptIn(ExperimentalTestApi::class)
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], qualifiers = "w891dp-h411dp-land-xhdpi")
@@ -64,7 +64,7 @@ class AutoStartCheckboxTest {
     val rule = createComposeRule()
     private val context: Context = ApplicationProvider.getApplicationContext()
     private val home get() = rule.onNodeWithText("Auto-start")
-    private val menu get() = rule.onNodeWithText("Start WoW when ForeverGo opens")
+    private val menu get() = rule.onNodeWithText("Start WoW with ForeverGo")
     private val play get() = rule.onNodeWithText("Play")
     private val gear get() = rule.onNodeWithContentDescription("Game options")
 
@@ -106,8 +106,6 @@ class AutoStartCheckboxTest {
             focus = LocalFocusManager.current
             ForeverGoTheme { HomeScreen(launcher, 0, 0, {}, {}, {}, {}) }
         }
-        // Coming in always lands on Play first.
-        gear.requestFocus()
         play.assertIsFocused()
         rule.runOnIdle { focus.moveFocus(FocusDirection.Right) }
         gear.assertIsFocused()
@@ -129,14 +127,65 @@ class AutoStartCheckboxTest {
         val launcher = launcherWithGame()
         launcher.put("versionStatus", VersionCheckResult("1.60.1.1", "1.60.1.2", isOutdated = true))
         showHome(launcher)
-        val play = rule.onNode(hasText("Обновить") and hasClickAction()).getUnclippedBoundsInRoot()
+        val update = rule.onNode(hasText("Обновить") and hasClickAction()).getUnclippedBoundsInRoot()
         val options = rule.onNodeWithContentDescription(context.getString(app.gamenative.R.string.fw_game_options)).getUnclippedBoundsInRoot()
         val box = rule.onNodeWithText("Автозапуск").getUnclippedBoundsInRoot()
-        val anyway = rule.onNodeWithText("Всё равно запустить").getUnclippedBoundsInRoot()
-        assertTrue(play.width >= 184.dp)
+        val anyway = rule.onNode(hasText("Всё равно запустить") and hasClickAction()).getUnclippedBoundsInRoot()
+        assertTrue(update.width >= 184.dp)
         assertEquals(52f, options.width.value, 0.5f)
         assertTrue(box.left >= options.right && box.right <= 504.dp)
-        assertTrue(anyway.top >= play.bottom)
+        assertTrue(anyway.bottom <= update.top && anyway.right <= 504.dp)
+    }
+
+    private val outdated = VersionCheckResult("1.60.1.1", "1.60.1.2", isOutdated = true)
+    private fun button(label: String) = rule.onNode(hasText(label) and hasClickAction())
+
+    @Test
+    fun theLoginRowFollowsThePickBeforePlay() {
+        showHome(launcherWithGame())
+        rule.onNodeWithText("Browser sign-in on Play").assertExists()
+
+        play.performClick()
+        rule.onNodeWithText("Game login").performClick()
+        rule.onNodeWithText("Browser sign-in on Play").assertDoesNotExist()
+        rule.onNodeWithText("No login saved").assertExists()
+    }
+
+    /** Every state of the game keeps the button row where it is, and the options with it. */
+    @Test
+    fun nothingMovesBetweenTheStatesOfTheGame() {
+        val launcher = launcherWithGame()
+        showHome(launcher)
+        val ready = play.getUnclippedBoundsInRoot() to gear.getUnclippedBoundsInRoot()
+        fun check(label: String) = assertEquals(label, ready, button(label).getUnclippedBoundsInRoot() to gear.getUnclippedBoundsInRoot())
+
+        launcher.put("versionStatus", outdated)
+        check("Update")
+        launcher.put("errorMessage", "Update failed: ${"no connection to the server ".repeat(8)}")
+        check("Update")
+        rule.onNodeWithText("Launch anyway").assertExists()
+        launcher.put("updateStatusText", "Updating game files 42%")
+        launcher.put("isUpdating", true)
+        check("Working…")
+        rule.onNodeWithText("Updating game files 42%").assertExists()
+        rule.onNodeWithText("Launch anyway").assertDoesNotExist()
+    }
+
+    @Test
+    fun aControllerReachesLaunchAnywayAboveUpdate() {
+        val launcher = launcherWithGame()
+        launcher.put("versionStatus", outdated)
+        lateinit var focus: FocusManager
+        rule.setContent {
+            focus = LocalFocusManager.current
+            ForeverGoTheme { HomeScreen(launcher, 0, 0, {}, {}, {}, {}) }
+        }
+        val anyway = button("Launch anyway").assertHeightIsAtLeast(48.dp).assertWidthIsAtLeast(48.dp)
+        button("Update").assertIsFocused()
+        rule.runOnIdle { focus.moveFocus(FocusDirection.Up) }
+        anyway.assertIsFocused()
+        rule.runOnIdle { focus.moveFocus(FocusDirection.Down) }
+        button("Update").assertIsFocused()
     }
 
     @Test
@@ -150,10 +199,10 @@ class AutoStartCheckboxTest {
     fun quickMenuShowsAndSavesTheSameChoice() {
         WoWLauncherState.setStartsOnOpen(context, true)
         PrefManager.init(context)
-        PrefManager.quickMenuLastTab = 3
         var open by mutableStateOf(true)
         var dismissed = 0
         rule.setContent { PluviaTheme { QuickMenu(isVisible = open, onDismiss = { dismissed++ }, onItemSelected = { false }) } }
+        rule.onNodeWithText("More").performClick()
         menu.performScrollTo().assertIsOn().assertHeightIsAtLeast(48.dp)
         menu.performClick().assertIsOff()
         assertFalse(WoWLauncherState.startsOnOpen(context))
@@ -167,6 +216,7 @@ class AutoStartCheckboxTest {
         rule.waitForIdle()
         WoWLauncherState.setStartsOnOpen(context, false)
         open = true
+        rule.onNodeWithText("More").performClick()
         menu.assertIsOff()
     }
 }

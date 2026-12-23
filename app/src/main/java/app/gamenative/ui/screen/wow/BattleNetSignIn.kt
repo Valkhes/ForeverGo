@@ -6,52 +6,36 @@ import android.util.Base64
 import android.content.Context
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.job
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.Alignment
 import kotlinx.coroutines.Dispatchers
-import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.CoroutineScope
-import androidx.compose.ui.graphics.Color
 import androidx.compose.runtime.Composable
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
-import androidx.compose.material3.AlertDialog
 import androidx.compose.ui.res.stringResource
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.foundation.interaction.MutableInteractionSource
 
 import app.gamenative.R
 import app.gamenative.Crypto
 import app.gamenative.wow.LoginVault
 import app.gamenative.ui.screen.wow.auth.BattleNetBrowserLogin
-import app.gamenative.wow.ui.theme.Fw
 import app.gamenative.wow.product.WowProduct
-import app.gamenative.wow.ui.components.fwFocus
-import app.gamenative.wow.ui.components.FwButton
 import app.gamenative.wow.ui.theme.ForeverGoTheme
+import app.gamenative.wow.ui.components.FwField
+import app.gamenative.wow.ui.components.FwIcons
+import app.gamenative.wow.ui.components.FwDialog
 
 
 object BattleNetSignIn {
@@ -197,79 +181,36 @@ fun BattleNetCredentialDialog(
         emailFocus.requestFocus()
         keyboard?.show()
     }
-    val fieldColors = OutlinedTextFieldDefaults.colors(
-        focusedContainerColor = Fw.Ground,
-        unfocusedContainerColor = Fw.Ground,
-        disabledContainerColor = Fw.Ground,
-        focusedBorderColor = Fw.Accent,
-        unfocusedBorderColor = Color(0xFF2E4351),
-        focusedTextColor = Fw.Bone,
-        unfocusedTextColor = Fw.Bone,
-        focusedLabelColor = Fw.Ash,
-        unfocusedLabelColor = Fw.Ash,
-        cursorColor = Fw.Accent,
-    )
     ForeverGoTheme {
-        AlertDialog(
-            onDismissRequest = onDismiss,
-            // No screenshots, recordings or recent-apps previews of the login form.
-            properties = androidx.compose.ui.window.DialogProperties(securePolicy = androidx.compose.ui.window.SecureFlagPolicy.SecureOn),
-            title = { Text(stringResource(R.string.fw_battle_net_login), style = Fw.Title.copy(fontSize = 18.sp)) },
-            text = {
-                Column(Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.fw_saved_encrypted_on_this_device_wow_will), style = Fw.Secondary)
-                    Spacer(Modifier.height(12.dp))
-                    OutlinedTextField(
-                        value = email,
-                        onValueChange = { email = it },
-                        label = { Text(stringResource(R.string.fw_email)) },
-                        singleLine = true,
-                        textStyle = Fw.Text,
-                        colors = fieldColors,
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp).focusRequester(emailFocus),
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
-                    )
-                    OutlinedTextField(
-                        value = password,
-                        onValueChange = { password = it },
-                        label = { Text(stringResource(R.string.fw_password)) },
-                        singleLine = true,
-                        textStyle = Fw.Text,
-                        colors = fieldColors,
-                        visualTransformation = PasswordVisualTransformation(),
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp),
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                    )
-                }
-            },
-            confirmButton = {
-                FwButton(
-                    stringResource(R.string.fw_save),
-                    { onConfirm(BattleNetSignIn.Login(email.trim(), password)) },
-                    enabled = email.isNotBlank() && password.isNotEmpty(),
-                )
-            },
-            dismissButton = { CredentialQuietButton(stringResource(R.string.fw_cancel), onDismiss) },
-            modifier = Modifier.widthIn(max = 420.dp),
-            containerColor = Fw.Dialog,
-            shape = Fw.SheetShape,
-            tonalElevation = 0.dp,
-        )
-    }
-}
+        FwDialog(
+            title = stringResource(R.string.fw_battle_net_login),
+            message = stringResource(R.string.fw_saved_encrypted_on_this_device_wow_will),
+            confirm = stringResource(R.string.fw_save),
+            onConfirm = { onConfirm(BattleNetSignIn.Login(email.trim(), password)) },
+            onDismiss = onDismiss,
+            wide = true,
+            confirmEnabled = email.isNotBlank() && password.isNotEmpty(),
+            secure = true,
+        ) {
+            FwField(
+                value = email,
+                onValueChange = { email = it },
+                placeholder = stringResource(R.string.fw_email),
+                modifier = Modifier.fillMaxWidth().focusRequester(emailFocus),
+                leading = FwIcons.Account,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next),
+            )
 
-@Composable
-private fun CredentialQuietButton(text: String, onClick: () -> Unit) {
-    val interaction = remember { MutableInteractionSource() }
-    Box(
-        Modifier
-            .heightIn(min = 44.dp)
-            .fwFocus(interaction, Fw.Shape, lift = false)
-            .clickable(interactionSource = interaction, indication = null, onClick = onClick)
-            .padding(horizontal = 18.dp, vertical = 10.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(text, style = Fw.Heading.copy(fontSize = 14.sp, color = Color(0xFFE6DCCB)), maxLines = 1)
+            FwField(
+                value = password,
+                onValueChange = { password = it },
+                placeholder = stringResource(R.string.fw_password),
+                modifier = Modifier.fillMaxWidth(),
+                leading = FwIcons.Lock,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                visualTransformation = PasswordVisualTransformation(),
+            )
+        }
     }
 }
 

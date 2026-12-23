@@ -235,6 +235,23 @@ object GameGraphicsPresets {
         return (queued ?: runCatching(saved).getOrNull())?.trim('"', ' ')?.toFloatOrNull() ?: 1f
     }
 
+    /** Whether the next start of the game has [preset]'s graphics, as far as ForeverGo and Config.wtf know. */
+    fun matches(context: Context, gameRoot: File?, product: WowProduct?, preset: GraphicsPreset): Boolean {
+        if (gameRoot == null || product == null) return false
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        if (prefs.getString(KEY_PENDING_SCALE_ROOT, null) == gameRoot.path) return false
+        pendingPreset(context, gameRoot)?.let { return it == preset }
+
+        val lines = runCatching { File(gameRoot, "${product.flavorDir}/WTF/Config.wtf").readLines() }.getOrNull() ?: return false
+        val saved = lines.map { it.trim().split(Regex("\\s+"), limit = 3) }.filter { it.size == 3 }.associate { (_, key, value) -> key.lowercase() to value.trim('"') }
+        // Applying it would drop what only another preset sets.
+        if (preset.cvars.keys.mapTo(HashSet()) { it.lowercase() } != saved.keys.intersect(ALL_MANAGED_KEYS)) return false
+        return preset.cvars.all { (key, value) ->
+            val (now, wanted) = saved[key.lowercase()].orEmpty() to value.trim('"')
+            now == wanted || (now.toFloatOrNull() != null && now.toFloatOrNull() == wanted.toFloatOrNull())
+        }
+    }
+
     private fun pendingPreset(context: Context, gameRoot: File): GraphicsPreset? {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         if (prefs.getString(KEY_PENDING_ROOT, null).let { it != null && it != gameRoot.path }) return null

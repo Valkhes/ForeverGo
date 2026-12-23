@@ -21,9 +21,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.window.Dialog
 import android.webkit.WebResourceResponse
 import androidx.compose.material3.Surface
-import androidx.compose.ui.graphics.Color
 import androidx.compose.runtime.Composable
-import androidx.compose.material.icons.Icons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -51,6 +49,7 @@ import app.gamenative.BuildConfig
 import app.gamenative.wow.ui.theme.Fw
 import app.gamenative.wow.ui.components.FwButton
 import app.gamenative.wow.ui.components.FwButtonKind
+import app.gamenative.wow.ui.components.FwIcons
 
 /**
  * Shows Battle.net's own page and reads only its final navigation address.
@@ -224,18 +223,18 @@ internal fun BattleNetWebDialog(
     Dialog(onDismissRequest = cancel, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(modifier = Modifier.fillMaxSize(), color = Fw.Ground) {
             Column(Modifier.fillMaxSize()) {
-                Column(Modifier.fillMaxWidth().height(48.dp).background(Fw.Rail)) {
+                Column(Modifier.fillMaxWidth().height(49.dp).background(Fw.Rail)) {
                     Row(
                         Modifier
                             .weight(1f)
                             .fillMaxWidth()
-                            .padding(start = 16.dp, end = 12.dp),
+                            .padding(start = 21.dp, end = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
                         if (origin.startsWith("https://")) {
                             Icon(
-                                imageVector = Icons.Filled.Lock,
+                                imageVector = FwIcons.Lock,
                                 contentDescription = null,
                                 tint = Fw.Ok,
                                 modifier = Modifier.size(16.dp),
@@ -248,9 +247,9 @@ internal fun BattleNetWebDialog(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
-                        FwButton(stringResource(R.string.cancel), cancel, kind = FwButtonKind.Ghost)
+                        FwButton(stringResource(R.string.cancel), cancel, kind = FwButtonKind.Quiet)
                     }
-                    Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0xFF1C2B36)))
+                    Box(Modifier.fillMaxWidth().height(1.dp).background(Fw.Rule))
                 }
                 AndroidView(factory = { webView }, modifier = Modifier.weight(1f).fillMaxSize())
             }

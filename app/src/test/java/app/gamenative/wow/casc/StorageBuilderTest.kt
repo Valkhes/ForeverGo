@@ -7,6 +7,7 @@ import java.io.IOException
 import java.io.InputStream
 import java.nio.file.Files
 import java.security.MessageDigest
+import java.util.Locale
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -134,6 +135,19 @@ class StorageBuilderTest {
         }
         builder.commit()
         assertEquals((blte.size + 30).toLong(), File(dir, "data.000").length())
+    }
+
+    @Test
+    fun segmentNamesArePlainDigitsInEveryLanguage() {
+        val before = Locale.getDefault()
+        try {
+            Locale.setDefault(Locale.forLanguageTag("ar-EG"))
+            val (key, blte) = chunked(3)
+            StorageBuilder(dir).openSegment().use { assertTrue(it.append(key, blte.size, ByteArrayInputStream(blte))) }
+            assertTrue(dir.list()!!.joinToString(), File(dir, "data.000").isFile)
+        } finally {
+            Locale.setDefault(before)
+        }
     }
 
     @Test
