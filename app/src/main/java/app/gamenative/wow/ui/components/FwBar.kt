@@ -55,6 +55,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -216,10 +223,22 @@ fun FwField(
     val focused by interaction.collectIsFocusedAsState()
     // By touch the lit border says it; the ring is for a controller.
     val ring = LocalInputModeManager.current.inputMode == InputMode.Keyboard
+    val focus = LocalFocusManager.current
+    // Compose lets the arrows out of a field only for a device that calls itself a D-pad, which many controllers don't.
+    val leave = Modifier.onPreviewKeyEvent {
+        val direction = when (it.key) {
+            Key.DirectionUp -> FocusDirection.Up.takeIf { maxLines == 1 }
+            Key.DirectionDown -> FocusDirection.Down.takeIf { maxLines == 1 }
+            Key.DirectionLeft -> FocusDirection.Left.takeIf { value.isEmpty() }
+            Key.DirectionRight -> FocusDirection.Right.takeIf { value.isEmpty() }
+            else -> null
+        }
+        direction != null && it.type == KeyEventType.KeyDown && focus.moveFocus(direction)
+    }
     BasicTextField(
         value = value,
         onValueChange = onValueChange,
-        modifier = modifier.heightIn(min = 48.dp).semantics { contentDescription = label },
+        modifier = modifier.then(leave).heightIn(min = 48.dp).semantics { contentDescription = label },
         textStyle = Fw.Text,
         singleLine = maxLines == 1,
         maxLines = maxLines,
