@@ -15,6 +15,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -69,6 +70,7 @@ internal fun AdvancedGraphicsSection(gpu: GpuProfile, driver: String?, wrapper: 
 
             val choices = listOf<String?>(null) + values
             TuningRow(
+                icon = option.icon,
                 title = option.title,
                 detail = option.detail,
                 labels = choices.map { stringResource(valueLabel(option, it)) },
@@ -98,13 +100,25 @@ private fun PlanFacts(gpu: GpuProfile, plan: GraphicsPlan) {
 }
 
 @Composable
-private fun TuningRow(@StringRes title: Int, @StringRes detail: Int, labels: List<String>, selected: Int, onSelect: (Int) -> Unit) {
+private fun TuningRow(icon: ImageVector, @StringRes title: Int, @StringRes detail: Int, labels: List<String>, selected: Int, onSelect: (Int) -> Unit) {
     Column {
-        FwChoiceRow(stringResource(title), labels, selected, onSelect)
+        FwChoiceRow(stringResource(title), labels, selected, onSelect, icon = icon)
 
-        Text(stringResource(detail), style = Fw.Data, modifier = Modifier.padding(start = 14.dp, end = 14.dp, bottom = 10.dp))
+        Text(stringResource(detail), style = Fw.Data, modifier = Modifier.padding(start = 46.dp, end = 14.dp, bottom = 10.dp))
     }
 }
+
+private val GraphicsOption.icon: ImageVector
+    get() = when (this) {
+        GraphicsOption.RENDER -> FwIcons.FrameGen
+        GraphicsOption.LRZ -> FwIcons.Detailed
+        GraphicsOption.UBWC -> FwIcons.Phone
+        GraphicsOption.BCN -> FwIcons.Picture
+        GraphicsOption.TEXTURE_CACHE, GraphicsOption.SHADER_CACHE -> FwIcons.Storage
+        GraphicsOption.MEMORY -> FwIcons.Chip
+        GraphicsOption.SHADER_HUD -> FwIcons.Stats
+        GraphicsOption.DXVK -> FwIcons.Addons
+    }
 
 private val GraphicsOption.title: Int
     get() = when (this) {

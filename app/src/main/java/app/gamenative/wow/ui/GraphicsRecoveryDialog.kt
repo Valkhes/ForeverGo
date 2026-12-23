@@ -54,6 +54,7 @@ internal fun GraphicsRecoveryDialog(prompt: RecoveryPrompt, onChoice: (RecoveryC
         onConfirm = { onChoice(choices.first()) },
         onDismiss = { onChoice(RecoveryChoice.KEEP) },
         dismiss = stringResource(R.string.fw_recovery_keep),
+        wide = true,
     ) {
         Column {
             Text(stringResource(R.string.fw_recovery_current, setupLabel(prompt.failed)), style = Fw.Data)

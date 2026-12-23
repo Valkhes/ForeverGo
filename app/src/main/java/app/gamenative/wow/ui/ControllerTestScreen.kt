@@ -9,13 +9,19 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -26,6 +32,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -93,13 +100,18 @@ fun ControllerTestScreen(onBack: () -> Unit) {
 
     val shareTitle = stringResource(R.string.fw_share_controller_test)
     Column(Modifier.fillMaxSize()) {
-        FwTopBar(stringResource(R.string.fw_controller_test), onBack) {
-            FwButton(stringResource(R.string.fw_clear), ControllerTestLog::clear, kind = FwButtonKind.Ghost, enabled = presses.isNotEmpty(), small = true)
+        // Without the rail the app leaves this to the screen: the line under the bar goes on behind the camera.
+        val insets = WindowInsets.displayCutout.union(WindowInsets.systemBars).asPaddingValues()
+        val direction = LocalLayoutDirection.current
+        CompositionLocalProvider(LocalHeroBleed provides Pair(insets.calculateLeftPadding(direction), insets.calculateRightPadding(direction))) {
+            FwTopBar(stringResource(R.string.fw_controller_test), onBack) {
+                FwButton(stringResource(R.string.fw_clear), ControllerTestLog::clear, kind = FwButtonKind.Ghost, enabled = presses.isNotEmpty(), small = true)
 
-            FwButton(stringResource(R.string.fw_share_results), {
-                val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, ControllerTestLog.report(devices))
-                context.startActivity(Intent.createChooser(send, shareTitle))
-            }, kind = FwButtonKind.Ghost, enabled = presses.isNotEmpty(), small = true)
+                FwButton(stringResource(R.string.fw_share_results), {
+                    val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, ControllerTestLog.report(devices))
+                    context.startActivity(Intent.createChooser(send, shareTitle))
+                }, kind = FwButtonKind.Ghost, enabled = presses.isNotEmpty(), small = true)
+            }
         }
 
         BoxWithConstraints(Modifier.weight(1f)) {
@@ -108,7 +120,7 @@ fun ControllerTestScreen(onBack: () -> Unit) {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(stringResource(R.string.fw_controller_test_explanation), style = Fw.Secondary)
 
-                    Text(stringResource(R.string.fw_hold_b_to_leave), style = Fw.Data.copy(color = Fw.Link))
+                    Text(stringResource(R.string.fw_hold_b_to_leave), style = Fw.Data)
                 }
 
                 if (beside) {

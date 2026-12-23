@@ -63,6 +63,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -119,15 +120,17 @@ fun TouchTour(onDone: () -> Unit) {
     val page = rememberUpdatedState(index)
     val last = index == TOUR_STEPS.lastIndex
     val nextFocus = remember { FocusRequester() }
-    // The dialog window attaches after this frame, so focus lands on Next.
-    LaunchedEffect(index) {
-        withFrameNanos { }
-        runCatching { nextFocus.requestFocus() }
-    }
     Dialog(
         onDismissRequest = onDone,
         properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = false, decorFitsSystemWindows = false),
     ) {
+        val inputMode = LocalInputModeManager.current.inputMode
+        // The dialog window attaches after this frame, so focus lands on Next. By touch nothing takes it, so this runs again with
+        // the first press of a controller, which would land on Skip.
+        LaunchedEffect(index, inputMode) {
+            withFrameNanos { }
+            runCatching { nextFocus.requestFocus() }
+        }
         // A dialog window stops at the camera cutout by default, which left an undimmed strip beside the scrim.
         val dialogWindow = (LocalView.current.parent as? DialogWindowProvider)?.window
         SideEffect {
