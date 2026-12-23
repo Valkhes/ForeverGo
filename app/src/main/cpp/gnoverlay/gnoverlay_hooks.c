@@ -1,4 +1,5 @@
 #define _GNU_SOURCE
+#define BIONIC_IOCTL_NO_SIGNEDNESS_OVERLOAD
 #include "gnoverlay_core.h"
 
 #include <dirent.h>
@@ -10,10 +11,12 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/ioctl.h>
 #include <sys/stat.h>
 #include <linux/stat.h>
 #include <sys/syscall.h>
 #include <sys/types.h>
+#include <sys/vfs.h>
 #include <sys/xattr.h>
 #include <unistd.h>
 #ifdef __ANDROID__
@@ -48,7 +51,7 @@ typedef int (*scandir_cmp_t)(const struct dirent **, const struct dirent **);
     X(truncate) X(unlink) X(unlinkat) X(rmdir) X(mkdir) X(mkdirat) X(rename) X(renameat)           \
     X(renameat2) X(symlink) X(symlinkat) X(link) X(linkat)                                         \
     X(opendir) X(fdopendir) X(readdir) X(readdir64) X(readdir_r) X(readdir64_r) X(rewinddir)       \
-    X(telldir) X(seekdir) X(closedir) X(dirfd) X(scandir) X(chdir) X(realpath)
+    X(telldir) X(seekdir) X(closedir) X(dirfd) X(scandir) X(chdir) X(realpath) X(ioctl)
 
 #define DECL_REAL(n) static __typeof__(n) *real_##n;
 HOOKS(DECL_REAL)
@@ -794,6 +797,21 @@ EXPORT char *realpath(const char *path, char *resolved)
         return resolved;
     }
     return strdup(p);
+}
+
+EXPORT int ioctl(int fd, int request, ...)
+{
+    va_list ap;
+    va_start(ap, request);
+    void *arg = va_arg(ap, void *);
+    va_end(ap);
+    struct statfs fs;
+    if (gno_is_flags_ioctl((unsigned)request) && SC(__NR_fstatfs, fd, &fs, 0, 0, 0, 0) == 0 &&
+        gno_ioctl_refused((unsigned)request, (unsigned long)fs.f_type)) {
+        errno = ENOTTY;
+        return -1;
+    }
+    return R(ioctl)(fd, request, arg);
 }
 
 EXPORT void *dlsym(void *handle, const char *name)

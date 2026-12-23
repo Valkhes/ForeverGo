@@ -1498,6 +1498,14 @@ int gno_init(const gno_ops *ops, const char *upper, const char *lower, const cha
     return 1;
 }
 
+#define GNO_FS_IOC_GETFLAGS 0x80086601u
+#define GNO_FS_IOC_SETFLAGS 0x40086602u
+#define GNO_FUSE_MAGIC 0x65735546ul
+
+int gno_is_flags_ioctl(unsigned request) { return request == GNO_FS_IOC_GETFLAGS || request == GNO_FS_IOC_SETFLAGS; }
+
+int gno_ioctl_refused(unsigned request, unsigned long fs_type) { return gno_is_flags_ioctl(request) && fs_type == GNO_FUSE_MAGIC; }
+
 void *gno_dlsym_pick(int handle_is_next, const char *name, void *resolved, const char *const *names,
                      void *const *hooks, void *const *reals, size_t n)
 {
