@@ -101,7 +101,7 @@ public final class BasePrefix {
         boolean ok = true;
         for (File entry : entries) {
             if (BASE_DRIVES.contains(entry.getName().toLowerCase())) continue;
-            ok &= ContainerFiles.deleteRecursively(entry);
+            ok &= FileUtils.delete(entry);
         }
         return ok & ensureRootDrive(wineDir);
     }

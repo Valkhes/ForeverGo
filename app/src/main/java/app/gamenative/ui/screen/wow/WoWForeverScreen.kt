@@ -830,12 +830,7 @@ private fun installBundledComponents(context: Context, gpu: GpuProfile, onStatus
             it.setExecutable(true, false)
             it.setReadable(true, false)
         }
-        // Reclaim ~150 MB from previous bundled Proton builds after upgrading.
-        sharedProtonDir.listFiles()?.forEach { dir ->
-            if (dir.isDirectory && dir.name != PROTON_VERSION && dir.name.startsWith("proton-")) {
-                dir.deleteRecursively()
-            }
-        }
+        removeOldProton(sharedProtonDir)
     }
 
     ProtonMouseFix.apply(protonDir)
@@ -844,6 +839,11 @@ private fun installBundledComponents(context: Context, gpu: GpuProfile, onStatus
 
     ImageFsInstaller.ensureBionicLib(context, ImageFs.find(context).rootDir)
     ContentsManager(context).syncContents()
+}
+
+/** Reclaims ~150 MB from previous bundled Proton builds after upgrading. Their Wine bases hold drive links that lead out of the folder. */
+internal fun removeOldProton(sharedProtonDir: File) {
+    sharedProtonDir.listFiles()?.forEach { if (it.isDirectory && it.name != PROTON_VERSION && it.name.startsWith("proton-")) FileUtils.delete(it) }
 }
 
 /** Extracts the bundled DXVK [version] unless it's there already. False if that failed. */

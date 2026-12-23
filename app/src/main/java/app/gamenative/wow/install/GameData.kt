@@ -1,13 +1,11 @@
 package app.gamenative.wow.install
 
+import com.winlator.core.FileUtils
 import java.io.File
 import java.io.IOException
-import java.nio.file.FileVisitResult
 import java.nio.file.Files
 import java.nio.file.LinkOption
 import java.nio.file.Path
-import java.nio.file.SimpleFileVisitor
-import java.nio.file.attribute.BasicFileAttributes
 
 /**
  * Clears the game's world data so the game downloads it again when it next runs, the same state as a fresh install.
@@ -42,25 +40,6 @@ object GameData {
     private fun realDataFolder(root: File): Path? =
         root.toPath().resolve("Data").takeIf { Files.isDirectory(it, LinkOption.NOFOLLOW_LINKS) }
 
-    /**
-     * Deletes [path] and what's under it. A link is removed without touching what it points to. Never use
-     * [File.deleteRecursively] on game or Wine folders: it walks through links and can empty shared storage.
-     */
-    fun deleteNoFollow(path: Path) {
-        Files.walkFileTree(
-            path,
-            object : SimpleFileVisitor<Path>() {
-                override fun visitFile(file: Path, attrs: BasicFileAttributes): FileVisitResult {
-                    Files.delete(file)
-                    return FileVisitResult.CONTINUE
-                }
-
-                override fun postVisitDirectory(dir: Path, e: IOException?): FileVisitResult {
-                    if (e != null) throw e
-                    Files.delete(dir)
-                    return FileVisitResult.CONTINUE
-                }
-            },
-        )
-    }
+    /** Deletes [path] and what's under it. A link is removed without touching what it points to. */
+    fun deleteNoFollow(path: Path) = FileUtils.deleteTree(path)
 }

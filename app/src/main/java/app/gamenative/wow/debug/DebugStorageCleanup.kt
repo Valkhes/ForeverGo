@@ -1,6 +1,7 @@
 package app.gamenative.wow.debug
 
 import android.content.Context
+import com.winlator.core.FileUtils
 import java.io.File
 import kotlin.concurrent.thread
 
@@ -73,7 +74,7 @@ internal object DebugStorageCleanup {
         if (!debugLoggingEnabled) {
             expireMatching(wineLogsDir, nowMs, INACTIVE_DEBUG_LOG_MAX_AGE_MS) { it.startsWith("wine_debug.log") }
             expireMatching(debugDir, nowMs, INACTIVE_DEBUG_LOG_MAX_AGE_MS) { it.startsWith("app.log") }
-            sessionsDir?.listFiles().orEmpty().forEach { if (nowMs - it.lastModified() > INACTIVE_DEBUG_LOG_MAX_AGE_MS) it.deleteRecursively() }
+            sessionsDir?.listFiles().orEmpty().forEach { if (nowMs - it.lastModified() > INACTIVE_DEBUG_LOG_MAX_AGE_MS) FileUtils.delete(it) }
         }
     }
 

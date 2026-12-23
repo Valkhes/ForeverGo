@@ -11,6 +11,7 @@ import app.gamenative.wow.tact.Cdn
 import app.gamenative.wow.tact.DownloadManifest
 import app.gamenative.wow.tact.TactConfig
 import app.gamenative.wow.tact.hex
+import com.winlator.core.FileUtils
 import java.io.EOFException
 import java.io.File
 import java.io.IOException
@@ -238,7 +239,7 @@ class FullDownloader(
         val live = File(data, "data")
         val old = File(data, OLD)
         if (old.exists()) {
-            if (live.exists()) old.deleteRecursively() else old.renameTo(live)
+            if (live.exists()) FileUtils.delete(old) else old.renameTo(live)
         }
         File(live, StorageBuilder.JOURNAL).takeIf { !File(data, STAGING).exists() }?.delete()
     }
@@ -253,7 +254,7 @@ class FullDownloader(
             throw IOException("Couldn't put the downloaded game data in place")
         }
         File(live, StorageBuilder.JOURNAL).delete()
-        old.deleteRecursively()
+        FileUtils.delete(old)
     }
 
     /** One request's worth of files: a run of entries close together in one archive, or a loose file ([archive] -1). */

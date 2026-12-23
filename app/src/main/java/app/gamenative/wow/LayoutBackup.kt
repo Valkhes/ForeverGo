@@ -1,6 +1,7 @@
 package app.gamenative.wow
 
 import android.content.Context
+import com.winlator.core.FileUtils
 import com.winlator.core.ProcessHelper
 import java.io.File
 import java.security.MessageDigest
@@ -51,11 +52,11 @@ object LayoutBackup {
         if (last != null && hash(last, relative(last)) == hash(wtf, files)) return null
 
         val target = File(store, format().format(Date(now)))
-        val partial = File(store, target.name + PARTIAL).apply { deleteRecursively() }
+        val partial = File(store, target.name + PARTIAL).also { FileUtils.delete(it) }
         files.forEach { File(wtf, it).copyTo(File(partial, it), overwrite = true) }
-        target.deleteRecursively()
+        FileUtils.delete(target)
         check(partial.renameTo(target)) { "Couldn't finish backup ${target.path}" }
-        list(store).drop(KEEP).forEach { File(store, it).deleteRecursively() }
+        list(store).drop(KEEP).forEach { FileUtils.delete(File(store, it)) }
         return target
     }
 

@@ -25,9 +25,13 @@ import java.io.OutputStream;
 import java.io.RandomAccessFile;
 import java.nio.channels.FileChannel;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.FileVisitResult;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.nio.file.SimpleFileVisitor;
 import java.nio.file.StandardCopyOption;
+import java.nio.file.attribute.BasicFileAttributes;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -159,24 +163,62 @@ public abstract class FileUtils {
         }
     }
 
+    /** The root of the device or of a storage volume, such as an SD card, or a path without a name of its own. */
+    static boolean isProtected(File file) {
+        if (file.getName().matches("\\.{0,2}")) return true;
+        if (isSymlink(file)) return false;
+        try {
+            return file.getCanonicalPath().matches("/|/storage(/[^/]+)?|/storage/emulated/\\d+|/mnt/media_rw(/[^/]+)?");
+        }
+        catch (IOException e) {
+            return true;
+        }
+    }
+
+    /**
+     * The app's only recursive delete, which FolderDeleteTest checks. A link is removed and never followed: Wine folders hold
+     * links to shared storage and the SD card.
+     */
+    public static void deleteTree(Path path) throws IOException {
+        if (isProtected(path.toFile())) throw new IOException("Refused to delete " + path);
+        Files.walkFileTree(path, new SimpleFileVisitor<Path>() {
+            @Override
+            public FileVisitResult preVisitDirectory(Path dir, BasicFileAttributes attrs) {
+                if (!Files.isWritable(dir)) dir.toFile().setWritable(true, true);
+                return FileVisitResult.CONTINUE;
+            }
+
+            @Override
+            public FileVisitResult visitFile(Path file, BasicFileAttributes attrs) throws IOException {
+                Files.delete(file);
+                return FileVisitResult.CONTINUE;
+            }
+
+            @Override
+            public FileVisitResult postVisitDirectory(Path dir, IOException e) throws IOException {
+                if (e != null) throw e;
+                Files.delete(dir);
+                return FileVisitResult.CONTINUE;
+            }
+        });
+    }
+
+    /** {@link #deleteTree} for callers that carry on without it. False when it's missing or something is left. */
     public static boolean delete(File targetFile) {
         if (targetFile == null) return false;
-        if (targetFile.isDirectory()) {
-            if (!isSymlink(targetFile)) if (!clear(targetFile)) return false;
+        try {
+            deleteTree(targetFile.toPath());
+            return true;
         }
-        return targetFile.delete();
+        catch (IOException e) {
+            return false;
+        }
     }
 
     public static boolean clear(File targetFile) {
-        if (targetFile == null) return false;
-        if (targetFile.isDirectory()) {
-            File[] files = targetFile.listFiles();
-            if (files != null) {
-                for (File file : files) {
-                    if (!delete(file)) return false;
-                }
-            }
-        }
+        if (targetFile == null || isProtected(targetFile) || isSymlink(targetFile)) return false;
+        File[] files = targetFile.listFiles();
+        if (files != null) for (File file : files) if (!delete(file)) return false;
         return true;
     }
 

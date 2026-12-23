@@ -1,5 +1,7 @@
 package com.winlator.container;
 
+import com.winlator.core.FileUtils;
+
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -93,7 +95,7 @@ public final class ContainerFiles {
         if (rel.isEmpty()) return false;
         File upper = upperDir(container);
         File upperFile = new File(upper, rel);
-        boolean ok = !exists(upperFile) || deleteRecursively(upperFile);
+        boolean ok = !exists(upperFile) || FileUtils.delete(upperFile);
         File lower = lowerDir(container);
         if (lower == null) return ok;
         if (!exists(new File(lower, rel)) || isHidden(upper, rel)) return ok;
@@ -103,13 +105,13 @@ public final class ContainerFiles {
     static boolean setWhiteout(File upper, String relPathUnderWine) {
         String rel = normalize(relPathUnderWine);
         File overlayDir = new File(upper, ContainerOverlay.OVERLAY_DIR);
-        deleteRecursively(new File(new File(overlayDir, ContainerOverlay.OPAQUE_DIR), rel));
+        FileUtils.delete(new File(new File(overlayDir, ContainerOverlay.OPAQUE_DIR), rel));
         return writeMarker(new File(new File(overlayDir, ContainerOverlay.WHITEOUT_DIR), rel));
     }
 
     private static boolean writeMarker(File marker) {
         if (isMarker(marker)) return true;
-        if (exists(marker) && !deleteRecursively(marker)) return false;
+        if (exists(marker) && !FileUtils.delete(marker)) return false;
         try {
             Files.createDirectories(marker.getParentFile().toPath());
             Files.createFile(marker.toPath());
@@ -142,25 +144,6 @@ public final class ContainerFiles {
 
     static boolean exists(File file) {
         return Files.exists(file.toPath(), LinkOption.NOFOLLOW_LINKS);
-    }
-
-    static boolean deleteRecursively(File file) {
-        if (Files.isDirectory(file.toPath(), LinkOption.NOFOLLOW_LINKS)) {
-            if (!file.canWrite()) file.setWritable(true, true);
-            File[] children = file.listFiles();
-            if (children != null) {
-                for (File child : children) {
-                    if (!deleteRecursively(child)) return false;
-                }
-            }
-        }
-        try {
-            Files.deleteIfExists(file.toPath());
-            return true;
-        }
-        catch (IOException e) {
-            return false;
-        }
     }
 
     static String normalize(String relPath) {

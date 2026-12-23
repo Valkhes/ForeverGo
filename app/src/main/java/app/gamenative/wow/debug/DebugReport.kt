@@ -25,6 +25,7 @@ import app.gamenative.wow.touch.TouchSession
 import app.gamenative.wow.touch.TouchSettings
 import app.gamenative.wow.ui.components.Links
 import com.winlator.container.ContainerManager
+import com.winlator.core.FileUtils
 import java.io.File
 import java.io.IOException
 import java.io.RandomAccessFile
@@ -89,7 +90,7 @@ object DebugReport {
         SessionTelemetry.sampleNow("report")
         DebugMark.awaitSaved()
         DebugTimeline.flushNow()
-        val dir = File(context.cacheDir, "debug_report").apply { deleteRecursively(); mkdirs() }
+        val dir = File(context.cacheDir, "debug_report").apply { FileUtils.delete(this); mkdirs() }
         val zip = File(dir, fileName())
         val external = context.getExternalFilesDir(null) ?: context.filesDir
         val files = LinkedHashMap<String, String>()

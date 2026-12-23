@@ -8,6 +8,7 @@ import android.view.InputDevice
 import app.gamenative.BuildConfig
 import app.gamenative.wow.debug.DevLog
 import app.gamenative.wow.product.WowProduct
+import com.winlator.core.FileUtils
 import com.winlator.inputcontrols.ExternalController
 import java.io.File
 import java.nio.file.Files
@@ -28,9 +29,9 @@ object TouchAddonInstaller {
         val target = File(addOns, TouchSpec.ADDON_FOLDER)
         try {
             // The addon was renamed; both folders would load.
-            File(addOns, TouchSpec.OLD_ADDON_FOLDER).deleteRecursively()
+            FileUtils.delete(File(addOns, TouchSpec.OLD_ADDON_FOLDER))
             if (product != WowProduct.FOREVER) {
-                TouchSpec.ADDON_FOLDERS.forEach { File(addOns, it).deleteRecursively() }
+                TouchSpec.ADDON_FOLDERS.forEach { FileUtils.delete(File(addOns, it)) }
                 return
             }
             if (BuildConfig.DEV) DevLog.session("addon sync: ${product.name} touch=$touch into ${addOns.path}")
@@ -70,7 +71,7 @@ object TouchAddonInstaller {
             val dir = File(addOns, folder)
             dir.mkdirs()
             names.forEach { name -> copyAsset(context, "$asset/$name", File(dir, name)) }
-            dir.listFiles()?.filter { it.name !in names }?.forEach { it.deleteRecursively() }
+            dir.listFiles()?.filter { it.name !in names }?.forEach { FileUtils.delete(it) }
         }
     }
 
