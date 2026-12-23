@@ -14,6 +14,12 @@ Legacy has only been run on Snapdragon, so on Mali, Xclipse and PowerVR it may n
 
 On a Pixel 8 Pro with an Android 17 beta, ForeverGo could crash as soon as you opened it. [Valkhes](https://github.com/Valkhes) fixed the cause in [#40](https://github.com/racha/ForeverGo/pull/40). The app now starts on the Pixel 8 Pro that had the crash, tested with a build that has the fix.
 
+## Also new
+
+- **Zoom in** and **Zoom out** are two new actions in the ForeverGo spellbook. Each tap moves the camera one step. Put them on the Spellwheel or a quick button.
+- You can now save a debug report to a folder on your phone: **Settings → Troubleshooting → Save**.
+- Switching **Debug Log** on during a game no longer shows a row of coloured pixels at the bottom of the screen.
+
 Everything in the last update is in the [Beta 4.5 release notes](https://github.com/racha/ForeverGo/releases/tag/v0.0.1-beta.4.5%2B405).
 
 ## Known problems
