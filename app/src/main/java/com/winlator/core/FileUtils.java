@@ -38,10 +38,22 @@ import java.util.List;
 import java.util.Stack;
 import java.util.UUID;
 import java.util.concurrent.Executors;
+import java.util.regex.Pattern;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
+import app.gamenative.BuildConfig;
+import timber.log.Timber;
+
 public abstract class FileUtils {
+    /** Shared storage, cards and drives, by real path; (?s) for line breaks in names. Not final: FolderDeleteTest changes it. */
+    static Pattern shared = Pattern.compile("(?s)/(storage|sdcard|mnt/(media_rw|user|runtime|pass_through|sdcard))(/.*)?");
+
+    /** The only folders this app makes on shared storage, and so the only ones it may delete there. */
+    private static final Pattern OWN = Pattern.compile("(?is).*/(Data/foreverywhere-(cleared|download|replaced)(/.*)?"
+            + "|Interface/AddOns/[^/]+(/.*)?|[^/]+\\.copying(/.*)?"
+            + "|Android/data/" + Pattern.quote(BuildConfig.APPLICATION_ID) + "/(cache|files/(debug|crash_logs|wine_logs))/.+)");
+
     public static byte[] read(Context context, String assetFile) {
         try (InputStream inStream = context.getAssets().open(assetFile)) {
             return StreamUtils.copyToByteArray(inStream);
@@ -175,12 +187,23 @@ public abstract class FileUtils {
         }
     }
 
+    /** True when [real], the real path of a delete, is on shared storage and not one of the app's own folders. */
+    static boolean isForeign(String real) {
+        return shared.matcher(real).matches() && !OWN.matcher(real).matches();
+    }
+
     /**
      * The app's only recursive delete, which FolderDeleteTest checks. A link is removed and never followed: Wine folders hold
      * links to shared storage and the SD card.
      */
     public static void deleteTree(Path path) throws IOException {
         if (isProtected(path.toFile())) throw new IOException("Refused to delete " + path);
+        // Only the parent is resolved: a link itself may go. The walk follows no link, so what's below needs no check.
+        String real = path.toAbsolutePath().getParent().toRealPath().resolve(path.getFileName()).toString();
+        if (isForeign(real)) {
+            Timber.e("Refused to delete %s, which is %s", path, real);
+            throw new IOException("Refused to delete " + path);
+        }
         Files.walkFileTree(path, new SimpleFileVisitor<Path>() {
             @Override
             public FileVisitResult preVisitDirectory(Path dir, BasicFileAttributes attrs) {
