@@ -2,6 +2,7 @@ package app.gamenative.wow.debug
 
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import android.os.Process
 import androidx.core.content.FileProvider
@@ -25,6 +26,7 @@ import app.gamenative.wow.touch.TouchSettings
 import app.gamenative.wow.ui.components.Links
 import com.winlator.container.ContainerManager
 import java.io.File
+import java.io.IOException
 import java.io.RandomAccessFile
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -87,9 +89,8 @@ object DebugReport {
         SessionTelemetry.sampleNow("report")
         DebugMark.awaitSaved()
         DebugTimeline.flushNow()
-        val stamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())
         val dir = File(context.cacheDir, "debug_report").apply { deleteRecursively(); mkdirs() }
-        val zip = File(dir, "ForeverGo-report-$stamp.zip")
+        val zip = File(dir, fileName())
         val external = context.getExternalFilesDir(null) ?: context.filesDir
         val files = LinkedHashMap<String, String>()
         val broken = StringBuilder()
@@ -326,6 +327,14 @@ object DebugReport {
         "combat" to b.combat, "lowHp" to b.lowHp, "noPad" to b.noPad, "cursorItem" to b.cursorItem, "alert" to b.alert,
         "interact" to b.interact, "hub" to b.hub, "dirty" to b.dirty,
     ).filter { it.second }.joinToString(" ") { it.first } + " kind=${b.kind} dock=%.2f".format(Locale.US, b.dockRight)
+
+    fun fileName() = "ForeverGo-report-${SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())}.zip"
+
+    /** Android's file app isn't in the share sheet, so the report also goes straight to a [target] the player picked there. */
+    fun save(context: Context, zip: File, target: Uri) {
+        val out = context.contentResolver.openOutputStream(target) ?: throw IOException("Can't write the report")
+        out.use { zip.inputStream().use { input -> input.copyTo(it) } }
+    }
 
     fun share(context: Context, zip: File) {
         val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", zip)
