@@ -2,6 +2,11 @@ package app.gamenative
 
 import android.app.Application
 import android.content.Intent
+import android.graphics.Rect
+import android.view.View
+import android.view.View.MeasureSpec
+import android.view.ViewGroup
+import android.widget.Button
 import app.gamenative.wow.debug.DebugReport
 import java.io.File
 import org.junit.After
@@ -48,6 +53,25 @@ class CrashReportActivityTest {
         // Viewer activity instantiates cleanly without Hilt or Compose.
         val controller = Robolectric.buildActivity(CrashReportActivity::class.java, intent).setup()
         assertNotNull(controller.get().window.decorView)
+        controller.destroy()
+    }
+
+    @Test
+    fun theButtonsStayInViewUnderALongReport() {
+        val app = RuntimeEnvironment.getApplication()
+        val intent = CrashReportActivity.buildIntent(app, null, "at some.frame\n".repeat(1_000))
+        val controller = Robolectric.buildActivity(CrashReportActivity::class.java, intent).setup()
+        val screen = controller.get().findViewById<ViewGroup>(android.R.id.content)
+        screen.measure(MeasureSpec.makeMeasureSpec(832, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(384, MeasureSpec.EXACTLY))
+        screen.layout(0, 0, 832, 384)
+
+        fun views(view: View): List<View> = listOf(view) + (view as? ViewGroup)?.let { group -> (0 until group.childCount).flatMap { views(group.getChildAt(it)) } }.orEmpty()
+        val buttons = views(screen).filterIsInstance<Button>()
+        assertEquals(listOf(R.string.fw_close, R.string.fw_crash_copy, R.string.fw_crash_share).map(app::getString), buttons.map { it.text.toString() })
+        val bounds = buttons.map { button -> Rect(0, 0, button.width, button.height).also { screen.offsetDescendantRectToMyCoords(button, it) } }
+        assertTrue("$bounds", bounds.all { it.height() >= 48 && it.bottom <= 384 && it.right <= 832 })
+        // Close at the start, Share at the end.
+        assertTrue("$bounds", bounds.first().left < 60 && bounds.last().right > 772)
         controller.destroy()
     }
 

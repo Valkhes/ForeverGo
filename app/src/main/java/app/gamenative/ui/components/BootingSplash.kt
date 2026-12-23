@@ -6,21 +6,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.animation.fadeIn
-import androidx.compose.runtime.remember
 import androidx.compose.animation.fadeOut
 import androidx.compose.runtime.Composable
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.clickable
-import androidx.compose.material.icons.Icons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.ui.res.stringResource
-import androidx.compose.foundation.layout.size
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.DisposableEffect
@@ -30,18 +24,28 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
 
 import app.gamenative.R
 import app.gamenative.PluviaApp
 import app.gamenative.ui.util.rememberControllerConnected
 import app.gamenative.wow.ui.theme.Fw
 import app.gamenative.events.AndroidEvent
-import app.gamenative.wow.ui.components.fwFocus
 import app.gamenative.wow.ui.components.ArtImage
 import app.gamenative.wow.ui.components.ForeverArt
+import app.gamenative.wow.ui.components.FwIconButton
+import app.gamenative.wow.ui.components.FwIcons
 import app.gamenative.wow.ui.components.FwProgress
+import app.gamenative.wow.ui.components.fwCard
+
+private val SplashTextShadow = Shadow(Color.Black.copy(alpha = 0.8f), Offset(0f, 3f), 10f)
 
 @Composable
 fun BootingSplash(
@@ -99,53 +103,34 @@ fun BootingSplash(
         enter = fadeIn(animationSpec = tween(durationMillis = 400)),
         exit = fadeOut(animationSpec = tween(durationMillis = 300)),
     ) {
-        val back = remember { MutableInteractionSource() }
         Box(modifier = Modifier.fillMaxSize().background(Fw.Ground)) {
             ArtImage(ForeverArt.KEY_ART, Modifier.fillMaxSize())
             Box(Modifier.fillMaxSize().background(Fw.Ground.copy(alpha = 0.6f)))
-            Column(
-                modifier = Modifier
-                    .align(Alignment.BottomStart)
-                    .fillMaxWidth()
-                    .padding(start = 28.dp, end = 28.dp, bottom = 26.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                Text(
-                    text = stringResource(R.string.fw_starting_wow),
-                    style = Fw.Hero.copy(fontSize = 26.sp, lineHeight = 30.sp),
-                )
-                FwProgress(
-                    fraction = progress.takeIf { it >= 0f },
-                    modifier = Modifier.widthIn(max = 420.dp),
-                )
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
+            Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.displayCutout.union(WindowInsets.systemBars))) {
+                Column(
+                    modifier = Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(horizontal = 21.dp, vertical = 24.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     Text(
-                        text = text,
-                        style = Fw.Text.copy(fontSize = 14.sp, fontWeight = FontWeight(500)),
-                        modifier = Modifier.weight(1f),
+                        text = stringResource(R.string.fw_starting_wow),
+                        style = Fw.Hero.copy(fontSize = 22.sp, lineHeight = 28.sp, letterSpacing = (-0.5).sp, shadow = SplashTextShadow),
                     )
-                    if (rememberControllerConnected()) Text(text = stringResource(R.string.fw_return_to_setup), style = Fw.Secondary, textAlign = TextAlign.End)
+
+                    FwProgress(fraction = progress.takeIf { it >= 0f }, modifier = Modifier.widthIn(max = 320.dp))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    ) {
+                        val status = Fw.Secondary.copy(color = Fw.Bone, shadow = SplashTextShadow)
+                        Text(text = text, style = status, modifier = Modifier.weight(1f))
+                        if (rememberControllerConnected()) Text(text = stringResource(R.string.fw_return_to_setup), style = status, textAlign = TextAlign.End)
+                    }
                 }
-            }
-            if (onAbort != null) {
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.TopStart)
-                        .padding(14.dp)
-                        .size(40.dp)
-                        .fwFocus(back, Fw.Shape, lift = false)
-                        .background(Fw.Ground.copy(alpha = .82f), Fw.Shape)
-                        .clickable(interactionSource = back, indication = null, onClick = onAbort),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = stringResource(R.string.back),
-                        tint = Fw.Bone,
-                    )
+
+                if (onAbort != null) {
+                    FwIconButton(FwIcons.Back, stringResource(R.string.fw_back), onAbort, Modifier.align(Alignment.TopStart).padding(12.dp).fwCard(onArt = true))
                 }
             }
         }
