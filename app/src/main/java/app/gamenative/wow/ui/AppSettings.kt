@@ -79,7 +79,9 @@ private fun VersionCard(launcher: LauncherController) {
     val state = when {
         update != null -> stringResource(R.string.fw_version_1_s_is_available, update.version)
         launcher.appUpdateCheckFailed -> stringResource(R.string.fw_couldn_t_reach_github_to_check_for)
-        else -> stringResource(R.string.fw_set_up_to_date)
+        launcher.appUpdateChecked -> stringResource(R.string.fw_set_up_to_date)
+        launcher.isCheckingAppUpdate -> stringResource(R.string.fw_checking)
+        else -> null
     }
     Column(Modifier.fillMaxWidth().fwCard().padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -89,10 +91,10 @@ private fun VersionCard(launcher: LauncherController) {
                 Text("ForeverGo", style = Fw.Title.copy(fontSize = 18.sp, lineHeight = 24.sp))
 
                 if (update == null && !launcher.appUpdateCheckFailed) {
-                    Text("$version · $state", style = Fw.Data)
+                    Text(listOfNotNull(version, state).joinToString(" · "), style = Fw.Data)
                 } else {
                     Text(version, style = Fw.Data)
-                    Text(state, style = Fw.Data.copy(color = if (update != null) Fw.Accent else Fw.Warn))
+                    Text(state.orEmpty(), style = Fw.Data.copy(color = if (update != null) Fw.Accent else Fw.Warn))
                 }
             }
 

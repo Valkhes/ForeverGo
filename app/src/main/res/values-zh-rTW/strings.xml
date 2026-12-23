@@ -234,7 +234,6 @@
     <!-- Power Control -->
     <string name="fw_a_select_b_back">"A  選擇      B  返回"</string>
     <string name="fw_game_not_installed">尚未安裝遊戲</string>
-    <string name="fw_wow_forever_is_out_switch_in_game">WoW Forever 已推出：請在遊戲檔案中切換</string>
     <string name="fw_checking_for_game_updates">正在檢查遊戲更新…</string>
     <string name="fw_game_version_unknown_offline">遊戲版本未知（未聯網？）</string>
     <string name="fw_game_up_to_date">遊戲已是最新版本</string>
@@ -369,7 +368,6 @@
     <string name="fw_allow_app_installs">允許安裝應用</string>
     <string name="fw_browse">瀏覽</string>
     <string name="fw_all_categories">全部分類</string>
-    <string name="fw_back_to_list">返回列表</string>
     <string name="fw_link">連結</string>
     <string name="fw_reading_your_addons_folder">正在讀取 AddOns 資料夾…</string>
     <string name="fw_no_addons_installed_yet_switch_to_browse">尚未安裝插件。請切換到瀏覽頁面查詢。</string>
@@ -408,13 +406,9 @@
     <string name="fw_no_game_files_at_1_s">在 %1$s 中未找到遊戲檔案。</string>
     <string name="fw_version_1_s">版本 %1$s</string>
     <string name="fw_the_download_stopped_1_s_2">下載已停止：%1$s</string>
-    <string name="fw_game_update_1_s_available">有可用的遊戲更新：%1$s</string>
-    <string name="fw_live_servers_need_1_s_press_a">正式伺服器需要 %1$s。按 A 更新。</string>
-    <string name="fw_live_servers_need_1_s_tap_to_update">正式伺服器需要 %1$s。點按更新。</string>
     <string name="fw_1_s_installed_2_s_updates">已安裝 %1$s 個 · %2$s 個更新</string>
     <string name="fw_1_s_installed">已安裝 %1$s 個</string>
     <string name="fw_app_1_s_available">應用 %1$s 可用</string>
-    <string name="fw_app_v_1_s">應用 v%1$s</string>
     <string name="fw_the_download_stopped_1_s_3">下載已停止：%1$s</string>
     <string name="fw_by_1_s">作者：%1$s</string>
     <string name="fw_open_on_1_s">在 %1$s 開啟</string>
@@ -447,7 +441,6 @@
     <string name="fw_streaming_note">此次下載的是遊戲程式，約 0.5 GB。首次啟動遊戲時，還會在後臺自動下載約 67 GB 的世界資料，因此最初幾次載入可能較慢。連線 Wi-Fi 並停留在登入介面可以加快下載。</string>
     <string name="fw_first_start_note">首次啟動遊戲時，會在後臺自動下載約 67 GB 的世界資料，因此最初幾次載入可能較慢。連線 Wi-Fi 並停留在登入介面可以加快下載。</string>
     <string name="fw_addons_require_game">請先安裝或查詢 %1$s。插件將安裝到遊戲資料夾中。</string>
-    <string name="fw_addons_installed_count">已安裝 %1$s</string>
     <string name="fw_update_all_count">全部更新（%1$d）</string>
     <string name="fw_required_libraries_count">需要 %1$d 個依賴庫</string>
     <string name="fw_search_version_addons">搜尋 %1$s 插件…</string>
@@ -664,7 +657,6 @@
     <string name="fw_qm_ui_mode_pad">手把</string>
     <string name="fw_qm_ui_mode_touch">觸控</string>
     <string name="fw_recommended">建議</string>
-    <string name="fw_saved">已儲存</string>
     <string name="fw_settings_controls_path">設定 › 操作方式</string>
     <string name="fw_settings_game">遊戲</string>
     <string name="fw_settings_graphics">畫面</string>
@@ -697,9 +689,6 @@
     <string name="fw_layout_backups">版面配置備份</string>
     <string name="fw_layout_backups_explanation">每次啟動前，如果編輯模式版面配置和按鍵綁定有變更，ForeverGo 會儲存它們。保留最近 %1$d 份。</string>
     <string name="fw_layout_backups_none">尚無備份。下次啟動時會儲存一份。</string>
-    <string name="fw_restore_last_backup">還原最新備份</string>
-    <string name="fw_restore_from">從備份還原…</string>
-    <string name="fw_restore_pick">選擇要還原的備份。</string>
     <string name="fw_restore_backup_title">還原 %1$s 的備份？</string>
     <string name="fw_restore_backup_message">你的編輯模式版面配置和按鍵綁定將還原為此備份。請先關閉 WoW：執行中的遊戲會在結束時覆寫它們。</string>
     <string name="fw_restore">還原</string>
@@ -770,7 +759,7 @@
     <string name="fw_selector_wrong_architecture">此驅動程式並非為 64 位元 ARM 建置，因此無法在此執行。</string>
     <string name="fw_selector_wrong_page_size">此驅動程式不支援此裝置的記憶體分頁大小。</string>
     <string name="fw_selector_reset">重設所有圖形選項</string>
-    <string name="fw_selector_reset_note">將封裝層、驅動程式與進階選項重設為自動。已安裝的驅動程式會保留。LSFG 會改回 Native。</string>
+    <string name="fw_selector_reset_note">將封裝層、驅動程式與細部調整重設為自動。已安裝的驅動程式會保留。LSFG 會改回 Native。</string>
     <string name="fw_tuning_gpu">GPU：%1$s</string>
     <string name="fw_tuning_driver">驅動程式：%1$s，封裝層：%2$s</string>
     <string name="fw_tuning_dxvk">DXVK：%1$s</string>
@@ -841,10 +830,6 @@
     <string name="fw_preset_dialog_title">畫質預設</string>
     <string name="fw_preset_dialog_message">之後可在設定中變更。</string>
     <string name="fw_preset_overridden">Forever Smart Graphics 會覆寫此設定</string>
-    <string name="fw_preset_minimum_desc">最快，畫面較柔和</string>
-    <string name="fw_preset_low_desc">均衡，關閉陰影</string>
-    <string name="fw_preset_medium_desc">視距更遠，輕度陰影</string>
-    <string name="fw_preset_recommended">推薦</string>
     <string name="fw_preset_apply">套用</string>
     <string name="fw_preset_apply_and_play">套用並開始</string>
     <string name="fw_preset_skip">略過</string>

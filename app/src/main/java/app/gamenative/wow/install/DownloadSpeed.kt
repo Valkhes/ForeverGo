@@ -1,5 +1,8 @@
 package app.gamenative.wow.install
 
+import android.content.Context
+import app.gamenative.R
+
 /**
  * Download speed from progress samples, averaged over the last [windowMs] so it doesn't jump with
  * every file. The newest sample older than the window stays as the baseline.
@@ -23,15 +26,15 @@ class DownloadSpeed(private val windowMs: Long = 3_000) {
          * coming in; time left only when what's done so far really came from the network (a fresh
          * install), since a repair or switch reuses files it can't predict.
          */
-        fun summary(progress: InstallProgress, bytesPerSecond: Long?): String {
-            val parts = mutableListOf(progress.sizeText)
+        fun summary(context: Context, progress: InstallProgress, bytesPerSecond: Long?): String {
+            val parts = mutableListOf(progress.sizeText(context))
             if (progress.phase == InstallProgress.Phase.DOWNLOADING && progress.doneBytes < progress.totalBytes && bytesPerSecond != null) {
                 if (bytesPerSecond <= 0) {
-                    parts += "checking files already here"
+                    parts += context.getString(R.string.fw_dl_checking)
                 } else {
                     parts += speedText(bytesPerSecond)
                     if (progress.fetchedBytes >= progress.doneBytes * 9 / 10) {
-                        secondsLeft(progress.doneBytes, progress.totalBytes, bytesPerSecond)?.let { parts += timeLeftText(it) }
+                        secondsLeft(progress.doneBytes, progress.totalBytes, bytesPerSecond)?.let { parts += timeLeftText(context, it) }
                     }
                 }
             }
@@ -46,10 +49,10 @@ class DownloadSpeed(private val windowMs: Long = 3_000) {
             else -> "%.0f KB/s".format(bytesPerSecond / 1e3)
         }
 
-        fun timeLeftText(seconds: Long): String = when {
-            seconds < 60 -> "about $seconds s left"
-            seconds < 3_600 -> "about ${(seconds + 30) / 60} min left"
-            else -> "about ${seconds / 3_600} h ${(seconds % 3_600 + 30) / 60} min left"
+        fun timeLeftText(context: Context, seconds: Long): String = when {
+            seconds < 60 -> context.getString(R.string.fw_dl_left_s, seconds)
+            seconds < 3_600 -> context.getString(R.string.fw_dl_left_min, (seconds + 30) / 60)
+            else -> context.getString(R.string.fw_dl_left_h, seconds / 3_600, (seconds % 3_600 + 30) / 60)
         }
     }
 }

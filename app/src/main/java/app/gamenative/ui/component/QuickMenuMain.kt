@@ -186,8 +186,7 @@ internal fun voiceOn(context: Context, pad: Boolean = TouchSession.mode == Sessi
     TouchSettings.bool(context, TouchOption.MIC) && (!pad || TouchSettings.bool(context, TouchOption.PAD_VOICE))
 
 internal fun setVoice(context: Context, on: Boolean, pad: Boolean = TouchSession.mode == SessionMode.PAD) {
-    if (pad) TouchSettings.set(context, TouchOption.PAD_VOICE, on)
-    if (!pad || on) TouchSettings.set(context, TouchOption.MIC, on)
+    if (pad) TouchSettings.setPadVoice(context, on) else TouchSettings.set(context, TouchOption.MIC, on)
     TouchSession.refresh()
 }
 

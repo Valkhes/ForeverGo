@@ -49,18 +49,19 @@ object InputRouting {
     fun route(device: InputDevice?, keyCode: Int): Result =
         route(ExternalController.isGameController(device), Keyboard.isKeyboardDevice(device), keyCode)
 
-    /** One line per input device, for the test screen and the debug report. */
-    fun describe(device: InputDevice): String {
-        val kinds = buildList {
-            if (ExternalController.isGameController(device)) add("controller")
-            if (Keyboard.isKeyboardDevice(device)) add("keyboard")
-            if (device.isVirtual) add("virtual")
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && device.isExternal) add("external")
-        }.ifEmpty { listOf("not used by the game") }
-        return "%s (id ${device.id}, %04x:%04x, sources 0x%x): %s".format(
-            device.name, device.vendorId, device.productId, device.sources, kinds.joinToString(", "),
-        )
-    }
+    enum class Kind(val label: String) { CONTROLLER("controller"), KEYBOARD("keyboard"), VIRTUAL("virtual"), EXTERNAL("external"), UNUSED("not used by the game") }
+
+    fun kinds(device: InputDevice) = buildList {
+        if (ExternalController.isGameController(device)) add(Kind.CONTROLLER)
+        if (Keyboard.isKeyboardDevice(device)) add(Kind.KEYBOARD)
+        if (device.isVirtual) add(Kind.VIRTUAL)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && device.isExternal) add(Kind.EXTERNAL)
+    }.ifEmpty { listOf(Kind.UNUSED) }
+
+    fun title(device: InputDevice) = "%s (id ${device.id}, %04x:%04x, sources 0x%x)".format(device.name, device.vendorId, device.productId, device.sources)
+
+    /** One line per input device, for the debug report. */
+    fun describe(device: InputDevice) = "${title(device)}: ${kinds(device).joinToString(", ") { it.label }}"
 
     fun devices(): List<InputDevice> = InputDevice.getDeviceIds().toList().mapNotNull { InputDevice.getDevice(it) }
 

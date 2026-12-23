@@ -13,6 +13,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -36,6 +37,7 @@ fun rememberDownloadSpeed(progress: InstallProgress?, windowMs: Long = 3_000): L
 /** A running download: what it is and how far, the bar, then size, speed and time left, and the file it is at. */
 @Composable
 fun DownloadReadout(title: String, progress: InstallProgress?, speed: Long?, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
     val fraction = progress?.fraction
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -45,10 +47,10 @@ fun DownloadReadout(title: String, progress: InstallProgress?, speed: Long?, mod
 
         FwProgress(fraction)
 
-        val size = progress?.takeIf { it.totalBytes > 0 }?.let { DownloadSpeed.summary(it, speed) } ?: stringResource(R.string.fw_reading_the_build_manifest)
+        val size = progress?.takeIf { it.totalBytes > 0 }?.let { DownloadSpeed.summary(context, it, speed) } ?: stringResource(R.string.fw_reading_the_build_manifest)
         Text(size, style = Fw.Data)
         // Kept while no file is named, so the rows below don't jump.
-        Text(progress?.stepText.orEmpty(), style = Fw.Data.copy(color = Fw.Muted), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(progress?.stepText(context).orEmpty(), style = Fw.Data.copy(color = Fw.Muted), maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -61,7 +63,7 @@ fun DownloadPaused(state: InstallUiState.Paused, modifier: Modifier = Modifier) 
 
         progress?.let {
             FwProgress(it.fraction)
-            if (it.totalBytes > 0) Text(it.sizeText, style = Fw.Data)
+            if (it.totalBytes > 0) Text(it.sizeText(LocalContext.current), style = Fw.Data)
         }
     }
 }

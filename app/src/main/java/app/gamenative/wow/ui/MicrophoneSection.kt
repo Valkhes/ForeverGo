@@ -86,9 +86,7 @@ internal fun MicrophoneSection(place: @Composable (row: @Composable (Modifier) -
             icon = FwIcons.Mic,
         )
     }
-    if (allowed || (!on && !promptGone)) return place(row, null)
-
-    place(row) {
+    val problem = @Composable {
         Column {
             NoteRow(stringResource(if (on) R.string.fw_microphone_not_heard else R.string.fw_microphone_refused))
 
@@ -103,4 +101,6 @@ internal fun MicrophoneSection(place: @Composable (row: @Composable (Modifier) -
             }
         }
     }
+    // One call for both, so the switch stays the same one and keeps a controller's focus.
+    place(row, problem.takeUnless { allowed || (!on && !promptGone) })
 }

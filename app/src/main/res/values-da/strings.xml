@@ -227,7 +227,6 @@
     <string name="fw_addon_version_unknown">Ingen spilversion angivet. Det virker måske ikke i %1$s.</string>
     <string name="fw_addon_version_unknown_forever">Ingen spilversion angivet. Det virker måske ikke i Forever.</string>
     <string name="fw_addons">Addons</string>
-    <string name="fw_addons_installed_count">Installeret: %1$s</string>
     <string name="fw_addons_require_game">Installér eller find %1$s først. Addons lægges i spillets mappe.</string>
     <string name="fw_adopted_storage_path_too_long">Spillet kan ikke starte, når appen er installeret på et SD-kort sat op som internt lager: stierne er for lange til spillets vindue. Flyt appen til telefonens eget lager (Indstillinger > Apps > ForeverGo > Lager > Skift), og prøv igen.</string>
     <string name="fw_all_categories">Alle kategorier</string>
@@ -245,10 +244,8 @@
     <string name="fw_app_update_downloading_title">Henter %1$s</string>
     <string name="fw_app_update_megabytes">%1$d af %2$d MB</string>
     <string name="fw_app_update_progress">Henter %1$d%%</string>
-    <string name="fw_app_v_1_s">App v%1$s</string>
     <string name="fw_back">Tilbage</string>
     <string name="fw_back_2">Tilbage</string>
-    <string name="fw_back_to_list">Tilbage til listen</string>
     <string name="fw_battle_net_login">Battle.net-login</string>
     <string name="fw_bgs_attempt_inactive">Battle.net-loginforsøget er ikke længere aktivt.</string>
     <string name="fw_bgs_connection_closed">Battle.net lukkede loginforbindelsen. Prøv igen.</string>
@@ -419,7 +416,6 @@
     <string name="fw_closing_unprotected">Android kan lukke spillet, før det har gemt.</string>
     <string name="fw_game_session_exit">Afslut spil</string>
     <string name="fw_game_up_to_date">Spillet er opdateret</string>
-    <string name="fw_game_update_1_s_available">Spilopdatering %1$s tilgængelig</string>
     <string name="fw_game_version_unknown_offline">Spilversion ukendt (offline?)</string>
     <string name="fw_get">Hent</string>
     <string name="fw_get_started">Kom i gang</string>
@@ -462,8 +458,6 @@
     <string name="fw_launching_game">Starter spillet…</string>
     <string name="fw_link">Forbind</string>
     <string name="fw_link_addon_to_this">Forbind %1$s til dette</string>
-    <string name="fw_live_servers_need_1_s_press_a">Live-servere kræver %1$s. Tryk på A for at opdatere.</string>
-    <string name="fw_live_servers_need_1_s_tap_to_update">Live-servere kræver %1$s. Tryk for at opdatere.</string>
     <string name="fw_loading_description">Indlæser beskrivelse…</string>
     <string name="fw_login_blocked_explanation">Blizzard blokerer spillogin fra et netværk, det ikke har set din konto bruge, for eksempel mobildata eller et nyt Wi-Fi, eller et login, der kommer ind over Wi-Fi og mobildata på samme tid.</string>
     <string name="fw_login_blocked_hint">Hvis spillet siger \"You have been disconnected\" med BLZ51914400 eller BLZ51914500 lige efter du har logget ind, blokerer Blizzard loginet.</string>
@@ -538,7 +532,6 @@
     <string name="fw_save">Gem</string>
     <string name="fw_save_login">Gem login</string>
     <string name="fw_save_your_battle_net_email_and_password">Gem din Battle.net-e-mail og adgangskode, så spillet logger dig ind af sig selv. De er krypteret på denne enhed. Authenticator-koder skal stadig skrives i spillet.</string>
-    <string name="fw_saved">Gemt</string>
     <string name="fw_saved_encrypted_on_this_device_wow_will">Gemt krypteret på denne enhed. WoW logger automatisk ind ved start.</string>
     <string name="fw_sd_card_external_storage">SD-kort / eksternt lager</string>
     <string name="fw_search_this_device">Søg på denne enhed</string>
@@ -632,7 +625,6 @@
     <string name="fw_working">Arbejder…</string>
     <string name="fw_wow_forever_has_launched_switch_this_beta">WoW Forever er lanceret. Skift denne beta-installation til lanceringsversionen. Dine spildata, indstillinger og addons genbruges, så kun det nye spilprogram hentes.</string>
     <string name="fw_wow_forever_is_out">WoW Forever er ude</string>
-    <string name="fw_wow_forever_is_out_switch_in_game">WoW Forever er ude: skift i Spilfiler</string>
     <string name="fw_wow_forever_needs_a_snapdragon_chip_with">WoW Forever kræver en Snapdragon-chip med en Adreno-GPU. På denne enhed, også Android-emulatorer, vil start af spillet højst sandsynligt få appen til at crashe.</string>
     <string name="fw_you_can_change_the_region_once_the">Du kan skifte region, når spilopdateringen er færdig.</string>
     <string name="fw_you_can_leave_the_app_or_keep">Du kan forlade appen eller blive ved med at spille, mens det hentes. De nye data tager over, næste gang spillet lukkes.</string>
@@ -642,9 +634,6 @@
     <string name="fw_layout_backups">Sikkerhedskopier af layout</string>
     <string name="fw_layout_backups_explanation">Før hver start gemmer ForeverGo dine Edit Mode-layouts og tastebindinger, når de er ændret. De seneste %1$d gemmes.</string>
     <string name="fw_layout_backups_none">Ingen sikkerhedskopier endnu. Der gemmes en ved næste start.</string>
-    <string name="fw_restore_last_backup">Gendan seneste sikkerhedskopi</string>
-    <string name="fw_restore_from">Gendan fra…</string>
-    <string name="fw_restore_pick">Vælg den sikkerhedskopi, der skal gendannes.</string>
     <string name="fw_restore_backup_title">Gendan sikkerhedskopien fra %1$s?</string>
     <string name="fw_restore_backup_message">Dine Edit Mode-layouts og tastebindinger sættes tilbage til denne sikkerhedskopi. Luk WoW først: et kørende spil overskriver dem, når det lukker.</string>
     <string name="fw_restore">Gendan</string>
@@ -715,7 +704,7 @@
     <string name="fw_selector_wrong_architecture">Denne driver er ikke bygget til 64-bit ARM, så den kan ikke køre her.</string>
     <string name="fw_selector_wrong_page_size">Denne driver understøtter ikke denne enheds hukommelsessidestørrelse.</string>
     <string name="fw_selector_reset">Nulstil alle grafikindstillinger</string>
-    <string name="fw_selector_reset_note">Sætter wrapper, driver og avancerede indstillinger tilbage til Automatisk. Installerede drivere beholdes. LSFG går tilbage til Native.</string>
+    <string name="fw_selector_reset_note">Sætter wrapper, driver og finjustering tilbage til Automatisk. Installerede drivere beholdes. LSFG går tilbage til Native.</string>
     <string name="fw_tuning_gpu">GPU: %1$s</string>
     <string name="fw_tuning_driver">Driver: %1$s, wrapper: %2$s</string>
     <string name="fw_tuning_dxvk">DXVK: %1$s</string>
@@ -786,10 +775,6 @@
     <string name="fw_preset_dialog_title">Grafikforudindstilling</string>
     <string name="fw_preset_dialog_message">Du kan ændre det senere i Indstillinger.</string>
     <string name="fw_preset_overridden">Forever Smart Graphics tilsidesætter dette</string>
-    <string name="fw_preset_minimum_desc">Hurtigst, blødere billede</string>
-    <string name="fw_preset_low_desc">Balanceret, uden skygger</string>
-    <string name="fw_preset_medium_desc">Længere udsyn, lette skygger</string>
-    <string name="fw_preset_recommended">Anbefalet</string>
     <string name="fw_preset_apply">Anvend</string>
     <string name="fw_preset_apply_and_play">Anvend og spil</string>
     <string name="fw_preset_skip">Spring over</string>

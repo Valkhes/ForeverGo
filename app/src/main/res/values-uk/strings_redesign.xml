@@ -117,8 +117,6 @@
     <string name="fw_fine_tuning">Тонке налаштування</string>
     <string name="fw_fine_tuning_changed">Змінено: %1$d</string>
     <string name="fw_qm_live_fps">fps</string>
-    <string name="fw_qm_live_temp">темп.</string>
-    <string name="fw_qm_live_battery">батарея</string>
     <string name="fw_qm_live_fps_spoken">Кадрів за секунду: %1$d</string>
     <string name="fw_qm_live_temp_spoken">Температура батареї, градусів: %1$d</string>
     <string name="fw_qm_live_battery_spoken">Заряд батареї, відсотків: %1$d</string>
@@ -217,7 +215,6 @@
     <string name="fw_set_device_report_hint">Як гра працює у вас</string>
     <string name="fw_set_up_to_date">Остання версія</string>
     <string name="fw_set_check_updates">Перевірити оновлення</string>
-    <string name="fw_set_app_language_tip">Мова гри не зміниться</string>
     <string name="fw_set_tour">Показати навчання дотикам</string>
     <string name="fw_set_tour_tip">Що робить кожна кнопка</string>
     <string name="fw_set_made_by">Створено HouseLegend</string>

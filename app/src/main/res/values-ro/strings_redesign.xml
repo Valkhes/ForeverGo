@@ -117,8 +117,6 @@
     <string name="fw_fine_tuning">Reglaj fin</string>
     <string name="fw_fine_tuning_changed">%1$d modificate</string>
     <string name="fw_qm_live_fps">fps</string>
-    <string name="fw_qm_live_temp">temp.</string>
-    <string name="fw_qm_live_battery">baterie</string>
     <string name="fw_qm_live_fps_spoken">%1$d cadre pe secundă</string>
     <string name="fw_qm_live_temp_spoken">Temperatura bateriei %1$d grade</string>
     <string name="fw_qm_live_battery_spoken">Baterie %1$d la sută</string>
@@ -217,7 +215,6 @@
     <string name="fw_set_device_report_hint">Cum rulează la tine</string>
     <string name="fw_set_up_to_date">La zi</string>
     <string name="fw_set_check_updates">Caută actualizări</string>
-    <string name="fw_set_app_language_tip">Jocul își păstrează limba lui</string>
     <string name="fw_set_tour">Arată turul touch</string>
     <string name="fw_set_tour_tip">Vezi ce face fiecare buton</string>
     <string name="fw_set_made_by">Creat de HouseLegend</string>

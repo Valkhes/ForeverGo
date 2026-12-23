@@ -133,8 +133,10 @@ open class SettingsScreenTest {
         GameRegions.chosen = null
     }
 
+    private lateinit var launcher: LauncherController
+
     private fun show() {
-        val launcher = LauncherController(context, TestScope()) {}
+        launcher = LauncherController(context, TestScope()) {}
         val rail = FocusRequester()
         rule.setContent {
             CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, font)) {
@@ -233,6 +235,14 @@ open class SettingsScreenTest {
             systemBack()
             row(title).assertIsFocused()
         }
+    }
+
+    @Test
+    fun upToDateIsOnlySaidAfterACheck() {
+        open("App")
+        rule.onNodeWithText("Up to date", substring = true).assertDoesNotExist()
+        rule.runOnIdle { launcher.appUpdateChecked = true }
+        rule.onNodeWithText("Up to date", substring = true).assertExists()
     }
 
     @Test

@@ -2,6 +2,7 @@ package app.gamenative.wow.ui
 
 import android.content.Context
 import android.content.Intent
+import android.view.InputDevice
 import android.view.KeyEvent
 import android.view.MotionEvent
 import androidx.compose.foundation.layout.Arrangement
@@ -9,19 +10,13 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.systemBars
-import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -32,7 +27,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -62,7 +56,7 @@ fun ControllerTestScreen(onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
     val leave by rememberUpdatedState(onBack)
     var sticks by remember { mutableStateOf<String?>(null) }
-    var devices by remember { mutableStateOf(InputRouting.devices().map(InputRouting::describe)) }
+    var devices by remember { mutableStateOf(InputRouting.devices()) }
     val presses = ControllerTestLog.presses
 
     DisposableEffect(Unit) {
@@ -72,7 +66,7 @@ fun ControllerTestScreen(onBack: () -> Unit) {
             val isLeaveKey = event.keyCode == KeyEvent.KEYCODE_BUTTON_B || event.keyCode == KeyEvent.KEYCODE_BACK
             if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
                 ControllerTestLog.add(event)
-                devices = InputRouting.devices().map(InputRouting::describe)
+                devices = InputRouting.devices()
                 if (isLeaveKey) {
                     holdJob?.cancel()
                     holdJob = scope.launch {
@@ -100,18 +94,13 @@ fun ControllerTestScreen(onBack: () -> Unit) {
 
     val shareTitle = stringResource(R.string.fw_share_controller_test)
     Column(Modifier.fillMaxSize()) {
-        // Without the rail the app leaves this to the screen: the line under the bar goes on behind the camera.
-        val insets = WindowInsets.displayCutout.union(WindowInsets.systemBars).asPaddingValues()
-        val direction = LocalLayoutDirection.current
-        CompositionLocalProvider(LocalHeroBleed provides Pair(insets.calculateLeftPadding(direction), insets.calculateRightPadding(direction))) {
-            FwTopBar(stringResource(R.string.fw_controller_test), onBack) {
-                FwButton(stringResource(R.string.fw_clear), ControllerTestLog::clear, kind = FwButtonKind.Ghost, enabled = presses.isNotEmpty(), small = true)
+        FwTopBar(stringResource(R.string.fw_controller_test), onBack) {
+            FwButton(stringResource(R.string.fw_clear), ControllerTestLog::clear, kind = FwButtonKind.Ghost, enabled = presses.isNotEmpty(), small = true)
 
-                FwButton(stringResource(R.string.fw_share_results), {
-                    val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, ControllerTestLog.report(devices))
-                    context.startActivity(Intent.createChooser(send, shareTitle))
-                }, kind = FwButtonKind.Ghost, enabled = presses.isNotEmpty(), small = true)
-            }
+            FwButton(stringResource(R.string.fw_share_results), {
+                val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, ControllerTestLog.report(devices.map(InputRouting::describe)))
+                context.startActivity(Intent.createChooser(send, shareTitle))
+            }, kind = FwButtonKind.Ghost, enabled = presses.isNotEmpty(), small = true)
         }
 
         BoxWithConstraints(Modifier.weight(1f)) {
@@ -142,17 +131,15 @@ fun ControllerTestScreen(onBack: () -> Unit) {
 private val CardRow = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp)
 
 @Composable
-private fun DeviceCard(devices: List<String>, sticks: String?, modifier: Modifier = Modifier) {
+private fun DeviceCard(devices: List<InputDevice>, sticks: String?, modifier: Modifier = Modifier) {
     FwGroup(modifier) {
         Text(stringResource(R.string.fw_input_devices).uppercase(), style = Fw.Label, modifier = CardRow)
 
-        devices.forEach { line ->
-            val name = line.substringBeforeLast(": ")
-            val kind = line.substringAfterLast(": ", "")
+        devices.forEach { device ->
             Column(CardRow) {
-                Text(name, style = Fw.RowTitle.copy(fontSize = 13.sp, lineHeight = 17.sp))
+                Text(InputRouting.title(device), style = Fw.RowTitle.copy(fontSize = 13.sp, lineHeight = 17.sp))
 
-                if (kind.isNotEmpty()) Text(kind, style = Fw.Data)
+                Text(InputRouting.kinds(device).map { stringResource(kindLabel(it)) }.joinToString(", "), style = Fw.Data)
             }
         }
 
@@ -173,9 +160,9 @@ private fun PressCard(presses: List<ControllerTestLog.Press>, modifier: Modifier
 
         presses.forEach { press ->
             PressLine {
-                Text(press.key, style = Fw.RowTitle.copy(fontSize = 13.sp, lineHeight = 17.sp), modifier = Modifier.weight(1.1f))
-                Text(press.device, style = Fw.Data, modifier = Modifier.weight(1f))
-                Text(press.result.detail, style = Fw.Data.copy(color = routeColor(press)), modifier = Modifier.weight(1.2f))
+                Text(stringResource(R.string.fw_ct_scan, press.keyName, press.scanCode), style = Fw.RowTitle.copy(fontSize = 13.sp, lineHeight = 17.sp), modifier = Modifier.weight(1.1f))
+                Text("${press.deviceName ?: stringResource(R.string.fw_ct_unknown_device)} (id ${press.deviceId})", style = Fw.Data, modifier = Modifier.weight(1f))
+                Text(outcome(press), style = Fw.Data.copy(color = routeColor(press)), modifier = Modifier.weight(1.2f))
             }
         }
     }
@@ -183,6 +170,32 @@ private fun PressCard(presses: List<ControllerTestLog.Press>, modifier: Modifier
 
 @Composable
 private fun PressLine(content: @Composable RowScope.() -> Unit) = Row(CardRow, horizontalArrangement = Arrangement.spacedBy(8.dp), content = content)
+
+/** [InputRouting]'s own texts are for reports and stay English. */
+private fun kindLabel(kind: InputRouting.Kind) = when (kind) {
+    InputRouting.Kind.CONTROLLER -> R.string.fw_ct_kind_controller
+    InputRouting.Kind.KEYBOARD -> R.string.fw_ct_kind_keyboard
+    InputRouting.Kind.VIRTUAL -> R.string.fw_ct_kind_virtual
+    InputRouting.Kind.EXTERNAL -> R.string.fw_ct_kind_external
+    InputRouting.Kind.UNUSED -> R.string.fw_ct_kind_unused
+}
+
+@Composable
+internal fun outcome(press: ControllerTestLog.Press): String = when (press.result.route) {
+    InputRouting.Route.CONTROLLER -> stringResource(R.string.fw_ct_button, buttonName(press.keyCode))
+    InputRouting.Route.KEYBOARD -> stringResource(R.string.fw_ct_key)
+    InputRouting.Route.GAME_MENU -> stringResource(R.string.fw_ct_menu)
+    InputRouting.Route.IGNORED -> stringResource(R.string.fw_ct_nothing)
+}
+
+@Composable
+private fun buttonName(keyCode: Int): String = when (keyCode) {
+    KeyEvent.KEYCODE_DPAD_UP -> stringResource(R.string.fw_ct_up)
+    KeyEvent.KEYCODE_DPAD_DOWN -> stringResource(R.string.fw_ct_down)
+    KeyEvent.KEYCODE_DPAD_LEFT -> stringResource(R.string.fw_ct_left)
+    KeyEvent.KEYCODE_DPAD_RIGHT -> stringResource(R.string.fw_ct_right)
+    else -> InputRouting.keyName(keyCode, writes = false)
+}
 
 private fun routeColor(press: ControllerTestLog.Press): Color = when (press.result.route) {
     InputRouting.Route.CONTROLLER, InputRouting.Route.KEYBOARD -> Fw.Ok

@@ -86,6 +86,37 @@ class GameGraphicsPresetsTest {
     }
 
     @Test
+    fun aPresetMatchesUntilTheGraphicsChange() {
+        val app = RuntimeEnvironment.getApplication()
+        val gameRoot = createTempDirectory("forevergo-preset-match").toFile()
+        try {
+            val product = WowProduct.FOREVER
+            val config = File(gameRoot, "${product.flavorDir}/WTF/Config.wtf").apply { parentFile!!.mkdirs() }
+            config.writeText("SET portal \"EU\"\n")
+            fun matches(preset: GraphicsPreset = GraphicsPreset.LOW) = GameGraphicsPresets.matches(app, gameRoot, product, preset)
+            assertFalse(matches())
+
+            GameGraphicsPresets.apply(app, gameRoot, product, GraphicsPreset.LOW)
+            assertTrue(matches())
+            assertFalse(matches(GraphicsPreset.MINIMUM))
+
+            config.writeText(config.readText().replace("SET farclip \"1200\"", "SET farclip \"1200.0\""))
+            assertTrue("the game writes numbers its own way", matches())
+            config.writeText(config.readText().replace("SET farclip \"1200.0\"", "SET farclip \"900\""))
+            assertFalse("changed in the game", matches())
+
+            GameGraphicsPresets.apply(app, gameRoot, product, GraphicsPreset.LOW)
+            GameGraphicsPresets.applyScale(app, gameRoot, product, 0.75f, gameRunning = false)
+            assertFalse("another render scale", matches())
+
+            GameGraphicsPresets.apply(app, gameRoot, product, GraphicsPreset.LOW, gameRunning = true)
+            assertTrue("waiting for the next start", matches())
+        } finally {
+            gameRoot.deleteRecursively()
+        }
+    }
+
+    @Test
     fun pendingPresetAppliesOnceAfterInitialConfigWtfCreationAndLeavesResolutionUntouched() {
         val app = RuntimeEnvironment.getApplication()
         val gameRoot = createTempDirectory("forevergo-preset-test").toFile()

@@ -247,15 +247,17 @@ private fun LocationCards(overview: StorageOverview?, onCopyTo: (File) -> Unit) 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         overview.places.chunked(columns).forEach { places ->
             Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                places.forEach { (folder, label, inApp) ->
+                places.forEach { (folder, label, inApp, taken) ->
                     val here = label == overview.label
+                    val inTheWay = taken && !here
                     FwPickCard(
                         title = stringResource(label),
                         selected = here,
                         onClick = { if (!here) onCopyTo(folder) },
+                        enabled = !inTheWay,
                         modifier = Modifier.weight(1f).fillMaxHeight().semantics { role = Role.Button },
                         icon = if (inApp) FwIcons.Phone else FwIcons.Files,
-                        line = stringResource(if (inApp) R.string.fw_set_location_app else R.string.fw_set_location_shared),
+                        line = stringResource(if (inTheWay) R.string.fw_storage_taken else if (inApp) R.string.fw_set_location_app else R.string.fw_set_location_shared),
                         tall = true,
                     )
                 }
@@ -288,7 +290,7 @@ private fun TransferProgress(running: TransferState.Running) {
         progress == null -> stringResource(R.string.fw_storage_preparing)
         progress.phase == InstallProgress.Phase.FINALIZING -> stringResource(R.string.fw_storage_checking)
         progress.phase == InstallProgress.Phase.DONE -> stringResource(R.string.fw_storage_deleting_old)
-        else -> progress.sizeText
+        else -> progress.sizeText(context)
     }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         SettingsHeading(stringResource(R.string.fw_storage_copying))

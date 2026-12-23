@@ -22,12 +22,15 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -86,6 +89,7 @@ import com.winlator.winhandler.ProcessInfo
 import java.util.Locale
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
@@ -157,6 +161,8 @@ internal fun QuickMenuSlider(
     valueLabel: String,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    onDrag: (Float) -> Unit = onChange,
+    onLift: (() -> Unit)? = null,
 ) = FwSlider(
     value = value,
     range = range,
@@ -170,7 +176,59 @@ internal fun QuickMenuSlider(
         if (enabled) setProgress { onChange(((it / step).roundToInt() * step).coerceIn(range)); true } else disabled()
     },
     enabled = enabled,
+    onDrag = onDrag,
+    onLift = onLift,
 )
+
+/**
+ * A [QuickMenuSlider] whose change is costly in a running game: the number follows at once, [onSettled] gets the last value once,
+ * when the finger lifts, shortly after the last step of a controller, or when the slider goes.
+ */
+@Composable
+private fun SettlingSlider(
+    label: String,
+    value: Float,
+    range: ClosedFloatingPointRange<Float>,
+    step: Float,
+    onSettled: (Float) -> Unit,
+    valueLabel: (Float) -> String,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+) {
+    var held by remember { mutableStateOf<Float?>(null) }
+    var dragged by remember { mutableStateOf(false) }
+    val settled by rememberUpdatedState(onSettled)
+    fun settle() {
+        dragged = false
+        val last = held ?: return
+        held = null
+        settled(last)
+    }
+
+    LaunchedEffect(held, dragged) {
+        if (held == null || dragged) return@LaunchedEffect
+        delay(300)
+        settle()
+    }
+    DisposableEffect(Unit) { onDispose(::settle) }
+
+    val shown = held ?: value
+    QuickMenuSlider(
+        label = label,
+        value = shown,
+        range = range,
+        step = step,
+        onChange = { held = it },
+        valueLabel = valueLabel(shown),
+        modifier = modifier,
+        enabled = enabled,
+        onDrag = {
+            dragged = true
+            held = it
+        },
+        onLift = ::settle,
+    )
+}
 
 /** A card whose first row opens what most players never need, right below it. */
 @Composable
@@ -215,13 +273,13 @@ internal fun FpsPage(nav: QuickMenuNav, performance: PerformanceQuickMenuState, 
         val label = stringResource(R.string.performance_hud_fps_limiter_target)
         QuickMenuLine(label) {
             // Over the steps, not the numbers: the last step is the screen's own rate, which need not be a multiple of five.
-            QuickMenuSlider(
+            SettlingSlider(
                 label = label,
                 value = fpsLimiterCurrentIndex(steps, target).toFloat(),
                 range = 0f..steps.lastIndex.toFloat(),
                 step = 1f,
-                onChange = { performance.onFpsLimiterChanged(steps[it.roundToInt()]) },
-                valueLabel = "$target",
+                onSettled = { performance.onFpsLimiterChanged(steps[it.roundToInt()]) },
+                valueLabel = { "${steps[it.roundToInt()]}" },
                 modifier = Modifier.weight(1f),
                 enabled = on,
             )
@@ -306,6 +364,7 @@ private fun FrameGenEnginePicker(engine: FrameGenEngine, container: Container, o
                     }
                 },
                 modifier = Modifier.weight(1f).fillMaxHeight(),
+                icon = FwIcons.FrameGen,
                 line = stringResource(if (option == FrameGenEngine.LSFG) R.string.fw_qm_your_copy else R.string.fw_qm_free),
                 tall = true,
                 tight = true,
@@ -330,13 +389,13 @@ private fun MotionLine(lsfg: LsfgQuickMenuState) {
     val label = stringResource(R.string.fw_qm_motion)
     QuickMenuLine(label) {
         Column(Modifier.weight(1f).padding(bottom = 8.dp)) {
-            QuickMenuSlider(
+            SettlingSlider(
                 label = label,
                 value = lsfg.flowScale,
                 range = 0.25f..1f,
                 step = 0.05f,
-                onChange = { lsfg.onFlowScaleChanged((it * 20).roundToInt() / 20f) },
-                valueLabel = String.format(Locale.US, "%.2f", lsfg.flowScale),
+                onSettled = { lsfg.onFlowScaleChanged((it * 20).roundToInt() / 20f) },
+                valueLabel = { String.format(Locale.US, "%.2f", it) },
             )
             // The slider keeps 56 dp at its end for the number.
             Row(Modifier.fillMaxWidth().padding(end = 56.dp), horizontalArrangement = Arrangement.SpaceBetween) {

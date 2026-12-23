@@ -46,7 +46,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.height
 import androidx.compose.ui.focus.focusProperties
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.absolutePadding
 import androidx.compose.foundation.layout.widthIn
@@ -113,7 +112,7 @@ fun HomeScreen(
     onOpenAddons: () -> Unit,
     onOpenGame: () -> Unit,
     onOpenAccount: () -> Unit,
-    onOpenSettings: () -> Unit,
+    onOpenAppSettings: () -> Unit,
     onOpenOvernight: () -> Unit = {},
 ) {
     val context = LocalContext.current
@@ -162,7 +161,7 @@ fun HomeScreen(
                         onOpenAddons = onOpenAddons,
                         onOpenGame = onOpenGame,
                         onOpenAccount = onOpenAccount,
-                        onOpenSettings = onOpenSettings,
+                        onOpenAppSettings = onOpenAppSettings,
                         modifier = Modifier.padding(top = tilesTop).onSizeChanged { tiles = it },
                     )
 
@@ -254,7 +253,7 @@ private fun BoxScope.Shortcuts(
     onOpenAddons: () -> Unit,
     onOpenGame: () -> Unit,
     onOpenAccount: () -> Unit,
-    onOpenSettings: () -> Unit,
+    onOpenAppSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val update = launcher.appUpdate
@@ -293,11 +292,11 @@ private fun BoxScope.Shortcuts(
             detail = when {
                 launcher.isDownloadingAppUpdate -> stringResource(R.string.fw_app_update_progress, (launcher.appUpdateProgress * 100).toInt())
                 update != null -> stringResource(R.string.fw_app_1_s_available, update.version)
-                else -> stringResource(R.string.fw_app_v_1_s, BuildConfig.VERSION_NAME)
+                else -> BuildConfig.VERSION_NAME
             },
             detailColor = if (launcher.isDownloadingAppUpdate || update != null) Fw.Link else Fw.Ash,
             height = rowHeight,
-            onClick = onOpenSettings,
+            onClick = onOpenAppSettings,
             below = if (launcher.isDownloadingAppUpdate) {
                 { FwProgress(launcher.appUpdateProgress, Modifier.padding(top = 4.dp)) }
             } else {
@@ -425,7 +424,7 @@ private fun StatusLine(launcher: LauncherController, textWidth: Dp, modifier: Mo
 
                 when {
                     busy -> Text(if (launcher.isUpdating) launcher.updateStatusText else launcher.statusText, style = LineStrong, maxLines = 3, overflow = TextOverflow.Ellipsis)
-                    error != null -> Text(error, style = LineStrong.copy(color = Fw.Warn), maxLines = 6, overflow = TextOverflow.Ellipsis)
+                    error != null -> Text(error, style = LineStrong, maxLines = 6, overflow = TextOverflow.Ellipsis)
                     launcher.filesMissing -> Column {
                         Text(stringResource(R.string.fw_game_not_installed), style = LineStrong)
                         Text(stringResource(R.string.fw_download_the_game_or_find_the_copy), style = LineText)

@@ -44,6 +44,18 @@ class AppUpdaterTest {
     }
 
     @Test
+    fun isNewer_beta5_afterEveryBeta4() {
+        assertTrue(AppUpdater.isNewer("v0.0.1-beta.5+500", "0.0.1-beta.4.5"))
+        assertFalse(AppUpdater.isNewer("v0.0.1-beta.5+500", "0.0.1-beta.5"))
+        assertFalse(AppUpdater.isNewer("v0.0.1-beta.4.5+405", "0.0.1-beta.5"))
+        assertTrue(beta3IsNewer("v0.0.1-beta.5+500", "0.0.1-beta.3"))
+
+        val json = """{"tag_name":"v0.0.1-beta.5+500","assets":[{"name":"ForeverGo-v0.0.1-beta.5+500.apk","browser_download_url":"https://example.com/a.apk"}]}"""
+        assertEquals("0.0.1-beta.5", AppUpdater.parseRelease(json, "0.0.1-beta.4.5")?.version)
+        assertEquals(null, AppUpdater.parseRelease(json, "0.0.1-beta.5"))
+    }
+
+    @Test
     fun isNewer_buildMetadataIsIgnored() {
         assertFalse(AppUpdater.isNewer("v0.0.1-beta.4.1+401", "0.0.1-beta.4.1"))
         assertFalse(AppUpdater.isNewer("v0.0.1-beta.4.1", "0.0.1-beta.4.1+401"))

@@ -41,6 +41,7 @@ class AppLanguageSectionTest {
 
     @Test
     fun openingLanguagePageAndSelectingLanguagePersistsBeforeApplyCallback() {
+        runLostComposeDispatch()
         installFakePrefManager(FakeDataStore()).use {
             val savedAtApply = mutableListOf<String>()
 

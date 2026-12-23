@@ -132,15 +132,6 @@ private fun presetTitle(preset: GraphicsPreset): String = stringResource(
     },
 )
 
-@Composable
-private fun presetDescription(preset: GraphicsPreset): String = stringResource(
-    when (preset) {
-        GraphicsPreset.MINIMUM -> R.string.fw_preset_minimum_desc
-        GraphicsPreset.LOW -> R.string.fw_preset_low_desc
-        GraphicsPreset.MEDIUM -> R.string.fw_preset_medium_desc
-    },
-)
-
 /** [GameGraphicsPresets.overriddenByAddon]; null until the files are read, so the dialog opens at its final height. */
 @Composable
 internal fun presetOverridden(gameFolder: File?): Boolean? =
@@ -188,13 +179,8 @@ internal fun GraphicsPresetDialog(
                     Icon(preset.icon, contentDescription = null, tint = if (picked) Fw.Sky else Fw.Symbol, modifier = Modifier.size(22.dp))
 
                     Column(Modifier.weight(1f)) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(presetTitle(preset), style = Fw.RowTitle.copy(lineHeight = 18.sp), modifier = Modifier.alignByBaseline())
-                            if (preset == recommended) {
-                                Text(stringResource(R.string.fw_preset_recommended), style = Fw.Data.copy(fontSize = 11.sp, color = Fw.Link), modifier = Modifier.alignByBaseline())
-                            }
-                        }
-                        Text(presetDescription(preset), style = Fw.Data.copy(lineHeight = 16.sp, color = if (picked) Fw.SkyText else Fw.Ash))
+                        Text(presetTitle(preset), style = Fw.RowTitle.copy(lineHeight = 18.sp))
+                        Text(if (preset == recommended) stringResource(R.string.fw_preset_best) else presetLine(preset), style = Fw.Data.copy(lineHeight = 16.sp, color = if (picked) Fw.SkyText else Fw.Ash))
                     }
 
                     // Always takes its place, so selecting a row moves nothing.
@@ -215,11 +201,12 @@ private fun PresetCards(launcher: LauncherController, onApplied: () -> Unit) {
     var failed by remember { mutableStateOf(false) }
 
     fun apply(preset: GraphicsPreset) {
-        // The picked one again would undo what the player changed in the game since.
-        if (applying || (preset == picked && !failed)) return
+        if (applying) return
         applying = true
-        launcher.applyGraphicsPreset(preset) {
+        // The picked one again puts back what was changed in the game since, and does nothing if that is nothing.
+        launcher.applyGraphicsPreset(preset, unlessItMatches = preset == picked) {
             applying = false
+            if (it == null) return@applyGraphicsPreset
             failed = it == GameGraphicsPresets.Result.FAILED
             picked = GameGraphicsPresets.lastApplied(context)
             if (!failed) NextPlay.pending = true

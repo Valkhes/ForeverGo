@@ -50,6 +50,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key as groupKey
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -121,6 +122,7 @@ import androidx.compose.ui.window.SecureFlagPolicy
 import app.gamenative.R
 import app.gamenative.wow.ui.theme.Fw
 import kotlin.math.ceil
+import kotlin.math.floor
 import kotlin.math.roundToInt
 
 /**
@@ -466,7 +468,7 @@ fun FwCheckbox(label: String, checked: Boolean, onCheckedChange: (Boolean) -> Un
  * sizes its text itself from Compose foundation 1.8, and the release build has 1.7.
  */
 @Composable
-fun ShrinkText(text: String, style: TextStyle, modifier: Modifier = Modifier, maxLines: Int = 1) {
+fun ShrinkText(text: String, style: TextStyle, modifier: Modifier = Modifier, maxLines: Int = 1, atMost: () -> Float = { style.fontSize.value }) {
     val measurer = rememberTextMeasurer()
     val fontScale = LocalDensity.current.fontScale
     var shown by remember { mutableStateOf<TextLayoutResult?>(null) }
@@ -476,7 +478,7 @@ fun ShrinkText(text: String, style: TextStyle, modifier: Modifier = Modifier, ma
 
             private fun fit(constraints: Constraints): TextLayoutResult {
                 val smallest = minOf(10.5f, 10.5f / fontScale)
-                val sizes = generateSequence(style.fontSize.value) { it - 0.5f }.takeWhile { it > smallest } + smallest
+                val sizes = generateSequence(minOf(style.fontSize.value, atMost())) { it - 0.5f }.takeWhile { it > smallest } + smallest
                 val whole = sizes.map { at(it, constraints) }.firstOrNull { layout ->
                     !layout.hasVisualOverflow && (0 until layout.lineCount - 1).none { text[layout.getLineEnd(it) - 1].isLetterOrDigit() }
                 }
@@ -513,6 +515,12 @@ fun ShrinkText(text: String, style: TextStyle, modifier: Modifier = Modifier, ma
 @Composable
 fun FwSegmented(options: List<String>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier, track: Boolean = true, enabled: Boolean = true) {
     val scroll = rememberScrollState()
+    val measurer = rememberTextMeasurer()
+    // The picked cell's weight, the widest, so that picking another moves and resizes nothing.
+    val picked = Fw.Heading.copy(fontSize = 13.sp, lineHeight = 16.sp, fontWeight = FontWeight(750))
+    val widths = remember(options, measurer, LocalDensity.current) { options.map { measurer.measure(it, picked, maxLines = 1).size.width } }
+    // One text size for all of them, set when the cells' widths are known.
+    var textSize by remember { mutableFloatStateOf(13f) }
     val cells = @Composable {
         options.forEachIndexed { index, option ->
             groupKey(index) {
@@ -530,7 +538,7 @@ fun FwSegmented(options: List<String>, selected: Int, onSelect: (Int) -> Unit, m
                         .padding(horizontal = 3.dp),
                     contentAlignment = Alignment.Center,
                 ) {
-                    ShrinkText(option, Fw.Heading.copy(fontSize = 13.sp, lineHeight = 16.sp, fontWeight = FontWeight(if (on) 750 else 630), color = if (on) Fw.Bone else Fw.Ash))
+                    ShrinkText(option, picked.copy(fontWeight = FontWeight(if (on) 750 else 630), color = if (on) Fw.Bone else Fw.Ash), atMost = { textSize })
                 }
             }
         }
@@ -552,13 +560,15 @@ fun FwSegmented(options: List<String>, selected: Int, onSelect: (Int) -> Unit, m
         .selectableGroup()
     Layout(cells, strip) { measurables, constraints ->
         val padding = 6.dp.roundToPx()
-        val needed = measurables.map { it.maxIntrinsicWidth(Constraints.Infinity) }
+        val needed = widths.map { it + padding }
         val least = needed.map { maxOf(ceil((it - padding) * 10.5f / 13f).toInt() + padding, 48.dp.roundToPx()) }
         val width = maxOf(constraints.minWidth, if (constraints.minWidth == 0) needed.sum() else 0, least.sum())
         val even = least.all { it <= width / measurables.size }
         val spare = width - least.sum()
         val ends = needed.indices.map { index -> if (even) width * (index + 1) / needed.size else least.take(index + 1).sum() + spare * (index + 1) / needed.size }
         val starts = listOf(0) + ends.dropLast(1)
+        val fit = widths.indices.minOfOrNull { (ends[it] - starts[it] - padding).toFloat() / widths[it].coerceAtLeast(1) } ?: 1f
+        textSize = (floor(13f * fit * 2) / 2).coerceIn(10.5f, 13f)
         val placeables = measurables.mapIndexed { index, cell -> cell.measure(Constraints.fixedWidth(ends[index] - starts[index])) }
         layout(width, placeables.maxOfOrNull { it.height } ?: 0) { placeables.forEachIndexed { index, cell -> cell.placeRelative(starts[index], 0) } }
     }
@@ -667,6 +677,9 @@ fun FwSlider(
     valueLabel: String,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    /** A finger's changes, when they aren't treated like the others. */
+    onDrag: (Float) -> Unit = onChange,
+    onLift: (() -> Unit)? = null,
 ) {
     val snap = { raw: Float ->
         val stepped = if (step > 0f) (raw / step).roundToInt() * step else raw
@@ -677,7 +690,8 @@ fun FwSlider(
     Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Slider(
             value = snap(value),
-            onValueChange = { onChange(snap(it)) },
+            onValueChange = { onDrag(snap(it)) },
+            onValueChangeFinished = onLift,
             modifier = Modifier
                 .weight(1f)
                 .fwFocus(interaction, Fw.Pill, lift = false)

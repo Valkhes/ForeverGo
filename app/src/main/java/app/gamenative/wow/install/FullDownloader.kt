@@ -1,5 +1,6 @@
 package app.gamenative.wow.install
 
+import app.gamenative.R
 import app.gamenative.utils.Net
 import app.gamenative.wow.casc.LocalStorage
 import app.gamenative.wow.casc.StorageBuilder
@@ -85,7 +86,7 @@ class FullDownloader(
                 null,
                 // Earlier runs' bytes came from the network too, so the time left stays honest after a resume.
                 previous + fetched.get(),
-                detail = "Game data · %,d of %,d files".format(work.doneCount.get(), work.size),
+                detail = InstallProgress.Step(R.string.fw_dl_data, work.doneCount.get(), work.size),
             ),
         )
         try {
@@ -108,11 +109,11 @@ class FullDownloader(
         report()
         if (work.skipped.get() > 0) Timber.w("Full download: the CDN has no copy of ${work.skipped.get()} files")
 
-        onProgress(InstallProgress(InstallProgress.Phase.FINALIZING, work.totalBytes, work.totalBytes, null, detail = "Writing the game's index files"))
+        onProgress(InstallProgress(InstallProgress.Phase.FINALIZING, work.totalBytes, work.totalBytes, null, detail = InstallProgress.Step(R.string.fw_dl_writing)))
         val live = File(data, "data")
         builder.finish(LocalStorage.highestIndexVersion(live) + 1)
         while (gameRunning()) {
-            onProgress(InstallProgress(InstallProgress.Phase.FINALIZING, work.totalBytes, work.totalBytes, null, detail = "Waiting for the game to close"))
+            onProgress(InstallProgress(InstallProgress.Phase.FINALIZING, work.totalBytes, work.totalBytes, null, detail = InstallProgress.Step(R.string.fw_dl_waiting)))
             delay(gamePollMs)
         }
         swap(data)
@@ -208,7 +209,7 @@ class FullDownloader(
         val indices = File(data, "indices").apply { mkdirs() }
         archives.forEachIndexed { i, archive ->
             onProgress(
-                InstallProgress(InstallProgress.Phase.RESOLVING, 0, 0, null, detail = "Archive indexes · ${i + 1} of ${archives.size}"),
+                InstallProgress(InstallProgress.Phase.RESOLVING, 0, 0, null, detail = InstallProgress.Step(R.string.fw_dl_indexes_of, i + 1, archives.size)),
             )
             val file = File(indices, "$archive.index")
             if (!file.isFile || file.length() == 0L) {

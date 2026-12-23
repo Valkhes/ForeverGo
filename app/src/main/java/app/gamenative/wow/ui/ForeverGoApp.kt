@@ -1,6 +1,7 @@
 package app.gamenative.wow.ui
 
 import android.content.Context
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Box
@@ -54,6 +55,8 @@ import app.gamenative.R
 import app.gamenative.events.AndroidEvent
 import app.gamenative.ui.screen.wow.BattleNetCredentialDialog
 import app.gamenative.wow.debug.DevScreens
+import app.gamenative.wow.install.InstallController
+import app.gamenative.wow.install.InstallUiState
 import app.gamenative.wow.ui.addons.AddonsRoute
 import app.gamenative.wow.ui.addons.addonsControllerFor
 import app.gamenative.wow.ui.components.FwArtBackground
@@ -101,6 +104,7 @@ fun ForeverGoApp(
 
     // Decided once: recomputing it would rebuild the graph and drop first-run mid-way when an install appears.
     val startRoute = remember { if (launcher.registry.active() == null && launcher.filesMissing) Routes.FIRST_RUN else Routes.HOME }
+    var settingsOnApp by remember { mutableStateOf(false) }
     var appUpdateDismissed by remember { mutableStateOf(false) }
     // The download dialog hides on request; the download carries on and the Settings tile shows it.
     var appUpdateHidden by remember { mutableStateOf(false) }
@@ -132,6 +136,18 @@ fun ForeverGoApp(
         val homeOnStack = remember(entry) { runCatching { nav.getBackStackEntry(Routes.HOME) }.isSuccess }
         val showRail = route != null && route in railRoutes && homeOnStack
         val railCurrent = remember { FocusRequester() }
+        val openAppSettings = {
+            settingsOnApp = true
+            nav.navigate(Routes.SETTINGS)
+        }
+        val openRail = { to: String ->
+            settingsOnApp = false
+            if (to == Routes.HOME) nav.popBackStack(Routes.HOME, inclusive = false)
+            else nav.navigate(to) {
+                popUpTo(Routes.HOME) { saveState = false }
+                launchSingleTop = true
+            }
+        }
         val insets = WindowInsets.displayCutout.union(WindowInsets.systemBars)
         val density = LocalDensity.current
         val direction = LocalLayoutDirection.current
@@ -141,7 +157,7 @@ fun ForeverGoApp(
         val contentSide = if (onRight) WindowInsetsSides.Left else WindowInsetsSides.Right
         // Rail background bleeds under its outer-edge inset; its items and all content stay clear of it.
         // The game itself isn't in this NavHost and still uses the whole screen.
-        val contentInsets = insets.only(contentSide)
+        val contentInsets = if (showRail) insets.only(contentSide) else insets
         val bleed = with(density) { Pair(contentInsets.getLeft(density, direction).toDp(), contentInsets.getRight(density, direction).toDp()) }
         Row(Modifier.fillMaxSize().background(Fw.Ground)) {
             val rail = @Composable {
@@ -179,13 +195,7 @@ fun ForeverGoApp(
                                 Links.open(context, Links.GUIDES)
                                 return@FwRail
                             }
-                            if (r != route) {
-                                if (r == Routes.HOME) nav.popBackStack(Routes.HOME, inclusive = false)
-                                else nav.navigate(r) {
-                                    popUpTo(Routes.HOME) { saveState = false }
-                                    launchSingleTop = true
-                                }
-                            }
+                            if (r != route) openRail(r)
                         },
                     )
                 }
@@ -195,7 +205,7 @@ fun ForeverGoApp(
             Box(Modifier.weight(1f).fillMaxHeight()) {
             if (route != null && route !in ownBackground) FwArtBackground()
             Box(Modifier.fillMaxSize().windowInsetsPadding(if (showRail) insets.only(WindowInsetsSides.Vertical) else insets)) {
-            CompositionLocalProvider(LocalHeroBleed provides if (showRail) bleed else Pair(0.dp, 0.dp)) {
+            CompositionLocalProvider(LocalHeroBleed provides if (showRail) bleed else Pair(0.dp, 0.dp), LocalBarBleed provides bleed) {
             NavHost(nav, startDestination = startRoute) {
                 composable(Routes.HOME) {
                     HomeScreen(
@@ -205,7 +215,7 @@ fun ForeverGoApp(
                         onOpenAddons = { nav.navigate(Routes.ADDONS) },
                         onOpenGame = { nav.navigate(Routes.GAME) },
                         onOpenAccount = { nav.navigate(Routes.ACCOUNT) },
-                        onOpenSettings = { nav.navigate(Routes.SETTINGS) },
+                        onOpenAppSettings = openAppSettings,
                         onOpenOvernight = { nav.navigate(Routes.OVERNIGHT) },
                     )
                 }
@@ -234,13 +244,20 @@ fun ForeverGoApp(
                             nav.popBackStack(Routes.HOME, inclusive = false)
                         },
                         rootBack = !homeOnStack,
+                        onAppTab = settingsOnApp,
                     )
                     }
                 }
                 composable(Routes.CONTROLLER_TEST) { ControllerTestScreen(onBack = { nav.popBackStack() }) }
-                composable(Routes.ADDONS) { CutoutInset { AddonsRoute(launcher, addonsState.value, onBack = { nav.popBackStack() }) } }
+                composable(Routes.ADDONS) { CutoutInset { AddonsRoute(launcher, addonsState.value, onBack = { nav.popBackStack() }, onOpenFiles = { openRail(Routes.GAME) }) } }
                 composable(Routes.INSTALL) {
-                    val back = { nav.popBackStack(); Unit }
+                    val back = {
+                        // A failed attempt is forgotten, so the next visit starts with the choices again.
+                        if (InstallController.state.value is InstallUiState.Failed) InstallController.cancel(context)
+                        nav.popBackStack()
+                        Unit
+                    }
+                    BackHandler(onBack = back)
                     FwPage(stringResource(R.string.fw_install_or_repair), back) {
                         val repair = launcher.files.product?.takeIf { !launcher.filesMissing }?.let {
                             app.gamenative.wow.product.GameInstall(launcher.gamePath, it, launcher.versionStatus?.localVersion.orEmpty())
@@ -253,7 +270,7 @@ fun ForeverGoApp(
                         launcher = launcher,
                         onEditLogin = { showLoginDialog = true },
                         onDone = { nav.navigate(Routes.HOME) { popUpTo(Routes.FIRST_RUN) { inclusive = true } } },
-                        onOpenSettings = { nav.navigate(Routes.SETTINGS) },
+                        onOpenAppSettings = openAppSettings,
                     )
                 }
             }
@@ -431,6 +448,9 @@ internal fun railOnRight(cutoutLeftPx: Int, cutoutRightPx: Int) = cutoutLeftPx >
  * drawn outside them until the fade ended.
  */
 internal val LocalHeroBleed = compositionLocalOf { Pair(0.dp, 0.dp) }
+
+/** How far the page's bar draws its line past the page as (left, right). Without the rail the shell has already padded the page. */
+internal val LocalBarBleed = compositionLocalOf { Pair(0.dp, 0.dp) }
 
 @Composable
 private fun CutoutInset(content: @Composable () -> Unit) {

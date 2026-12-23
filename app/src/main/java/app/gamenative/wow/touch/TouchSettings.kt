@@ -64,6 +64,7 @@ object TouchSettings {
     private const val KEY_BATTERY_SAVER = "batterySaver"
     private const val KEY_IDLE_SECONDS = "batterySaverIdleSeconds"
     private const val KEY_THERMAL_PROTECTION = "batterySaverThermalProtection"
+    private const val KEY_MIC_FOR_PAD = "touch_micForPad"
     const val IDLE_SECONDS = 60
     const val IDLE_SECONDS_STEP = 30
     const val IDLE_SECONDS_MAX = 600
@@ -83,9 +84,20 @@ object TouchSettings {
     fun set(context: Context, option: TouchOption, value: Any) {
         val editor = prefs(context).edit()
         if (value is Boolean) editor.putBoolean("touch_${option.key}", value) else editor.putFloat("touch_${option.key}", (value as Number).toFloat())
+        if (option == TouchOption.MIC) editor.remove(KEY_MIC_FOR_PAD)
         if (option.owner == TouchOwner.APP) editor.putInt(KEY_STAMP, stamp(context) + 1)
         if (option.owner == TouchOwner.SHARED) editor.putLong("touch_${option.key}_at", System.currentTimeMillis() / 1000)
         editor.apply()
+    }
+
+    /** Voice with a controller needs [TouchOption.MIC] too. Turned on only for that, it goes off again with it, unless the player set it since. */
+    fun setPadVoice(context: Context, on: Boolean) {
+        set(context, TouchOption.PAD_VOICE, on)
+        val lent = prefs(context).getBoolean(KEY_MIC_FOR_PAD, false)
+        if (on == bool(context, TouchOption.MIC) || (!on && !lent)) return
+
+        set(context, TouchOption.MIC, on)
+        if (on) prefs(context).edit().putBoolean(KEY_MIC_FOR_PAD, true).apply()
     }
 
     /** The game's value read back from SavedVariables, with its change time; null clears it back to the default. Never bumps the stamp. */

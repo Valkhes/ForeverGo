@@ -5,8 +5,6 @@
 
     <!-- Header: small words behind the numbers, and what TalkBack says instead. -->
     <string name="fw_qm_live_fps">fps</string>
-    <string name="fw_qm_live_temp">temp</string>
-    <string name="fw_qm_live_battery">battery</string>
     <string name="fw_qm_live_fps_spoken">%1$d frames per second</string>
     <string name="fw_qm_live_temp_spoken">Battery temperature %1$d degrees</string>
     <string name="fw_qm_live_battery_spoken">Battery %1$d percent</string>

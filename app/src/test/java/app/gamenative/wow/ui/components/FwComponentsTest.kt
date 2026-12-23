@@ -175,6 +175,20 @@ class FwComponentsTest {
         assertEquals(height("Size 10.5"), height("Gamepad-Steuerung"))
     }
 
+    /** Real text sizes; picked and unpicked, a long label and short ones. */
+    @Test
+    fun allSegmentsHaveOneTextSize() {
+        var picked by mutableStateOf(0)
+        val regions = listOf("Amerika", "Europa", "Korea", "Taiwan")
+        rule.setContent { ForeverGoTheme { FwSegmented(regions, picked, { picked = it }, Modifier.width(228.dp)) } }
+        fun heights() = regions.map { rule.onNodeWithText(it, useUnmergedTree = true).getUnclippedBoundsInRoot().height }
+
+        regions.forEach { region ->
+            rule.onNodeWithText(region).performClick()
+            assertEquals(region, 1, heights().toSet().size)
+        }
+    }
+
     @Test
     fun aLongSegmentTakesRoomOnlyWhenItWouldBeCut() {
         val numbers = listOf("30", "40", "60", "120", "144")

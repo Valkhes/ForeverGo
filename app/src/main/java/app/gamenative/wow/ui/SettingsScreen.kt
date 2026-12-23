@@ -132,9 +132,11 @@ fun SettingsScreen(
     onShowTour: () -> Unit = {},
     /** Without the rail beside it, the bar needs an arrow of its own to leave. */
     rootBack: Boolean = false,
+    /** Opens on the App tab, for what leads to the app's update or the other version. */
+    onAppTab: Boolean = false,
 ) {
     var page by rememberSaveable { mutableStateOf<SettingsPage?>(null) }
-    var selectedName by rememberSaveable { mutableStateOf(SettingsPane.Graphics.name) }
+    var selectedName by rememberSaveable { mutableStateOf((if (onAppTab) SettingsPane.App else SettingsPane.Graphics).name) }
     var tips by rememberSaveable { mutableStateOf(false) }
     val selected = SettingsPane.entries.firstOrNull { it.name == selectedName } ?: SettingsPane.Graphics
     val ownScroll = page in OwnScrollPages

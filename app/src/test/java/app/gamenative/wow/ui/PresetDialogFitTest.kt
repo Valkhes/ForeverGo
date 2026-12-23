@@ -58,7 +58,7 @@ class PresetDialogFitTest(private val language: String) {
         }
         rule.onAllNodesWithText(text(R.string.fw_preset_overridden)).assertCountEquals(if (overridden) 1 else 0)
         message?.let { rule.onAllNodesWithText(text(it)).assertCountEquals(if (overridden) 0 else 1) }
-        val rows = listOf(R.string.fw_preset_minimum_desc, R.string.fw_preset_low_desc, R.string.fw_preset_medium_desc)
+        val rows = listOf(R.string.fw_preset_fast, R.string.fw_preset_balanced, R.string.fw_preset_detailed)
             .map { rule.onNode(hasText(text(it)) and hasClickAction()) }
         fun bounds() = rows.map { it.fetchSemanticsNode().boundsInRoot }
 

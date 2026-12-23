@@ -117,8 +117,6 @@
     <string name="fw_fine_tuning">精细调节</string>
     <string name="fw_fine_tuning_changed">已改 %1$d 项</string>
     <string name="fw_qm_live_fps">fps</string>
-    <string name="fw_qm_live_temp">温度</string>
-    <string name="fw_qm_live_battery">电量</string>
     <string name="fw_qm_live_fps_spoken">每秒 %1$d 帧</string>
     <string name="fw_qm_live_temp_spoken">电池温度 %1$d 度</string>
     <string name="fw_qm_live_battery_spoken">电量百分之 %1$d</string>
@@ -217,7 +215,6 @@
     <string name="fw_set_device_report_hint">在你设备上的运行情况</string>
     <string name="fw_set_up_to_date">已是最新</string>
     <string name="fw_set_check_updates">检查更新</string>
-    <string name="fw_set_app_language_tip">游戏语言保持不变</string>
     <string name="fw_set_tour">查看触控引导</string>
     <string name="fw_set_tour_tip">了解每个按键的作用</string>
     <string name="fw_set_made_by">HouseLegend 制作</string>

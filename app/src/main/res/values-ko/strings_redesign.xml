@@ -117,8 +117,6 @@
     <string name="fw_fine_tuning">세부 조정</string>
     <string name="fw_fine_tuning_changed">%1$d개 변경</string>
     <string name="fw_qm_live_fps">fps</string>
-    <string name="fw_qm_live_temp">온도</string>
-    <string name="fw_qm_live_battery">배터리</string>
     <string name="fw_qm_live_fps_spoken">초당 %1$d프레임</string>
     <string name="fw_qm_live_temp_spoken">배터리 온도 %1$d도</string>
     <string name="fw_qm_live_battery_spoken">배터리 %1$d퍼센트</string>
@@ -217,7 +215,6 @@
     <string name="fw_set_device_report_hint">내 기기에서의 실행 상태</string>
     <string name="fw_set_up_to_date">최신 버전</string>
     <string name="fw_set_check_updates">업데이트 확인</string>
-    <string name="fw_set_app_language_tip">게임 언어는 그대로 유지</string>
     <string name="fw_set_tour">터치 안내 보기</string>
     <string name="fw_set_tour_tip">각 버튼의 기능 확인</string>
     <string name="fw_set_made_by">제작: HouseLegend</string>

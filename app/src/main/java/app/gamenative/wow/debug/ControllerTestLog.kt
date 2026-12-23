@@ -7,14 +7,14 @@ import androidx.compose.runtime.mutableStateListOf
 object ControllerTestLog {
     private const val MAX_PRESSES = 40
 
-    data class Press(val key: String, val device: String, val result: InputRouting.Result)
+    data class Press(val keyCode: Int, val scanCode: Int, val deviceId: Int, val deviceName: String?, val result: InputRouting.Result) {
+        val keyName: String get() = KeyEvent.keyCodeToString(keyCode).removePrefix("KEYCODE_")
+    }
 
     val presses = mutableStateListOf<Press>()
 
     fun add(event: KeyEvent) {
-        val device = event.device?.let { "${it.name} (id ${it.id})" } ?: "an unknown device (id ${event.deviceId})"
-        val key = "${KeyEvent.keyCodeToString(event.keyCode).removePrefix("KEYCODE_")} (scan code ${event.scanCode})"
-        presses.add(0, Press(key, device, InputRouting.route(event.device, event.keyCode)))
+        presses.add(0, Press(event.keyCode, event.scanCode, event.deviceId, event.device?.name, InputRouting.route(event.device, event.keyCode)))
         while (presses.size > MAX_PRESSES) presses.removeAt(presses.lastIndex)
     }
 
@@ -22,7 +22,9 @@ object ControllerTestLog {
 
     fun report(devices: List<String>): String = buildString {
         appendLine("Controller test")
-        presses.forEach { appendLine("${it.key} from ${it.device}: ${it.result.route}, ${it.result.detail}") }
+        presses.forEach {
+            appendLine("${it.keyName} (scan code ${it.scanCode}) from ${it.deviceName ?: "an unknown device"} (id ${it.deviceId}): ${it.result.route}, ${it.result.detail}")
+        }
         appendLine()
         appendLine("Input devices")
         devices.forEach { appendLine(it) }

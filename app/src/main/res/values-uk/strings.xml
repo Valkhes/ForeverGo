@@ -278,7 +278,6 @@
     <string name="fw_addon_version_unknown">Версію гри не вказано. У %1$s може не працювати.</string>
     <string name="fw_addon_version_unknown_forever">Версію гри не вказано. У Forever може не працювати.</string>
     <string name="fw_addons">Аддони</string>
-    <string name="fw_addons_installed_count">Встановлено: %1$s</string>
     <string name="fw_addons_require_game">Спочатку встановіть або знайдіть %1$s. Аддони потрапляють у папку гри.</string>
     <string name="fw_adopted_storage_path_too_long">Гра не запуститься, поки застосунок встановлено на SD-карту, налаштовану як внутрішня пам\'ять: шляхи там задовгі для вікна гри. Перенесіть застосунок у вбудовану пам\'ять телефона (Налаштування > Застосунки > ForeverGo > Пам\'ять > Змінити) і спробуйте ще раз.</string>
     <string name="fw_all_categories">Усі категорії</string>
@@ -296,10 +295,8 @@
     <string name="fw_app_update_downloading_title">Завантаження %1$s</string>
     <string name="fw_app_update_megabytes">%1$d з %2$d MB</string>
     <string name="fw_app_update_progress">Завантаження: %1$d%%</string>
-    <string name="fw_app_v_1_s">Застосунок v%1$s</string>
     <string name="fw_back">Назад</string>
     <string name="fw_back_2">Назад</string>
-    <string name="fw_back_to_list">До списку</string>
     <string name="fw_battle_net_login">Вхід у Battle.net</string>
     <string name="fw_bgs_attempt_inactive">Спроба входу в Battle.net більше не активна.</string>
     <string name="fw_bgs_connection_closed">Battle.net закрив з\'єднання для входу. Спробуйте ще раз.</string>
@@ -470,7 +467,6 @@
     <string name="fw_closing_unprotected">Android може закрити гру до збереження.</string>
     <string name="fw_game_session_exit">Вийти з гри</string>
     <string name="fw_game_up_to_date">Гру оновлено</string>
-    <string name="fw_game_update_1_s_available">Доступне оновлення гри %1$s</string>
     <string name="fw_game_version_unknown_offline">Версія гри невідома (немає мережі?)</string>
     <string name="fw_get">Отримати</string>
     <string name="fw_get_started">Почати</string>
@@ -513,8 +509,6 @@
     <string name="fw_launching_game">Запуск гри…</string>
     <string name="fw_link">Прив\'язати</string>
     <string name="fw_link_addon_to_this">Прив\'язати %1$s до цього</string>
-    <string name="fw_live_servers_need_1_s_press_a">Для основних серверів потрібна версія %1$s. Натисніть A для оновлення.</string>
-    <string name="fw_live_servers_need_1_s_tap_to_update">Для основних серверів потрібна версія %1$s. Торкніться для оновлення.</string>
     <string name="fw_loading_description">Завантаження опису…</string>
     <string name="fw_login_blocked_explanation">Blizzard блокує вхід у гру з мережі, якою ваш обліковий запис ще не користувався, наприклад за мобільними даними чи новим Wi-Fi, а також вхід, який надходить одночасно через Wi-Fi і мобільні дані.</string>
     <string name="fw_login_blocked_hint">Якщо одразу після входу гра пише \"Вас було відключено\" з кодом BLZ51914400 або BLZ51914500, Blizzard блокує вхід.</string>
@@ -589,7 +583,6 @@
     <string name="fw_save">Зберегти</string>
     <string name="fw_save_login">Зберегти вхід</string>
     <string name="fw_save_your_battle_net_email_and_password">Збережіть адресу електронної пошти та пароль Battle.net, щоб гра входила сама. Вони шифруються на цьому пристрої. Коди автентифікатора, як і раніше, вводяться в грі.</string>
-    <string name="fw_saved">Збережено</string>
     <string name="fw_saved_encrypted_on_this_device_wow_will">Збережено в зашифрованому вигляді на цьому пристрої. WoW автоматично входитиме під час запуску.</string>
     <string name="fw_sd_card_external_storage">SD-карта / зовнішня пам\'ять</string>
     <string name="fw_search_this_device">Шукати на цьому пристрої</string>
@@ -683,7 +676,6 @@
     <string name="fw_working">Виконується…</string>
     <string name="fw_wow_forever_has_launched_switch_this_beta">WoW Forever вийшла. Перемкніть цю бета-інсталяцію на релізну версію. Дані гри, налаштування та аддони використовуються повторно, тому завантажується лише нова програма гри.</string>
     <string name="fw_wow_forever_is_out">WoW Forever вийшла</string>
-    <string name="fw_wow_forever_is_out_switch_in_game">WoW Forever вийшла: перемкніться в «Файлах гри»</string>
     <string name="fw_wow_forever_needs_a_snapdragon_chip_with">Для WoW Forever потрібен чип Snapdragon із GPU Adreno. На цьому пристрої, зокрема в емуляторах Android, запуск гри, найімовірніше, призведе до збою застосунку.</string>
     <string name="fw_you_can_change_the_region_once_the">Регіон можна змінити після завершення оновлення гри.</string>
     <string name="fw_you_can_leave_the_app_or_keep">Під час завантаження можна вийти із застосунку або продовжити грати. Нові дані набудуть чинності під час наступного закриття гри.</string>
@@ -693,9 +685,6 @@
     <string name="fw_layout_backups">Резервні копії розкладки</string>
     <string name="fw_layout_backups_explanation">Перед кожним запуском ForeverGo зберігає розкладки режиму редагування та призначення клавіш, якщо вони змінилися. Зберігаються останні %1$d.</string>
     <string name="fw_layout_backups_none">Копій поки немає. Перша збережеться під час наступного запуску.</string>
-    <string name="fw_restore_last_backup">Відновити останню копію</string>
-    <string name="fw_restore_from">Відновити з…</string>
-    <string name="fw_restore_pick">Виберіть копію для відновлення.</string>
     <string name="fw_restore_backup_title">Відновити копію від %1$s?</string>
     <string name="fw_restore_backup_message">Розкладки режиму редагування та призначення клавіш повернуться до цієї копії. Спершу закрийте WoW: запущена гра перезапише їх під час виходу.</string>
     <string name="fw_restore">Відновити</string>
@@ -766,7 +755,7 @@
     <string name="fw_selector_wrong_architecture">Цей драйвер не зібрано для 64-розрядного ARM, тому він не може працювати тут.</string>
     <string name="fw_selector_wrong_page_size">Цей драйвер не підтримує розмір сторінки пам\'яті цього пристрою.</string>
     <string name="fw_selector_reset">Скинути всі параметри графіки</string>
-    <string name="fw_selector_reset_note">Повертає обгортку, драйвер і розширені параметри в режим «Автоматично». Встановлені драйвери збережуться. LSFG повертається до Native.</string>
+    <string name="fw_selector_reset_note">Повертає обгортку, драйвер і тонке налаштування в режим «Автоматично». Встановлені драйвери збережуться. LSFG повертається до Native.</string>
     <string name="fw_tuning_gpu">GPU: %1$s</string>
     <string name="fw_tuning_driver">Драйвер: %1$s, обгортка: %2$s</string>
     <string name="fw_tuning_dxvk">DXVK: %1$s</string>
@@ -837,10 +826,6 @@
     <string name="fw_preset_dialog_title">Пресет графіки</string>
     <string name="fw_preset_dialog_message">Це можна змінити пізніше в налаштуваннях.</string>
     <string name="fw_preset_overridden">Forever Smart Graphics це перезапише</string>
-    <string name="fw_preset_minimum_desc">Найшвидше, м\'якша картинка</string>
-    <string name="fw_preset_low_desc">Баланс, без тіней</string>
-    <string name="fw_preset_medium_desc">Дальший огляд, легкі тіні</string>
-    <string name="fw_preset_recommended">Рекомендовано</string>
     <string name="fw_preset_apply">Застосувати</string>
     <string name="fw_preset_apply_and_play">Застосувати і грати</string>
     <string name="fw_preset_skip">Пропустити</string>

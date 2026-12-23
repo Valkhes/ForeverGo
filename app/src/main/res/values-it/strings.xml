@@ -278,7 +278,6 @@
     <string name="fw_addon_version_unknown">Nessuna versione di gioco indicata. Potrebbe non funzionare in %1$s.</string>
     <string name="fw_addon_version_unknown_forever">Nessuna versione di gioco indicata. Potrebbe non funzionare in Forever.</string>
     <string name="fw_addons">Addon</string>
-    <string name="fw_addons_installed_count">Installati %1$s</string>
     <string name="fw_addons_require_game">Prima installa o trova %1$s. Gli addon vanno nella cartella del gioco.</string>
     <string name="fw_adopted_storage_path_too_long">Il gioco non può avviarsi mentre l\'app è installata su una scheda SD configurata come memoria interna: i percorsi sono troppo lunghi per la finestra del gioco. Sposta l\'app nella memoria del telefono (Impostazioni > App > ForeverGo > Archiviazione > Cambia) e riprova.</string>
     <string name="fw_all_categories">Tutte le categorie</string>
@@ -296,10 +295,8 @@
     <string name="fw_app_update_downloading_title">Download di %1$s</string>
     <string name="fw_app_update_megabytes">%1$d di %2$d MB</string>
     <string name="fw_app_update_progress">Download %1$d%%</string>
-    <string name="fw_app_v_1_s">App v%1$s</string>
     <string name="fw_back">Indietro</string>
     <string name="fw_back_2">Indietro</string>
-    <string name="fw_back_to_list">Torna all\'elenco</string>
     <string name="fw_battle_net_login">Accesso a Battle.net</string>
     <string name="fw_bgs_attempt_inactive">Il tentativo di accesso a Battle.net non è più attivo.</string>
     <string name="fw_bgs_connection_closed">Battle.net ha chiuso la connessione di accesso. Riprova.</string>
@@ -470,7 +467,6 @@
     <string name="fw_closing_unprotected">Android potrebbe chiudere il gioco prima che salvi.</string>
     <string name="fw_game_session_exit">Esci dal gioco</string>
     <string name="fw_game_up_to_date">Gioco aggiornato</string>
-    <string name="fw_game_update_1_s_available">Aggiornamento del gioco %1$s disponibile</string>
     <string name="fw_game_version_unknown_offline">Versione del gioco sconosciuta (offline?)</string>
     <string name="fw_get">Ottieni</string>
     <string name="fw_get_started">Inizia</string>
@@ -513,8 +509,6 @@
     <string name="fw_launching_game">Avvio del gioco…</string>
     <string name="fw_link">Collega</string>
     <string name="fw_link_addon_to_this">Collega %1$s a questo</string>
-    <string name="fw_live_servers_need_1_s_press_a">I server live richiedono %1$s. Premi A per aggiornare.</string>
-    <string name="fw_live_servers_need_1_s_tap_to_update">I server live richiedono %1$s. Tocca per aggiornare.</string>
     <string name="fw_loading_description">Caricamento della descrizione…</string>
     <string name="fw_login_blocked_explanation">Blizzard blocca gli accessi al gioco da una rete che non ha mai visto usare dal tuo account, ad esempio dati mobili o un nuovo Wi-Fi, o un accesso che arriva contemporaneamente da Wi-Fi e dati mobili.</string>
     <string name="fw_login_blocked_hint">Se subito dopo l\'accesso il gioco mostra \"You have been disconnected\" con BLZ51914400 o BLZ51914500, Blizzard sta bloccando l\'accesso.</string>
@@ -589,7 +583,6 @@
     <string name="fw_save">Salva</string>
     <string name="fw_save_login">Salva accesso</string>
     <string name="fw_save_your_battle_net_email_and_password">Salva email e password di Battle.net così il gioco accede da solo. Vengono cifrate su questo dispositivo. I codici dell\'autenticatore si digitano comunque nel gioco.</string>
-    <string name="fw_saved">Salvato</string>
     <string name="fw_saved_encrypted_on_this_device_wow_will">Salvato in forma cifrata su questo dispositivo. WoW accederà automaticamente all\'avvio.</string>
     <string name="fw_sd_card_external_storage">Scheda SD / memoria esterna</string>
     <string name="fw_search_this_device">Cerca su questo dispositivo</string>
@@ -683,7 +676,6 @@
     <string name="fw_working">Elaborazione…</string>
     <string name="fw_wow_forever_has_launched_switch_this_beta">WoW Forever è stato lanciato. Passa questa installazione beta alla versione di lancio. Dati di gioco, impostazioni e addon vengono riutilizzati, quindi si scarica solo il nuovo programma del gioco.</string>
     <string name="fw_wow_forever_is_out">WoW Forever è uscito</string>
-    <string name="fw_wow_forever_is_out_switch_in_game">WoW Forever è uscito: passa in File di gioco</string>
     <string name="fw_wow_forever_needs_a_snapdragon_chip_with">WoW Forever richiede un chip Snapdragon con GPU Adreno. Su questo dispositivo, inclusi gli emulatori Android, l\'avvio del gioco molto probabilmente causerà l\'arresto dell\'app.</string>
     <string name="fw_you_can_change_the_region_once_the">Potrai cambiare la regione al termine dell\'aggiornamento del gioco.</string>
     <string name="fw_you_can_leave_the_app_or_keep">Puoi uscire dall\'app o continuare a giocare mentre scarica. I nuovi dati subentrano alla prossima chiusura del gioco.</string>
@@ -693,9 +685,6 @@
     <string name="fw_layout_backups">Backup del layout</string>
     <string name="fw_layout_backups_explanation">Prima di ogni avvio, ForeverGo salva i layout della Modalità modifica e le associazioni dei tasti se sono cambiati. Vengono conservati gli ultimi %1$d.</string>
     <string name="fw_layout_backups_none">Ancora nessun backup. Ne verrà salvato uno al prossimo avvio.</string>
-    <string name="fw_restore_last_backup">Ripristina l\'ultimo backup</string>
-    <string name="fw_restore_from">Ripristina da…</string>
-    <string name="fw_restore_pick">Scegli il backup da ripristinare.</string>
     <string name="fw_restore_backup_title">Ripristinare il backup del %1$s?</string>
     <string name="fw_restore_backup_message">I layout della Modalità modifica e le associazioni dei tasti tornano a questo backup. Chiudi prima WoW: un gioco aperto li sovrascrive quando si chiude.</string>
     <string name="fw_restore">Ripristina</string>
@@ -766,7 +755,7 @@
     <string name="fw_selector_wrong_architecture">Questo driver non è compilato per ARM a 64 bit, quindi non può essere eseguito qui.</string>
     <string name="fw_selector_wrong_page_size">Questo driver non supporta la dimensione della pagina di memoria di questo dispositivo.</string>
     <string name="fw_selector_reset">Reimposta tutte le opzioni grafiche</string>
-    <string name="fw_selector_reset_note">Riporta il wrapper, il driver e le opzioni avanzate ad Automatico. I driver installati vengono conservati. LSFG torna a Nativo.</string>
+    <string name="fw_selector_reset_note">Riporta il wrapper, il driver e le regolazioni fini ad Automatico. I driver installati vengono conservati. LSFG torna a Nativo.</string>
     <string name="fw_tuning_gpu">GPU: %1$s</string>
     <string name="fw_tuning_driver">Driver: %1$s, wrapper: %2$s</string>
     <string name="fw_tuning_dxvk">DXVK: %1$s</string>
@@ -837,10 +826,6 @@
     <string name="fw_preset_dialog_title">Preimpostazione grafica</string>
     <string name="fw_preset_dialog_message">Puoi cambiarla più tardi nelle Impostazioni.</string>
     <string name="fw_preset_overridden">Forever Smart Graphics annullerà questa scelta</string>
-    <string name="fw_preset_minimum_desc">Più veloce, immagine più morbida</string>
-    <string name="fw_preset_low_desc">Bilanciato, senza ombre</string>
-    <string name="fw_preset_medium_desc">Visuale più ampia, ombre leggere</string>
-    <string name="fw_preset_recommended">Consigliato</string>
     <string name="fw_preset_apply">Applica</string>
     <string name="fw_preset_apply_and_play">Applica e gioca</string>
     <string name="fw_preset_skip">Salta</string>

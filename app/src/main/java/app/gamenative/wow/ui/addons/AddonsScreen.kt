@@ -1,5 +1,19 @@
 package app.gamenative.wow.ui.addons
 
+import kotlinx.coroutines.launch
+import app.gamenative.wow.ui.LocalHeroBleed
+import androidx.compose.ui.unit.offset
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.Key
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.foundation.layout.absolutePadding
+import androidx.compose.foundation.gestures.animateScrollBy
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.ScrollState
 import java.io.File
 import androidx.compose.ui.unit.Dp
 import androidx.activity.compose.BackHandler
@@ -106,12 +120,14 @@ import app.gamenative.wow.ui.components.FwSettingRow
 import app.gamenative.wow.ui.components.keepInnerFocus
 
 @Composable
-fun AddonsRoute(launcher: LauncherController, addons: AddonsController?, onBack: () -> Unit) {
+fun AddonsRoute(launcher: LauncherController, addons: AddonsController?, onBack: () -> Unit, onOpenFiles: () -> Unit = {}) {
     if (addons != null) return AddonsScreen(addons, onBack)
     Column(Modifier.fillMaxSize()) {
         FwTopBar(stringResource(R.string.fw_addons))
 
-        EmptyNote(stringResource(R.string.fw_addons_require_game, launcher.version.displayName))
+        EmptyNote(stringResource(R.string.fw_addons_require_game, launcher.version.displayName)) {
+            FwButton(stringResource(R.string.fw_files), onOpenFiles, icon = FwIcons.Files, small = true)
+        }
     }
 }
 
@@ -303,8 +319,19 @@ private fun AddAddonButton(onClick: () -> Unit) {
 
 @Composable
 private fun FilterRow(c: AddonsController) {
+    // The row runs on behind the camera; at its ends the chips still stop clear of it.
+    val (left, right) = LocalHeroBleed.current
     Row(
-        Modifier.padding(top = 3.dp, bottom = 5.dp).horizontalScroll(rememberScrollState()).keepInnerFocus().padding(horizontal = 21.dp),
+        Modifier
+            .padding(top = 3.dp, bottom = 5.dp)
+            .layout { measurable, constraints ->
+                val (l, r) = left.roundToPx() to right.roundToPx()
+                val placeable = measurable.measure(constraints.offset(horizontal = l + r))
+                layout((placeable.width - l - r).coerceAtLeast(0), placeable.height) { placeable.place(-l, 0) }
+            }
+            .horizontalScroll(rememberScrollState())
+            .keepInnerFocus()
+            .absolutePadding(left = 21.dp + left, right = 21.dp + right),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         FwChip(stringResource(R.string.fw_all_categories), c.category == null, { c.selectCategory(null) })
@@ -334,7 +361,7 @@ private fun JobState(job: AddonJob) = Text(jobLabel(job), style = Fw.Data.copy(c
 
 /** What a list says when it has nothing to show. */
 @Composable
-private fun EmptyNote(text: String, modifier: Modifier = Modifier) {
+private fun EmptyNote(text: String, modifier: Modifier = Modifier, action: @Composable () -> Unit = {}) {
     Column(
         modifier.fillMaxSize().padding(horizontal = 21.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically),
@@ -343,6 +370,8 @@ private fun EmptyNote(text: String, modifier: Modifier = Modifier) {
         Icon(FwIcons.Addons, contentDescription = null, tint = Fw.Muted, modifier = Modifier.size(30.dp))
 
         Text(text, style = Fw.Secondary, textAlign = TextAlign.Center, modifier = Modifier.widthIn(max = 420.dp))
+
+        action()
     }
 }
 
@@ -472,7 +501,7 @@ private fun compactCount(value: Long): String {
 }
 
 @Composable
-private fun DetailPage(c: AddonsController, listing: AddonListing, onBack: () -> Unit) {
+internal fun DetailPage(c: AddonsController, listing: AddonListing, onBack: () -> Unit) {
     val back = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { back.requestFocus() } }
     FwTopBar(stringResource(R.string.fw_addons), onBack, backFocus = back)
@@ -495,9 +524,10 @@ private fun Detail(c: AddonsController, listing: AddonListing, modifier: Modifie
     BoxWithConstraints(modifier) {
         // Buttons that stay put would leave nothing to read above them, so on little height they scroll along.
         val short = maxHeight < 165.dp
-        Column(if (short) Modifier.verticalScroll(rememberScrollState()) else Modifier) {
+        val scroll = rememberScrollState()
+        Column(if (short) Modifier.verticalScroll(scroll) else Modifier) {
             Column(
-                (if (short) Modifier else Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())).fillMaxWidth(),
+                (if (short) Modifier else Modifier.weight(1f, fill = false)).readWithArrows(scroll).then(if (short) Modifier else Modifier.verticalScroll(scroll)).fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(13.dp),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(13.dp)) {
@@ -539,6 +569,25 @@ private fun Detail(c: AddonsController, listing: AddonListing, modifier: Modifie
             DetailActions(c, listing, file?.installable == true, job?.active == true)
         }
     }
+}
+
+/** Text longer than its room takes the focus of a controller, and up and down scroll it to its end before they leave it. */
+@Composable
+private fun Modifier.readWithArrows(scroll: ScrollState): Modifier {
+    val interaction = remember { MutableInteractionSource() }
+    val scope = rememberCoroutineScope()
+    val step = with(LocalDensity.current) { 80.dp.toPx() }
+    return onKeyEvent { event ->
+        val by = when (event.key) {
+            Key.DirectionDown -> if (scroll.canScrollForward) step else return@onKeyEvent false
+            Key.DirectionUp -> if (scroll.canScrollBackward) -step else return@onKeyEvent false
+            else -> return@onKeyEvent false
+        }
+        if (event.type == KeyEventType.KeyDown) scope.launch { scroll.animateScrollBy(by) }
+        true
+    }
+        .fwFocus(interaction, Fw.ButtonShape, lift = false)
+        .focusable(enabled = scroll.maxValue in 1 until Int.MAX_VALUE, interactionSource = interaction)
 }
 
 /** What the player should know first: why it failed, what isn't linked, what can't be downloaded here. */

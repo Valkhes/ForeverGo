@@ -278,7 +278,6 @@
     <string name="fw_addon_version_unknown">Nie podano wersji gry. Może nie działać w %1$s.</string>
     <string name="fw_addon_version_unknown_forever">Nie podano wersji gry. W Forever może nie działać.</string>
     <string name="fw_addons">Dodatki</string>
-    <string name="fw_addons_installed_count">Zainstalowane: %1$s</string>
     <string name="fw_addons_require_game">Najpierw zainstaluj lub znajdź %1$s. Dodatki trafiają do folderu gry.</string>
     <string name="fw_adopted_storage_path_too_long">Gra nie może się uruchomić, gdy aplikacja jest zainstalowana na karcie SD skonfigurowanej jako pamięć wewnętrzna: ścieżki są tam zbyt długie dla okna gry. Przenieś aplikację do pamięci telefonu (Ustawienia > Aplikacje > ForeverGo > Pamięć > Zmień) i spróbuj ponownie.</string>
     <string name="fw_all_categories">Wszystkie kategorie</string>
@@ -296,10 +295,8 @@
     <string name="fw_app_update_downloading_title">Pobieranie: %1$s</string>
     <string name="fw_app_update_megabytes">%1$d z %2$d MB</string>
     <string name="fw_app_update_progress">Pobieranie: %1$d%%</string>
-    <string name="fw_app_v_1_s">Aplikacja v%1$s</string>
     <string name="fw_back">Wstecz</string>
     <string name="fw_back_2">Wstecz</string>
-    <string name="fw_back_to_list">Wróć do listy</string>
     <string name="fw_battle_net_login">Logowanie do Battle.net</string>
     <string name="fw_bgs_attempt_inactive">Próba logowania do Battle.net nie jest już aktywna.</string>
     <string name="fw_bgs_connection_closed">Battle.net zamknęło połączenie logowania. Spróbuj ponownie.</string>
@@ -470,7 +467,6 @@
     <string name="fw_closing_unprotected">Android może zamknąć grę, zanim ją zapisze.</string>
     <string name="fw_game_session_exit">Zakończ grę</string>
     <string name="fw_game_up_to_date">Gra jest aktualna</string>
-    <string name="fw_game_update_1_s_available">Dostępna aktualizacja gry %1$s</string>
     <string name="fw_game_version_unknown_offline">Wersja gry nieznana (tryb offline?)</string>
     <string name="fw_get">Pobierz</string>
     <string name="fw_get_started">Zaczynamy</string>
@@ -513,8 +509,6 @@
     <string name="fw_launching_game">Uruchamianie gry…</string>
     <string name="fw_link">Połącz</string>
     <string name="fw_link_addon_to_this">Połącz %1$s z tym</string>
-    <string name="fw_live_servers_need_1_s_press_a">Serwery live wymagają %1$s. Naciśnij A, aby zaktualizować.</string>
-    <string name="fw_live_servers_need_1_s_tap_to_update">Serwery live wymagają %1$s. Stuknij, aby zaktualizować.</string>
     <string name="fw_loading_description">Wczytywanie opisu…</string>
     <string name="fw_login_blocked_explanation">Blizzard blokuje logowania do gry z sieci, w której nie widział jeszcze Twojego konta, na przykład z danych mobilnych lub nowej sieci Wi-Fi, a także gdy logowanie dociera jednocześnie przez Wi-Fi i dane mobilne.</string>
     <string name="fw_login_blocked_hint">Jeśli zaraz po zalogowaniu gra pokazuje \"You have been disconnected\" z kodem BLZ51914400 lub BLZ51914500, Blizzard blokuje logowanie.</string>
@@ -589,7 +583,6 @@
     <string name="fw_save">Zapisz</string>
     <string name="fw_save_login">Zapisz login</string>
     <string name="fw_save_your_battle_net_email_and_password">Zapisz e-mail i hasło Battle.net, aby gra logowała Cię sama. Są szyfrowane na tym urządzeniu. Kody z aplikacji uwierzytelniającej nadal wpisuje się w grze.</string>
-    <string name="fw_saved">Zapisano</string>
     <string name="fw_saved_encrypted_on_this_device_wow_will">Zapisano w postaci zaszyfrowanej na tym urządzeniu. WoW zaloguje się automatycznie przy uruchomieniu.</string>
     <string name="fw_sd_card_external_storage">Karta SD / pamięć zewnętrzna</string>
     <string name="fw_search_this_device">Przeszukaj to urządzenie</string>
@@ -683,7 +676,6 @@
     <string name="fw_working">Pracuję…</string>
     <string name="fw_wow_forever_has_launched_switch_this_beta">WoW Forever zostało wydane. Przełącz tę instalację bety na wersję premierową. Dane gry, ustawienia i dodatki zostaną użyte ponownie, więc pobierze się tylko nowy program gry.</string>
     <string name="fw_wow_forever_is_out">WoW Forever już jest</string>
-    <string name="fw_wow_forever_is_out_switch_in_game">WoW Forever już jest: przełącz w Pliki gry</string>
     <string name="fw_wow_forever_needs_a_snapdragon_chip_with">WoW Forever wymaga układu Snapdragon z GPU Adreno. Na tym urządzeniu, także w emulatorach Androida, uruchomienie gry najpewniej spowoduje awarię aplikacji.</string>
     <string name="fw_you_can_change_the_region_once_the">Region możesz zmienić po zakończeniu aktualizacji gry.</string>
     <string name="fw_you_can_leave_the_app_or_keep">Możesz wyjść z aplikacji lub grać dalej podczas pobierania. Nowe dane zostaną użyte po następnym zamknięciu gry.</string>
@@ -693,9 +685,6 @@
     <string name="fw_layout_backups">Kopie zapasowe układu</string>
     <string name="fw_layout_backups_explanation">Przed każdym uruchomieniem ForeverGo zapisuje układy trybu edycji i przypisania klawiszy, jeśli się zmieniły. Zachowywanych jest ostatnich %1$d.</string>
     <string name="fw_layout_backups_none">Brak kopii. Pierwsza zostanie zapisana przy następnym uruchomieniu.</string>
-    <string name="fw_restore_last_backup">Przywróć ostatnią kopię</string>
-    <string name="fw_restore_from">Przywróć z…</string>
-    <string name="fw_restore_pick">Wybierz kopię do przywrócenia.</string>
     <string name="fw_restore_backup_title">Przywrócić kopię z %1$s?</string>
     <string name="fw_restore_backup_message">Układy trybu edycji i przypisania klawiszy wrócą do tej kopii. Najpierw zamknij WoW: uruchomiona gra nadpisze je przy wyjściu.</string>
     <string name="fw_restore">Przywróć</string>
@@ -766,7 +755,7 @@
     <string name="fw_selector_wrong_architecture">Ten sterownik nie został zbudowany dla 64-bitowego ARM, więc nie może tu działać.</string>
     <string name="fw_selector_wrong_page_size">Ten sterownik nie obsługuje rozmiaru strony pamięci tego urządzenia.</string>
     <string name="fw_selector_reset">Resetuj wszystkie opcje grafiki</string>
-    <string name="fw_selector_reset_note">Przywraca wrapper, sterownik i opcje zaawansowane do Automatycznie. Zainstalowane sterowniki zostają zachowane. LSFG wraca do Native.</string>
+    <string name="fw_selector_reset_note">Przywraca wrapper, sterownik i dostrajanie do Automatycznie. Zainstalowane sterowniki zostają zachowane. LSFG wraca do Native.</string>
     <string name="fw_tuning_gpu">GPU: %1$s</string>
     <string name="fw_tuning_driver">Sterownik: %1$s, wrapper: %2$s</string>
     <string name="fw_tuning_dxvk">DXVK: %1$s</string>
@@ -837,10 +826,6 @@
     <string name="fw_preset_dialog_title">Profil graficzny</string>
     <string name="fw_preset_dialog_message">Możesz to później zmienić w Ustawieniach.</string>
     <string name="fw_preset_overridden">Forever Smart Graphics to nadpisze</string>
-    <string name="fw_preset_minimum_desc">Najszybszy, łagodniejszy obraz</string>
-    <string name="fw_preset_low_desc">Zrównoważony, bez cieni</string>
-    <string name="fw_preset_medium_desc">Dalszy widok, lekkie cienie</string>
-    <string name="fw_preset_recommended">Zalecane</string>
     <string name="fw_preset_apply">Zastosuj</string>
     <string name="fw_preset_apply_and_play">Zastosuj i graj</string>
     <string name="fw_preset_skip">Pomiń</string>

@@ -117,8 +117,6 @@
     <string name="fw_fine_tuning">Feineinstellung</string>
     <string name="fw_fine_tuning_changed">%1$d geändert</string>
     <string name="fw_qm_live_fps">fps</string>
-    <string name="fw_qm_live_temp">Temp.</string>
-    <string name="fw_qm_live_battery">Akku</string>
     <string name="fw_qm_live_fps_spoken">%1$d Bilder pro Sekunde</string>
     <string name="fw_qm_live_temp_spoken">Akkutemperatur %1$d Grad</string>
     <string name="fw_qm_live_battery_spoken">Akku %1$d Prozent</string>
@@ -217,7 +215,6 @@
     <string name="fw_set_device_report_hint">So läuft es bei dir</string>
     <string name="fw_set_up_to_date">Aktuell</string>
     <string name="fw_set_check_updates">Nach Updates suchen</string>
-    <string name="fw_set_app_language_tip">Das Spiel behält seine eigene Sprache</string>
     <string name="fw_set_tour">Touch-Einführung zeigen</string>
     <string name="fw_set_tour_tip">Sieh, was jede Taste tut</string>
     <string name="fw_set_made_by">Von HouseLegend</string>

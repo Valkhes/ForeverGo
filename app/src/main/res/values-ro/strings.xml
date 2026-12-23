@@ -277,7 +277,6 @@
     <string name="fw_addon_version_unknown">Nicio versiune de joc indicată. Poate să nu funcționeze în %1$s.</string>
     <string name="fw_addon_version_unknown_forever">Nicio versiune de joc indicată. Poate să nu funcționeze în Forever.</string>
     <string name="fw_addons">Addonuri</string>
-    <string name="fw_addons_installed_count">Instalate %1$s</string>
     <string name="fw_addons_require_game">Mai întâi instalează sau găsește %1$s. Addonurile merg în folderul jocului.</string>
     <string name="fw_adopted_storage_path_too_long">Jocul nu poate porni cât timp aplicația este instalată pe un card SD configurat ca stocare internă: căile de acolo sunt prea lungi pentru fereastra jocului. Mută aplicația în stocarea proprie a telefonului (Setări > Aplicații > ForeverGo > Stocare > Schimbă) și încearcă din nou.</string>
     <string name="fw_all_categories">Toate categoriile</string>
@@ -295,10 +294,8 @@
     <string name="fw_app_update_downloading_title">Se descarcă %1$s</string>
     <string name="fw_app_update_megabytes">%1$d din %2$d MB</string>
     <string name="fw_app_update_progress">Se descarcă %1$d%%</string>
-    <string name="fw_app_v_1_s">Aplicația v%1$s</string>
     <string name="fw_back">Înapoi</string>
     <string name="fw_back_2">Înapoi</string>
-    <string name="fw_back_to_list">Înapoi la listă</string>
     <string name="fw_battle_net_login">Autentificare Battle.net</string>
     <string name="fw_bgs_attempt_inactive">Încercarea de autentificare Battle.net nu mai este activă.</string>
     <string name="fw_bgs_connection_closed">Battle.net a închis conexiunea de autentificare. Încearcă din nou.</string>
@@ -469,7 +466,6 @@
     <string name="fw_closing_unprotected">Android poate închide jocul înainte să salveze.</string>
     <string name="fw_game_session_exit">Ieși din joc</string>
     <string name="fw_game_up_to_date">Jocul este actualizat</string>
-    <string name="fw_game_update_1_s_available">Actualizare de joc %1$s disponibilă</string>
     <string name="fw_game_version_unknown_offline">Versiunea jocului este necunoscută (offline?)</string>
     <string name="fw_get">Obține</string>
     <string name="fw_get_started">Începe</string>
@@ -512,8 +508,6 @@
     <string name="fw_launching_game">Se pornește jocul…</string>
     <string name="fw_link">Leagă</string>
     <string name="fw_link_addon_to_this">Leagă %1$s de acesta</string>
-    <string name="fw_live_servers_need_1_s_press_a">Serverele live necesită %1$s. Apasă A pentru a actualiza.</string>
-    <string name="fw_live_servers_need_1_s_tap_to_update">Serverele live necesită %1$s. Atinge pentru a actualiza.</string>
     <string name="fw_loading_description">Se încarcă descrierea…</string>
     <string name="fw_login_blocked_explanation">Blizzard blochează autentificările în joc dintr-o rețea pe care nu a văzut-o folosită de contul tău, cum ar fi datele mobile sau un Wi-Fi nou, sau o autentificare care sosește simultan prin Wi-Fi și date mobile.</string>
     <string name="fw_login_blocked_hint">Dacă jocul afișează \"You have been disconnected\" cu BLZ51914400 sau BLZ51914500 imediat după autentificare, Blizzard blochează autentificarea.</string>
@@ -588,7 +582,6 @@
     <string name="fw_save">Salvează</string>
     <string name="fw_save_login">Salvează autentificarea</string>
     <string name="fw_save_your_battle_net_email_and_password">Salvează e-mailul și parola Battle.net ca jocul să te autentifice singur. Sunt criptate pe acest dispozitiv. Codurile de autentificare se introduc în continuare în joc.</string>
-    <string name="fw_saved">Salvat</string>
     <string name="fw_saved_encrypted_on_this_device_wow_will">Salvat criptat pe acest dispozitiv. WoW se va autentifica automat la pornire.</string>
     <string name="fw_sd_card_external_storage">Card SD / stocare externă</string>
     <string name="fw_search_this_device">Caută pe acest dispozitiv</string>
@@ -682,7 +675,6 @@
     <string name="fw_working">Se lucrează…</string>
     <string name="fw_wow_forever_has_launched_switch_this_beta">WoW Forever a fost lansat. Treci această instalare beta la versiunea de lansare. Datele jocului, setările și addonurile sunt refolosite, așa că se descarcă doar noul program al jocului.</string>
     <string name="fw_wow_forever_is_out">WoW Forever a apărut</string>
-    <string name="fw_wow_forever_is_out_switch_in_game">WoW Forever a apărut: treci în Fișierele jocului</string>
     <string name="fw_wow_forever_needs_a_snapdragon_chip_with">WoW Forever necesită un cip Snapdragon cu GPU Adreno. Pe acest dispozitiv, inclusiv pe emulatoarele Android, pornirea jocului va bloca cel mai probabil aplicația.</string>
     <string name="fw_you_can_change_the_region_once_the">Poți schimba regiunea după ce se termină actualizarea jocului.</string>
     <string name="fw_you_can_leave_the_app_or_keep">Poți părăsi aplicația sau continua să joci cât timp se descarcă. Datele noi intră în vigoare data viitoare când jocul este închis.</string>
@@ -692,9 +684,6 @@
     <string name="fw_layout_backups">Copii de rezervă ale aspectului</string>
     <string name="fw_layout_backups_explanation">Înainte de fiecare pornire, ForeverGo salvează aspectele din Modul editare și tastele atribuite dacă s-au schimbat. Se păstrează ultimele %1$d.</string>
     <string name="fw_layout_backups_none">Încă nu există copii. Una va fi salvată la următoarea pornire.</string>
-    <string name="fw_restore_last_backup">Restabilește ultima copie</string>
-    <string name="fw_restore_from">Restabilește din…</string>
-    <string name="fw_restore_pick">Alege copia de restabilit.</string>
     <string name="fw_restore_backup_title">Restabilești copia din %1$s?</string>
     <string name="fw_restore_backup_message">Aspectele din Modul editare și tastele atribuite revin la această copie. Închide mai întâi WoW: un joc pornit le suprascrie la ieșire.</string>
     <string name="fw_restore">Restabilește</string>
@@ -765,7 +754,7 @@
     <string name="fw_selector_wrong_architecture">Acest driver nu este compilat pentru ARM pe 64 de biți, deci nu poate rula aici.</string>
     <string name="fw_selector_wrong_page_size">Acest driver nu acceptă dimensiunea paginii de memorie a acestui dispozitiv.</string>
     <string name="fw_selector_reset">Resetează toate opțiunile grafice</string>
-    <string name="fw_selector_reset_note">Readuce wrapperul, driverul și opțiunile avansate la Automat. Driverele instalate sunt păstrate. LSFG revine la Nativ.</string>
+    <string name="fw_selector_reset_note">Readuce wrapperul, driverul și reglajul fin la Automat. Driverele instalate sunt păstrate. LSFG revine la Nativ.</string>
     <string name="fw_tuning_gpu">GPU: %1$s</string>
     <string name="fw_tuning_driver">Driver: %1$s, wrapper: %2$s</string>
     <string name="fw_tuning_dxvk">DXVK: %1$s</string>
@@ -836,10 +825,6 @@
     <string name="fw_preset_dialog_title">Presetare grafică</string>
     <string name="fw_preset_dialog_message">Poți schimba asta mai târziu în Setări.</string>
     <string name="fw_preset_overridden">Forever Smart Graphics va suprascrie asta</string>
-    <string name="fw_preset_minimum_desc">Cel mai rapid, imagine mai moale</string>
-    <string name="fw_preset_low_desc">Echilibrat, fără umbre</string>
-    <string name="fw_preset_medium_desc">Vizibilitate mai mare, umbre ușoare</string>
-    <string name="fw_preset_recommended">Recomandat</string>
     <string name="fw_preset_apply">Aplică</string>
     <string name="fw_preset_apply_and_play">Aplică și joacă</string>
     <string name="fw_preset_skip">Omite</string>

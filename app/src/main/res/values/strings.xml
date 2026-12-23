@@ -232,7 +232,6 @@
     <!-- Power Control -->
     <string name="fw_a_select_b_back">"A  Select      B  Back"</string>
     <string name="fw_game_not_installed">Game not installed</string>
-    <string name="fw_wow_forever_is_out_switch_in_game">WoW Forever is out: switch in Game files</string>
     <string name="fw_checking_for_game_updates">Checking for game updates…</string>
     <string name="fw_game_version_unknown_offline">Game version unknown (offline?)</string>
     <string name="fw_game_up_to_date">Game up to date</string>
@@ -427,7 +426,6 @@
     <string name="fw_add_addon_explanation">Paste a GitHub repository link, or choose the .zip of a CurseForge or GitHub add-on on this device.</string>
     <string name="fw_choose_a_zip_file">Choose a .zip file</string>
     <string name="fw_all_categories">All categories</string>
-    <string name="fw_back_to_list">Back to list</string>
     <string name="fw_link">Link</string>
     <string name="fw_reading_your_addons_folder">Reading your AddOns folder…</string>
     <string name="fw_no_addons_installed_yet_switch_to_browse">No addons installed yet. Switch to Browse to find some.</string>
@@ -466,13 +464,9 @@
     <string name="fw_no_game_files_at_1_s">No game files at %1$s.</string>
     <string name="fw_version_1_s">Version %1$s</string>
     <string name="fw_the_download_stopped_1_s_2">The download stopped: %1$s</string>
-    <string name="fw_game_update_1_s_available">Game update %1$s available</string>
-    <string name="fw_live_servers_need_1_s_press_a">Live servers need %1$s. Press A to update.</string>
-    <string name="fw_live_servers_need_1_s_tap_to_update">Live servers need %1$s. Tap to update.</string>
     <string name="fw_1_s_installed_2_s_updates">%1$s installed · %2$s updates</string>
     <string name="fw_1_s_installed">%1$s installed</string>
     <string name="fw_app_1_s_available">App %1$s available</string>
-    <string name="fw_app_v_1_s">App v%1$s</string>
     <string name="fw_the_download_stopped_1_s_3">The download stopped: %1$s</string>
     <string name="fw_by_1_s">by %1$s</string>
     <string name="fw_open_on_1_s">Open on %1$s</string>
@@ -505,7 +499,6 @@
     <string name="fw_streaming_note">This download is the game program, about half a gigabyte. The first time you start the game, it downloads the rest of its world data (about 67 GB) by itself in the background, so your first sessions may load slowly. Leave it at the login screen on Wi-Fi to speed this up.</string>
     <string name="fw_first_start_note">The first time you start the game, it downloads the rest of its world data (about 67 GB) by itself in the background, so your first sessions may load slowly. Leave it at the login screen on Wi-Fi to speed this up.</string>
     <string name="fw_addons_require_game">Install or find %1$s first. Addons go into the game\'s folder.</string>
-    <string name="fw_addons_installed_count">Installed %1$s</string>
     <string name="fw_update_all_count">Update all (%1$d)</string>
     <string name="fw_required_libraries_count">%1$d required libraries</string>
     <string name="fw_search_version_addons">Search %1$s addons…</string>
@@ -710,9 +703,6 @@
     <string name="fw_layout_backups">Layout backups</string>
     <string name="fw_layout_backups_explanation">Before every launch, ForeverGo saves your Edit Mode layouts and keybinds when they changed. The last %1$d are kept.</string>
     <string name="fw_layout_backups_none">No backups yet. One is saved at the next launch.</string>
-    <string name="fw_restore_last_backup">Restore last backup</string>
-    <string name="fw_restore_from">Restore from…</string>
-    <string name="fw_restore_pick">Pick the backup to put back.</string>
     <string name="fw_restore_backup_title">Restore the backup from %1$s?</string>
     <string name="fw_restore_backup_message">Your Edit Mode layouts and keybinds go back to this backup. Close WoW first: a running game writes over them when it exits.</string>
     <string name="fw_restore">Restore</string>
@@ -820,10 +810,6 @@
     <string name="fw_preset_dialog_title">Graphics preset</string>
     <string name="fw_preset_dialog_message">You can change this later in Settings.</string>
     <string name="fw_preset_overridden">Forever Smart Graphics will override this</string>
-    <string name="fw_preset_minimum_desc">Fastest, softer picture</string>
-    <string name="fw_preset_low_desc">Balanced, shadows off</string>
-    <string name="fw_preset_medium_desc">Farther view, light shadows</string>
-    <string name="fw_preset_recommended">Recommended</string>
     <string name="fw_preset_apply">Apply</string>
     <string name="fw_preset_apply_and_play">Apply &amp; Play</string>
     <string name="fw_preset_skip">Skip</string>

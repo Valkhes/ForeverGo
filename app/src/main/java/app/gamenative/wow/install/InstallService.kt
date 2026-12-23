@@ -193,17 +193,10 @@ class InstallService : Service() {
             } catch (e: Exception) {
                 if (current.stopped) return@launch
                 Timber.e(e, "Install failed")
-                InstallController.update(InstallUiState.Failed(req, describe(e)))
+                InstallController.update(InstallUiState.Failed(req, installError(e)))
                 finish()
             }
         }
-    }
-
-    private fun describe(e: Exception): String = when (e) {
-        // What is needed is rounded up and what is free down, so the two never look equal.
-        is InsufficientSpaceException -> getString(R.string.fw_install_no_space, (e.needed + GB - 1) / GB, e.available / GB)
-        is MissingOnCdnException -> getString(R.string.fw_install_missing_on_server)
-        else -> e.message ?: getString(R.string.fw_install_failed)
     }
 
     private fun pause(reason: String?) {
@@ -284,7 +277,7 @@ class InstallService : Service() {
                     getString(R.string.fw_install_notif_installing, req.product.displayName)
                 },
             )
-            .setContentText(progress?.takeIf { total > 0 }?.sizeText ?: getString(R.string.fw_install_notif_preparing))
+            .setContentText(progress?.takeIf { total > 0 }?.sizeText(this) ?: getString(R.string.fw_install_notif_preparing))
             .setProgress(1000, if (total > 0) (done * 1000 / total).toInt() else 0, total <= 0)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
@@ -304,8 +297,17 @@ class InstallService : Service() {
         const val EXTRA_FULL = "full"
         private const val CHANNEL = "installs"
         private const val NOTIFICATION_ID = 4101
-        private const val GB = 1_000_000_000L
         /** A safety net only: the lock is released when the download ends. A full download can take most of a day. */
         private const val WAKE_LOCK_MS = 24 * 60 * 60 * 1000L
     }
+}
+
+private const val GB = 1_000_000_000L
+
+/** Why an install or update failed, for the player. */
+internal fun Context.installError(e: Exception): String = when (e) {
+    // What is needed is rounded up and what is free down, so the two never look equal.
+    is InsufficientSpaceException -> getString(R.string.fw_install_no_space, (e.needed + GB - 1) / GB, e.available / GB)
+    is MissingOnCdnException -> getString(R.string.fw_install_missing_on_server)
+    else -> e.message ?: getString(R.string.fw_install_failed)
 }

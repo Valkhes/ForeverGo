@@ -32,7 +32,9 @@ import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -40,6 +42,8 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.text.TextLayoutResult
@@ -267,8 +271,63 @@ open class QuickMenuTest {
         val slider = icon("Target FPS")
         fpsLimiterSteps(144).forEachIndexed { index, step ->
             slider.performSemanticsAction(SemanticsActions.SetProgress) { it(index.toFloat()) }
+            rule.waitForIdle()
+            rule.mainClock.advanceTimeBy(400)
             assertEquals(step, target)
         }
+    }
+
+    @Test
+    fun manyStepsOfTheLimitAreAppliedOnce() {
+        val applied = mutableListOf<Int>()
+        performance = PerformanceQuickMenuState(fpsLimiterTarget = 60, fpsLimiterMax = 144, onFpsLimiterChanged = { applied += it })
+        show()
+        icon("Set an exact FPS limit").performClick()
+        icon("Target FPS").assertExists()
+        rule.mainClock.autoAdvance = false
+        repeat(6) { step ->
+            icon("Target FPS").performSemanticsAction(SemanticsActions.SetProgress) { it(step.toFloat()) }
+            rule.waitForIdle()
+            rule.mainClock.advanceTimeBy(100)
+        }
+        icon("Target FPS").assert(hasStateDescription("${fpsLimiterSteps(144)[5]}"))
+        assertEquals("nothing while it still moves", emptyList<Int>(), applied)
+        rule.mainClock.advanceTimeBy(400)
+        assertEquals(listOf(fpsLimiterSteps(144)[5]), applied)
+    }
+
+    @Test
+    fun aFingerOnTheLimitIsAppliedWhenItLifts() {
+        val applied = mutableListOf<Int>()
+        performance = PerformanceQuickMenuState(fpsLimiterTarget = 60, fpsLimiterMax = 144, onFpsLimiterChanged = { applied += it })
+        show()
+        icon("Set an exact FPS limit").performClick()
+        val slider = icon("Target FPS")
+        slider.performTouchInput {
+            down(centerLeft + Offset(40f, 0f))
+            repeat(10) { moveBy(Offset(20f, 0f)) }
+        }
+        rule.mainClock.advanceTimeBy(1_000)
+        assertEquals("nothing while the finger is down", emptyList<Int>(), applied)
+        slider.performTouchInput { up() }
+        rule.waitForIdle()
+        assertEquals(1, applied.size)
+    }
+
+    @Test
+    fun aLimitStillWaitingIsAppliedWhenThePageCloses() {
+        val applied = mutableListOf<Int>()
+        performance = PerformanceQuickMenuState(fpsLimiterTarget = 60, fpsLimiterMax = 144, onFpsLimiterChanged = { applied += it })
+        show()
+        icon("Set an exact FPS limit").performClick()
+        icon("Target FPS").assertExists()
+        rule.mainClock.autoAdvance = false
+        icon("Target FPS").performSemanticsAction(SemanticsActions.SetProgress) { it(2f) }
+        rule.mainClock.advanceTimeByFrame()
+        assertEquals(emptyList<Int>(), applied)
+        goBack()
+        repeat(4) { rule.mainClock.advanceTimeByFrame() }
+        assertEquals(listOf(fpsLimiterSteps(144)[2]), applied)
     }
 
     @Test
@@ -321,8 +380,13 @@ open class QuickMenuTest {
         text("Voice").assertIsOff().performClick().assertIsOn()
         assertTrue(TouchSettings.bool(context, TouchOption.MIC) && TouchSettings.bool(context, TouchOption.PAD_VOICE))
         text("Voice").performClick().assertIsOff()
-        assertTrue("touch keeps its microphone", TouchSettings.bool(context, TouchOption.MIC))
+        assertFalse("the microphone goes back to what touch had", TouchSettings.bool(context, TouchOption.MIC))
         assertFalse(TouchSettings.bool(context, TouchOption.PAD_VOICE))
+
+        TouchSettings.set(context, TouchOption.MIC, true)
+        text("Voice").performClick().assertIsOn()
+        text("Voice").performClick().assertIsOff()
+        assertTrue("touch keeps its microphone", TouchSettings.bool(context, TouchOption.MIC))
     }
 
     @Test
@@ -551,7 +615,7 @@ open class QuickMenuTest {
         assertEquals(1, refreshes)
 
         text("Voice button").performClick().assertIsOff()
-        assertTrue("touch keeps its microphone", TouchSettings.bool(context, TouchOption.MIC))
+        assertFalse("the microphone goes back to what touch had", TouchSettings.bool(context, TouchOption.MIC))
         assertFalse(TouchSettings.bool(context, TouchOption.PAD_VOICE))
         text("On-screen keyboard").performClick()
         assertEquals(3, refreshes)

@@ -140,7 +140,7 @@ fun FirstRunScreen(
     onEditLogin: () -> Unit,
     onDone: () -> Unit,
     startAtInstall: Boolean = false,
-    onOpenSettings: () -> Unit = {},
+    onOpenAppSettings: () -> Unit = {},
 ) {
     var step by remember { mutableStateOf(if (startAtInstall) Step.INSTALL else Step.WELCOME) }
     var storage by remember { mutableStateOf(GameStorage.SHARED) }
@@ -155,7 +155,7 @@ fun FirstRunScreen(
             Box(Modifier.weight(1f).fillMaxHeight()) {
                 key(step) {
                     when (step) {
-                        Step.WELCOME -> Welcome(launcher, onNext = { step = Step.STORAGE }, onOpenSettings = onOpenSettings)
+                        Step.WELCOME -> Welcome(launcher, onNext = { step = Step.STORAGE }, onOpenAppSettings = onOpenAppSettings)
                         Step.STORAGE -> ChooseStorage(
                             storage,
                             onPick = { storage = it },
@@ -325,13 +325,13 @@ private fun StepGlyph(number: Int, mark: StepMark) {
 }
 
 @Composable
-private fun Welcome(launcher: LauncherController, onNext: () -> Unit, onOpenSettings: () -> Unit) {
+private fun Welcome(launcher: LauncherController, onNext: () -> Unit, onOpenAppSettings: () -> Unit) {
     val context = LocalContext.current
     val check = remember { DeviceCheck.run(context, launcher.gpu) }
     SetupPage(
         stringResource(R.string.fw_device_welcome, launcher.version.displayName),
         buttons = {
-            Box(Modifier.weight(1f)) { FwLink(stringResource(R.string.fw_playing_another_version_of_wow), onOpenSettings) }
+            Box(Modifier.weight(1f)) { FwLink(stringResource(R.string.fw_playing_another_version_of_wow), onOpenAppSettings) }
 
             FwButton(stringResource(R.string.fw_get_started), onNext, modifier = Modifier.startFocus())
         },
@@ -573,6 +573,9 @@ fun InstallStep(
     val leave = { InstallController.cancel(context); onBack() }
     if (storage != null && state !is InstallUiState.Running) BackHandler(onBack = if (state is InstallUiState.Paused || state is InstallUiState.Failed) leave else onBack)
 
+    // Inside another page, that page's arrow is the way back.
+    val stepBack: @Composable RowScope.(() -> Unit) -> Unit = { back -> if (storage != null) BackButton(back) else Spacer(Modifier.weight(1f)) }
+
     when (val s = state) {
         is InstallUiState.Running -> frame(title, {
             Spacer(Modifier.weight(1f))
@@ -593,7 +596,7 @@ fun InstallStep(
             Text(stringResource(R.string.fw_streaming_note), style = Fw.Data)
         }
         is InstallUiState.Paused -> frame(title, {
-            BackButton(leave)
+            stepBack(leave)
 
             FwButton(stringResource(R.string.fw_cancel_download), { InstallController.cancel(context) }, kind = FwButtonKind.Ghost)
 
@@ -606,7 +609,7 @@ fun InstallStep(
             }
         }
         is InstallUiState.Failed -> frame(title, {
-            BackButton(leave)
+            stepBack(leave)
 
             FwButton(stringResource(R.string.fw_try_again), { InstallController.resume(context) })
         }) {
@@ -621,13 +624,13 @@ fun InstallStep(
         }
         else -> if (repair != null) {
             frame(title, {
-                BackButton(onBack)
+                stepBack(onBack)
 
                 FwButton(stringResource(R.string.fw_check_and_repair), { start(InstallRequest(File(repair.root), repair.product, locale)) })
             }) { Text(stringResource(R.string.fw_repair_at, repair.root), style = Fw.Secondary) }
         } else {
             frame(title, {
-                BackButton(onBack)
+                stepBack(onBack)
 
                 if (allowed) {
                     FwButton(

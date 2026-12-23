@@ -52,6 +52,7 @@ import org.robolectric.shadows.ShadowDialog
 class GraphicsUiSmokeTest {
     // One test method: Compose keeps its main-thread dispatcher for the whole process, but Robolectric resets the looper between methods.
     @Test fun graphicsSettingsAndRecoveryRender() {
+        runLostComposeDispatch()
         ShadowBuild.setManufacturer("samsung")
         val adreno = GpuProfile.ADRENO_830
         checkSettings(
