@@ -1,9 +1,6 @@
 package app.gamenative.wow.ui
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -13,7 +10,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import app.gamenative.R
 import app.gamenative.wow.GraphicsDrivers
 import app.gamenative.wow.GraphicsSetup
@@ -22,9 +18,10 @@ import app.gamenative.wow.RecoveryChoice
 import app.gamenative.wow.RecoveryPrompt
 import app.gamenative.wow.debug.DebugReport
 import app.gamenative.wow.product.RenderSize
-import app.gamenative.wow.ui.components.FwButton
-import app.gamenative.wow.ui.components.FwButtonKind
 import app.gamenative.wow.ui.components.FwDialog
+import app.gamenative.wow.ui.components.FwGroup
+import app.gamenative.wow.ui.components.FwIcons
+import app.gamenative.wow.ui.components.FwSettingRow
 import app.gamenative.wow.ui.theme.Fw
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -44,7 +41,6 @@ internal fun recoveryChoices(prompt: RecoveryPrompt): List<RecoveryChoice> {
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun GraphicsRecoveryDialog(prompt: RecoveryPrompt, onChoice: (RecoveryChoice) -> Unit) {
     val context = LocalContext.current
@@ -58,17 +54,19 @@ internal fun GraphicsRecoveryDialog(prompt: RecoveryPrompt, onChoice: (RecoveryC
         onConfirm = { onChoice(choices.first()) },
         onDismiss = { onChoice(RecoveryChoice.KEEP) },
         dismiss = stringResource(R.string.fw_recovery_keep),
+        wide = true,
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column {
             Text(stringResource(R.string.fw_recovery_current, setupLabel(prompt.failed)), style = Fw.Data)
             prompt.restore?.let { Text(stringResource(R.string.fw_recovery_last_working, setupLabel(it)), style = Fw.Data) }
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                choices.drop(1).forEach { choice -> FwButton(choiceLabel(choice), { onChoice(choice) }, kind = FwButtonKind.Ghost) }
-                FwButton(stringResource(R.string.fw_copy_diagnostics), {
-                    scope.launch { copied = copyText(context, withContext(Dispatchers.IO) { DebugReport.diagnostics(context) }) }
-                }, kind = FwButtonKind.Ghost)
-            }
-            if (copied) Text(stringResource(R.string.fw_diagnostics_copied), style = Fw.Secondary)
+        }
+
+        FwGroup {
+            choices.drop(1).forEach { choice -> FwSettingRow(choiceLabel(choice), icon = if (choice == RecoveryChoice.SYSTEM) FwIcons.Phone else FwIcons.Auto, onClick = { onChoice(choice) }) }
+
+            FwSettingRow(stringResource(R.string.fw_copy_diagnostics), subtitle = if (copied) stringResource(R.string.fw_diagnostics_copied) else null, icon = FwIcons.Report, onClick = {
+                scope.launch { copied = copyText(context, withContext(Dispatchers.IO) { DebugReport.diagnostics(context) }) }
+            })
         }
     }
 }

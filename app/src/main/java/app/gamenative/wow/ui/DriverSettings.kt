@@ -7,7 +7,6 @@ import androidx.compose.ui.Modifier
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import kotlinx.coroutines.sync.withLock
 import androidx.compose.runtime.getValue
@@ -15,7 +14,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
-import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.withFrameNanos
@@ -33,7 +31,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
-
 import app.gamenative.R
 import app.gamenative.wow.DriverKind
 import app.gamenative.wow.canUsePanVk
@@ -48,11 +45,13 @@ import app.gamenative.wow.GraphicsWrapper
 import app.gamenative.wow.WrapperSettings
 import app.gamenative.wow.resolveGraphics
 import app.gamenative.ui.screen.wow.GpuProfile
+import app.gamenative.wow.ui.components.FwGroup
 import app.gamenative.wow.ui.components.FwIcons
+import app.gamenative.wow.ui.components.FwNavRow
+import app.gamenative.wow.ui.components.FwChoiceRow
 import app.gamenative.wow.ui.components.FwButton
 import app.gamenative.wow.ui.components.FwDialog
 import app.gamenative.wow.ui.components.FwButtonKind
-import app.gamenative.wow.ui.components.FwSettingRow
 
 /**
  * The drivers on disk, read in one go. Not a data class: every read counts as a change, also when only a receipt or an
@@ -247,10 +246,10 @@ internal fun DriverPage(launcher: LauncherController, onBack: () -> Unit) {
         )
     }
 
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         SettingsPageHeader(stringResource(R.string.fw_selector_driver), onBack) {
             // Always enabled: the advanced options can differ from Automatic while the wrapper and driver don't.
-            FwButton(stringResource(R.string.fw_driver_reset_all), { askReset = true }, kind = FwButtonKind.Ghost)
+            FwButton(stringResource(R.string.fw_driver_reset_all), { askReset = true }, kind = FwButtonKind.Ghost, small = true)
         }
 
         // Otherwise the picked card already says what runs.
@@ -258,14 +257,19 @@ internal fun DriverPage(launcher: LauncherController, onBack: () -> Unit) {
             NextLaunchSection(gpu, next, automatic, wrapper, current)
         }
 
-        if (canUsePanVk(gpu)) {
-            WarningLine(stringResource(R.string.fw_mali_driver))
-        } else if (gpu.isMali) {
-            Text(stringResource(R.string.fw_mali_unsupported, gpu.label), style = Fw.Secondary)
-        }
-        driverCaution(gpu)?.let { WarningLine(stringResource(it)) }
-        if (installed != null) {
-            savedDriver?.takeIf { it != current }?.let { WarningLine(stringResource(R.string.fw_selector_missing, driverTitle(it))) }
+        val missing = savedDriver?.takeIf { installed != null && it != current }
+        val warnings = listOfNotNull(
+            stringResource(R.string.fw_mali_driver).takeIf { canUsePanVk(gpu) },
+            driverCaution(gpu)?.let { stringResource(it) },
+            missing?.let { stringResource(R.string.fw_selector_missing, driverTitle(it)) },
+        )
+        val unsupported = gpu.isMali && !canUsePanVk(gpu)
+        if (unsupported || warnings.isNotEmpty()) {
+            FwGroup {
+                if (unsupported) NoteRow(stringResource(R.string.fw_mali_unsupported, gpu.label), warn = false)
+
+                warnings.forEach { NoteRow(it) }
+            }
         }
 
         val cards = buildList<@Composable () -> Unit> {
@@ -290,8 +294,9 @@ internal fun DriverPage(launcher: LauncherController, onBack: () -> Unit) {
             val remaining = if (installed == null) emptyList() else optional.filterNot { it.sha256 in receipts.values }
             remaining.forEach { build ->
                 add {
-                    val line = if (installing == build.name) stringResource(R.string.fw_turnip_loading) else driverNote(build.name)
-                    DriverDownload(driverTitle(build.name), line, enabled = installing == null, onClick = { download = build })
+                    val loading = installing == build.name
+                    val line = if (loading) stringResource(R.string.fw_turnip_loading) else driverNote(build.name)
+                    DriverDownload(driverTitle(build.name), line, enabled = installing == null, loading = loading, onClick = { download = build })
                 }
             }
             unusable.forEach { d ->
@@ -300,40 +305,41 @@ internal fun DriverPage(launcher: LauncherController, onBack: () -> Unit) {
         }
         CardGrid(cards, Modifier.selectableGroup())
 
-        ChoiceCard(
-            title = stringResource(R.string.fw_selector_wrapper),
-            tip = stringResource(R.string.fw_wrapper_tip),
-            options = GraphicsWrapper.entries.map { choice ->
-                stringResource(
-                    when (choice) {
-                        GraphicsWrapper.AUTO -> R.string.fw_wrapper_automatic
-                        GraphicsWrapper.STANDARD -> R.string.fw_wrapper_standard
-                        GraphicsWrapper.GAMENATIVE -> R.string.fw_wrapper_gamenative
-                    },
-                )
-            },
-            selected = GraphicsWrapper.entries.indexOf(wrapper),
-            onSelect = { index ->
-                wrapper = GraphicsWrapper.entries[index]
-                WrapperSettings.choose(context, wrapper)
-                NextPlay.pending = true
-            },
-        )
-        if (next.wrapper != automatic.wrapper) WarningLine(stringResource(R.string.fw_selector_wrapper_caution))
-
-        // Above the button: below it, the last line of the page can be off the screen.
-        message?.let { Text(it, style = Fw.Secondary.copy(color = Fw.Bone), modifier = Modifier.bringIntoViewRequester(messageLine).semantics { liveRegion = LiveRegionMode.Polite }) }
-
         AdvancedGraphicsSection(gpu, current, wrapper) {
-            FwSettingRow(
+            Column {
+                FwChoiceRow(
+                    title = stringResource(R.string.fw_selector_wrapper),
+                    options = GraphicsWrapper.entries.map { choice ->
+                        stringResource(
+                            when (choice) {
+                                GraphicsWrapper.AUTO -> R.string.fw_wrapper_automatic
+                                GraphicsWrapper.STANDARD -> R.string.fw_wrapper_standard
+                                GraphicsWrapper.GAMENATIVE -> R.string.fw_wrapper_gamenative
+                            },
+                        )
+                    },
+                    selected = GraphicsWrapper.entries.indexOf(wrapper),
+                    onSelect = { index ->
+                        wrapper = GraphicsWrapper.entries[index]
+                        WrapperSettings.choose(context, wrapper)
+                        NextPlay.pending = true
+                    },
+                    tip = stringResource(R.string.fw_wrapper_tip),
+                    icon = FwIcons.Addons,
+                )
+
+                if (next.wrapper != automatic.wrapper) RowWarning(stringResource(R.string.fw_selector_wrapper_caution))
+            }
+
+            // Above the button: below it, the last line of the page can be off the screen.
+            message?.let { NoteRow(it, Modifier.bringIntoViewRequester(messageLine).semantics { liveRegion = LiveRegionMode.Polite }, warn = false) }
+
+            FwNavRow(
                 title = stringResource(R.string.fw_graphics_driver_add),
                 onClick = { picker.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream")) },
-                enabled = installing == null,
                 icon = FwIcons.Add,
-                card = true,
-            ) {
-                Icon(FwIcons.Next, contentDescription = null, tint = Fw.Bone, modifier = Modifier.size(18.dp))
-            }
+                enabled = installing == null,
+            )
         }
     }
 }

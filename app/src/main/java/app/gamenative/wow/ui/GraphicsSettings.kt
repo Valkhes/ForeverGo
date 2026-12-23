@@ -8,8 +8,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -21,8 +19,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -41,9 +37,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.gamenative.R
@@ -61,8 +57,6 @@ import app.gamenative.wow.product.RenderSizes
 import app.gamenative.wow.product.WowProduct
 import app.gamenative.wow.showsNotSnapdragonNotice
 import app.gamenative.wow.touch.TouchSettings
-import app.gamenative.wow.ui.components.FwButton
-import app.gamenative.wow.ui.components.FwButtonKind
 import app.gamenative.wow.ui.components.FwChoiceRow
 import app.gamenative.wow.ui.components.FwDialog
 import app.gamenative.wow.ui.components.FwGroup
@@ -186,22 +180,25 @@ internal fun GraphicsPresetDialog(
         wide = true,
     ) {
         if (overridden) Text(stringResource(R.string.fw_preset_overridden), style = Fw.Secondary.copy(color = Fw.Warn))
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             GraphicsPreset.entries.forEach { preset ->
                 val shown = if (preset == selected) Modifier.bringIntoViewRequester(selectedRow) else Modifier
-                FwRow(selected = preset == selected, onClick = { selected = preset }, modifier = shown, compact = true) {
+                val picked = preset == selected
+                FwRow(selected = picked, onClick = { selected = preset }, modifier = shown, compact = true, role = Role.RadioButton) {
+                    Icon(preset.icon, contentDescription = null, tint = if (picked) Fw.Sky else Fw.Symbol, modifier = Modifier.size(22.dp))
+
                     Column(Modifier.weight(1f)) {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(presetTitle(preset), style = Fw.Text.copy(fontWeight = FontWeight(500), lineHeight = 18.sp), modifier = Modifier.alignByBaseline())
+                            Text(presetTitle(preset), style = Fw.RowTitle.copy(lineHeight = 18.sp), modifier = Modifier.alignByBaseline())
                             if (preset == recommended) {
-                                Text(stringResource(R.string.fw_preset_recommended), style = Fw.Data.copy(fontSize = 11.sp), modifier = Modifier.alignByBaseline())
+                                Text(stringResource(R.string.fw_preset_recommended), style = Fw.Data.copy(fontSize = 11.sp, color = Fw.Link), modifier = Modifier.alignByBaseline())
                             }
                         }
-                        Text(presetDescription(preset), style = Fw.Secondary.copy(fontSize = 12.sp, lineHeight = 16.sp))
+                        Text(presetDescription(preset), style = Fw.Data.copy(lineHeight = 16.sp, color = if (picked) Fw.SkyText else Fw.Ash))
                     }
+
                     // Always takes its place, so selecting a row moves nothing.
-                    val check = if (preset == selected) Fw.Brass else Color.Transparent
-                    Icon(Icons.Filled.Check, contentDescription = null, tint = check, modifier = Modifier.size(18.dp))
+                    Icon(FwIcons.Checked, contentDescription = null, tint = if (picked) Fw.Sky else Color.Transparent, modifier = Modifier.size(19.dp))
                 }
             }
         }
@@ -298,10 +295,6 @@ private fun ResolutionRow(gpu: GpuProfile) {
     FwChoiceRow(stringResource(R.string.fw_resolution), labels, sizes.indexOf(current), pick, tip = remember(gpu, current) { fitScreenSizeToWindow(context, gpu.screenSize, current) }, icon = FwIcons.Resolution)
 }
 
-/** [FwChoiceRow] in the argument order of the driver page. */
-@Composable
-internal fun ChoiceCard(title: String, tip: String, options: List<String>, selected: Int, onSelect: (Int) -> Unit) = FwChoiceRow(title, options, selected, onSelect, tip = tip)
-
 /** Reads the game's own value again after every change, so a preset or a pick inside the game shows too. */
 @Composable
 private fun RenderScaleRow(launcher: LauncherController, presets: Int) {
@@ -333,7 +326,17 @@ private fun RenderScaleRow(launcher: LauncherController, presets: Int) {
 
 /** A [WarningLine] under a row of a group. */
 @Composable
-private fun RowWarning(text: String) = Box(Modifier.padding(start = 14.dp, end = 14.dp, bottom = 10.dp)) { WarningLine(text) }
+internal fun RowWarning(text: String) = Box(Modifier.padding(start = 14.dp, end = 14.dp, bottom = 10.dp)) { WarningLine(text) }
+
+/** A text that is a row of its own in a group. */
+@Composable
+internal fun NoteRow(text: String, modifier: Modifier = Modifier, warn: Boolean = true) {
+    Row(modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Icon(FwIcons.AppInfo, contentDescription = null, tint = if (warn) Fw.Warn else Fw.Ash, modifier = Modifier.size(20.dp))
+
+        Text(text, style = Fw.Secondary.copy(color = if (warn) Fw.Warn else Fw.Ash))
+    }
+}
 
 /** The row opens the page, the switch is a second stop beside it. */
 @Composable
@@ -411,7 +414,6 @@ private fun IdleAfterCard() {
 }
 
 /** Settings, Graphics, Frame generation: on or off, the engine, and for LSFG the player's own Lossless.dll. */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun FrameGenerationPage(launcher: LauncherController, onBack: () -> Unit) {
     val context = LocalContext.current
@@ -449,7 +451,7 @@ internal fun FrameGenerationPage(launcher: LauncherController, onBack: () -> Uni
         }
 
         if (showsNotSnapdragonNotice(launcher.gpu, "${DebugReport.soc} ${android.os.Build.HARDWARE}")) {
-            WarningLine(stringResource(R.string.fw_frame_generation_not_snapdragon))
+            FwGroup { NoteRow(stringResource(R.string.fw_frame_generation_not_snapdragon)) }
         }
 
         val engines = @Composable { modifier: Modifier ->
@@ -463,6 +465,7 @@ internal fun FrameGenerationPage(launcher: LauncherController, onBack: () -> Uni
                         NextPlay.pending = true
                     },
                     modifier = modifier,
+                    icon = FwIcons.FrameGen,
                     line = stringResource(if (option == FrameGenEngine.LSFG) R.string.fw_frame_gen_lsfg_line else R.string.fw_frame_gen_free_line),
                 )
             }
@@ -474,31 +477,25 @@ internal fun FrameGenerationPage(launcher: LauncherController, onBack: () -> Uni
         }
         if (engine != FrameGenEngine.LSFG) return@Column
 
-        Column(Modifier.fillMaxWidth().background(Fw.Dialog, Fw.RowShape).padding(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(stringResource(R.string.fw_frame_gen_lsfg_help), style = Fw.Secondary)
+        FwGroup {
+            NoteRow(stringResource(R.string.fw_frame_gen_lsfg_help), warn = false)
 
             if (hasDll) {
                 val usable = remember(hasDll, message) { FrameGeneration.hasShaders(context) }
-                if (usable) {
-                    Text(stringResource(R.string.fw_lossless_dll_added_a_change_applies_the), style = Fw.Data.copy(color = Fw.Bone))
-                } else {
-                    WarningLine(stringResource(R.string.fw_frame_generation_missing_shaders))
-                }
+                NoteRow(stringResource(if (usable) R.string.fw_lossless_dll_added_a_change_applies_the else R.string.fw_frame_generation_missing_shaders), warn = !usable)
             }
 
-            message?.let { WarningLine(it) }
+            message?.let { NoteRow(it) }
 
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                FwButton(stringResource(if (hasDll) R.string.fw_choose_another_file else R.string.fw_choose_lossless_dll), { picker.launch(arrayOf("*/*")) }, kind = FwButtonKind.Ghost)
+            FwNavRow(stringResource(if (hasDll) R.string.fw_choose_another_file else R.string.fw_choose_lossless_dll), { picker.launch(arrayOf("*/*")) }, icon = FwIcons.Files)
 
-                if (hasDll) {
-                    FwButton(stringResource(R.string.fw_remove), {
-                        FrameGeneration.remove(context)
-                        hasDll = false
-                        enabled = FrameGeneration.isEnabled(context)
-                        NextPlay.pending = true
-                    }, kind = FwButtonKind.Ghost)
-                }
+            if (hasDll) {
+                FwSettingRow(stringResource(R.string.fw_remove), icon = FwIcons.Delete, onClick = {
+                    FrameGeneration.remove(context)
+                    hasDll = false
+                    enabled = FrameGeneration.isEnabled(context)
+                    NextPlay.pending = true
+                })
             }
         }
     }
