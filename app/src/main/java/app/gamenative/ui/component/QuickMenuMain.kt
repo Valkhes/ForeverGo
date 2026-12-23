@@ -96,8 +96,8 @@ internal fun QuickMenuMain(
         LiveHeader(live, nav.close)
 
         Column(
-            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 4.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             if (DebugTimeline.on) MarkProblemRow(nav.close)
 
@@ -110,7 +110,7 @@ internal fun QuickMenuMain(
             }
         }
 
-        Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 12.dp).height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 8.dp).height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FooterButton(stringResource(R.string.fw_qm_picture), FwIcons.Picture, { nav.open(QuickMenuPage.PICTURE) }, nav.opener(QuickMenuPage.PICTURE), enabled = hasPicture)
 
             FooterButton(stringResource(R.string.fw_controls), FwIcons.Controller, { nav.open(QuickMenuPage.CONTROLS) }, nav.opener(QuickMenuPage.CONTROLS), enabled = TouchSession.attached)

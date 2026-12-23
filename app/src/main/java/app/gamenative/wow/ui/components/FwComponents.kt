@@ -538,7 +538,9 @@ fun FwSegmented(options: List<String>, selected: Int, onSelect: (Int) -> Unit, m
         .then(if (!track) Modifier else Modifier.padding(vertical = 5.dp).background(Fw.Stone, Fw.ButtonShape).border(1.dp, Fw.Rule, Fw.ButtonShape).bleed(vertical = 5.dp))
         // The scroll clips, so it gets room for the focus ring of the first and last cell.
         .bleed(horizontal = FocusRingReach)
-        .horizontalScroll(scroll)
+        // Off while everything fits, so it doesn't stand between a cell and the scroll of the page.
+        .horizontalScroll(scroll, enabled = scroll.maxValue in 1 until Int.MAX_VALUE)
+        .keepInnerFocus()
         .padding(horizontal = FocusRingReach)
         .selectableGroup()
     Layout(cells, strip) { measurables, constraints ->
@@ -602,7 +604,8 @@ fun FwTile(label: String, icon: ImageVector, onClick: () -> Unit, modifier: Modi
 
 /**
  * One card of a choice; put the cards in a `selectableGroup()`. Icon, name, one short [line], and a round check when picked, whose
- * place is always kept. [tall] is for the main choice of a page. [tag] is a short note after the name.
+ * place is always kept. [tall] is for the main choice of a page. [tag] is a short note after the name. [tight] is for cards under
+ * about 170 dp: less padding, and the check goes to the corner.
  */
 @Composable
 fun FwPickCard(
@@ -616,29 +619,34 @@ fun FwPickCard(
     tall: Boolean = false,
     titleSize: TextUnit = if (tall) 15.5.sp else 14.sp,
     enabled: Boolean = true,
+    tight: Boolean = false,
 ) {
     val interaction = remember { MutableInteractionSource() }
     val titleStyle = Fw.Heading.copy(fontSize = titleSize, lineHeight = titleSize * 1.3f, fontWeight = FontWeight(715))
     val look = if (selected) Modifier.fwCard(true) else Modifier.background(Fw.Raised, Fw.CardShape).border(1.dp, Fw.Line, Fw.CardShape)
-    Row(
+    val check = @Composable { tail: Modifier -> if (selected) Icon(FwIcons.Checked, contentDescription = null, tint = Fw.Sky, modifier = tail) }
+    Box(
         modifier
             .heightIn(min = if (tall) 60.dp else 52.dp)
             .then(if (enabled) Modifier else Modifier.alpha(0.4f))
             .fwFocus(interaction, Fw.CardShape, lift = false)
             .then(look)
             .selectable(selected = selected, interactionSource = interaction, indication = null, enabled = enabled, role = Role.RadioButton, onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
+            .padding(horizontal = if (tight) 10.dp else 14.dp, vertical = 6.dp),
+        contentAlignment = Alignment.CenterStart,
     ) {
-        icon?.let { Icon(it, contentDescription = null, tint = if (selected) Fw.Sky else Fw.Symbol, modifier = Modifier.padding(end = 12.dp).size(if (tall) 25.dp else 22.dp)) }
-        Column(Modifier.weight(1f)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                ShrinkText(title, titleStyle, Modifier.weight(1f, fill = false), maxLines = if (' ' in title) 2 else 1)
-                tag?.let { Text(it, style = Fw.Data.copy(fontSize = 11.sp, color = Fw.Link), maxLines = 1) }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            icon?.let { Icon(it, contentDescription = null, tint = if (selected) Fw.Sky else Fw.Symbol, modifier = Modifier.padding(end = if (tight) 9.dp else 12.dp).size(if (tall && !tight) 25.dp else 22.dp)) }
+            Column(Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ShrinkText(title, titleStyle, Modifier.weight(1f, fill = false), maxLines = if (' ' in title) 2 else 1)
+                    tag?.let { Text(it, style = Fw.Data.copy(fontSize = 11.sp, color = Fw.Link), maxLines = 1) }
+                }
+                line?.let { Text(it, style = if (selected) Fw.Data.copy(color = Fw.SkyText) else Fw.Data, maxLines = 2, overflow = TextOverflow.Ellipsis) }
             }
-            line?.let { Text(it, style = if (selected) Fw.Data.copy(color = Fw.SkyText) else Fw.Data, maxLines = 2, overflow = TextOverflow.Ellipsis) }
+            if (!tight) Box(Modifier.padding(start = 6.dp).size(19.dp)) { check(Modifier) }
         }
-        Box(Modifier.padding(start = 6.dp).size(19.dp)) { if (selected) Icon(FwIcons.Checked, contentDescription = null, tint = Fw.Sky) }
+        if (tight) check(Modifier.align(Alignment.TopEnd).offset(x = 5.dp).size(13.dp))
     }
 }
 

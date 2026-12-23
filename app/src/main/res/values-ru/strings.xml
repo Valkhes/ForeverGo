@@ -107,7 +107,7 @@
     <string name="fw_new_version_available">Доступна новая версия ForeverGo.</string>
     <string name="fw_a_select_b_back">"A  Выбрать      B  Назад"</string>
     <string name="fw_about_project">Неофициальный проект сообщества, не связанный с Blizzard Entertainment. Игра загружается с серверов Blizzard и требует вашей собственной учётной записи Battle.net. Основано на jaredgei/wow-forever-android (GPL-3.0).</string>
-    <string name="fw_account">Учётная запись</string>
+    <string name="fw_account">Аккаунт</string>
     <string name="fw_account_name">Имя учётной записи</string>
     <string name="fw_add_addon">Добавить аддон</string>
     <string name="fw_add_addon_explanation">Вставьте ссылку на репозиторий GitHub или выберите на устройстве .zip-файл аддона с CurseForge или GitHub.</string>

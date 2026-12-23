@@ -1,11 +1,19 @@
 package app.gamenative.wow.ui
 
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.focusGroup
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.focusProperties
 import app.gamenative.wow.ui.components.returnsFocus
 import androidx.compose.ui.test.isFocused
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.focusable
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.isHeading
@@ -23,6 +31,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsFocused
@@ -89,7 +98,7 @@ class AllFilesAccess : ShadowEnvironment() {
     }
 }
 
-@OptIn(ExperimentalTestApi::class)
+@OptIn(ExperimentalTestApi::class, ExperimentalComposeUiApi::class)
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE) // Real text heights.
 @Config(sdk = [34], qualifiers = "w832dp-h384dp-land-xhdpi", shadows = [AllFilesAccess::class])
@@ -126,13 +135,17 @@ open class SettingsScreenTest {
 
     private fun show() {
         val launcher = LauncherController(context, TestScope()) {}
+        val rail = FocusRequester()
         rule.setContent {
             CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, font)) {
                 // The room of the rail beside it.
                 ForeverGoTheme {
                     Box {
                         Box(Modifier.padding(end = 67.dp)) { SettingsScreen(launcher, onBack = { left++ }, rootBack = rootBack) }
-                        Box(Modifier.align(Alignment.CenterEnd).size(53.dp).testTag("rail").returnsFocus(Key.DirectionLeft).focusable())
+                        Box(Modifier.align(Alignment.CenterEnd).width(53.dp).fillMaxHeight().returnsFocus(Key.DirectionLeft).focusProperties { enter = { rail } }.focusGroup()) {
+                            // As in the shell, the focus enters at one entry.
+                            Box(Modifier.fillMaxSize().testTag("rail").focusRequester(rail).focusable())
+                        }
                     }
                 }
             }
@@ -234,12 +247,16 @@ open class SettingsScreenTest {
 
     @Test
     fun theRailGivesTheFocusBackToTheRowItCameFrom() {
-        row("Save when idle").performScrollTo().requestFocus()
         fun move(key: Key) = rule.onNode(isFocused()).performKeyInput { pressKey(key) }
-        move(Key.DirectionRight)
-        rule.onNodeWithTag("rail").assertIsFocused()
-        move(Key.DirectionLeft)
-        row("Save when idle").assertIsFocused()
+        // The last one is in a strip with a scroll of its own. In one column the switch of the next card is to its right.
+        val strip = "100%".takeIf { rule.activity.resources.configuration.screenWidthDp >= 720 }
+        listOfNotNull("Save when idle", "Detailed", strip).forEach {
+            row(it).performScrollTo().requestFocus()
+            move(Key.DirectionRight)
+            assertTrue("$it to the rail, not ${rule.onAllNodes(isFocused()).fetchSemanticsNodes().map { at -> at.config.getOrNull(SemanticsProperties.Text) }}", rule.onAllNodes(hasTestTag("rail") and isFocused()).fetchSemanticsNodes().size == 1)
+            move(Key.DirectionLeft)
+            row(it).assertIsFocused()
+        }
     }
 
     @Test

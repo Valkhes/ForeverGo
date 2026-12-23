@@ -116,7 +116,7 @@ private val LocalPageBar = staticCompositionLocalOf<PageBar?> { null }
 /** Whether cards stand in two columns: the content is wide enough, and the text isn't so large that half of it is too little. */
 internal val LocalTwoColumns = compositionLocalOf { true }
 
-private val TwoColumnsFrom = 560.dp
+internal val TwoColumnsFrom = 560.dp
 
 @Composable
 internal fun isNarrowSettings() = !LocalTwoColumns.current
@@ -191,8 +191,8 @@ fun SettingsScreen(
 
                 Box(Modifier.weight(1f).fillMaxWidth()) {
                     val pill = NextPlay.pending
-                    // The pill floats over the end of the page, which can scroll clear of it.
-                    val padding = PaddingValues(start = PageSide, end = PageSide, top = 12.dp, bottom = if (pill) 56.dp else 12.dp)
+                    // The pill floats over the end of the page, which can scroll clear of it. At rest it is low and slim enough to cover no text.
+                    val padding = PaddingValues(start = PageSide, end = PageSide, top = 12.dp, bottom = if (pill) 40.dp else 12.dp)
                     Box(if (ownScroll) Modifier.fillMaxSize() else Modifier.fillMaxSize().verticalScroll(scroll).padding(padding)) {
                         // Stays the same node over a page and back: it remembers which row had the focus. Leaving the page must not overwrite that.
                         Column(Modifier.keepFocus(content, save = page == null && !returning), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -223,7 +223,7 @@ fun SettingsScreen(
                         }
                     }
 
-                    if (pill) NextPlayPill(Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp))
+                    if (pill) NextPlayPill(Modifier.align(Alignment.BottomCenter).padding(bottom = 4.dp))
                 }
             }
         }
@@ -301,10 +301,10 @@ private fun TipsButton(on: Boolean, word: String?, onChange: (Boolean) -> Unit) 
 private fun NextPlayPill(modifier: Modifier) {
     Row(
         modifier
-            .heightIn(min = 32.dp)
+            .heightIn(min = 26.dp)
             .background(Fw.Selected, Fw.Pill)
             .border(1.dp, Fw.SelectedLine, Fw.Pill)
-            .padding(horizontal = 14.dp, vertical = 4.dp)
+            .padding(horizontal = 14.dp, vertical = 2.dp)
             .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),

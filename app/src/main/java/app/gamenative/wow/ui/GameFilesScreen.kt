@@ -86,7 +86,7 @@ fun GameFilesScreen(
         if (!launcher.isClearingData) withContext(Dispatchers.IO) { runCatching { GameData.finishClearing(File(launcher.gamePath)) } }
     }
 
-    Column(Modifier.fillMaxSize().background(Fw.Ground)) {
+    Column(Modifier.fillMaxSize()) {
         GameFilesHeader(launcher)
         Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 12.dp),

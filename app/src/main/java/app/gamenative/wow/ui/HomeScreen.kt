@@ -135,7 +135,8 @@ fun HomeScreen(
                 .background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.45f), Color.Transparent))),
         )
         BoxWithConstraints(Modifier.fillMaxSize().absolutePadding(left = bleedLeft, right = bleedRight)) {
-            val narrow = maxWidth < 720.dp
+            // An 832 dp phone less its camera and the widest rail is still wide.
+            val narrow = maxWidth < 700.dp
             val version = launcher.versionStatus
             val showStatus = launcher.busy || launcher.filesMissing || version?.isOutdated == true || !launcher.hasSavedLogin
             val tileCount = 3 + if (launcher.canConvertToLaunch) 1 else 0

@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
@@ -211,11 +212,11 @@ fun FwChevron(icon: ImageVector = FwIcons.Next) = Icon(
     contentDescription = null,
     tint = Fw.Muted,
     // The arrow has room of its own on both sides, which would add to the row's.
-    modifier = Modifier.size(20.dp).layout { measurable, constraints ->
+    modifier = Modifier.layout { measurable, constraints ->
         val placeable = measurable.measure(constraints)
         val (start, end) = if (icon == FwIcons.Next) 6.dp.roundToPx() to 4.dp.roundToPx() else 0 to 0
         layout(placeable.width - start - end, placeable.height) { placeable.placeRelative(-start, 0) }
-    },
+    }.size(20.dp),
 )
 
 /** A row that is one switch: one stop for a controller, and its title is what a screen reader says. Without a [card], for a dialog. */
@@ -237,7 +238,8 @@ fun FwSwitchRow(
         .fwFocus(interaction, Fw.CardShape, lift = false)
         .toggleable(checked, interaction, indication = null, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange)
     RowFrame(look, title, toggle, subtitle, enabled, null, tip, icon, null) {
-        FwSwitch(checked, onCheckedChange, Modifier.focusProperties { canFocus = false }.clearAndSetSemantics {}, enabled = enabled)
+        // What is drawn is narrower than its target; its edge lines up with the row's.
+        FwSwitch(checked, onCheckedChange, Modifier.offset(x = 4.dp).focusProperties { canFocus = false }.clearAndSetSemantics {}, enabled = enabled)
     }
 }
 

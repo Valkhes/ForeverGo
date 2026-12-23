@@ -93,7 +93,7 @@ fun ControllerTestScreen(onBack: () -> Unit) {
         }
     }
 
-    Column(Modifier.fillMaxSize().background(Fw.Ground)) {
+    Column(Modifier.fillMaxSize()) {
         FwTopBar(stringResource(R.string.fw_controller_test), onBack) {
             Text(
                 stringResource(R.string.fw_hold_b_to_leave),

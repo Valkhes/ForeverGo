@@ -247,8 +247,8 @@ open class QuickMenuTest {
         text("120").assertDoesNotExist()
         text("Off").assertIsSelected()
 
-        text("90").performClick()
-        text("Off").performClick()
+        text("90").performScrollTo().performClick()
+        text("Off").performScrollTo().performClick()
         assertEquals(listOf<Any>(90, true, false), calls)
     }
 

@@ -236,10 +236,11 @@ private fun PresetCards(launcher: LauncherController, onApplied: () -> Unit) {
 
         BoxWithConstraints {
             val stacked = maxWidth < PresetsStackBelow
+            val tight = !stacked && maxWidth < TwoColumnsFrom
             val cards = @Composable { modifier: Modifier ->
                 GraphicsPreset.entries.forEach { preset ->
                     val line = if (preset == recommended) stringResource(R.string.fw_preset_best) else presetLine(preset)
-                    FwPickCard(presetTitle(preset), preset == picked, { apply(preset) }, modifier, icon = preset.icon, line = line, tall = true)
+                    FwPickCard(presetTitle(preset), preset == picked, { apply(preset) }, modifier, icon = preset.icon, line = line, tall = true, tight = tight)
                 }
             }
             if (stacked) {

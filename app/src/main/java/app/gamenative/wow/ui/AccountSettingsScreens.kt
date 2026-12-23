@@ -60,7 +60,7 @@ import app.gamenative.ui.screen.wow.auth.BattleNetBrowserLogin
 
 @Composable
 internal fun FwPage(title: String, onBack: (() -> Unit)?, content: @Composable () -> Unit) {
-    Column(Modifier.fillMaxSize().background(Fw.Ground)) {
+    Column(Modifier.fillMaxSize()) {
         if (onBack != null) {
             FwTopBar(title, onBack)
         } else {

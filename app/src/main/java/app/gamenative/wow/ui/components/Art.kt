@@ -269,11 +269,10 @@ fun FwArtBackground(modifier: Modifier = Modifier) {
                 if (placed == null) return@onDrawBehind
                 val (image, shown) = placed
                 clipRect(bottom = fade) {
-                    drawImage(image, dstOffset = IntOffset(((size.width - shown.width) / 2).roundToInt(), ((size.height - shown.height) * 0.26f).roundToInt()), dstSize = shown, alpha = 0.55f)
-                    drawRect(shade, alpha = 0.55f)
+                    drawImage(image, dstOffset = IntOffset(((size.width - shown.width) / 2).roundToInt(), ((size.height - shown.height) * 0.26f).roundToInt()), dstSize = shown)
+                    drawRect(shade)
+                    drawRect(Fw.Ground, alpha = 0.45f)
                 }
-                // The art is see-through itself, so its last lines still have to go.
-                drawRect(Brush.verticalGradient(0.6f to Color.Transparent, 1f to Fw.Ground, startY = 0f, endY = fade), size = size.copy(height = fade))
             }
         },
     )

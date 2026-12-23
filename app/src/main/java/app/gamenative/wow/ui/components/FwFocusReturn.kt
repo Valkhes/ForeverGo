@@ -3,6 +3,7 @@ package app.gamenative.wow.ui.components
 import androidx.compose.foundation.focusGroup
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
@@ -10,6 +11,7 @@ import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -19,6 +21,9 @@ import androidx.compose.ui.input.key.type
 /** The [keepFocus] group the focus left sideways, so for the rail. */
 class FocusReturn {
     var group: FocusRequester? = null
+
+    /** The [keepInnerFocus] group with the focus now. */
+    internal var inner: FocusRequester? = null
 }
 
 /** One for the whole app: its default is never replaced. */
@@ -37,10 +42,28 @@ fun Modifier.keepFocus(group: FocusRequester, save: Boolean = true): Modifier {
         .focusProperties {
             exit = {
                 if (save) group.saveFocusedChild()
-                back.group = group.takeIf { _ -> save && (it == FocusDirection.Left || it == FocusDirection.Right) }
+                back.inner?.saveFocusedChild()
+                // The rail sends the focus on to its current entry, so this isn't always Left or Right.
+                back.group = (back.inner ?: group).takeIf { _ -> save && it != FocusDirection.Up && it != FocusDirection.Down }
                 FocusRequester.Default
             }
         }
+        .focusGroup()
+}
+
+/** For a strip with a scroll of its own inside [keepFocus], which can't see through that. It goes inside the strip's scroll. */
+@Composable
+fun Modifier.keepInnerFocus(): Modifier {
+    val back = LocalFocusReturn.current
+    val group = remember { FocusRequester() }
+    DisposableEffect(group) {
+        onDispose {
+            if (back.group === group) back.group = null
+            if (back.inner === group) back.inner = null
+        }
+    }
+    return focusRequester(group)
+        .onFocusChanged { if (it.hasFocus) back.inner = group else if (back.inner === group) back.inner = null }
         .focusGroup()
 }
 

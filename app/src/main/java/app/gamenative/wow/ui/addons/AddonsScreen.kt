@@ -116,7 +116,7 @@ fun AddonsScreen(c: AddonsController, onBack: () -> Unit) {
     val density = LocalDensity.current
     val stripClearance = if (c.jobs.isNotEmpty()) with(density) { stripHeightPx.toDp() } + 12.dp else 0.dp
 
-    Box(Modifier.fillMaxSize().background(Fw.Ground)) {
+    Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
             AddonsBar(c, wideBar) { showUrlDialog = true }
             FilterRow(c)
