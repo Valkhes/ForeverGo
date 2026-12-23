@@ -12,7 +12,7 @@ Legacy has only been run on Snapdragon, so on Mali, Xclipse and PowerVR it may n
 
 ## Pixel 8 Pro
 
-On a Pixel 8 Pro with an Android 17 beta, ForeverGo could crash as soon as you opened it. [Valkhes](https://github.com/Valkhes) fixed the cause in [#40](https://github.com/racha/ForeverGo/pull/40). Nobody has confirmed the fix on a Pixel 8 Pro yet.
+On a Pixel 8 Pro with an Android 17 beta, ForeverGo could crash as soon as you opened it. [Valkhes](https://github.com/Valkhes) fixed the cause in [#40](https://github.com/racha/ForeverGo/pull/40). The app now starts on the Pixel 8 Pro that had the crash, tested with a build that has the fix.
 
 Everything in the last update is in the [Beta 4.5 release notes](https://github.com/racha/ForeverGo/releases/tag/v0.0.1-beta.4.5%2B405).
 
