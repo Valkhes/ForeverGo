@@ -13,6 +13,7 @@ import app.gamenative.BuildConfig
 import app.gamenative.R
 import app.gamenative.ui.screen.wow.WowClientDownloader.BUILD_INFO
 import app.gamenative.utils.StorageUtils
+import app.gamenative.utils.writeTextSafely
 import app.gamenative.wow.product.WowProduct
 import app.gamenative.utils.LsfgVkManager
 import app.gamenative.wow.FrameGenEngine
@@ -586,7 +587,7 @@ internal fun containerConfig(gameRoot: File, product: WowProduct, plan: Graphics
         put("wineVersion", "$PROTON_VERSION-1")
         put("containerVariant", "bionic")
         put("fexcoreVersion", "2609-0")
-        put("drives", "D:/storage/emulated/0/DownloadE:/data/data/${BuildConfig.APPLICATION_ID}/storageG:${gameRoot.path}")
+        put("drives", "G:${gameRoot.path}")
         put("executablePath", "G:\\${product.flavorDir}\\${product.armExe}")
         put("execArgs", "-d3d11")
         put("showFPS", true)
@@ -699,7 +700,7 @@ private fun ensureGameConfig(root: File, product: WowProduct, screenSize: String
         gamePadEnable = gamePadEnable,
     ) ?: return
     configWtf.parentFile?.mkdirs()
-    configWtf.writeText(updated.joinToString("\n") + "\n")
+    configWtf.writeTextSafely(updated.joinToString("\n") + "\n")
 }
 
 /**

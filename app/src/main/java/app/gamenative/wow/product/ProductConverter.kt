@@ -1,5 +1,6 @@
 package app.gamenative.wow.product
 
+import app.gamenative.utils.writeTextSafely
 import java.io.File
 
 /**
@@ -32,7 +33,7 @@ object ProductConverter {
         configWtf.takeIf { copyingConfig && it.isFile }?.let { config ->
             val lines = config.readLines()
             val kept = lines.filterNot { it.startsWith("SET portal ", ignoreCase = true) || it.startsWith("SET agentUID ", ignoreCase = true) }
-            if (kept.size != lines.size) config.writeText(kept.joinToString("\n", postfix = "\n"))
+            if (kept.size != lines.size) config.writeTextSafely(kept.joinToString("\n", postfix = "\n"))
         }
     }
 }

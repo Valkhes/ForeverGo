@@ -1,6 +1,7 @@
 package app.gamenative.wow
 
 import android.content.Context
+import app.gamenative.utils.copySafelyFrom
 import com.winlator.core.FileUtils
 import com.winlator.core.ProcessHelper
 import java.io.File
@@ -67,7 +68,7 @@ object LayoutBackup {
         // The client writes these files back from memory when it exits, so a restore under a running game is lost.
         if (gameRunning()) return Restore.GAME_RUNNING
 
-        relative(backup).forEach { File(backup, it).copyTo(File(wtf, it), overwrite = true) }
+        relative(backup).forEach { File(wtf, it).apply { parentFile?.mkdirs() }.copySafelyFrom(File(backup, it)) }
         return Restore.DONE
     }
 

@@ -6,6 +6,7 @@ import android.os.Build
 import android.view.Display
 import android.view.InputDevice
 import app.gamenative.BuildConfig
+import app.gamenative.utils.writeTextSafely
 import app.gamenative.wow.debug.DevLog
 import app.gamenative.wow.product.WowProduct
 import com.winlator.core.FileUtils
@@ -287,7 +288,7 @@ object TouchCVars {
         snap[CONFIG].orEmpty() + snap.filterKeys { it != CONFIG }.values.flatMap { it.entries }.filter { it.value != null }.associate { it.key to it.value }
 
     private fun write(file: File, before: List<String>, after: List<String>) {
-        if (after != before) file.writeText(after.joinToString("\n", postfix = "\n"))
+        if (after != before) file.writeTextSafely(after.joinToString("\n", postfix = "\n"))
     }
 
     /** Config.wtf and every `Account/<account>[/<realm>/<character>]/config-cache.wtf`, by path under WTF. */

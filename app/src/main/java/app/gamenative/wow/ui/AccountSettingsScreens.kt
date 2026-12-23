@@ -1,5 +1,6 @@
 package app.gamenative.wow.ui
 
+import app.gamenative.utils.writeTextSafely
 import java.io.File
 import kotlinx.coroutines.launch
 import androidx.compose.ui.focus.FocusRequester
@@ -308,7 +309,7 @@ private fun GameAccountSection(launcher: LauncherController) {
         if (name == null && configWtf != null) {
             // The app's last pick is still marked there, so the game would keep logging into it.
             scope.launch(Dispatchers.IO) {
-                runCatching { if (configWtf.isFile) configWtf.writeText(GameAccounts.withoutAccountList(configWtf.readLines()).joinToString("\n") + "\n") }
+                runCatching { if (configWtf.isFile) configWtf.writeTextSafely(GameAccounts.withoutAccountList(configWtf.readLines()).joinToString("\n") + "\n") }
             }
         }
     }
