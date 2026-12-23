@@ -14,9 +14,11 @@ import androidx.compose.ui.input.InputModeManager
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInputModeManager
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
@@ -40,10 +42,12 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import app.gamenative.PrefManager
+import app.gamenative.R
 import app.gamenative.events.AndroidEvent
 import app.gamenative.PluviaApp
 import android.os.SystemClock
@@ -77,6 +81,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowSystemClock
@@ -403,7 +408,7 @@ open class QuickMenuTest {
         show()
         listOf(1f, 1.15f, 1.3f, 1.5f).forEach { scale ->
             rule.runOnIdle { font = scale }
-            text("Exit").assertIsDisplayed().assertHeightIsAtLeast(44.dp)
+            text("Exit").assertIsDisplayed().assertHeightIsAtLeast(48.dp)
             val bottom = text("Exit").getUnclippedBoundsInRoot().bottom
             assertTrue("Exit ends at $bottom with text at $scale", bottom <= context.resources.configuration.screenHeightDp.dp)
         }
@@ -416,6 +421,34 @@ open class QuickMenuTest {
         val scroll = rule.onNode(hasScrollAction() and !hasAnyAncestor(hasScrollAction())).fetchSemanticsNode()
         assertEquals(0f, scroll.config[SemanticsProperties.VerticalScrollAxisRange].maxValue(), 0f)
     }
+
+    private fun assertMainPageFits(language: String) {
+        RuntimeEnvironment.setQualifiers("+$language")
+        lsfg = LsfgQuickMenuState(isAvailable = true)
+        show()
+        listOf(60, 90, 120, 144).forEach { hz ->
+            rule.runOnIdle { performance = PerformanceQuickMenuState(fpsLimiterTarget = hz, fpsLimiterMax = hz) }
+            rule.waitForIdle()
+            val cells = rule.onAllNodes(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton)).fetchSemanticsNodes()
+            assertEquals(fpsLimitChoices(hz).size + 1 + 4, cells.size)
+            cells.forEach { assertTrue("$language, $hz Hz: a choice is ${it.size.width} px wide", it.size.width >= with(rule.density) { 48.dp.roundToPx() }) }
+            text("$hz").assertIsSelected().assertIsDisplayed()
+            listOf(R.string.fw_qm_fps_limit, R.string.fw_qm_tab_lsfg).forEach { id ->
+                val layout = mutableListOf<TextLayoutResult>()
+                text(context.getString(id)).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layout) }
+                assertEquals(1, layout.single().lineCount)
+                assertFalse("$language, $hz Hz: ${context.getString(id)} is cut", layout.single().isLineEllipsized(0))
+            }
+            val scroll = rule.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)).fetchSemanticsNode()
+            assertEquals("$language, $hz Hz scrolls", 0f, scroll.config[SemanticsProperties.VerticalScrollAxisRange].maxValue(), 0f)
+        }
+    }
+
+    @Test fun theMainPageFitsEveryScreenRateInEnglish() = assertMainPageFits("en")
+
+    @Test fun theMainPageFitsEveryScreenRateInGerman() = assertMainPageFits("de")
+
+    @Test fun theMainPageFitsEveryScreenRateInRussian() = assertMainPageFits("ru")
 
     @Test
     fun naturalTakesThePlaceOfAScalingAndTheOtherLooksCombine() {

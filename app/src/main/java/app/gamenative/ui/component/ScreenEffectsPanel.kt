@@ -5,14 +5,13 @@ import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
 import androidx.annotation.StringRes
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -20,9 +19,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -35,18 +33,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.gamenative.R
@@ -55,8 +51,16 @@ import app.gamenative.ui.util.applyScreenEffectsConfig
 import app.gamenative.ui.util.loadScreenEffectsConfig
 import app.gamenative.ui.util.persistScreenEffectsConfig
 import app.gamenative.utils.BrightnessManager
+import app.gamenative.wow.ui.components.ArtImage
+import app.gamenative.wow.ui.components.ForeverArt
+import app.gamenative.wow.ui.components.FwGroup
+import app.gamenative.wow.ui.components.FwIconButton
 import app.gamenative.wow.ui.components.FwIcons
 import app.gamenative.wow.ui.components.FwSegmented
+import app.gamenative.wow.ui.components.FwSettingRow
+import app.gamenative.wow.ui.components.FwSwitchRow
+import app.gamenative.wow.ui.components.ShrinkText
+import app.gamenative.wow.ui.components.fwCard
 import app.gamenative.wow.ui.components.fwFocus
 import app.gamenative.wow.ui.theme.Fw
 import com.winlator.container.Container
@@ -135,8 +139,8 @@ private fun DisplayBrightnessRow() {
         BrightnessManager.applyDisplayBrightness(activity, next)
     }
 
-    Row(Modifier.fillMaxWidth().heightIn(min = 44.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Icon(FwIcons.Brightness, contentDescription = null, tint = Fw.Bone, modifier = Modifier.size(22.dp))
+    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Icon(FwIcons.Brightness, contentDescription = null, tint = Fw.Ash, modifier = Modifier.size(20.dp))
         QuickMenuSlider(
             label = stringResource(R.string.display_brightness),
             value = displayBrightness,
@@ -188,14 +192,17 @@ private fun SavePicture(config: ScreenEffectsConfig, container: Container?) {
 internal fun PicturePage(nav: QuickMenuNav, config: ScreenEffectsConfig, onChange: (ScreenEffectsConfig) -> Unit, upscalingModes: List<Int>, hasNatural: Boolean) = QuickMenuPageFrame(
     title = stringResource(R.string.fw_qm_picture),
     nav = nav,
-    action = { QuickMenuIconButton(FwIcons.FixStick, stringResource(R.string.fw_qm_picture_reset), { onChange(ScreenEffectsConfig()) }) },
+    action = { FwIconButton(FwIcons.FixStick, stringResource(R.string.fw_qm_picture_reset), { onChange(ScreenEffectsConfig()) }) },
 ) {
-    DisplayBrightnessRow()
+    FwGroup {
+        DisplayBrightnessRow()
 
-    QuickMenuLine(stringResource(R.string.fw_qm_scaling)) {
-        Column(Modifier.weight(1f).background(Fw.Raised, RoundedCornerShape(10.dp))) {
+        // One choice of eight, in two lines.
+        Column(Modifier.padding(bottom = 4.dp)) {
+            FwSettingRow(stringResource(R.string.fw_qm_scaling), icon = FwIcons.RenderScale)
+
             listOf(upscalingModes, BASIC_MODES).forEach { modes ->
-                FwSegmented(modes.map { stringResource(scalingModeLabelRes(it)) }, modes.indexOf(config.scalingMode), { onChange(config.copy(scalingMode = modes[it])) }, track = false)
+                FwSegmented(modes.map { stringResource(scalingModeLabelRes(it)) }, modes.indexOf(config.scalingMode), { onChange(config.copy(scalingMode = modes[it])) }, Modifier.padding(horizontal = 14.dp), track = false)
             }
         }
     }
@@ -244,7 +251,7 @@ private fun contrast(amount: Float) = ColorMatrix().apply {
 private val WarmMatrix = ColorMatrix().apply { setToScale(1.1f, 1f, 0.78f, 1f) }
 private val NtscMatrix = saturation(1.5f).apply { timesAssign(ColorMatrix().apply { setToScale(1.1f, 0.88f, 1.08f, 1f) }) }
 
-/** A small scene in the look's colours. [combines] makes it a switch of its own instead of the one choice. */
+/** The key art in the look's colours. [combines] makes it a switch of its own instead of the one choice. */
 @Composable
 private fun LookCard(
     @StringRes label: Int,
@@ -256,37 +263,26 @@ private fun LookCard(
     scanLines: Boolean = false,
 ) {
     val interaction = remember { MutableInteractionSource() }
-    val shape = RoundedCornerShape(10.dp)
     val activate = if (combines) {
         Modifier.toggleable(value = on, interactionSource = interaction, indication = null, role = Role.Switch) { onClick() }
     } else {
         Modifier.selectable(selected = on, interactionSource = interaction, indication = null, role = Role.RadioButton, onClick = onClick)
     }
-    Column(
-        modifier
-            .fwFocus(interaction, shape, lift = false)
-            .clip(shape)
-            .background(if (on) Fw.Brass else Fw.Dialog)
-            .then(if (on) Modifier.border(2.dp, Fw.Brass, shape) else Modifier)
-            .then(activate),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Image(
-            painterResource(R.drawable.fw_scene_balanced),
-            contentDescription = null,
-            modifier = Modifier.fillMaxWidth().height(40.dp).then(if (scanLines) Modifier.scanLines() else Modifier),
-            contentScale = ContentScale.Crop,
-            colorFilter = matrix?.let(ColorFilter::colorMatrix),
-        )
-        Text(
-            stringResource(label),
-            style = Fw.Heading.copy(fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight(700), color = if (on) Fw.BrassInk else Fw.Bone),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(4.dp),
-        )
+    Box(modifier.fwFocus(interaction, Fw.CardShape, lift = false).clip(Fw.CardShape).fwCard(on).then(activate)) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(Modifier.padding(start = 1.dp, end = 1.dp, top = 1.dp).fillMaxWidth().height(42.dp).then(if (scanLines) Modifier.scanLines() else Modifier).clipToBounds()) {
+                ArtImage(ForeverArt.KEY_ART.url, Modifier.fillMaxSize(), maxWidthPx = PREVIEW_WIDTH, colorFilter = matrix?.let(ColorFilter::colorMatrix))
+            }
+
+            ShrinkText(stringResource(label), Fw.Heading.copy(fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight(630)), Modifier.padding(horizontal = 4.dp, vertical = 5.dp))
+        }
+
+        if (on) Icon(FwIcons.Checked, contentDescription = null, tint = Fw.Sky, modifier = Modifier.align(Alignment.TopEnd).padding(5.dp).size(15.dp).background(Fw.Ground, CircleShape))
     }
 }
+
+/** The size the app's background has too, so the picture is there already. */
+private const val PREVIEW_WIDTH = 640
 
 private fun Modifier.scanLines() = drawWithContent {
     drawContent()
@@ -317,7 +313,7 @@ private fun FineTune(config: ScreenEffectsConfig, onChange: (ScreenEffectsConfig
 
     FineTuneSlider(stringResource(R.string.screen_effects_gamma), config.gamma, 0.5f..2.5f, SCREEN_EFFECT_GAMMA_STEP, String.format("%.2fx", config.gamma)) { onChange(config.copy(gamma = it)) }
 
-    QuickMenuSwitchRow(stringResource(R.string.screen_effects_fxaa), config.enableFXAA, { onChange(config.copy(enableFXAA = it)) }, subtitle = stringResource(R.string.fw_qm_fxaa_line))
+    FwSwitchRow(stringResource(R.string.screen_effects_fxaa), config.enableFXAA, { onChange(config.copy(enableFXAA = it)) }, subtitle = stringResource(R.string.fw_qm_fxaa_line))
 }
 
 @Composable

@@ -172,7 +172,7 @@ open class SettingsScreenTest {
         category("Graphics").assertIsSelected()
         val rows = mapOf(
             "Controls" to listOf("Auto", "Touch", "Desktop", "Touch controls", "Gestures", "Keyboard", "Voice chat", "Vibration"),
-            "Game" to listOf("US", "EU", "KR", "TW", "Game language", "Start WoW when ForeverGo opens", "Layout backups"),
+            "Game" to listOf("Americas", "Europe", "Korea", "Taiwan", "Game language", "Start WoW when ForeverGo opens", "Layout backups"),
             "Storage" to listOf("Copy the game", "Other copies"),
             "Fix a problem" to listOf("Test controller", "Restore layout", "Reset graphics", "Record a problem", "Share the report", "Device report"),
             "App" to listOf("Check for updates", "App language", "Show the touch tour", "Made by HouseLegend", "Credits and licenses"),
@@ -191,10 +191,10 @@ open class SettingsScreenTest {
             Triple("Controls", "Controller", "Left paddle"),
             Triple("Controls", "Keyboard", "Type through the Android keyboard app"),
             Triple("Game", "Game language", "Deutsch"),
-            Triple("Game", "Layout backups", "Restore last backup"),
+            Triple("Game", "Layout backups", "No backups yet. One is saved at the next launch."),
             Triple("Storage", "Other copies", null),
             Triple("Storage", "Copy the game", "Delete the old copy when done"),
-            Triple("Fix a problem", "Restore layout", "Restore last backup"),
+            Triple("Fix a problem", "Restore layout", "No backups yet. One is saved at the next launch."),
             Triple("Fix a problem", "Device report", "Copy diagnostics"),
             Triple("App", "App language", "Deutsch"),
             Triple("App", "Credits and licenses", "Winlator"),
@@ -263,7 +263,7 @@ open class SettingsScreenTest {
     fun tipsMoveNoRow() {
         val rows = mapOf(
             "Controls" to listOf("Touch controls", "Gestures", "Voice chat", "Vibration"),
-            "Game" to listOf("US", "Game language", "Start WoW when ForeverGo opens", "Layout backups"),
+            "Game" to listOf("Americas", "Game language", "Start WoW when ForeverGo opens", "Layout backups"),
             "Storage" to listOf("Copy the game", "Other copies"),
             "Fix a problem" to listOf("Test controller", "Device report"),
             "App" to listOf("App language", "Credits and licenses"),
@@ -292,7 +292,7 @@ open class SettingsScreenTest {
         pill.assertDoesNotExist()
 
         open("Game")
-        row("KR").performClick().assertIsSelected()
+        row("Korea").performClick().assertIsSelected()
         assertEquals(GameRegion.KR, GameRegions.chosen)
         pill.assertExists()
     }
@@ -322,7 +322,7 @@ open class SettingsScreenTest {
     @Test
     fun theFirstPickSavesTheRegionAlreadyShown() {
         open("Game")
-        row("US").performClick()
+        row("Americas").performClick()
         assertEquals(GameRegion.US, GameRegions.chosen)
     }
 

@@ -10,14 +10,17 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -34,9 +37,9 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -56,12 +59,15 @@ import app.gamenative.wow.product.InstallScanner
 import app.gamenative.wow.ui.components.FwButton
 import app.gamenative.wow.ui.components.FwButtonKind
 import app.gamenative.wow.ui.components.FwDialog
+import app.gamenative.wow.ui.components.FwGroup
 import app.gamenative.wow.ui.components.FwIcons
 import app.gamenative.wow.ui.components.FwNavRow
 import app.gamenative.wow.ui.components.FwPickCard
 import app.gamenative.wow.ui.components.FwProgress
+import app.gamenative.wow.ui.components.FwRow
 import app.gamenative.wow.ui.components.FwSettingRow
-import app.gamenative.wow.ui.components.FwSwitch
+import app.gamenative.wow.ui.components.FwSwitchRow
+import app.gamenative.wow.ui.components.fwCard
 import app.gamenative.wow.ui.theme.Fw
 import java.io.File
 import kotlinx.coroutines.Dispatchers
@@ -165,16 +171,20 @@ internal fun StorageSection(launcher: LauncherController, page: SettingsPage?, o
             UsageCard(launcher, overview, reading)
 
             if (!launcher.filesMissing) {
-                SettingsHeading(stringResource(R.string.fw_set_location), stringResource(R.string.fw_set_location_tip))
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SettingsHeading(stringResource(R.string.fw_set_location), stringResource(R.string.fw_set_location_tip))
 
-                LocationCards(overview) {
-                    pickedFolder = it
-                    onOpen(SettingsPage.STORAGE_COPY)
+                    LocationCards(overview) {
+                        pickedFolder = it
+                        onOpen(SettingsPage.STORAGE_COPY)
+                    }
                 }
             }
 
             val copies = overview?.copies.orEmpty()
-            val copiesRow = @Composable {
+            FwGroup {
+                if (!launcher.filesMissing) FwNavRow(stringResource(R.string.fw_storage_copy_title), { onOpen(SettingsPage.STORAGE_COPY) }, tip = stringResource(R.string.fw_set_copy_tip), icon = FwIcons.Paste)
+
                 FwNavRow(
                     stringResource(R.string.fw_set_copies),
                     { onOpen(SettingsPage.STORAGE_COPIES) },
@@ -182,15 +192,9 @@ internal fun StorageSection(launcher: LauncherController, page: SettingsPage?, o
                         listOfNotNull("${list.size}", list.mapNotNull { it.bytes }.takeIf { it.isNotEmpty() }?.let { InstallProgress.bytesText(it.sum()) }).joinToString(" · ")
                     },
                     tip = stringResource(R.string.fw_set_copies_tip),
-                    icon = FwIcons.Storage,
+                    icon = FwIcons.Files,
                 )
             }
-            if (launcher.filesMissing) return copiesRow()
-
-            SettingsPair(
-                { FwNavRow(stringResource(R.string.fw_storage_copy_title), { onOpen(SettingsPage.STORAGE_COPY) }, tip = stringResource(R.string.fw_set_copy_tip), icon = FwIcons.Paste) },
-                copiesRow,
-            )
         }
     }
 }
@@ -199,20 +203,21 @@ internal fun StorageSection(launcher: LauncherController, page: SettingsPage?, o
 @Composable
 private fun UsageCard(launcher: LauncherController, overview: StorageOverview?, reading: Boolean) {
     Column(
-        Modifier.fillMaxWidth().background(Fw.Dialog, Fw.RowShape).padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        Modifier.fillMaxWidth().fwCard().padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         if (launcher.filesMissing) return@Column Text(stringResource(R.string.fw_no_game_files_at_1_s, launcher.gamePath), style = Fw.Text)
 
         val bytes = overview?.bytes
-        val detail = Fw.Data.copy(fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight(600))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(FwIcons.Storage, contentDescription = null, tint = Fw.Ash, modifier = Modifier.size(20.dp))
+
             val size = if (bytes != null) InstallProgress.bytesText(bytes) else if (reading) stringResource(R.string.fw_storage_counting) else ""
-            Text(size, style = Fw.Title.copy(fontSize = if (bytes != null) 24.sp else 15.sp, lineHeight = 30.sp, fontWeight = FontWeight(700)), modifier = Modifier.alignByBaseline())
+            Text(size, style = if (bytes != null) Fw.Title.copy(lineHeight = 28.sp) else Fw.RowTitle.copy(lineHeight = 28.sp), maxLines = 1)
 
-            Text(stringResource(R.string.fw_home_franchise), style = detail, modifier = Modifier.weight(1f).alignByBaseline(), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(stringResource(R.string.fw_home_franchise), style = Fw.Data, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
 
-            if (overview != null && overview.free > 0) Text(stringResource(R.string.fw_free_space, overview.free / 1e9), style = detail, modifier = Modifier.alignByBaseline())
+            if (overview != null && overview.free > 0) Text(stringResource(R.string.fw_free_space, overview.free / 1e9), style = Fw.Data)
         }
 
         UsageBar(bytes ?: 0, overview?.free ?: 0, overview?.total ?: 0)
@@ -223,12 +228,12 @@ private fun UsageCard(launcher: LauncherController, overview: StorageOverview?, 
 @Composable
 private fun UsageBar(game: Long, free: Long, total: Long) {
     val other = (total - free - game).coerceAtLeast(0)
-    Row(Modifier.fillMaxWidth().height(14.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-        if (game > 0 && total > 0) Box(Modifier.weight(game.toFloat()).fillMaxHeight().background(Fw.Brass, RoundedCornerShape(7.dp, 3.dp, 3.dp, 7.dp)))
+    Row(Modifier.fillMaxWidth().height(10.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+        if (game > 0 && total > 0) Box(Modifier.weight(game.toFloat()).fillMaxHeight().background(Fw.Brass, RoundedCornerShape(5.dp, 2.dp, 2.dp, 5.dp)))
 
         if (other > 0) Box(Modifier.weight(other.toFloat()).fillMaxHeight().background(Fw.Control))
 
-        Box(Modifier.weight(free.coerceAtLeast(1).toFloat()).fillMaxHeight().border(1.5.dp, Fw.Control, RoundedCornerShape(3.dp, 7.dp, 7.dp, 3.dp)))
+        Box(Modifier.weight(free.coerceAtLeast(1).toFloat()).fillMaxHeight().border(1.dp, Fw.Control, RoundedCornerShape(2.dp, 5.dp, 5.dp, 2.dp)))
     }
 }
 
@@ -237,23 +242,25 @@ private fun UsageBar(game: Long, free: Long, total: Long) {
 private fun LocationCards(overview: StorageOverview?, onCopyTo: (File) -> Unit) {
     val columns = if (isNarrowSettings()) 1 else 2
     // Room for the phone's own two, so the rows below don't jump once they're read.
-    if (overview == null) return Spacer(Modifier.height(if (columns == 1) 178.dp else 84.dp))
+    if (overview == null) return Spacer(Modifier.height(if (columns == 1) 132.dp else 60.dp))
 
-    overview.places.chunked(columns).forEach { places ->
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            places.forEach { (folder, label, inApp) ->
-                val here = label == overview.label
-                FwPickCard(
-                    title = stringResource(label),
-                    selected = here,
-                    onClick = { if (!here) onCopyTo(folder) },
-                    modifier = Modifier.weight(1f).heightIn(min = 84.dp).semantics { role = Role.Button },
-                    icon = if (inApp) FwIcons.Phone else FwIcons.Storage,
-                    line = stringResource(if (inApp) R.string.fw_set_location_app else R.string.fw_set_location_shared),
-                    tall = true,
-                )
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        overview.places.chunked(columns).forEach { places ->
+            Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                places.forEach { (folder, label, inApp) ->
+                    val here = label == overview.label
+                    FwPickCard(
+                        title = stringResource(label),
+                        selected = here,
+                        onClick = { if (!here) onCopyTo(folder) },
+                        modifier = Modifier.weight(1f).fillMaxHeight().semantics { role = Role.Button },
+                        icon = if (inApp) FwIcons.Phone else FwIcons.Files,
+                        line = stringResource(if (inApp) R.string.fw_set_location_app else R.string.fw_set_location_shared),
+                        tall = true,
+                    )
+                }
+                if (places.size < columns) Spacer(Modifier.weight(1f))
             }
-            if (places.size < columns) Spacer(Modifier.weight(1f))
         }
     }
 }
@@ -276,26 +283,34 @@ private fun TransferProgress(running: TransferState.Running) {
     val context = LocalContext.current
     var stopping by remember { mutableStateOf(false) }
     val (destination, progress) = running
-    FwSection(stringResource(R.string.fw_storage_copying)) {
-        Text(destination.path, style = Fw.Data)
-        FwProgress(progress?.takeIf { it.phase == InstallProgress.Phase.DOWNLOADING }?.fraction)
-        val status = when {
-            stopping -> stringResource(R.string.fw_storage_stopping)
-            progress == null -> stringResource(R.string.fw_storage_preparing)
-            progress.phase == InstallProgress.Phase.FINALIZING -> stringResource(R.string.fw_storage_checking)
-            progress.phase == InstallProgress.Phase.DONE -> stringResource(R.string.fw_storage_deleting_old)
-            else -> progress.sizeText
-        }
-        Text(status, style = Fw.Text)
-        Text(stringResource(R.string.fw_storage_copying_note), style = Fw.Secondary)
-        // Once the old copy is being deleted, there's nothing left to cancel.
-        if (progress?.phase != InstallProgress.Phase.DONE) {
-            FwButton(stringResource(R.string.fw_cancel), {
-                stopping = true
-                GameTransferController.cancel(context)
-            }, kind = FwButtonKind.Ghost, enabled = !stopping)
+    val status = when {
+        stopping -> stringResource(R.string.fw_storage_stopping)
+        progress == null -> stringResource(R.string.fw_storage_preparing)
+        progress.phase == InstallProgress.Phase.FINALIZING -> stringResource(R.string.fw_storage_checking)
+        progress.phase == InstallProgress.Phase.DONE -> stringResource(R.string.fw_storage_deleting_old)
+        else -> progress.sizeText
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        SettingsHeading(stringResource(R.string.fw_storage_copying))
+
+        Column(Modifier.fillMaxWidth().fwCard().padding(horizontal = 14.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column {
+                Text(status, style = Fw.RowTitle)
+                Text(destination.path, style = Fw.Data)
+            }
+
+            FwProgress(progress?.takeIf { it.phase == InstallProgress.Phase.DOWNLOADING }?.fraction)
         }
     }
+
+    Text(stringResource(R.string.fw_storage_copying_note), style = Fw.Secondary)
+
+    // Once the old copy is being deleted, there's nothing left to cancel.
+    if (progress?.phase == InstallProgress.Phase.DONE) return
+    FwButton(stringResource(R.string.fw_cancel), {
+        stopping = true
+        GameTransferController.cancel(context)
+    }, kind = FwButtonKind.Ghost, enabled = !stopping)
 }
 
 @Composable
@@ -322,26 +337,35 @@ private fun CopySection(
 
     if (launcher.filesMissing) return Text(stringResource(R.string.fw_no_game_files_at_1_s, launcher.gamePath), style = Fw.Text)
 
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        TransferOutcome(transfer)
-        FwSection(stringResource(R.string.fw_storage_your_game)) { Text(launcher.gamePath, style = Fw.Data) }
-        Text(stringResource(R.string.fw_storage_copy_explanation), style = Fw.Secondary)
-        overview?.places?.forEach { place -> PlaceCard(place, place == picked, overview.bytes) { onPick(place.folder) } }
-        FwSettingRow(
+    TransferOutcome(transfer)
+
+    Text(stringResource(R.string.fw_storage_copy_explanation), style = Fw.Secondary)
+
+    FwGroup { FwSettingRow(stringResource(R.string.fw_storage_your_game), subtitle = launcher.gamePath, icon = FwIcons.Storage) }
+
+    overview?.let { (_, bytes, places) ->
+        CardGrid(places.map { place -> { PlaceCard(place, place == picked, bytes) { onPick(place.folder) } } }, Modifier.selectableGroup())
+    }
+
+    FwGroup {
+        FwSwitchRow(
             title = stringResource(R.string.fw_storage_delete_old),
-            subtitle = stringResource(R.string.fw_storage_delete_old_detail),
+            checked = deleteOld,
+            onCheckedChange = { deleteOld = it },
             enabled = blocked == null,
-            onClick = { deleteOld = !deleteOld },
-        ) {
-            FwSwitch(deleteOld, { deleteOld = it }, enabled = blocked == null)
-        }
-        if (blocked != null) Text(stringResource(blocked), style = Fw.Secondary.copy(color = Fw.Warn))
-        if (allowed) {
-            FwButton(stringResource(R.string.fw_storage_copy_button), { confirming = true }, enabled = blocked == null && !reading && picked != null)
-        } else {
-            Text(stringResource(R.string.fw_storage_needs_access), style = Fw.Text)
-            FwButton(stringResource(R.string.fw_allow_file_access), launcher::openStorageSettings, enabled = blocked == null)
-        }
+            subtitle = stringResource(R.string.fw_storage_delete_old_detail),
+            icon = FwIcons.Delete,
+        )
+    }
+
+    if (blocked != null) WarningLine(stringResource(blocked))
+
+    if (allowed) {
+        FwButton(stringResource(R.string.fw_storage_copy_button), { confirming = true }, enabled = blocked == null && !reading && picked != null)
+    } else {
+        Text(stringResource(R.string.fw_storage_needs_access), style = Fw.Secondary)
+
+        FwButton(stringResource(R.string.fw_allow_file_access), launcher::openStorageSettings, enabled = blocked == null)
     }
 
     if (!confirming || picked == null) return
@@ -364,11 +388,17 @@ private fun CopySection(
 
 @Composable
 private fun PlaceCard(place: StoragePlace, selected: Boolean, gameBytes: Long?, onClick: () -> Unit) {
-    val (folder, label, _, taken, free) = place
-    RadioCard(selected, onClick, if (taken) Modifier.fillMaxWidth().alpha(0.5f) else Modifier.fillMaxWidth(), enabled = !taken) {
-        RadioDot(selected)
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(stringResource(label), style = Fw.Heading.copy(fontSize = 14.sp))
+    val (folder, label, inApp, taken, free) = place
+    FwRow(
+        selected = selected,
+        onClick = { if (!taken) onClick() },
+        modifier = if (taken) Modifier.alpha(0.4f).semantics { disabled() } else Modifier,
+        role = Role.RadioButton,
+    ) {
+        Icon(if (inApp) FwIcons.Phone else FwIcons.Files, contentDescription = null, tint = if (selected) Fw.Sky else Fw.Symbol, modifier = Modifier.size(22.dp))
+
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(label), style = Fw.RowTitle)
             Text(folder.path, style = Fw.Data)
             when {
                 taken -> Text(stringResource(R.string.fw_storage_taken), style = Fw.Data)
@@ -378,41 +408,41 @@ private fun PlaceCard(place: StoragePlace, selected: Boolean, gameBytes: Long?, 
                 )
             }
         }
+
+        RowCheck(selected)
     }
 }
 
 @Composable
 private fun OtherCopiesSection(launcher: LauncherController, overview: StorageOverview?, @StringRes blocked: Int?) {
     var deleting by remember { mutableStateOf<GameInstall?>(null) }
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        launcher.errorMessage?.let { Text(it, style = Fw.Secondary.copy(color = Fw.Warn)) }
-        val copies = overview?.copies.orEmpty()
-        if (overview != null && copies.isEmpty()) Text(stringResource(R.string.fw_storage_no_other_copies), style = Fw.Secondary)
-        if (copies.isNotEmpty() && blocked != null) Text(stringResource(blocked), style = Fw.Secondary.copy(color = Fw.Warn))
+    launcher.errorMessage?.let { WarningLine(it) }
+
+    val copies = overview?.copies.orEmpty()
+    if (overview != null && copies.isEmpty()) Text(stringResource(R.string.fw_storage_no_other_copies), style = Fw.Secondary)
+    if (copies.isNotEmpty() && blocked != null) WarningLine(stringResource(blocked))
+
+    if (copies.isNotEmpty()) FwGroup {
         copies.forEach { (install, label, inApp, bytes) ->
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
+            FwSettingRow(
+                title = stringResource(label),
+                subtitle = listOfNotNull(install.root, bytes?.let { InstallProgress.bytesText(it) }).joinToString("\n"),
+                icon = if (inApp) FwIcons.Phone else FwIcons.Files,
             ) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(stringResource(label), style = Fw.Heading.copy(fontSize = 14.sp))
-                    Text(install.root, style = Fw.Data)
-                    if (bytes != null) Text(InstallProgress.bytesText(bytes), style = Fw.Data)
-                }
                 FwButton(stringResource(R.string.fw_storage_use_copy), {
                     GameTransferController.reset()
                     launcher.selectInstall(install)
-                }, kind = FwButtonKind.Ghost, enabled = blocked == null)
-                if (inApp) {
-                    FwButton(stringResource(R.string.fw_storage_delete), { deleting = install }, kind = FwButtonKind.Danger, enabled = blocked == null)
-                }
+                }, kind = FwButtonKind.Ghost, enabled = blocked == null, small = true)
+
+                if (inApp) FwButton(stringResource(R.string.fw_storage_delete), { deleting = install }, kind = FwButtonKind.Danger, enabled = blocked == null, small = true)
             }
         }
-        if (overview?.sharedAccess == false) {
-            Text(stringResource(R.string.fw_find_game_permission), style = Fw.Secondary)
-            FwButton(stringResource(R.string.fw_allow_file_access), launcher::openStorageSettings, kind = FwButtonKind.Ghost)
-        }
+    }
+
+    if (overview?.sharedAccess == false) {
+        Text(stringResource(R.string.fw_find_game_permission), style = Fw.Secondary)
+
+        FwButton(stringResource(R.string.fw_allow_file_access), launcher::openStorageSettings, kind = FwButtonKind.Ghost)
     }
 
     deleting?.let { install ->

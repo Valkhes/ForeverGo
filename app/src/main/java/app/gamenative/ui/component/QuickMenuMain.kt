@@ -2,7 +2,6 @@ package app.gamenative.ui.component
 
 import android.content.Context
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -16,10 +15,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -33,10 +33,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -49,8 +52,6 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -65,11 +66,13 @@ import app.gamenative.wow.touch.SessionMode
 import app.gamenative.wow.touch.TouchOption
 import app.gamenative.wow.touch.TouchSession
 import app.gamenative.wow.touch.TouchSettings
+import app.gamenative.wow.ui.components.FwIconButton
 import app.gamenative.wow.ui.components.FwIconLabel
 import app.gamenative.wow.ui.components.FwIcons
 import app.gamenative.wow.ui.components.FwSegmented
 import app.gamenative.wow.ui.components.FwSettingRow
 import app.gamenative.wow.ui.components.FwTile
+import app.gamenative.wow.ui.components.FwTopBar
 import app.gamenative.wow.ui.components.fwFocus
 import app.gamenative.wow.ui.theme.Fw
 import com.winlator.container.Container
@@ -92,25 +95,39 @@ internal fun QuickMenuMain(
     onItemSelected: (Int) -> Boolean,
 ) {
     val title = stringResource(R.string.quick_menu_title)
+    val short = nav.short
     Column(Modifier.fillMaxSize().semantics { paneTitle = title }) {
-        LiveHeader(live, nav.close)
+        FwTopBar(title, height = nav.barHeight, titleStyle = QuickMenuTitle, side = PanelSide) {
+            LiveValues(live)
+
+            FwIconButton(FwIcons.Close, stringResource(R.string.fw_close), nav.close, Modifier.offset(x = CloseOut))
+        }
 
         Column(
-            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 4.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(top = if (short) 6.dp else 12.dp),
+            verticalArrangement = Arrangement.spacedBy(if (short) 4.dp else 12.dp),
         ) {
             if (DebugTimeline.on) MarkProblemRow(nav.close)
 
             Tiles(nav, performance.hudEnabled, onItemSelected)
 
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                FpsLimitLine(nav, performance)
+            Column {
+                val choices = remember(performance.fpsLimiterMax) { fpsLimitChoices(performance.fpsLimiterMax) }
+                FpsLimitLine(nav, performance, choices)
 
-                if (lsfg.isAvailable) FrameGenLine(nav, lsfg, live, refused, container)
+                if (lsfg.isAvailable) FrameGenLine(nav, lsfg, live, refused, container, cells = choices.size + 1)
             }
         }
 
-        Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 8.dp).height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .background(Fw.Rail)
+                .drawBehind { drawLine(Fw.Rule, Offset.Zero, Offset(size.width, 0f), 1.dp.toPx()) }
+                .heightIn(min = if (short) 58.dp else 66.dp)
+                .height(IntrinsicSize.Min)
+                .padding(horizontal = 8.dp, vertical = 5.dp),
+        ) {
             FooterButton(stringResource(R.string.fw_qm_picture), FwIcons.Picture, { nav.open(QuickMenuPage.PICTURE) }, nav.opener(QuickMenuPage.PICTURE), enabled = hasPicture)
 
             FooterButton(stringResource(R.string.fw_controls), FwIcons.Controller, { nav.open(QuickMenuPage.CONTROLS) }, nav.opener(QuickMenuPage.CONTROLS), enabled = TouchSession.attached)
@@ -122,51 +139,40 @@ internal fun QuickMenuMain(
     }
 }
 
+/** What the game and the phone report now. The °, the % and the icons say what it is. */
 @Composable
-private fun LiveHeader(live: LiveStats, onClose: () -> Unit) {
+private fun LiveValues(live: LiveStats) {
     val (fps, _, battery, temperature) = live
-    Row(Modifier.fillMaxWidth().height(48.dp).padding(start = 16.dp, end = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-        val fpsText = fps?.let { liveText("$it", stringResource(R.string.fw_qm_live_fps)) }
-        val temperatureText = temperature?.let { liveText("$it°", stringResource(R.string.fw_qm_live_temp)) }
-        val batteryText = battery?.let { liveText(stringResource(R.string.performance_hud_percentage_value, it), stringResource(R.string.fw_qm_live_battery)) }
-        val measurer = rememberTextMeasurer()
-        BoxWithConstraints(Modifier.weight(1f)) {
-            val texts = listOfNotNull(fpsText, temperatureText, batteryText)
-            val needed = texts.sumOf { measurer.measure(it, LiveStyle, maxLines = 1).size.width } + with(LocalDensity.current) { LiveGap.roundToPx() } * (texts.size - 1)
-            // The ° and the % say it too.
-            val short = needed > constraints.maxWidth
-            Row(horizontalArrangement = Arrangement.spacedBy(LiveGap)) {
-                if (fps != null && fpsText != null) LiveValue(fpsText, stringResource(R.string.fw_qm_live_fps_spoken, fps))
-                if (temperature != null && temperatureText != null) LiveValue(if (short) AnnotatedString("$temperature°") else temperatureText, stringResource(R.string.fw_qm_live_temp_spoken, temperature))
-                if (battery != null && batteryText != null) LiveValue(if (short) AnnotatedString(stringResource(R.string.performance_hud_percentage_value, battery)) else batteryText, stringResource(R.string.fw_qm_live_battery_spoken, battery))
-            }
-        }
-        QuickMenuIconButton(FwIcons.Close, stringResource(R.string.fw_close), onClose)
+    Row(Modifier.offset(x = 8.dp), horizontalArrangement = Arrangement.spacedBy(13.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (fps != null) LiveValue(liveText("$fps", stringResource(R.string.fw_qm_live_fps)), stringResource(R.string.fw_qm_live_fps_spoken, fps))
+        if (temperature != null) LiveValue(AnnotatedString("$temperature°"), stringResource(R.string.fw_qm_live_temp_spoken, temperature), FwIcons.Heat)
+        if (battery != null) LiveValue(AnnotatedString(stringResource(R.string.performance_hud_percentage_value, battery)), stringResource(R.string.fw_qm_live_battery_spoken, battery), FwIcons.Battery)
     }
 }
 
-private val LiveGap = 14.dp
-private val LiveStyle = Fw.Heading.copy(fontSize = 14.sp, fontWeight = FontWeight(700), fontFeatureSettings = "tnum")
+private val LiveStyle = Fw.Data.copy(fontWeight = FontWeight(750), color = Fw.Bone)
 
 private fun liveText(value: String, unit: String) = buildAnnotatedString {
     append(value)
-    withStyle(SpanStyle(color = Fw.Ash, fontSize = 12.sp, fontWeight = FontWeight(600))) { append(" $unit") }
+    withStyle(SpanStyle(color = Fw.Ash, fontSize = 11.sp, fontWeight = FontWeight(600))) { append(" $unit") }
 }
 
 @Composable
-private fun LiveValue(text: AnnotatedString, spoken: String) = Text(
-    text,
-    style = LiveStyle,
-    maxLines = 1,
-    overflow = TextOverflow.Ellipsis,
-    modifier = Modifier.clearAndSetSemantics { contentDescription = spoken },
-)
+private fun LiveValue(text: AnnotatedString, spoken: String, icon: ImageVector? = null) = Row(
+    Modifier.clearAndSetSemantics { contentDescription = spoken },
+    horizontalArrangement = Arrangement.spacedBy(3.dp),
+    verticalAlignment = Alignment.CenterVertically,
+) {
+    icon?.let { Icon(it, contentDescription = null, tint = Fw.Accent, modifier = Modifier.size(15.dp)) }
+    Text(text, style = LiveStyle, maxLines = 1, softWrap = false)
+}
 
 @Composable
 private fun MarkProblemRow(onDismiss: () -> Unit) {
     val context = LocalContext.current
     FwSettingRow(
         title = stringResource(R.string.fw_qm_mark_problem),
+        modifier = Modifier.padding(horizontal = PanelSide),
         icon = FwIcons.Record,
         card = true,
         onClick = {
@@ -200,7 +206,7 @@ private fun Tiles(nav: QuickMenuNav, statsOn: Boolean, onItemSelected: (Int) -> 
         onDispose(stop)
     }
 
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(Modifier.padding(horizontal = PanelSide), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FwTile(stringResource(R.string.keyboard), FwIcons.Keyboard, { if (onItemSelected(QuickMenuAction.KEYBOARD)) nav.close() }, nav.first.weight(1f).fillMaxHeight())
 
@@ -223,13 +229,40 @@ private fun Tiles(nav: QuickMenuNav, statsOn: Boolean, onItemSelected: (Int) -> 
     }
 }
 
+/**
+ * A label with one short [note] under it, its choices, and the button to its fine page. Every line of the page starts its choices
+ * where the one with the most [cells] needs it. Six don't fit: then a piece of the last one shows that there is more.
+ */
 @Composable
-private fun FpsLimitLine(nav: QuickMenuNav, performance: PerformanceQuickMenuState) {
+private fun TuneLine(short: Boolean, label: String, note: String?, cells: Int, tune: String, onTune: () -> Unit, tuneModifier: Modifier, choices: @Composable (Modifier) -> Unit) {
+    BoxWithConstraints(Modifier.fillMaxWidth().padding(start = PanelSide, end = 9.dp)) {
+        val labelWidth = (maxWidth - 48.dp - 10.dp - 48.dp * cells.toFloat().coerceAtMost(5.5f)).coerceIn(62.dp, 86.dp)
+        Row(Modifier.heightIn(min = if (short) 48.dp else 50.dp), verticalAlignment = Alignment.CenterVertically) {
+            LineLabel(label, note, Modifier.width(labelWidth))
+
+            // A strip that scrolls draws past its frame, for the focus ring; the cut cell must end at the frame.
+            val cut = if (cells <= 5) Modifier else Modifier.drawWithContent { clipRect(top = -6.dp.toPx(), bottom = size.height + 6.dp.toPx()) { this@drawWithContent.drawContent() } }
+            choices(Modifier.weight(1f).padding(start = 6.dp, end = 4.dp).then(cut))
+
+            FwIconButton(FwIcons.Tune, tune, onTune, tuneModifier)
+        }
+    }
+}
+
+@Composable
+private fun FpsLimitLine(nav: QuickMenuNav, performance: PerformanceQuickMenuState, choices: List<Int>) {
     val on = performance.fpsLimiterEnabled
     val target = performance.fpsLimiterTarget
-    val choices = remember(performance.fpsLimiterMax) { fpsLimitChoices(performance.fpsLimiterMax) }
     val picked = if (on) choices.indexOf(target) else -1
-    QuickMenuLine(stringResource(R.string.fw_qm_fps_limit), note = if (on && picked < 0) "$target" else null) {
+    TuneLine(
+        short = nav.short,
+        label = stringResource(R.string.fw_qm_fps_limit),
+        note = if (on && picked < 0) "$target" else null,
+        cells = choices.size + 1,
+        tune = stringResource(R.string.fw_qm_fps_tune),
+        onTune = { nav.open(QuickMenuPage.FPS) },
+        tuneModifier = nav.opener(QuickMenuPage.FPS),
+    ) { modifier ->
         FwSegmented(
             options = listOf(stringResource(R.string.fw_off)) + choices.map { "$it" },
             selected = if (!on) 0 else if (picked < 0) -1 else picked + 1,
@@ -241,14 +274,13 @@ private fun FpsLimitLine(nav: QuickMenuNav, performance: PerformanceQuickMenuSta
                     if (!on) performance.onFpsLimiterEnabledChanged(true)
                 }
             },
-            modifier = Modifier.weight(1f),
+            modifier = modifier,
         )
-        QuickMenuIconButton(FwIcons.Tune, stringResource(R.string.fw_qm_fps_tune), { nav.open(QuickMenuPage.FPS) }, nav.opener(QuickMenuPage.FPS), filled = true)
     }
 }
 
 @Composable
-private fun FrameGenLine(nav: QuickMenuNav, lsfg: LsfgQuickMenuState, live: LiveStats, refused: FrameGenEngine?, container: Container?) {
+private fun FrameGenLine(nav: QuickMenuNav, lsfg: LsfgQuickMenuState, live: LiveStats, refused: FrameGenEngine?, container: Container?, cells: Int) {
     val context = LocalContext.current
     val waits = remember(container) { container != null && frameGenWaits(context, container) }
     val note = when {
@@ -257,10 +289,15 @@ private fun FrameGenLine(nav: QuickMenuNav, lsfg: LsfgQuickMenuState, live: Live
         live.frameGenStopped -> stringResource(R.string.fw_qm_frame_gen_stopped)
         else -> live.onScreen?.let { stringResource(R.string.fw_qm_on_screen, it) }
     }
-    QuickMenuLine(stringResource(R.string.fw_qm_tab_lsfg), note = note) {
-        MultiplierChoice(lsfg, Modifier.weight(1f))
-        QuickMenuIconButton(FwIcons.Tune, stringResource(R.string.fw_qm_frame_gen_tune), { nav.open(QuickMenuPage.FRAME_GEN) }, nav.opener(QuickMenuPage.FRAME_GEN), filled = true)
-    }
+    TuneLine(
+        short = nav.short,
+        label = stringResource(R.string.fw_qm_tab_lsfg),
+        note = note,
+        cells = cells,
+        tune = stringResource(R.string.fw_qm_frame_gen_tune),
+        onTune = { nav.open(QuickMenuPage.FRAME_GEN) },
+        tuneModifier = nav.opener(QuickMenuPage.FRAME_GEN),
+    ) { MultiplierChoice(lsfg, it) }
 }
 
 /** Whether the running game stays on another engine or backend than the picked one until its next start. */
@@ -284,9 +321,9 @@ private fun RowScope.ExitButton(isVisible: Boolean, onExit: () -> Unit) {
         icon = FwIcons.Exit,
         onClick = { if (sure) onExit() else sure = true },
         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-        ink = if (sure) Fw.BrassInk else Fw.DangerText,
-        line = if (sure) Fw.Danger else Fw.DangerLine,
-        fill = if (sure) Fw.Danger else Color.Transparent,
+        ink = if (sure) Color.White else Fw.DangerText,
+        iconInk = if (sure) Color.White else Fw.DangerText,
+        fill = if (sure) Fw.DangerFill else Color.Transparent,
     )
 }
 
@@ -298,26 +335,25 @@ private fun RowScope.FooterButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     ink: Color = Fw.Bone,
-    line: Color = Color(0xFF2E4351),
+    iconInk: Color = Fw.Ivory,
     fill: Color = Color.Transparent,
 ) {
     val interaction = remember { MutableInteractionSource() }
-    val shape = RoundedCornerShape(10.dp)
     Column(
         modifier
             .weight(1f)
             .heightIn(min = 48.dp)
             .fillMaxHeight()
             .then(if (enabled) Modifier else Modifier.alpha(0.4f))
-            .fwFocus(interaction, shape, lift = false)
-            .background(fill, shape)
-            .border(1.dp, line, shape)
+            .padding(horizontal = 2.dp)
+            .fwFocus(interaction, Fw.CardShape, lift = false)
+            .background(fill, Fw.CardShape)
             .clickable(enabled = enabled, interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick)
             .padding(horizontal = 3.dp),
-        verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
+        verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Icon(icon, contentDescription = null, tint = ink, modifier = Modifier.size(18.dp))
+        Icon(icon, contentDescription = null, tint = iconInk, modifier = Modifier.size(21.dp))
         FwIconLabel(label, ink)
     }
 }
