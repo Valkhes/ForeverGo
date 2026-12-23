@@ -13,6 +13,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.foundation.Image
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Alignment
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -22,12 +23,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.foundation.border
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.runtime.Composable
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.focusable
-import androidx.compose.material.icons.Icons
 import androidx.compose.foundation.background
-import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.ui.res.stringResource
@@ -36,10 +36,8 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.focus.FocusRequester
@@ -48,9 +46,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.height
 import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.absolutePadding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.heightIn
@@ -58,22 +61,17 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.Download
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 
 import android.content.Context
 import app.gamenative.R
@@ -84,25 +82,29 @@ import app.gamenative.ui.screen.wow.auth.BattleNetBrowserLogin
 import app.gamenative.wow.product.WowProduct
 import app.gamenative.BuildConfig
 import app.gamenative.ui.util.rememberControllerConnected
+import app.gamenative.wow.ui.components.FwIcons
+import app.gamenative.wow.ui.components.FwChevron
+import app.gamenative.wow.ui.components.FwDialog
+import app.gamenative.wow.ui.components.ShrinkText
+import app.gamenative.wow.ui.components.fwCard
+import app.gamenative.wow.ui.components.keepFocus
+import app.gamenative.wow.ui.components.LocalFocusReturn
 import app.gamenative.wow.ui.theme.Fw
 import app.gamenative.wow.ui.components.FwTone
 import app.gamenative.wow.ui.components.FwBadge
 import app.gamenative.wow.ui.components.fwFocus
 import app.gamenative.wow.ui.components.ArtImage
-import app.gamenative.wow.ui.components.FwButton
 import app.gamenative.wow.ui.components.ForeverArt
 import app.gamenative.wow.ui.components.FwProgress
-import app.gamenative.wow.ui.components.FwButtonKind
 import app.gamenative.wow.ui.components.FwCheckbox
 import app.gamenative.wow.ui.components.FwStatusPill
 import app.gamenative.GameSessionService
 import app.gamenative.PluviaApp
-import androidx.compose.ui.platform.LocalContext
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun HomeScreen(
     launcher: LauncherController,
@@ -118,55 +120,56 @@ fun HomeScreen(
     val playFocus = remember { FocusRequester() }
     val gearFocus = remember { FocusRequester() }
     val addonsFocus = remember { FocusRequester() }
+    val group = remember { FocusRequester() }
     var tour by remember { mutableStateOf(!TouchTourState.done(context)) }
     var askSignIn by remember { mutableStateOf<(() -> Unit)?>(null) }
-    LaunchedEffect(Unit) { runCatching { playFocus.requestFocus() } }
 
     Box(Modifier.fillMaxSize()) {
         val (bleedLeft, bleedRight) = LocalHeroBleed.current
         Box(Modifier.fillMaxSize().background(Fw.Stone))
         ArtImage(ForeverArt.KEY_ART, Modifier.fillMaxSize())
-        // The header's scrim lives here, full-bleed like the art; inside the padded content it stopped at the cutout inset.
-        var headerHeight by remember { mutableIntStateOf(0) }
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .height(with(LocalDensity.current) { headerHeight.toDp() })
-                .background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.45f), Color.Transparent))),
-        )
+        // Full-bleed like the art, not inside the padded content, where they stopped at the cutout inset. Between them the art keeps its strength.
+        Box(Modifier.fillMaxWidth().height(100.dp).background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.45f), Color.Transparent))))
+        Box(Modifier.fillMaxSize().background(FootShade))
         BoxWithConstraints(Modifier.fillMaxSize().absolutePadding(left = bleedLeft, right = bleedRight)) {
             // An 832 dp phone less its camera and the widest rail is still wide.
             val narrow = maxWidth < 700.dp
-            val version = launcher.versionStatus
-            val showStatus = launcher.busy || launcher.filesMissing || version?.isOutdated == true || !launcher.hasSavedLogin
-            val tileCount = 3 + if (launcher.canConvertToLaunch) 1 else 0
-            val tilesBottom = 64.dp + 62.dp * tileCount + 8.dp * (tileCount - 1)
-            val controls = 20.dp + 36.dp + 10.dp + 52.dp + if (narrow && showStatus) 80.dp else 0.dp
-            val needed = if (narrow) tilesBottom + 12.dp + controls else maxOf(tilesBottom, controls)
-            val viewport = maxHeight
-            Box(
-                Modifier
-                    .fillMaxSize()
-                    .focusGroup()
-                    .focusRestorer(playFocus)
-                    .verticalScroll(rememberScrollState()),
-            ) {
-                Box(Modifier.fillMaxWidth().height(maxOf(viewport, needed))) {
-                    HomeHeader(launcher, Modifier.onSizeChanged { headerHeight = it.height })
-                    StatusTiles(
+            val room = maxWidth - Edge * 2
+            val density = LocalDensity.current
+            var tiles by remember { mutableStateOf(with(density) { IntSize(229.dp.roundToPx(), 186.dp.roundToPx()) }) }
+            val (tilesWidth, tilesHeight) = with(density) { tiles.width.toDp() to tiles.height.toDp() }
+            val tilesTop = if (narrow) 56.dp else 67.dp
+            val tilesBottom = tilesTop + tilesHeight
+            // One line of text leaves the top of its 48 dp empty, so the shortcuts may reach into that.
+            val controls = Edge + PlayHeight + LineHeight - 8.dp
+            val height = maxOf(maxHeight, if (narrow) tilesBottom + controls else maxOf(tilesBottom + 12.dp, 108.dp + controls))
+            val beside = room - tilesWidth - 12.dp
+            // In here, where the button is there by then.
+            LaunchedEffect(Unit) { runCatching { playFocus.requestFocus() } }
+            // With no control to go back to, as after a touch, the way in from the rail is to Play, not to the nearest shortcut.
+            val back = LocalFocusReturn.current
+            val toPlay = Modifier.focusProperties { enter = { if (back.group === group) FocusRequester.Default else playFocus } }
+            Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+                Box(Modifier.fillMaxWidth().height(height).then(toPlay).keepFocus(group)) {
+                    HomeHeader()
+
+                    Shortcuts(
                         launcher = launcher,
                         addonUpdates = addonUpdates,
                         addonCount = addonCount,
-                        tileWidth = if (narrow) 200.dp else 232.dp,
+                        rowHeight = if (narrow) 56.dp else 62.dp,
                         addonsFocus = addonsFocus,
                         onOpenAddons = onOpenAddons,
                         onOpenGame = onOpenGame,
                         onOpenAccount = onOpenAccount,
                         onOpenSettings = onOpenSettings,
+                        modifier = Modifier.padding(top = tilesTop).onSizeChanged { tiles = it },
                     )
+
                     BottomCluster(
                         launcher = launcher,
-                        narrow = narrow,
+                        lineWidth = if (tilesBottom <= height - controls) room else beside,
+                        textWidth = beside,
                         playFocus = playFocus,
                         gearFocus = gearFocus,
                         addonsFocus = addonsFocus,
@@ -174,6 +177,7 @@ fun HomeScreen(
                         onOpenOvernight = onOpenOvernight,
                         onNeedSignIn = { askSignIn = it },
                     )
+
                     CornerHint()
                 }
             }
@@ -199,6 +203,13 @@ fun HomeScreen(
     }
 }
 
+private val Edge = 21.dp
+private val PlayHeight = 52.dp
+
+/** Always kept above Play, so nothing below it moves with what it says. */
+private val LineHeight = 48.dp
+
+private val FootShade = Brush.verticalGradient(0.55f to Color.Transparent, 0.8f to Fw.Rail.copy(alpha = 0.55f), 1f to Fw.Rail.copy(alpha = 0.7f))
 private val HeroTextShadow = Shadow(Color.Black.copy(alpha = 0.8f), Offset(0f, 3f), 10f)
 
 /**
@@ -213,96 +224,96 @@ private fun Modifier.capBox(fontSize: TextUnit, pad: Dp) = layout { measurable, 
 }
 
 @Composable
-private fun HomeHeader(launcher: LauncherController, modifier: Modifier = Modifier) {
-    val version = launcher.versionStatus
-    val (text, tone) = when {
-        launcher.filesMissing -> stringResource(R.string.fw_game_not_installed) to FwTone.Neutral
-        launcher.canConvertToLaunch -> stringResource(R.string.fw_wow_forever_is_out_switch_in_game) to FwTone.Warn
-        launcher.isCheckingVersion || !launcher.versionChecked -> stringResource(R.string.fw_checking_for_game_updates) to FwTone.Neutral
-        version == null -> stringResource(R.string.fw_game_version_unknown_offline) to FwTone.Neutral
-        version.isOutdated -> stringResource(R.string.fw_game_update_1_s_available, version.remoteVersion) to FwTone.Warn
-        else -> stringResource(R.string.fw_game_up_to_date) to FwTone.Ok
-    }
+private fun HomeHeader() {
     Row(
-        modifier.fillMaxWidth().padding(start = 24.dp, end = 20.dp, top = 16.dp, bottom = 12.dp),
+        Modifier.fillMaxWidth().padding(start = 18.dp, end = Edge, top = 15.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.Top,
     ) {
-        Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             Image(painterResource(R.drawable.fg_emblem), contentDescription = stringResource(R.string.app_name), modifier = Modifier.size(72.dp))
-            Column(Modifier.weight(1f)) {
-                Text(
-                    stringResource(R.string.fw_home_franchise).uppercase(),
-                    style = Fw.Label.copy(color = Fw.Bone, shadow = HeroTextShadow),
-                    maxLines = 1,
-                    modifier = Modifier.capBox(Fw.Label.fontSize, 0.5.dp),
-                )
+
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                val franchise = Fw.Label.copy(fontSize = 11.sp, color = Fw.Bone, shadow = HeroTextShadow)
+                Text(stringResource(R.string.fw_home_franchise).uppercase(), style = franchise, maxLines = 1, modifier = Modifier.capBox(franchise.fontSize, 0.5.dp))
                 Text(stringResource(R.string.fw_home_title), style = Fw.Hero.copy(shadow = HeroTextShadow), maxLines = 1, modifier = Modifier.capBox(Fw.Hero.fontSize, 0.5.dp))
-                launcher.errorMessage?.let { Text(it, style = Fw.Secondary.copy(color = Fw.Warn), modifier = Modifier.padding(top = 8.dp)) }
             }
         }
-        if (DebugTimeline.on) FwStatusPill(stringResource(R.string.fw_debugging_on), FwTone.Warn)
 
-        FwStatusPill(text, tone, Modifier.widthIn(max = 260.dp))
+        if (DebugTimeline.on) FwStatusPill(stringResource(R.string.fw_debugging_on), FwTone.Warn)
     }
 }
 
 @Composable
-private fun BoxScope.StatusTiles(
+private fun BoxScope.Shortcuts(
     launcher: LauncherController,
     addonUpdates: Int?,
     addonCount: Int?,
-    tileWidth: Dp,
+    rowHeight: Dp,
     addonsFocus: FocusRequester,
     onOpenAddons: () -> Unit,
     onOpenGame: () -> Unit,
     onOpenAccount: () -> Unit,
     onOpenSettings: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val update = launcher.appUpdate
-    Column(
-        Modifier.align(Alignment.TopEnd).padding(top = 64.dp, end = 20.dp).width(tileWidth),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        StatusTile(
+    val divider = @Composable { HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = Fw.ScrimLine) }
+    // A long text first widens the card, then takes a second line.
+    Column(Modifier.align(Alignment.TopEnd).padding(end = Edge).then(modifier).widthIn(229.dp, 257.dp).width(IntrinsicSize.Max).fwCard(onArt = true)) {
+        Shortcut(
             title = stringResource(R.string.fw_addons),
+            icon = FwIcons.Addons,
             detail = when {
                 addonCount == null -> stringResource(R.string.fw_browse_and_install_addons)
                 addonUpdates != null && addonUpdates > 0 -> stringResource(R.string.fw_1_s_installed_2_s_updates, addonCount, addonUpdates)
                 else -> stringResource(R.string.fw_1_s_installed, addonCount)
             },
             badge = addonUpdates?.takeIf { it > 0 }?.toString(),
+            height = rowHeight,
             onClick = onOpenAddons,
             modifier = Modifier.focusRequester(addonsFocus),
         )
-        StatusTile(
+
+        divider()
+
+        Shortcut(
             title = stringResource(R.string.fw_battle_net_login),
+            icon = FwIcons.Account,
             detail = stringResource(loginTileRes(BattleNetBrowserLogin.enabled(LocalContext.current), launcher.hasSavedLogin)),
+            height = rowHeight,
             onClick = onOpenAccount,
         )
-        StatusTile(
-            title = if (update != null) stringResource(R.string.fw_app_update) else stringResource(R.string.fw_app),
+
+        divider()
+
+        Shortcut(
+            title = stringResource(if (update != null) R.string.fw_app_update else R.string.fw_app),
+            icon = FwIcons.AppInfo,
             detail = when {
-                launcher.isDownloadingAppUpdate -> stringResource(
-                    R.string.fw_app_update_progress,
-                    (launcher.appUpdateProgress * 100).toInt(),
-                )
+                launcher.isDownloadingAppUpdate -> stringResource(R.string.fw_app_update_progress, (launcher.appUpdateProgress * 100).toInt())
                 update != null -> stringResource(R.string.fw_app_1_s_available, update.version)
                 else -> stringResource(R.string.fw_app_v_1_s, BuildConfig.VERSION_NAME)
             },
             detailColor = if (launcher.isDownloadingAppUpdate || update != null) Fw.Link else Fw.Ash,
+            height = rowHeight,
             onClick = onOpenSettings,
             below = if (launcher.isDownloadingAppUpdate) {
-                { FwProgress(launcher.appUpdateProgress, Modifier.padding(top = 6.dp)) }
+                { FwProgress(launcher.appUpdateProgress, Modifier.padding(top = 4.dp)) }
             } else {
                 null
             },
         )
+
         if (launcher.canConvertToLaunch) {
-            StatusTile(
+            divider()
+
+            Shortcut(
                 title = stringResource(R.string.fw_game_files),
+                icon = FwIcons.Files,
                 detail = stringResource(R.string.fw_launch_version_available),
                 detailColor = Fw.Link,
+                height = rowHeight,
                 onClick = onOpenGame,
             )
         }
@@ -317,9 +328,11 @@ internal fun loginTileRes(browserLogin: Boolean, hasSavedLogin: Boolean) = when 
 }
 
 @Composable
-private fun StatusTile(
+private fun Shortcut(
     title: String,
+    icon: ImageVector,
     detail: String,
+    height: Dp,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     detailColor: Color = Fw.Ash,
@@ -330,34 +343,32 @@ private fun StatusTile(
     Row(
         modifier
             .fillMaxWidth()
-            .heightIn(min = 44.dp)
+            .heightIn(min = height)
             .fwFocus(interaction, Fw.CardShape, lift = false)
-            .border(1.dp, Fw.Rule, Fw.CardShape)
-            .background(Fw.Ground.copy(alpha = 0.82f), Fw.CardShape)
             .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 10.dp),
+            .padding(start = 16.dp, end = 14.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        Icon(icon, contentDescription = null, tint = Fw.SoftGold, modifier = Modifier.size(21.dp))
+
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(title, style = Fw.Heading.copy(fontSize = 13.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(title, style = Fw.RowTitle, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(detail, style = Fw.Data.copy(color = detailColor), maxLines = 2, overflow = TextOverflow.Ellipsis)
             below?.invoke()
         }
+
         if (badge != null) FwBadge(badge)
-        Icon(
-            Icons.AutoMirrored.Filled.KeyboardArrowRight,
-            contentDescription = null,
-            tint = Fw.Muted,
-            modifier = Modifier.size(16.dp),
-        )
+
+        FwChevron()
     }
 }
 
 @Composable
 private fun BoxScope.BottomCluster(
     launcher: LauncherController,
-    narrow: Boolean,
+    lineWidth: Dp,
+    textWidth: Dp,
     playFocus: FocusRequester,
     gearFocus: FocusRequester,
     addonsFocus: FocusRequester,
@@ -365,52 +376,106 @@ private fun BoxScope.BottomCluster(
     onOpenOvernight: () -> Unit,
     onNeedSignIn: (() -> Unit) -> Unit,
 ) {
-    Column(
-        Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(start = 24.dp, end = 20.dp, bottom = 20.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        VersionLabel(launcher)
-        val launchAnyway = launcher.versionStatus?.isOutdated == true && !launcher.busy && !launcher.filesMissing
-        // The status needs its own row where Play, the options and Auto-start fill the first one.
-        if (narrow || launchAnyway || LocalDensity.current.fontScale > 1.3f) {
-            PlayRow(launcher, playFocus, gearFocus, addonsFocus, onOpenGame, onOpenOvernight, onNeedSignIn)
+    val anywayFocus = remember { FocusRequester() }
+    val launchAnyway = launcher.versionStatus?.isOutdated == true && !launcher.busy && !launcher.filesMissing
+    Column(Modifier.align(Alignment.BottomStart).padding(start = Edge, end = Edge, bottom = Edge)) {
+        StatusLine(launcher, textWidth, Modifier.widthIn(max = lineWidth)) {
+            if (launchAnyway) LaunchAnyway(launcher, Modifier.focusRequester(anywayFocus).focusProperties { down = playFocus }, onNeedSignIn)
+        }
 
-            if (launchAnyway || launcher.busy || launcher.filesMissing) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    if (launchAnyway) LaunchAnywayButton(launcher, onNeedSignIn)
+        PlayRow(
+            launcher = launcher,
+            playFocus = playFocus,
+            gearFocus = gearFocus,
+            addonsFocus = addonsFocus,
+            above = anywayFocus.takeIf { launchAnyway },
+            onOpenGame = onOpenGame,
+            onOpenOvernight = onOpenOvernight,
+            onNeedSignIn = onNeedSignIn,
+        )
+    }
+}
 
-                    PlayStatus(launcher, Modifier.weight(1f, fill = false))
+/**
+ * What the game is up to, in one place for every state: a dot, the text, and [action] at its end. A text of more than two lines
+ * grows upwards, away from Play. [textWidth] is the room beside the shortcuts, which only such a text can reach.
+ */
+@Composable
+private fun StatusLine(launcher: LauncherController, textWidth: Dp, modifier: Modifier = Modifier, action: @Composable () -> Unit) {
+    val version = launcher.versionStatus
+    val busy = launcher.busy
+    val error = launcher.errorMessage.takeIf { !busy }
+    val dot = when {
+        busy -> Fw.Accent
+        error != null -> Fw.Warn
+        launcher.filesMissing -> Fw.Muted
+        version?.isOutdated == true || launcher.canConvertToLaunch -> Fw.Accent
+        version == null || launcher.isCheckingVersion || !launcher.versionChecked -> Fw.Muted
+        else -> Fw.Ok
+    }
+    Box(modifier.heightIn(min = LineHeight), contentAlignment = Alignment.CenterStart) {
+        // The action stays right above Play: higher up it would lie on the shortcuts.
+        Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            // Under the text of a running update is its bar.
+            Row(Modifier.weight(1f, fill = false).widthIn(max = textWidth).heightIn(min = LineHeight).wrapContentHeight().padding(vertical = if (busy) 13.dp else 6.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                // As high as the first line of the text, so it stands beside that one.
+                Box(Modifier.padding(start = 2.dp).height(with(LocalDensity.current) { LineText.lineHeight.toDp() }), contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(7.dp).background(dot, CircleShape))
+                }
+
+                when {
+                    busy -> Text(if (launcher.isUpdating) launcher.updateStatusText else launcher.statusText, style = LineStrong, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                    error != null -> Text(error, style = LineStrong.copy(color = Fw.Warn), maxLines = 6, overflow = TextOverflow.Ellipsis)
+                    launcher.filesMissing -> Column {
+                        Text(stringResource(R.string.fw_game_not_installed), style = LineStrong)
+                        Text(stringResource(R.string.fw_download_the_game_or_find_the_copy), style = LineText)
+                    }
+                    version?.isOutdated == true -> Versions(version.localVersion, version.remoteVersion)
+                    else -> StateAndVersion(launcher)
                 }
             }
-        } else {
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                PlayRow(launcher, playFocus, gearFocus, addonsFocus, onOpenGame, onOpenOvernight, onNeedSignIn)
-                PlayStatus(launcher, Modifier.weight(1f, fill = false))
-            }
+
+            action()
         }
+
+        // LauncherController stores the status line, not a 0..1 fraction.
+        if (busy) FwProgress(null, Modifier.align(Alignment.BottomStart).padding(bottom = 6.dp).width(245.dp))
+    }
+}
+
+private val LineText = Fw.Secondary.copy(lineHeight = 17.sp, fontSize = 12.5.sp, color = Fw.Symbol, shadow = Shadow(Color.Black.copy(alpha = 0.9f), Offset(0f, 2f), 6f))
+private val LineStrong = LineText.copy(fontWeight = FontWeight(680), color = Fw.Bone)
+
+@Composable
+private fun LineRule() = Box(Modifier.size(1.dp, 12.dp).background(Fw.Ash.copy(alpha = 0.5f)))
+
+@Composable
+private fun Versions(installed: String, available: String) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(installed, style = LineText, maxLines = 1)
+        Icon(FwIcons.Arrow, contentDescription = null, tint = Fw.Accent, modifier = Modifier.size(15.dp))
+        Text(available, style = LineStrong, maxLines = 1)
     }
 }
 
 @Composable
-private fun VersionLabel(launcher: LauncherController) {
-    val label = listOfNotNull(
-        launcher.files.product?.displayName ?: launcher.version.displayName,
-        launcher.versionStatus?.localVersion,
-    ).joinToString(" · ")
-    Row(
-        Modifier
-            .height(36.dp)
-            .widthIn(max = 420.dp)
-            .border(1.dp, Color(0xFF2E4351), Fw.Shape)
-            .background(Fw.Ground.copy(alpha = 0.82f), Fw.Shape)
-            .padding(horizontal = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(label, style = Fw.Text.copy(fontSize = 13.sp, fontWeight = FontWeight(500)), maxLines = 1, overflow = TextOverflow.Ellipsis)
+private fun StateAndVersion(launcher: LauncherController) {
+    val version = launcher.versionStatus
+    val state = when {
+        launcher.canConvertToLaunch -> R.string.fw_wow_forever_is_out
+        launcher.isCheckingVersion || !launcher.versionChecked -> R.string.fw_checking_for_game_updates
+        version == null -> R.string.fw_game_version_unknown_offline
+        else -> R.string.fw_game_up_to_date
+    }
+    // The title above already says Forever; any other version of the game is named here.
+    val name = launcher.files.product?.takeIf { it != WowProduct.FOREVER }?.displayName
+    val detail = listOfNotNull(name, version?.localVersion).joinToString(" · ")
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(stringResource(state), style = LineStrong, modifier = Modifier.weight(1f, fill = false))
+        if (detail.isNotEmpty()) {
+            LineRule()
+            Text(detail, style = LineText, maxLines = 1)
+        }
     }
 }
 
@@ -420,6 +485,8 @@ private fun PlayRow(
     playFocus: FocusRequester,
     gearFocus: FocusRequester,
     addonsFocus: FocusRequester,
+    /** What Up from the main button goes to, when something is there. */
+    above: FocusRequester?,
     onOpenGame: () -> Unit,
     onOpenOvernight: () -> Unit,
     onNeedSignIn: (() -> Unit) -> Unit,
@@ -428,36 +495,30 @@ private fun PlayRow(
     val context = LocalContext.current
     val notifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { launcher.launchGame() }
     val play = { if (GameSessionService.claimNotificationPrompt(context)) notifications.launch(android.Manifest.permission.POST_NOTIFICATIONS) else launcher.launchGame() }
-    val (label, enabled, onClick) = when {
-        launcher.busy -> Triple(stringResource(R.string.fw_working), false, {})
-        launcher.filesMissing -> Triple(stringResource(R.string.fw_install), true, onOpenGame)
-        version?.isOutdated == true -> Triple(stringResource(R.string.fw_update), true, { launcher.performUpdate() })
-        else -> Triple(stringResource(R.string.fw_play), launcher.canPlay, { signInFirst(launcher, context, onNeedSignIn, play) })
+    val focus = Modifier.focusRequester(playFocus).focusProperties {
+        right = if (launcher.filesMissing) addonsFocus else gearFocus
+        above?.let { up = it }
     }
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        PlayButton(
-            label,
-            enabled,
-            onClick,
-            Modifier
-                .focusRequester(playFocus)
-                .focusProperties { right = if (launcher.filesMissing) addonsFocus else gearFocus },
-        )
+    Row(horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically) {
+        when {
+            launcher.busy -> PlayButton(stringResource(R.string.fw_working), null, false, {}, focus)
+            launcher.filesMissing -> PlayButton(stringResource(R.string.fw_install), FwIcons.Download, true, onOpenGame, focus)
+            version?.isOutdated == true -> PlayButton(stringResource(R.string.fw_update), FwIcons.Download, true, launcher::performUpdate, focus)
+            else -> PlayButton(stringResource(R.string.fw_play), FwIcons.Play, launcher.canPlay, { signInFirst(launcher, context, onNeedSignIn, play) }, focus)
+        }
+
         if (!launcher.filesMissing) {
             GearButton(gearFocus, playFocus, onOpenGame, onOpenOvernight)
 
             // Weighted, so a long label gives way before Play and the options do.
-            AutoStartCheckbox(
-                stringResource(R.string.fw_auto_start),
-                Modifier.weight(1f, fill = false).height(52.dp),
-            )
+            AutoStartCheckbox(stringResource(R.string.fw_auto_start), Modifier.weight(1f, fill = false).height(PlayHeight), onArt = true)
         }
     }
 }
 
 /** Also in the game's Quick Menu. It only saves the choice: ticking it never starts the game right away. */
 @Composable
-internal fun AutoStartCheckbox(label: String, modifier: Modifier = Modifier, maxLines: Int = 1) {
+internal fun AutoStartCheckbox(label: String, modifier: Modifier = Modifier, maxLines: Int = 1, onArt: Boolean = false) {
     val context = LocalContext.current
     var on by remember { mutableStateOf(WoWLauncherState.startsOnOpen(context)) }
     FwCheckbox(
@@ -469,18 +530,32 @@ internal fun AutoStartCheckbox(label: String, modifier: Modifier = Modifier, max
         },
         modifier = modifier,
         maxLines = maxLines,
+        onArt = onArt,
     )
 }
 
 @Composable
-private fun LaunchAnywayButton(launcher: LauncherController, onNeedSignIn: (() -> Unit) -> Unit) {
+private fun LaunchAnyway(launcher: LauncherController, focus: Modifier, onNeedSignIn: (() -> Unit) -> Unit) {
     val context = LocalContext.current
-    FwButton(
-        stringResource(R.string.fw_launch_anyway),
-        { signInFirst(launcher, context, onNeedSignIn, launcher::launchGame) },
-        modifier = Modifier.height(52.dp),
-        kind = FwButtonKind.Ghost,
-    )
+    val interaction = remember { MutableInteractionSource() }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        LineRule()
+
+        Row(
+            focus
+                .height(LineHeight)
+                .widthIn(min = 48.dp)
+                .clickable(interactionSource = interaction, indication = null, role = Role.Button) { signInFirst(launcher, context, onNeedSignIn, launcher::launchGame) }
+                .padding(horizontal = 6.dp, vertical = 9.dp)
+                .fwFocus(interaction, Fw.ButtonShape, lift = false)
+                .padding(horizontal = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Text(stringResource(R.string.fw_launch_anyway), style = LineStrong.copy(color = Fw.Link), maxLines = 1)
+            Icon(FwIcons.Next, contentDescription = null, tint = Fw.Link, modifier = Modifier.size(17.dp))
+        }
+    }
 }
 
 /** Whether Play first asks how to sign in. */
@@ -492,80 +567,41 @@ private fun signInFirst(launcher: LauncherController, context: Context, onNeedSi
 
 @Composable
 private fun SignInPickDialog(onPick: (Boolean) -> Unit, onDismiss: () -> Unit) {
-    val close = remember { MutableInteractionSource() }
-    val scrim = remember { MutableInteractionSource() }
-    val panel = remember { MutableInteractionSource() }
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Box(
-            Modifier
-                .fillMaxSize()
-                .background(Fw.Dim)
-                .clickable(interactionSource = scrim, indication = null, onClick = onDismiss)
-                .focusProperties { canFocus = false },
-            contentAlignment = Alignment.Center,
-        ) {
-            Column(
-                Modifier
-                    // The cap goes first: after fillMaxWidth the width is fixed and a later widthIn has no effect.
-                    .widthIn(max = 400.dp)
-                    .fillMaxWidth()
-                    .clickable(interactionSource = panel, indication = null) {}
-                    .focusProperties { canFocus = false }
-                    .background(Fw.Dialog, Fw.SheetShape)
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        stringResource(R.string.fw_sign_in_with),
-                        style = Fw.Title.copy(fontSize = 17.sp, lineHeight = 22.sp),
-                        modifier = Modifier.weight(1f),
-                    )
-                    Icon(
-                        Icons.Filled.Close,
-                        contentDescription = stringResource(R.string.fw_close),
-                        tint = Fw.Bone,
-                        modifier = Modifier
-                            .size(44.dp)
-                            .fwFocus(close, Fw.Shape, lift = false)
-                            .clickable(interactionSource = close, indication = null, role = Role.Button, onClick = onDismiss)
-                            .padding(10.dp),
-                    )
-                }
-                SignInMethodPicker(selected = true, onPick = onPick)
-                Text(stringResource(R.string.fw_sign_in_change_in_account), style = Fw.Secondary)
-            }
-        }
+    FwDialog(
+        title = stringResource(R.string.fw_sign_in_with),
+        message = null,
+        confirm = null,
+        onConfirm = {},
+        onDismiss = onDismiss,
+        dismiss = stringResource(R.string.fw_close),
+        wide = true,
+    ) {
+        SignInMethodPicker(selected = true, onPick = onPick)
+
+        Text(stringResource(R.string.fw_sign_in_change_in_account), style = Fw.Secondary)
     }
 }
 
+/** The one main action, as wide in every state. */
 @Composable
-private fun PlayButton(label: String, enabled: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun PlayButton(label: String, icon: ImageVector?, enabled: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val interaction = remember { MutableInteractionSource() }
-    val activate = if (enabled) {
-        Modifier.clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick)
-    } else {
-        Modifier.focusable(interactionSource = interaction)
-    }
-    Box(
+    val ink = if (enabled) Fw.OnAction else Fw.Disabled
+    Row(
         modifier
-            .height(52.dp)
-            .widthIn(min = 184.dp)
-            .fwFocus(interaction, Fw.Shape, lift = false)
-            .background(if (enabled) Fw.Action else Fw.Raised, Fw.Shape)
-            .then(activate)
-            .padding(horizontal = 18.dp),
-        contentAlignment = Alignment.Center,
+            .size(184.dp, PlayHeight)
+            .fwFocus(interaction, Fw.ButtonShape, lift = false)
+            .background(if (enabled) Fw.Action else Fw.Raised, Fw.ButtonShape)
+            .border(1.dp, if (enabled) Fw.ActionLine else Fw.Line, Fw.ButtonShape)
+            // Not disabled for Compose, which would take the focus of a controller away while the game updates.
+            .clickable(interactionSource = interaction, indication = null, role = Role.Button) { if (enabled) onClick() }
+            .semantics { if (!enabled) disabled() }
+            .padding(horizontal = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(7.dp, Alignment.CenterHorizontally),
     ) {
-        Text(
-            label,
-            style = Fw.Heading.copy(
-                fontSize = 17.sp,
-                fontWeight = FontWeight(700),
-                color = if (enabled) Fw.OnAction else Fw.Disabled,
-            ),
-            maxLines = 1,
-        )
+        icon?.let { Icon(it, contentDescription = null, tint = ink, modifier = Modifier.size(24.dp)) }
+        ShrinkText(label, Fw.Heading.copy(fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight(750), color = ink), Modifier.weight(1f, fill = false))
     }
 }
 
@@ -581,73 +617,48 @@ private fun GearButton(
     Box {
         Box(
             Modifier
-                .size(52.dp)
+                .size(PlayHeight)
                 .focusRequester(gearFocus)
                 .focusProperties { left = playFocus }
-                .fwFocus(interaction, Fw.Shape, lift = false)
-                .background(Color(0xFF243744), Fw.Shape)
+                .fwFocus(interaction, Fw.ButtonShape, lift = false)
+                .background(Fw.Stone2, Fw.ButtonShape)
+                .border(1.dp, Fw.Control, Fw.ButtonShape)
                 .clickable(interactionSource = interaction, indication = null, role = Role.Button) { open = true },
             contentAlignment = Alignment.Center,
         ) {
             Icon(
-                Icons.Filled.Settings,
+                FwIcons.Settings,
                 contentDescription = stringResource(R.string.fw_game_options),
-                tint = Color(0xFFE6DCCB),
-                modifier = Modifier.size(20.dp),
+                tint = Fw.Bone,
+                modifier = Modifier.size(22.dp),
             )
         }
         HomeMenu(open, { open = false }) {
-            GearItem(stringResource(R.string.fw_install_or_repair), Icons.Filled.Refresh) {
+            GearItem(stringResource(R.string.fw_install_or_repair), FwIcons.Wrench) {
                 open = false
                 onOpenGame()
             }
-            GearItem(stringResource(R.string.fw_find_an_existing_copy), Icons.Filled.Search) {
+            GearItem(stringResource(R.string.fw_find_an_existing_copy), FwIcons.Search) {
                 open = false
                 onOpenGame()
             }
-            GearItem(stringResource(R.string.fw_download_all_game_data), Icons.Filled.Download) {
+            GearItem(stringResource(R.string.fw_download_all_game_data), FwIcons.Download) {
                 open = false
                 onOpenGame()
             }
-            GearItem(stringResource(R.string.fw_overnight_mode), Icons.Filled.DarkMode) {
+            GearItem(stringResource(R.string.fw_overnight_mode), FwIcons.Night) {
                 open = false
                 onOpenOvernight()
             }
-            GearItem(stringResource(R.string.fw_game_files), Icons.Filled.Folder) {
+            GearItem(stringResource(R.string.fw_game_files), FwIcons.Files) {
                 open = false
                 onOpenGame()
             }
             HorizontalDivider(color = Fw.Rule)
-            GearItem(stringResource(R.string.fw_clear_game_data), Icons.Filled.Delete, danger = true) {
+            GearItem(stringResource(R.string.fw_clear_game_data), FwIcons.Delete, danger = true) {
                 open = false
                 onOpenGame()
             }
-        }
-    }
-}
-
-@Composable
-private fun PlayStatus(launcher: LauncherController, modifier: Modifier = Modifier) {
-    val version = launcher.versionStatus
-    if (!launcher.busy && !launcher.filesMissing && version?.isOutdated != true) return
-    Column(
-        modifier
-            .widthIn(max = 360.dp)
-            .background(Fw.Ground.copy(alpha = 0.82f), Fw.Shape)
-            .padding(horizontal = 10.dp, vertical = 6.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        when {
-            launcher.busy -> {
-                Text(if (launcher.isUpdating) launcher.updateStatusText else launcher.statusText, style = Fw.Text)
-                // LauncherController stores the status line, not a 0..1 fraction.
-                FwProgress(null)
-            }
-            launcher.filesMissing -> Text(stringResource(R.string.fw_download_the_game_or_find_the_copy), style = Fw.Secondary)
-            version?.isOutdated == true -> Text(
-                stringResource(if (rememberControllerConnected()) R.string.fw_live_servers_need_1_s_press_a else R.string.fw_live_servers_need_1_s_tap_to_update, version.remoteVersion),
-                style = Fw.Secondary.copy(color = Fw.Warn),
-            )
         }
     }
 }
@@ -660,8 +671,8 @@ private fun BoxScope.CornerHint() {
         style = Fw.Data,
         modifier = Modifier
             .align(Alignment.BottomEnd)
-            .padding(end = 20.dp, bottom = 16.dp)
-            .background(Fw.Ground.copy(alpha = 0.82f), Fw.Shape)
+            .padding(end = Edge, bottom = 16.dp)
+            .background(Fw.Scrim, Fw.Shape)
             .padding(horizontal = 8.dp, vertical = 4.dp),
     )
 }
@@ -685,10 +696,10 @@ private fun GearItem(label: String, icon: ImageVector, danger: Boolean = false, 
     val interaction = remember { MutableInteractionSource() }
     val color = if (danger) Fw.Danger else Fw.Bone
     DropdownMenuItem(
-        text = { Text(label, style = Fw.Text.copy(color = color), maxLines = 1) },
+        text = { Text(label, style = Fw.RowTitle.copy(color = color), maxLines = 1) },
         onClick = onClick,
-        modifier = Modifier.heightIn(min = 44.dp).fwFocus(interaction, Fw.Shape, lift = false),
-        leadingIcon = { Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(18.dp)) },
+        modifier = Modifier.heightIn(min = 48.dp).fwFocus(interaction, Fw.Shape, lift = false),
+        leadingIcon = { Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(20.dp)) },
         colors = menuColors(color),
         interactionSource = interaction,
     )

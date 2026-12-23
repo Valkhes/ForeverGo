@@ -106,8 +106,6 @@ class AutoStartCheckboxTest {
             focus = LocalFocusManager.current
             ForeverGoTheme { HomeScreen(launcher, 0, 0, {}, {}, {}, {}) }
         }
-        // Coming in always lands on Play first.
-        gear.requestFocus()
         play.assertIsFocused()
         rule.runOnIdle { focus.moveFocus(FocusDirection.Right) }
         gear.assertIsFocused()
@@ -129,14 +127,54 @@ class AutoStartCheckboxTest {
         val launcher = launcherWithGame()
         launcher.put("versionStatus", VersionCheckResult("1.60.1.1", "1.60.1.2", isOutdated = true))
         showHome(launcher)
-        val play = rule.onNode(hasText("Обновить") and hasClickAction()).getUnclippedBoundsInRoot()
+        val update = rule.onNode(hasText("Обновить") and hasClickAction()).getUnclippedBoundsInRoot()
         val options = rule.onNodeWithContentDescription(context.getString(app.gamenative.R.string.fw_game_options)).getUnclippedBoundsInRoot()
         val box = rule.onNodeWithText("Автозапуск").getUnclippedBoundsInRoot()
-        val anyway = rule.onNodeWithText("Всё равно запустить").getUnclippedBoundsInRoot()
-        assertTrue(play.width >= 184.dp)
+        val anyway = rule.onNode(hasText("Всё равно запустить") and hasClickAction()).getUnclippedBoundsInRoot()
+        assertTrue(update.width >= 184.dp)
         assertEquals(52f, options.width.value, 0.5f)
         assertTrue(box.left >= options.right && box.right <= 504.dp)
-        assertTrue(anyway.top >= play.bottom)
+        assertTrue(anyway.bottom <= update.top && anyway.right <= 504.dp)
+    }
+
+    private val outdated = VersionCheckResult("1.60.1.1", "1.60.1.2", isOutdated = true)
+    private fun button(label: String) = rule.onNode(hasText(label) and hasClickAction())
+
+    /** Every state of the game keeps the button row where it is, and the options with it. */
+    @Test
+    fun nothingMovesBetweenTheStatesOfTheGame() {
+        val launcher = launcherWithGame()
+        showHome(launcher)
+        val ready = play.getUnclippedBoundsInRoot() to gear.getUnclippedBoundsInRoot()
+        fun check(label: String) = assertEquals(label, ready, button(label).getUnclippedBoundsInRoot() to gear.getUnclippedBoundsInRoot())
+
+        launcher.put("versionStatus", outdated)
+        check("Update")
+        launcher.put("errorMessage", "Update failed: ${"no connection to the server ".repeat(8)}")
+        check("Update")
+        rule.onNodeWithText("Launch anyway").assertExists()
+        launcher.put("updateStatusText", "Updating game files 42%")
+        launcher.put("isUpdating", true)
+        check("Working…")
+        rule.onNodeWithText("Updating game files 42%").assertExists()
+        rule.onNodeWithText("Launch anyway").assertDoesNotExist()
+    }
+
+    @Test
+    fun aControllerReachesLaunchAnywayAboveUpdate() {
+        val launcher = launcherWithGame()
+        launcher.put("versionStatus", outdated)
+        lateinit var focus: FocusManager
+        rule.setContent {
+            focus = LocalFocusManager.current
+            ForeverGoTheme { HomeScreen(launcher, 0, 0, {}, {}, {}, {}) }
+        }
+        val anyway = button("Launch anyway").assertHeightIsAtLeast(48.dp).assertWidthIsAtLeast(48.dp)
+        button("Update").assertIsFocused()
+        rule.runOnIdle { focus.moveFocus(FocusDirection.Up) }
+        anyway.assertIsFocused()
+        rule.runOnIdle { focus.moveFocus(FocusDirection.Down) }
+        button("Update").assertIsFocused()
     }
 
     @Test

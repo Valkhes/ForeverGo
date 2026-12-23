@@ -2,6 +2,16 @@ package app.gamenative.wow.ui
 
 import java.io.File
 import kotlinx.coroutines.launch
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.Modifier
@@ -13,11 +23,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.foundation.border
 import androidx.compose.runtime.Composable
-import androidx.compose.material.icons.Icons
 import androidx.compose.runtime.produceState
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.ui.res.stringResource
@@ -27,13 +34,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.height
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -41,72 +45,76 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 
 import app.gamenative.R
 import app.gamenative.wow.ui.theme.Fw
 import app.gamenative.wow.product.WowProduct
-import app.gamenative.wow.ui.components.FwRow
 import app.gamenative.wow.ui.components.Links
 import app.gamenative.wow.product.GameAccounts
 import app.gamenative.wow.ui.components.FwChip
 import app.gamenative.wow.ui.components.FwButton
 import app.gamenative.wow.ui.components.FwDialog
-import app.gamenative.wow.ui.components.FwLink
 import app.gamenative.wow.ui.components.FwTopBar
 import app.gamenative.wow.ui.components.FwButtonKind
 import app.gamenative.wow.ui.components.FwSettingRow
 import app.gamenative.ui.screen.wow.auth.BattleNetBrowserLogin
+import app.gamenative.wow.ui.components.FwField
+import app.gamenative.wow.ui.components.FwGroup
+import app.gamenative.wow.ui.components.FwIcons
+import app.gamenative.wow.ui.components.FwNavRow
+import app.gamenative.wow.ui.components.FwChevron
+import app.gamenative.wow.ui.components.FwPickCard
+import app.gamenative.wow.ui.components.fwCard
+import app.gamenative.wow.ui.components.keepFocus
 
+/** A page of its own under a bar. Without [onBack] it is one of the rail's. */
 @Composable
 internal fun FwPage(title: String, onBack: (() -> Unit)?, content: @Composable () -> Unit) {
-    Column(Modifier.fillMaxSize()) {
-        if (onBack != null) {
-            FwTopBar(title, onBack)
-        } else {
-            Box(Modifier.fillMaxWidth().height(52.dp), contentAlignment = Alignment.CenterStart) {
-                Text(
-                    title,
-                    style = Fw.Title.copy(fontSize = 18.sp),
-                    modifier = Modifier.padding(start = 20.dp),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            Box(Modifier.fillMaxWidth().height(1.dp).background(Fw.Rule))
-        }
+    val group = remember { FocusRequester() }
+    Column(Modifier.fillMaxSize().imePadding()) {
+        FwTopBar(title, onBack)
+
         Column(
             Modifier
                 .weight(1f)
+                // The cap goes first: after fillMaxWidth the width is fixed and a later widthIn has no effect.
+                .widthIn(max = 802.dp)
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 16.dp)
-                .widthIn(max = 760.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+                .padding(horizontal = 21.dp, vertical = 12.dp)
+                .keepFocus(group),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) { content() }
     }
 }
 
 @Composable
 fun AccountScreen(launcher: LauncherController, onBack: () -> Unit, onEditLogin: () -> Unit) {
+    val context = LocalContext.current
+    var browser by remember { mutableStateOf(BattleNetBrowserLogin.enabled(context)) }
+    val pick = { on: Boolean ->
+        BattleNetBrowserLogin.setEnabled(context, on)
+        browser = on
+    }
     FwPage(stringResource(R.string.fw_account), onBack = null) {
         BoxWithConstraints(Modifier.fillMaxWidth()) {
-            if (maxWidth < 600.dp) {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    LoginCard(launcher, onEditLogin)
-                    AccountCard(stringResource(R.string.fw_game_account)) { GameAccountSection(launcher) }
-                    AccountCard(stringResource(R.string.fw_sign_in_method)) { BrowserLoginSection(launcher) }
-                    AccountHelpCard()
+            if (maxWidth < 560.dp) {
+                Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                    LoginSection(launcher, onEditLogin)
+                    SignInSection(launcher, browser, pick)
+                    GameAccountSection(launcher)
+                    AccountHelp(browser)
                 }
             } else {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top) {
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        LoginCard(launcher, onEditLogin)
-                        AccountCard(stringResource(R.string.fw_game_account)) { GameAccountSection(launcher) }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                        LoginSection(launcher, onEditLogin)
+                        GameAccountSection(launcher)
                     }
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        AccountCard(stringResource(R.string.fw_sign_in_method)) { BrowserLoginSection(launcher) }
-                        AccountHelpCard()
+
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                        SignInSection(launcher, browser, pick)
+                        AccountHelp(browser)
                     }
                 }
             }
@@ -115,122 +123,81 @@ fun AccountScreen(launcher: LauncherController, onBack: () -> Unit, onEditLogin:
 }
 
 @Composable
-private fun AccountCard(title: String? = null, content: @Composable () -> Unit) {
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .background(Fw.Stone, Fw.CardShape)
-            .border(1.dp, Fw.Rule, Fw.CardShape)
-            .padding(horizontal = 14.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        if (title != null) Text(title, style = Fw.Heading)
+private fun Section(title: String, content: @Composable () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        SettingsHeading(title)
         content()
     }
 }
 
+/** For what ends in a button, whose 48 dp target already leaves room below it. */
 @Composable
-private fun LoginCard(launcher: LauncherController, onEditLogin: () -> Unit) {
-    AccountCard(stringResource(R.string.fw_battle_net_login)) {
+private fun SectionCard(content: @Composable () -> Unit) {
+    Column(Modifier.fillMaxWidth().fwCard().padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) { content() }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun LoginSection(launcher: LauncherController, onEditLogin: () -> Unit) = Section(stringResource(R.string.fw_battle_net_login)) {
+    SectionCard {
         if (launcher.hasSavedLogin) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Icon(Icons.Filled.Check, contentDescription = null, tint = Fw.Ok, modifier = Modifier.size(18.dp))
-                Text(stringResource(R.string.fw_saved), style = Fw.Text.copy(color = Fw.Ok))
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Icon(FwIcons.Checked, contentDescription = null, tint = Fw.Ok, modifier = Modifier.size(19.dp))
+                Text(stringResource(R.string.fw_login_saved_on_this_device), style = Fw.RowTitle)
             }
         }
-        Text(
+
+        Text(stringResource(if (launcher.hasSavedLogin) R.string.fw_your_email_and_password_are_saved_on else R.string.fw_no_login_saved_save_one_to_skip), style = Fw.Data)
+
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (launcher.hasSavedLogin) {
-                stringResource(R.string.fw_your_email_and_password_are_saved_on)
+                FwButton(stringResource(R.string.fw_change_login), onEditLogin, kind = FwButtonKind.Ghost, small = true)
+
+                FwButton(stringResource(R.string.fw_forget_login), launcher::forgetLogin, kind = FwButtonKind.Danger, small = true)
             } else {
-                stringResource(R.string.fw_no_login_saved_save_one_to_skip)
-            },
-            style = Fw.Text,
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            if (launcher.hasSavedLogin) {
-                FwButton(stringResource(R.string.fw_change_login), onEditLogin, kind = FwButtonKind.Ghost)
-                FwButton(stringResource(R.string.fw_forget_login), launcher::forgetLogin, kind = FwButtonKind.Danger)
-            } else {
-                FwButton(stringResource(R.string.fw_save_login), onEditLogin)
+                FwButton(stringResource(R.string.fw_save_login), onEditLogin, small = true)
             }
         }
     }
 }
 
 @Composable
-private fun AccountHelpCard() {
+private fun SignInSection(launcher: LauncherController, browser: Boolean, onPick: (Boolean) -> Unit) = Section(stringResource(R.string.fw_sign_in_method)) {
+    if (launcher.files.product != WowProduct.FOREVER) Text(stringResource(R.string.fw_browser_login_forever_only), style = Fw.Data.copy(color = Fw.Warn))
+
+    SignInMethodPicker(browser, onPick)
+}
+
+/** Everything around signing in that isn't a choice, in one card. */
+@Composable
+private fun AccountHelp(browser: Boolean) {
+    var which by remember { mutableStateOf(false) }
     var blocked by rememberSaveable { mutableStateOf(false) }
     var how by rememberSaveable { mutableStateOf(false) }
-    AccountCard {
-        ExpandRow(stringResource(R.string.fw_can_t_log_in), blocked) { blocked = !blocked }
-        if (blocked) BlockedLoginSection()
-        ExpandRow(stringResource(R.string.fw_how_it_works), how) { how = !how }
-        if (how) Text(stringResource(R.string.fw_when_you_press_play_the_app_hands), style = Fw.Secondary)
-    }
-}
+    var signedOut by remember { mutableStateOf(false) }
+    FwGroup {
+        FwNavRow(stringResource(R.string.fw_sign_in_which), { which = true }, icon = FwIcons.Help)
 
-@Composable
-private fun ExpandRow(title: String, open: Boolean, onClick: () -> Unit) {
-    FwSettingRow(title = title, onClick = onClick) {
-        Icon(
-            Icons.AutoMirrored.Filled.KeyboardArrowRight,
-            contentDescription = null,
-            tint = Fw.Ash,
-            modifier = Modifier.graphicsLayer { rotationZ = if (open) 90f else 0f },
-        )
-    }
-}
+        // The page's cookies keep the last account signed in; signing out lets another account sign in next time.
+        if (browser) {
+            FwSettingRow(
+                title = stringResource(R.string.fw_browser_login_sign_out),
+                subtitle = if (signedOut) stringResource(R.string.fw_browser_login_signed_out) else null,
+                icon = FwIcons.Exit,
+                onClick = {
+                    BattleNetBrowserLogin.signOut()
+                    signedOut = true
+                },
+            )
+        }
 
-/**
- * Account, Can't log in: Blizzard locks direct game logins from a network the account hasn't used (BLZ51914400,
- * after any CAPTCHA), and one sign-in on the web lifts it. BLZ51914500 is a password that didn't match.
- */
-/**
- * How the game signs in: the saved email and password (the game's own login form), or Battle.net's sign-in page, which
- * gets the game a launcher session like the Battle.net app does. Battle.net rejects the password login on devices it
- * hasn't confirmed (BLZ51914400, upstream #57). The default; the first Play asks if the player hasn't picked one.
- */
-@Composable
-internal fun SignInMethodPicker(selected: Boolean, onPick: (Boolean) -> Unit) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Top) {
-        SignInCard(
-            stringResource(R.string.fw_sign_in_battlenet),
-            stringResource(R.string.fw_sign_in_recommended),
-            selected,
-            Modifier.weight(1f),
-        ) { onPick(true) }
-        SignInCard(
-            stringResource(R.string.fw_sign_in_game),
-            stringResource(R.string.fw_sign_in_email),
-            !selected,
-            Modifier.weight(1f),
-        ) { onPick(false) }
-    }
-}
+        ExpandRow(stringResource(R.string.fw_can_t_log_in), FwIcons.Lock, blocked, { blocked = !blocked }) { BlockedLogin() }
 
-@Composable
-private fun SignInCard(title: String, detail: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    FwRow(selected = selected, onClick = onClick, modifier = modifier) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(title, style = Fw.Heading, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Text(detail, style = Fw.Secondary, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        ExpandRow(stringResource(R.string.fw_how_it_works), FwIcons.AppInfo, how, { how = !how }) {
+            Text(stringResource(R.string.fw_when_you_press_play_the_app_hands), style = Fw.Data)
         }
     }
-}
 
-@Composable
-private fun BrowserLoginSection(launcher: LauncherController) {
-    val context = LocalContext.current
-    var browser by remember { mutableStateOf(BattleNetBrowserLogin.enabled(context)) }
-    var which by remember { mutableStateOf(false) }
-    if (launcher.files.product != app.gamenative.wow.product.WowProduct.FOREVER) {
-        Text(stringResource(R.string.fw_browser_login_forever_only), style = Fw.Secondary.copy(color = Fw.Warn))
-    }
-    SignInMethodPicker(browser) {
-        BattleNetBrowserLogin.setEnabled(context, it)
-        browser = it
-    }
-    FwLink(stringResource(R.string.fw_sign_in_which), onClick = { which = true })
     if (which) {
         FwDialog(
             title = stringResource(R.string.fw_sign_in_which),
@@ -240,26 +207,67 @@ private fun BrowserLoginSection(launcher: LauncherController) {
             onDismiss = { which = false },
             dismiss = null,
         ) {
-            Text(stringResource(R.string.fw_sign_in_which_game), style = Fw.Secondary)
+            Text(stringResource(R.string.fw_sign_in_which_game), style = Fw.Secondary.copy(lineHeight = 19.sp))
         }
-    }
-    // The page's cookies keep the last account signed in; signing out lets another account sign in next time.
-    if (browser) {
-        var signedOut by remember { mutableStateOf(false) }
-        FwButton(stringResource(R.string.fw_browser_login_sign_out), {
-            BattleNetBrowserLogin.signOut()
-            signedOut = true
-        }, kind = FwButtonKind.Ghost)
-        if (signedOut) Text(stringResource(R.string.fw_browser_login_signed_out), style = Fw.Secondary)
     }
 }
 
 @Composable
-private fun BlockedLoginSection() {
+private fun ExpandRow(title: String, icon: ImageVector, open: Boolean, onClick: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+    Column {
+        FwSettingRow(title = title, icon = icon, onClick = onClick) {
+            Box(Modifier.graphicsLayer { rotationZ = if (open) 90f else 0f }) { FwChevron() }
+        }
+
+        if (open) Column(Modifier.padding(start = 46.dp, end = 14.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp), content = content)
+    }
+}
+
+/**
+ * How the game signs in: the saved email and password (the game's own login form), or Battle.net's sign-in page, which
+ * gets the game a launcher session like the Battle.net app does. Battle.net rejects the password login on devices it
+ * hasn't confirmed (BLZ51914400, upstream #57). The default; the first Play asks if the player hasn't picked one.
+ */
+@Composable
+internal fun SignInMethodPicker(selected: Boolean, onPick: (Boolean) -> Unit) {
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val tight = maxWidth < 352.dp
+        Row(Modifier.height(IntrinsicSize.Min).selectableGroup(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            FwPickCard(
+                title = stringResource(R.string.fw_sign_in_battlenet),
+                selected = selected,
+                onClick = { onPick(true) },
+                modifier = Modifier.weight(1f).fillMaxHeight(),
+                icon = FwIcons.Language,
+                line = stringResource(R.string.fw_sign_in_recommended),
+                tall = true,
+                tight = tight,
+            )
+
+            FwPickCard(
+                title = stringResource(R.string.fw_sign_in_game),
+                selected = !selected,
+                onClick = { onPick(false) },
+                modifier = Modifier.weight(1f).fillMaxHeight(),
+                icon = FwIcons.Keyboard,
+                line = stringResource(R.string.fw_sign_in_email),
+                tall = true,
+                tight = tight,
+            )
+        }
+    }
+}
+
+/**
+ * Account, Can't log in: Blizzard locks direct game logins from a network the account hasn't used (BLZ51914400,
+ * after any CAPTCHA), and one sign-in on the web lifts it. BLZ51914500 is a password that didn't match.
+ */
+@Composable
+private fun BlockedLogin() {
     val context = LocalContext.current
     var open by remember { mutableStateOf(false) }
-    Text(stringResource(R.string.fw_login_blocked_hint), style = Fw.Secondary)
-    FwButton(stringResource(R.string.fw_fix_a_blocked_login), { open = true }, kind = FwButtonKind.Ghost)
+    Text(stringResource(R.string.fw_login_blocked_hint), style = Fw.Data)
+    FwButton(stringResource(R.string.fw_fix_a_blocked_login), { open = true }, kind = FwButtonKind.Ghost, small = true)
     if (open) {
         FwDialog(
             title = stringResource(R.string.fw_blocked_login),
@@ -277,12 +285,13 @@ private fun BlockedLoginSection() {
                 stringResource(R.string.fw_login_blocked_step_two),
                 stringResource(R.string.fw_login_blocked_step_three),
                 stringResource(R.string.fw_login_blocked_step_four),
-            ).forEach { Text(it, style = Fw.Text) }
+            ).forEach { Text(it, style = Fw.Secondary.copy(lineHeight = 19.sp)) }
         }
     }
 }
 
 /** Account, Game account: which WoW account to play when the Battle.net login has several. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun GameAccountSection(launcher: LauncherController) {
     val context = LocalContext.current
@@ -303,27 +312,36 @@ private fun GameAccountSection(launcher: LauncherController) {
             }
         }
     }
-    Text(stringResource(R.string.fw_game_account_explanation), style = Fw.Secondary)
-    Text(stringResource(R.string.fw_game_account_type_it), style = Fw.Secondary)
-    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        FwChip(stringResource(R.string.fw_the_game_s_choice), current == null, { pick(null) })
-        GameAccounts.suggestions(known, current).forEach { name ->
-            FwChip(name, current.equals(name, ignoreCase = true), { pick(name) })
+    Section(stringResource(R.string.fw_game_account)) {
+        SectionCard {
+            // Wraps, so the chosen account is always in sight.
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FwChip(stringResource(R.string.fw_the_game_s_choice), current == null, { pick(null) })
+
+                GameAccounts.suggestions(known, current).forEach { name -> FwChip(name, current.equals(name, ignoreCase = true), { pick(name) }) }
+            }
+
+            Text(stringResource(R.string.fw_game_account_explanation), style = Fw.Data)
+
+            Text(stringResource(R.string.fw_game_account_type_it), style = Fw.Data)
+
+            val name = GameAccounts.clean(typed)
+            val use = {
+                pick(name)
+                typed = ""
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                FwField(
+                    value = typed,
+                    onValueChange = { typed = it },
+                    placeholder = stringResource(R.string.fw_account_name),
+                    modifier = Modifier.weight(1f),
+                    keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Done),
+                    drawn = 36.dp,
+                )
+
+                FwButton(stringResource(R.string.fw_use), use, kind = FwButtonKind.Ghost, enabled = name != null, small = true)
+            }
         }
-    }
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-        OutlinedTextField(
-            typed,
-            { typed = it },
-            Modifier.weight(1f),
-            singleLine = true,
-            label = { Text(stringResource(R.string.fw_account_name)) },
-            textStyle = Fw.Text,
-        )
-        val name = GameAccounts.clean(typed)
-        FwButton(stringResource(R.string.fw_use), {
-            pick(name)
-            typed = ""
-        }, enabled = name != null)
     }
 }
