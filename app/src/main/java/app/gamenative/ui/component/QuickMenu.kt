@@ -32,6 +32,9 @@ import app.gamenative.events.AndroidEvent
 import app.gamenative.PluviaApp
 import androidx.compose.runtime.DisposableEffect
 import android.view.KeyEvent
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -52,10 +55,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInputModeManager
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.min
 import app.gamenative.BuildConfig
 import app.gamenative.R
 import app.gamenative.ui.data.PerformanceHudConfig
@@ -79,6 +83,9 @@ import kotlinx.coroutines.withContext
 import timber.log.Timber
 
 private val PanelColor = Color(0xFF0F1B24)
+
+/** What the main page takes with frame generation, as drawn. */
+private val FullHeight = 383.dp
 
 object QuickMenuAction {
     const val KEYBOARD = 1
@@ -131,6 +138,8 @@ internal class QuickMenuNav(
     val open: (QuickMenuPage) -> Unit,
     val back: () -> Unit,
     val close: () -> Unit,
+    /** The screen is too short for the full height of every part. */
+    val short: Boolean = false,
 ) {
     val first get() = if (cameFrom == null) Modifier.focusRequester(control) else Modifier
 
@@ -213,6 +222,7 @@ fun QuickMenu(
         },
         back = goBack,
         close = onDismiss,
+        short = with(LocalDensity.current) { (LocalWindowInfo.current.containerSize.height - WindowInsets.statusBars.getTop(this)).toDp() } < FullHeight,
     )
 
     val generating = lsfg.isAvailable && lsfg.multiplier >= 2
@@ -284,14 +294,15 @@ fun QuickMenu(
             ),
             modifier = Modifier.align(Alignment.CenterEnd),
         ) {
-            val panelWidth = min(356.dp, adaptivePanelWidth(400.dp))
+            // Off, 30, 40 and 60 fit the drawn width; each choice more on a faster screen needs its own 48 dp.
+            val choices = fpsLimitChoices(performance.fpsLimiterMax).size
+            val panelWidth = adaptivePanelWidth(if (choices > 4) 440.dp else if (choices > 3) 400.dp else 373.dp)
 
             Surface(
                 modifier = Modifier.fillMaxHeight(),
                 shape = RectangleShape,
                 color = PanelColor,
                 tonalElevation = 0.dp,
-                shadowElevation = 24.dp,
             ) {
                 Box(
                     modifier = Modifier

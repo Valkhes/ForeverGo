@@ -3,10 +3,8 @@ package app.gamenative.wow.ui
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
-import androidx.compose.foundation.background
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -14,10 +12,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -28,9 +24,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.gamenative.BuildConfig
@@ -40,12 +35,14 @@ import app.gamenative.utils.LocaleHelper
 import app.gamenative.utils.renderReleaseNotes
 import app.gamenative.wow.ui.components.FwButton
 import app.gamenative.wow.ui.components.FwButtonKind
+import app.gamenative.wow.ui.components.FwChevron
+import app.gamenative.wow.ui.components.FwGroup
 import app.gamenative.wow.ui.components.FwIcons
 import app.gamenative.wow.ui.components.FwNavRow
 import app.gamenative.wow.ui.components.FwProgress
-import app.gamenative.wow.ui.components.FwRow
 import app.gamenative.wow.ui.components.FwSettingRow
 import app.gamenative.wow.ui.components.Links
+import app.gamenative.wow.ui.components.fwCard
 import app.gamenative.wow.ui.theme.Fw
 import kotlinx.coroutines.launch
 
@@ -56,13 +53,22 @@ internal fun AppPane(launcher: LauncherController, onShowTour: () -> Unit, onOpe
 
     VersionCard(launcher)
 
-    AppLanguageRow(onOpen = { onOpen(SettingsPage.APP_LANGUAGE) })
+    SettingsPair(
+        {
+            FwGroup {
+                AppLanguageRow(onOpen = { onOpen(SettingsPage.APP_LANGUAGE) })
 
-    FwNavRow(stringResource(R.string.fw_set_tour), onShowTour, tip = stringResource(R.string.fw_set_tour_tip), icon = FwIcons.Help)
+                FwNavRow(stringResource(R.string.fw_set_tour), onShowTour, tip = stringResource(R.string.fw_set_tour_tip), icon = FwIcons.Touch)
+            }
+        },
+        {
+            FwGroup {
+                FwSettingRow(stringResource(R.string.fw_set_made_by), onClick = { Links.open(context, AUTHOR_LINKS.first().second) }, tip = stringResource(R.string.fw_set_made_by_tip), icon = FwIcons.Heart) { FwChevron(FwIcons.External) }
 
-    FwNavRow(stringResource(R.string.fw_set_made_by), { Links.open(context, AUTHOR_LINKS.first().second) }, tip = stringResource(R.string.fw_set_made_by_tip), icon = FwIcons.Heart)
-
-    FwNavRow(stringResource(R.string.fw_set_credits), { onOpen(SettingsPage.CREDITS) }, tip = stringResource(R.string.fw_set_credits_tip), icon = FwIcons.Report)
+                FwNavRow(stringResource(R.string.fw_set_credits), { onOpen(SettingsPage.CREDITS) }, tip = stringResource(R.string.fw_set_credits_tip), icon = FwIcons.Report)
+            }
+        },
+    )
 }
 
 /** The app's version and everything about its update. */
@@ -75,27 +81,25 @@ private fun VersionCard(launcher: LauncherController) {
         launcher.appUpdateCheckFailed -> stringResource(R.string.fw_couldn_t_reach_github_to_check_for)
         else -> stringResource(R.string.fw_set_up_to_date)
     }
-    Column(Modifier.fillMaxWidth().background(Fw.Dialog, Fw.RowShape).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(Modifier.fillMaxWidth().fwCard().padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            Box(Modifier.size(52.dp).background(Fw.Selected, Fw.RowShape), contentAlignment = Alignment.Center) {
-                Icon(FwIcons.Game, contentDescription = null, tint = Fw.Brass, modifier = Modifier.size(30.dp))
-            }
+            Image(painterResource(R.drawable.fg_emblem), contentDescription = null, modifier = Modifier.size(44.dp))
 
             Column(Modifier.weight(1f)) {
-                Text("ForeverGo", style = Fw.Title.copy(fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight(700)))
+                Text("ForeverGo", style = Fw.Title.copy(fontSize = 18.sp, lineHeight = 24.sp))
 
                 if (update == null && !launcher.appUpdateCheckFailed) {
-                    Text("$version · $state", style = Fw.Secondary)
+                    Text("$version · $state", style = Fw.Data)
                 } else {
-                    Text(version, style = Fw.Secondary)
-                    Text(state, style = Fw.Secondary.copy(color = if (update != null) Fw.Brass else Fw.Warn))
+                    Text(version, style = Fw.Data)
+                    Text(state, style = Fw.Data.copy(color = if (update != null) Fw.Accent else Fw.Warn))
                 }
             }
 
             when {
-                update == null -> FwButton(stringResource(R.string.fw_set_check_updates), launcher::checkAppUpdate, kind = FwButtonKind.Ghost)
+                update == null -> FwButton(stringResource(R.string.fw_set_check_updates), launcher::checkAppUpdate, kind = FwButtonKind.Ghost, small = true)
                 !launcher.isDownloadingAppUpdate ->
-                    FwButton(if (launcher.downloadedApk?.exists() == true) stringResource(R.string.fw_install_update) else stringResource(R.string.fw_update_app), launcher::performAppUpdate)
+                    FwButton(if (launcher.downloadedApk?.exists() == true) stringResource(R.string.fw_install_update) else stringResource(R.string.fw_update_app), launcher::performAppUpdate, icon = FwIcons.Download, small = true)
             }
         }
 
@@ -121,10 +125,10 @@ internal fun AppLanguageRow(onOpen: () -> Unit) {
     } else {
         LocaleHelper.getLanguageDisplayName(current)
     }
-    FwNavRow(stringResource(R.string.fw_app_language), onOpen, value = currentLabel, tip = stringResource(R.string.fw_set_app_language_tip), icon = FwIcons.Language)
+    FwNavRow(stringResource(R.string.fw_app_language), onOpen, value = currentLabel, icon = FwIcons.Language)
 }
 
-/** Settings › App › App language: full-screen picker matching [TouchControlsPage], 2 columns on landscape phones. */
+/** Settings › App › App language: 2 columns on landscape phones. */
 @Composable
 internal fun AppLanguagePage(onClose: () -> Unit, onLanguageApplied: (() -> Unit)? = null) {
     val context = LocalContext.current
@@ -139,64 +143,31 @@ internal fun AppLanguagePage(onClose: () -> Unit, onLanguageApplied: (() -> Unit
     Column(Modifier.fillMaxSize()) {
         SettingsPageHeader(stringResource(R.string.fw_app_language), onClose)
 
-        BoxWithConstraints(
-            Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 16.dp),
-        ) {
-            val columns = if (maxWidth >= 520.dp) 2 else 1
-            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(stringResource(R.string.fw_app_language_explanation), style = Fw.Secondary)
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    entries.chunked(columns).forEach { rowEntries ->
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            rowEntries.forEach { (code, name) ->
-                                val selected = code == current
-                                val label = if (code.isEmpty()) stringResource(R.string.fw_app_language_system) else name
-                                FwRow(
-                                    selected = selected,
-                                    onClick = {
-                                        if (applying || selected) return@FwRow
-                                        applying = true
-                                        current = code
-                                        scope.launch {
-                                            PrefManager.setAppLanguage(code)
-                                            onClose()
-                                            if (onLanguageApplied != null) {
-                                                onLanguageApplied()
-                                                applying = false
-                                            } else {
-                                                context.findActivity()?.recreate() ?: run { applying = false }
-                                            }
-                                        }
-                                    },
-                                    modifier = Modifier.weight(1f),
-                                ) {
-                                    Text(
-                                        label,
-                                        style = Fw.Text,
-                                        modifier = Modifier.weight(1f),
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                    if (code.isNotEmpty()) Text(code, style = Fw.Data.copy(color = Fw.Ash))
-                                    if (selected) {
-                                        Icon(
-                                            Icons.Filled.Check,
-                                            contentDescription = stringResource(R.string.fw_selected),
-                                            tint = Fw.Brass,
-                                            modifier = Modifier.size(18.dp),
-                                        )
-                                    }
-                                }
-                            }
-                            if (rowEntries.size < columns) Box(Modifier.weight(1f))
-                        }
-                    }
+        val pick = pick@{ code: String ->
+            if (applying || code == current) return@pick
+            applying = true
+            current = code
+            scope.launch {
+                PrefManager.setAppLanguage(code)
+                onClose()
+                if (onLanguageApplied != null) {
+                    onLanguageApplied()
+                    applying = false
+                } else {
+                    context.findActivity()?.recreate() ?: run { applying = false }
                 }
             }
+        }
+        Column(
+            Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 21.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(stringResource(R.string.fw_app_language_explanation), style = Fw.Secondary)
+
+            CardGrid(
+                entries.map { (code, name) -> { LanguageRow(if (code.isEmpty()) stringResource(R.string.fw_app_language_system) else name, code, code == current) { pick(code) } } },
+                Modifier.selectableGroup(),
+            )
         }
     }
 }
@@ -229,23 +200,28 @@ private val UPSTREAM_PROJECTS = listOf(
 internal fun CreditsPage(onBack: () -> Unit) {
     val context = LocalContext.current
     val link: @Composable (Pair<String, String>) -> Unit = { (title, url) ->
-        FwSettingRow(title, subtitle = url.removePrefix("https://"), card = true, onClick = { Links.open(context, url) }) {
-            Icon(FwIcons.Next, contentDescription = null, tint = Fw.Bone, modifier = Modifier.size(18.dp))
-        }
+        FwSettingRow(title, subtitle = url.removePrefix("https://"), onClick = { Links.open(context, url) }, icon = FwIcons.Language) { FwChevron(FwIcons.External) }
     }
     SettingsPageHeader(stringResource(R.string.fw_set_credits), onBack)
 
-    SettingsHeading(stringResource(R.string.fw_about_made_by))
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        SettingsHeading(stringResource(R.string.fw_about_made_by))
 
-    SettingsPair({ link(AUTHOR_LINKS[0]) }, { link(AUTHOR_LINKS[1]) })
+        FwGroup {
+            AUTHOR_LINKS.forEach { link(it) }
 
-    link(stringResource(R.string.fw_source_code_on_github) to SOURCE_URL)
+            link(stringResource(R.string.fw_source_code_on_github) to SOURCE_URL)
+        }
+    }
 
-    SettingsHeading(stringResource(R.string.fw_about_built_on))
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        SettingsHeading(stringResource(R.string.fw_about_built_on))
 
-    Text(stringResource(R.string.fw_about_built_on_note), style = Fw.Secondary)
+        Text(stringResource(R.string.fw_about_built_on_note), style = Fw.Secondary)
 
-    UPSTREAM_PROJECTS.chunked(2).forEach { (first, second) -> SettingsPair({ link(first) }, { link(second) }) }
+        val (first, second) = UPSTREAM_PROJECTS.chunked((UPSTREAM_PROJECTS.size + 1) / 2)
+        SettingsPair({ FwGroup { first.forEach { link(it) } } }, { FwGroup { second.forEach { link(it) } } })
+    }
 
     Text(stringResource(R.string.fw_about_project), style = Fw.Secondary)
 }

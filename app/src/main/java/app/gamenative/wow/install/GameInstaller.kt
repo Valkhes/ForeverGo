@@ -256,7 +256,7 @@ class GameInstaller(
                 throw IOException("Checksum mismatch for ${item.dest}")
             }
         } else {
-            val encoded = cdn.fetch("data", item.key) ?: archives.read(item.key) ?: throw IOException("${item.dest} isn't on Blizzard's CDN")
+            val encoded = cdn.fetch("data", item.key) ?: archives.read(item.key) ?: throw MissingOnCdnException(item.dest)
             val digest = MessageDigest.getInstance("MD5")
             DigestOutputStream(temp.outputStream().buffered(), digest).use { Blte.decode(encoded, it) }
             if (hex(digest.digest()) != item.ckey) {

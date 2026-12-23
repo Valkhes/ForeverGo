@@ -9,14 +9,17 @@ import android.net.Uri
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.material3.Text
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -24,7 +27,7 @@ import app.gamenative.R
 import app.gamenative.wow.ui.components.FwButton
 import app.gamenative.wow.ui.components.FwButtonKind
 import app.gamenative.wow.ui.components.FwIcons
-import app.gamenative.wow.ui.theme.Fw
+import app.gamenative.wow.ui.components.FwSwitchRow
 
 /** Whether the game's voice chat gets the microphone. Off until the player turns it on. */
 object GameMicrophone {
@@ -44,9 +47,12 @@ object GameMicrophone {
     fun opensAtLaunch(context: Context): Boolean = isOn(context) && isAllowed(context)
 }
 
-/** Settings, Controls: lets other players hear the player in the game's voice chat. The game reads it when it starts. [beside] is the card next to it. */
+/**
+ * Settings, Controls: lets other players hear the player in the game's voice chat. The game reads it when it starts. [place] puts
+ * the row in a card, and what to do about a missing permission, if anything, near it.
+ */
 @Composable
-internal fun MicrophoneSection(beside: @Composable () -> Unit) {
+internal fun MicrophoneSection(place: @Composable (row: @Composable (Modifier) -> Unit, problem: (@Composable () -> Unit)?) -> Unit) {
     val context = LocalContext.current
     var on by remember { mutableStateOf(GameMicrophone.isOn(context)) }
     var allowed by remember { mutableStateOf(GameMicrophone.isAllowed(context)) }
@@ -70,35 +76,31 @@ internal fun MicrophoneSection(beside: @Composable () -> Unit) {
         promptGone = !granted && !asksAgain
     }
     fun ask() = request.launch(Manifest.permission.RECORD_AUDIO)
-    val card = @Composable {
-        SettingsSwitchCard(
+    val row = @Composable { modifier: Modifier ->
+        FwSwitchRow(
             stringResource(R.string.fw_set_voice_chat),
             on,
             { if (it && !allowed) ask() else change(it) },
+            modifier,
             subtitle = stringResource(R.string.fw_set_voice_chat_note),
             icon = FwIcons.Mic,
         )
     }
-    if (allowed || (!on && !promptGone)) return SettingsPair(card, beside)
+    if (allowed || (!on && !promptGone)) return place(row, null)
 
-    val problem = @Composable {
-        Text(stringResource(if (on) R.string.fw_microphone_not_heard else R.string.fw_microphone_refused), style = Fw.Secondary.copy(color = Fw.Warn))
+    place(row) {
+        Column {
+            NoteRow(stringResource(if (on) R.string.fw_microphone_not_heard else R.string.fw_microphone_refused))
 
-        if (promptGone) {
-            FwButton(stringResource(R.string.fw_microphone_open_settings), {
-                val page = Uri.fromParts("package", context.packageName, null)
-                context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, page))
-            }, kind = FwButtonKind.Ghost)
-        } else {
-            FwButton(stringResource(R.string.fw_microphone_allow), ::ask, kind = FwButtonKind.Ghost)
+            val fix = Modifier.padding(start = 46.dp, end = 14.dp, bottom = 6.dp)
+            if (promptGone) {
+                FwButton(stringResource(R.string.fw_microphone_open_settings), {
+                    val page = Uri.fromParts("package", context.packageName, null)
+                    context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, page))
+                }, fix, kind = FwButtonKind.Ghost, small = true)
+            } else {
+                FwButton(stringResource(R.string.fw_microphone_allow), ::ask, fix, kind = FwButtonKind.Ghost, small = true)
+            }
         }
     }
-    if (isOneColumn()) {
-        card()
-        problem()
-        beside()
-        return
-    }
-    SettingsPair(card, beside)
-    problem()
 }

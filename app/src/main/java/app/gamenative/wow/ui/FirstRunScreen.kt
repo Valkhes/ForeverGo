@@ -5,21 +5,24 @@ package app.gamenative.wow.ui
 import android.content.Context
 import android.os.Build
 import android.os.Environment
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -27,15 +30,19 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -52,12 +59,22 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.offset
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import app.gamenative.R
@@ -67,7 +84,6 @@ import app.gamenative.ui.screen.wow.WowClientDownloader
 import app.gamenative.utils.StorageUtils
 import app.gamenative.wow.GAMENATIVE_WRAPPER
 import app.gamenative.wow.GraphicsWrapper
-import app.gamenative.wow.resolveWrapper
 import app.gamenative.wow.install.InstallController
 import app.gamenative.wow.install.InstallRequest
 import app.gamenative.wow.install.InstallUiState
@@ -78,12 +94,22 @@ import app.gamenative.wow.product.GameRegion
 import app.gamenative.wow.product.GameRegions
 import app.gamenative.wow.product.InstallScanner
 import app.gamenative.wow.product.WowProduct
+import app.gamenative.wow.resolveWrapper
+import app.gamenative.wow.ui.components.DownloadPaused
+import app.gamenative.wow.ui.components.DownloadReadout
+import app.gamenative.wow.ui.components.FwArtBackground
 import app.gamenative.wow.ui.components.FwButton
 import app.gamenative.wow.ui.components.FwButtonKind
-import app.gamenative.wow.ui.components.FwChip
+import app.gamenative.wow.ui.components.FwChoiceRow
+import app.gamenative.wow.ui.components.FwGroup
+import app.gamenative.wow.ui.components.FwIcons
 import app.gamenative.wow.ui.components.FwLink
-import app.gamenative.wow.ui.components.FwProgress
+import app.gamenative.wow.ui.components.FwNavRow
+import app.gamenative.wow.ui.components.FwPickCard
+import app.gamenative.wow.ui.components.FwSettingRow
+import app.gamenative.wow.ui.components.fwCard
 import app.gamenative.wow.ui.components.fwFocus
+import app.gamenative.wow.ui.components.rememberDownloadSpeed
 import app.gamenative.wow.ui.theme.Fw
 import java.io.File
 import java.util.Locale
@@ -104,7 +130,8 @@ enum class GameStorage(@StringRes val label: Int) { SHARED(R.string.fw_storage_s
 
 private enum class StepMark { Done, Current, Future }
 
-private val ChoiceShape = RoundedCornerShape(6.dp)
+/** How a step is laid out: its title, its buttons, and what it shows. */
+private typealias StepFrame = @Composable (title: String, buttons: @Composable RowScope.() -> Unit, content: @Composable ColumnScope.() -> Unit) -> Unit
 
 /** First launch: Welcome → choose the storage → find an existing copy → install → sign in → home (spec §5.4). */
 @Composable
@@ -119,20 +146,14 @@ fun FirstRunScreen(
     var storage by remember { mutableStateOf(GameStorage.SHARED) }
     var installedFresh by remember { mutableStateOf(false) }
 
-    BoxWithConstraints(Modifier.fillMaxSize().background(Fw.Ground)) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
         val stepperWidth = if (maxWidth < 720.dp) 168.dp else 200.dp
+        FwArtBackground(Modifier.underInsets())
         Row(Modifier.fillMaxSize()) {
             SetupStepper(step, stepperWidth)
+
             Box(Modifier.weight(1f).fillMaxHeight()) {
-                Column(
-                    Modifier
-                        .widthIn(max = 760.dp)
-                        .fillMaxWidth()
-                        .fillMaxHeight()
-                        .verticalScroll(rememberScrollState())
-                        .padding(horizontal = 28.dp, vertical = 22.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
+                key(step) {
                     when (step) {
                         Step.WELCOME -> Welcome(launcher, onNext = { step = Step.STORAGE }, onOpenSettings = onOpenSettings)
                         Step.STORAGE -> ChooseStorage(
@@ -159,20 +180,93 @@ fun FirstRunScreen(
     }
 }
 
+/** On to the screen's edges, behind the camera and the bars the shell has padded for. */
+@Composable
+internal fun Modifier.underInsets(): Modifier {
+    val insets = WindowInsets.displayCutout.union(WindowInsets.systemBars)
+    return layout { measurable, constraints ->
+        val (left, top) = insets.getLeft(this, layoutDirection) to insets.getTop(this)
+        val (right, bottom) = insets.getRight(this, layoutDirection) to insets.getBottom(this)
+        val placeable = measurable.measure(constraints.offset(left + right, top + bottom))
+        layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(-left, -top) }
+    }
+}
+
+/** A step of the setup: the content scrolls, the buttons stay at the bottom. */
+@Composable
+private fun SetupPage(title: String, buttons: @Composable RowScope.() -> Unit, content: @Composable ColumnScope.() -> Unit) {
+    Column(Modifier.widthIn(max = 760.dp).fillMaxSize()) {
+        Column(
+            Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 21.dp, end = 21.dp, top = 16.dp, bottom = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(title, style = Fw.Title, modifier = Modifier.semantics { heading() })
+
+            content()
+        }
+
+        StepButtons(Modifier.padding(start = 21.dp, end = 21.dp, top = 8.dp, bottom = 12.dp), buttons)
+    }
+}
+
+/** A step inside another page, which has the title in its bar and scrolls. */
+@Composable
+private fun PlainStep(title: String?, buttons: @Composable RowScope.() -> Unit, content: @Composable ColumnScope.() -> Unit) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        title?.let { Text(it.uppercase(), style = Fw.Label) }
+
+        content()
+
+        StepButtons(Modifier, buttons)
+    }
+}
+
+/** A controller starts on this button, not on the first thing of the page. */
+@Composable
+private fun Modifier.startFocus(): Modifier {
+    val button = remember { FocusRequester() }
+    // After a touch, a button only takes the focus once a controller or keyboard is used.
+    val mode = LocalInputModeManager.current.inputMode
+    LaunchedEffect(mode) { if (mode == InputMode.Keyboard) button.requestFocus() }
+    return focusRequester(button)
+}
+
+/** The way back at the start, the one main action at the end. */
+@Composable
+private fun StepButtons(modifier: Modifier, buttons: @Composable RowScope.() -> Unit) = Row(
+    modifier.fillMaxWidth(),
+    verticalAlignment = Alignment.CenterVertically,
+    horizontalArrangement = Arrangement.spacedBy(8.dp),
+    content = buttons,
+)
+
+/** Back, and the room between it and what follows. */
+@Composable
+private fun RowScope.BackButton(onBack: () -> Unit) {
+    FwButton(stringResource(R.string.fw_back_2), onBack, kind = FwButtonKind.Quiet)
+
+    Spacer(Modifier.weight(1f))
+}
+
 @Composable
 private fun SetupStepper(step: Step, width: Dp) {
     val current = step.ordinal
+    val insets = WindowInsets.displayCutout.union(WindowInsets.systemBars)
     Column(
         Modifier
             .width(width)
             .fillMaxHeight()
-            .background(Fw.Rail)
             .drawBehind {
-                val stroke = 1.dp.toPx()
-                val x = size.width - stroke / 2f
-                drawLine(Color(0xFF1C2B36), Offset(x, 0f), Offset(x, size.height), stroke)
+                // On to the screen's edges, like the rail of the other screens.
+                val top = -insets.getTop(this).toFloat()
+                val bottom = size.height + insets.getBottom(this)
+                val left = -insets.getLeft(this, layoutDirection).toFloat()
+                drawRect(Fw.Rail, Offset(left, top), Size(size.width - left, bottom - top))
+                val x = size.width - 0.5.dp.toPx()
+                drawLine(Fw.Rule, Offset(x, top), Offset(x, bottom), 1.dp.toPx())
             }
-            .padding(horizontal = 16.dp, vertical = 20.dp),
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Text(stringResource(R.string.fw_setup).uppercase(), style = Fw.Label)
@@ -212,19 +306,19 @@ private fun StepperEntry(number: Int, label: String, mark: StepMark) {
 
 @Composable
 private fun StepGlyph(number: Int, mark: StepMark) {
-    Box(Modifier.size(22.dp), contentAlignment = Alignment.Center) {
+    Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) {
         when (mark) {
             StepMark.Done -> {
                 Box(Modifier.matchParentSize().border(1.5.dp, Fw.Ok, CircleShape))
-                Icon(Icons.Filled.Check, contentDescription = null, tint = Fw.Ok, modifier = Modifier.size(14.dp))
+                Icon(FwIcons.Check, contentDescription = null, tint = Fw.Ok, modifier = Modifier.size(15.dp))
             }
             StepMark.Current -> {
-                Box(Modifier.matchParentSize().background(Fw.Accent, CircleShape))
-                Text("$number", style = Fw.Heading.copy(fontSize = 11.sp, lineHeight = 11.sp, color = Fw.Ground))
+                Box(Modifier.matchParentSize().background(Fw.Action, CircleShape))
+                Text("$number", style = Fw.Heading.copy(fontSize = 12.sp, lineHeight = 12.sp, color = Fw.OnAction))
             }
             StepMark.Future -> {
                 Box(Modifier.matchParentSize().border(1.5.dp, Fw.Control, CircleShape))
-                Text("$number", style = Fw.Heading.copy(fontSize = 11.sp, lineHeight = 11.sp, color = Fw.Muted))
+                Text("$number", style = Fw.Heading.copy(fontSize = 12.sp, lineHeight = 12.sp, color = Fw.Muted))
             }
         }
     }
@@ -234,27 +328,31 @@ private fun StepGlyph(number: Int, mark: StepMark) {
 private fun Welcome(launcher: LauncherController, onNext: () -> Unit, onOpenSettings: () -> Unit) {
     val context = LocalContext.current
     val check = remember { DeviceCheck.run(context, launcher.gpu) }
-    Text(stringResource(R.string.fw_device_welcome, launcher.version.displayName), style = Fw.Hero.copy(fontSize = 22.sp, lineHeight = 28.sp))
-    Text(stringResource(R.string.fw_this_app_installs_blizzard_s_wow_forever), style = Fw.Text)
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        check.forEach { (label, ok) ->
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Icon(
-                    if (ok) Icons.Filled.Check else Icons.Filled.Warning,
-                    contentDescription = null,
-                    tint = if (ok) Fw.Ok else Fw.Warn,
-                    modifier = Modifier.size(16.dp),
-                )
-                Text(label, style = Fw.Text.copy(color = if (ok) Fw.Ok else Fw.Warn))
+    SetupPage(
+        stringResource(R.string.fw_device_welcome, launcher.version.displayName),
+        buttons = {
+            Box(Modifier.weight(1f)) { FwLink(stringResource(R.string.fw_playing_another_version_of_wow), onOpenSettings) }
+
+            FwButton(stringResource(R.string.fw_get_started), onNext, modifier = Modifier.startFocus())
+        },
+    ) {
+        Text(stringResource(R.string.fw_this_app_installs_blizzard_s_wow_forever), style = Fw.Secondary)
+
+        FwGroup {
+            check.zip(CheckIcons).forEach { (result, icon) ->
+                val (label, ok) = result
+                FwSettingRow(label, icon = icon) {
+                    Icon(if (ok) FwIcons.Checked else Icons.Rounded.Warning, contentDescription = null, tint = if (ok) Fw.Ok else Fw.Warn, modifier = Modifier.size(20.dp))
+                }
             }
         }
+
+        if (check.any { !it.second }) Text(stringResource(R.string.fw_the_game_may_not_run_well_on), style = Fw.Secondary.copy(color = Fw.Warn))
     }
-    if (check.any { !it.second }) {
-        Text(stringResource(R.string.fw_the_game_may_not_run_well_on), style = Fw.Secondary)
-    }
-    FwLink(stringResource(R.string.fw_playing_another_version_of_wow), onOpenSettings)
-    FwButton(stringResource(R.string.fw_get_started), onNext)
 }
+
+/** For the rows of [DeviceCheck], in its order. */
+private val CheckIcons get() = listOf(FwIcons.Picture, FwIcons.Chip, FwIcons.Phone)
 
 internal object DeviceCheck {
     fun run(context: Context, gpu: GpuProfile): List<Pair<String, Boolean>> {
@@ -275,38 +373,67 @@ internal object DeviceCheck {
 
 @Composable
 private fun ChooseStorage(storage: GameStorage, onPick: (GameStorage) -> Unit, onNext: () -> Unit, onBack: () -> Unit) {
-    Text(stringResource(R.string.fw_storage_question), style = Fw.Title)
-    StorageCard(GameStorage.SHARED, storage, R.string.fw_storage_shared_tag, R.string.fw_storage_shared_detail, onPick)
-    StorageCard(GameStorage.APP, storage, R.string.fw_storage_app_tag, R.string.fw_storage_app_detail, onPick)
-    Text(stringResource(R.string.fw_storage_change_later), style = Fw.Secondary)
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        FwButton(stringResource(R.string.fw_continue), onNext)
-        FwLink(stringResource(R.string.fw_back_2), onBack)
+    BackHandler(onBack = onBack)
+
+    SetupPage(
+        stringResource(R.string.fw_storage_question),
+        buttons = {
+            BackButton(onBack)
+
+            FwButton(stringResource(R.string.fw_continue), onNext, modifier = Modifier.startFocus())
+        },
+    ) {
+        Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            StorageCard(GameStorage.SHARED, storage, FwIcons.Files, R.string.fw_storage_shared_tag, R.string.fw_storage_shared_detail, onPick)
+
+            StorageCard(GameStorage.APP, storage, FwIcons.Phone, R.string.fw_storage_app_tag, R.string.fw_storage_app_detail, onPick)
+        }
+
+        Text(stringResource(R.string.fw_storage_change_later), style = Fw.Data)
     }
 }
 
 @Composable
-private fun StorageCard(option: GameStorage, picked: GameStorage, @StringRes tag: Int, @StringRes detail: Int, onPick: (GameStorage) -> Unit) {
-    RadioCard(selected = option == picked, onClick = { onPick(option) }, modifier = Modifier.fillMaxWidth()) {
-        RadioDot(option == picked)
+private fun StorageCard(option: GameStorage, picked: GameStorage, icon: ImageVector, @StringRes tag: Int, @StringRes detail: Int, onPick: (GameStorage) -> Unit) {
+    val selected = option == picked
+    RadioCard(selected, onClick = { onPick(option) }, modifier = Modifier.fillMaxWidth()) {
+        Icon(icon, contentDescription = null, tint = if (selected) Fw.Sky else Fw.Symbol, modifier = Modifier.size(22.dp))
+
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(option.label), style = Fw.Heading.copy(fontSize = 14.sp))
-                Text(stringResource(tag), style = Fw.Data)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(option.label), style = Fw.RowTitle)
+                Text(stringResource(tag), style = Fw.Data.copy(fontSize = 11.sp, color = Fw.Link), modifier = Modifier.align(Alignment.CenterVertically))
             }
-            Text(stringResource(detail), style = Fw.Secondary)
+            Text(stringResource(detail), style = Fw.Data.copy(color = if (selected) Fw.SkyText else Fw.Ash))
         }
+
+        RadioDot(selected)
     }
 }
+
+/** The icon, name and folder of an install on a [RadioCard]. */
+@Composable
+internal fun RowScope.InstallTexts(name: String, root: String, selected: Boolean, icon: ImageVector = FwIcons.Files) {
+    Icon(icon, contentDescription = null, tint = if (selected) Fw.Sky else Fw.Symbol, modifier = Modifier.size(22.dp))
+
+    Column(Modifier.weight(1f)) {
+        Text(name, style = Fw.RowTitle, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(root, style = Fw.Data.copy(color = if (selected) Fw.SkyText else Fw.Ash), maxLines = 2, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+private const val SHARED_ROOT = "/storage/emulated/0"
 
 @Composable
 private fun FindGame(launcher: LauncherController, onUse: () -> Unit, onInstall: () -> Unit, onBack: () -> Unit) {
     val context = LocalContext.current
     var found by remember { mutableStateOf<List<GameInstall>?>(null) }
     var selectedIndex by remember { mutableIntStateOf(0) }
+    var canLook by remember { mutableStateOf(StorageUtils.hasStoragePermission(context, SHARED_ROOT)) }
     val scope = rememberCoroutineScope()
     // Rescans whenever the screen comes back, e.g. after granting "All files access" in Settings.
     LifecycleResumeEffect(Unit) {
+        canLook = StorageUtils.hasStoragePermission(context, SHARED_ROOT)
         val job = scope.launch {
             found = withContext(Dispatchers.IO) { InstallScanner.scan(InstallScanner.storageRoots(context) + InstallScanner.appRoots(context)) }
         }
@@ -316,7 +443,7 @@ private fun FindGame(launcher: LauncherController, onUse: () -> Unit, onInstall:
         val path = StorageUtils.getPathFromTreeUri(context, uri) ?: return@rememberLauncherForActivityResult
         val root = GamePath.findGameRoot(File(path))
         if (root == null) {
-            launcher.errorMessage = "No ${launcher.version.displayName} install in $path."
+            launcher.errorMessage = context.getString(R.string.fw_no_install_in_folder, launcher.version.displayName, path)
         } else {
             launcher.useGameRoot(root.absolutePath)
             onUse()
@@ -325,55 +452,58 @@ private fun FindGame(launcher: LauncherController, onUse: () -> Unit, onInstall:
     val installs = found
     val picked = installs?.takeIf { it.isNotEmpty() }?.let { it[selectedIndex.coerceIn(it.indices)] }
 
-    Text(stringResource(R.string.fw_where_s_the_game), style = Fw.Title)
-    if (!StorageUtils.hasStoragePermission(context, "/storage/emulated/0")) {
-        Text(stringResource(R.string.fw_find_game_permission), style = Fw.Text)
-        FwButton(stringResource(R.string.fw_allow_file_access), launcher::openStorageSettings)
-    }
-    when (installs) {
-        null -> Text(stringResource(R.string.fw_looking_on_internal_storage_and_sd_cards), style = Fw.Secondary)
-        else -> {
-            if (installs.isEmpty()) {
-                Text(stringResource(R.string.fw_no_copy_of_1_s_found_on, launcher.version.displayName), style = Fw.Text)
-            } else {
-                Text(stringResource(R.string.fw_found_installs, installs.size), style = Fw.Text)
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    val name = launcher.version.displayName
+    BackHandler(onBack = onBack)
+
+    SetupPage(
+        stringResource(R.string.fw_where_s_the_game),
+        buttons = {
+            BackButton(onBack)
+
+            when {
+                picked != null -> FwButton(stringResource(R.string.fw_use), {
+                    launcher.selectInstall(picked)
+                    onUse()
+                })
+                !canLook -> FwButton(stringResource(R.string.fw_allow_file_access), launcher::openStorageSettings)
+                else -> FwButton(stringResource(R.string.fw_install_fresh), onInstall)
+            }
+        },
+    ) {
+        if (!canLook) Text(stringResource(R.string.fw_find_game_permission), style = Fw.Secondary.copy(color = Fw.Bone))
+        when {
+            installs == null -> Text(stringResource(R.string.fw_looking_on_internal_storage_and_sd_cards), style = Fw.Secondary)
+            installs.isEmpty() -> if (canLook) Text(stringResource(R.string.fw_no_copy_of_1_s_found_on, name), style = Fw.Secondary)
+            else -> {
+                Text(stringResource(R.string.fw_found_installs, installs.size), style = Fw.Secondary)
+
+                Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     installs.forEachIndexed { index, install ->
-                        key(install.root) {
-                            RadioCard(selected = install == picked, onClick = { selectedIndex = index }, modifier = Modifier.fillMaxWidth()) {
-                                RadioDot(install == picked)
-                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                    Text(
-                                        "${install.product.displayName} · ${install.version}",
-                                        style = Fw.Heading.copy(fontSize = 14.sp),
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                    Text(install.root, style = Fw.Data, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                }
-                                Text(storageLocation(install.root), style = Fw.Data, modifier = Modifier.widthIn(max = 140.dp))
+                        val (root, product, version) = install
+                        val selected = install == picked
+                        key(root) {
+                            RadioCard(selected, onClick = { selectedIndex = index }, modifier = Modifier.fillMaxWidth()) {
+                                InstallTexts("${product.displayName} · $version", root, selected)
+
+                                Text(storageLocation(root), style = Fw.Data, modifier = Modifier.widthIn(max = 140.dp))
+
+                                RadioDot(selected)
                             }
                         }
                     }
                 }
             }
         }
-    }
-    launcher.errorMessage?.let { Text(it, style = Fw.Secondary.copy(color = Fw.Warn)) }
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (picked != null) {
-            FwButton(stringResource(R.string.fw_use), {
-                launcher.selectInstall(picked)
-                onUse()
-            })
+        launcher.errorMessage?.let { Text(it, style = Fw.Secondary.copy(color = Fw.Warn)) }
+
+        // The other ways on. What the button at the bottom does isn't listed again.
+        FwGroup {
+            if (picked != null && !canLook) FwNavRow(stringResource(R.string.fw_allow_file_access), launcher::openStorageSettings, icon = FwIcons.Lock)
+
+            FwNavRow(stringResource(R.string.fw_choose_folder), { picker.launch(null) }, icon = FwIcons.Files)
+
+            if (picked != null || !canLook) FwNavRow(stringResource(R.string.fw_install_fresh), onInstall, icon = FwIcons.Download)
         }
-        FwButton(stringResource(R.string.fw_choose_folder), { picker.launch(null) }, kind = FwButtonKind.Ghost)
-        FwButton(
-            stringResource(R.string.fw_install_fresh),
-            onInstall,
-            kind = if (found.isNullOrEmpty()) FwButtonKind.Primary else FwButtonKind.Ghost,
-        )
-        FwLink(stringResource(R.string.fw_back_2), onBack)
     }
 }
 
@@ -397,6 +527,8 @@ fun InstallStep(
     repair: GameInstall? = null,
     storage: GameStorage? = null,
 ) {
+    // In the setup, which passes the storage, this is a page of its own; from Files it is inside one.
+    val frame: StepFrame = if (storage != null) { title, buttons, content -> SetupPage(title, buttons, content) } else { title, buttons, content -> PlainStep(title.takeIf { repair == null }, buttons, content) }
     val context = LocalContext.current
     val state by InstallController.state.collectAsState()
     var picked by remember { mutableStateOf(storage ?: GameStorage.SHARED) }
@@ -434,103 +566,70 @@ fun InstallStep(
         }
     }
 
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(stringResource(R.string.fw_install_1_s, launcher.version.displayName), style = Fw.Title)
-        when (val s = state) {
-            is InstallUiState.Running -> {
-                val p = s.progress
-                Column(
-                    Modifier.fillMaxWidth().background(Fw.Stone, ChoiceShape).padding(horizontal = 12.dp, vertical = 10.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Row(
-                        Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalAlignment = Alignment.Top,
-                    ) {
-                        Text(stringResource(R.string.fw_downloading_to, s.request.root), style = Fw.Text, modifier = Modifier.weight(1f))
-                        if (p.totalBytes > 0) {
-                            val pct = p.fraction?.let { "${(it * 100).toInt()}%" } ?: "0%"
-                            Text("$pct · ${p.sizeText}", style = Fw.Data)
-                        }
-                    }
-                    FwProgress(p.fraction)
-                    if (p.totalBytes <= 0) Text(stringResource(R.string.fw_reading_the_build_manifest), style = Fw.Data)
-                    p.stepText?.let { Text(it, style = Fw.Data) }
-                    Text(stringResource(R.string.fw_version_and_language, s.request.product.displayName, s.request.locale), style = Fw.Data)
-                }
-                Text(stringResource(R.string.fw_streaming_note), style = Fw.Secondary.copy(fontSize = 12.sp, lineHeight = 16.sp))
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FwButton(stringResource(R.string.fw_pause), { InstallController.pause(context) }, kind = FwButtonKind.Ghost)
-                    FwLink(stringResource(R.string.fw_cancel_download), { InstallController.cancel(context) })
-                }
+    val name = launcher.version.displayName
+    val title = stringResource(R.string.fw_install_1_s, name)
+    val speed = rememberDownloadSpeed((state as? InstallUiState.Running)?.progress)
+    // Forgets the attempt; what is downloaded stays for the next one.
+    val leave = { InstallController.cancel(context); onBack() }
+    if (storage != null && state !is InstallUiState.Running) BackHandler(onBack = if (state is InstallUiState.Paused || state is InstallUiState.Failed) leave else onBack)
+
+    when (val s = state) {
+        is InstallUiState.Running -> frame(title, {
+            Spacer(Modifier.weight(1f))
+
+            FwButton(stringResource(R.string.fw_cancel_download), { InstallController.cancel(context) }, kind = FwButtonKind.Ghost)
+
+            FwButton(stringResource(R.string.fw_pause), { InstallController.pause(context) }, kind = FwButtonKind.Ghost)
+        }) {
+            val (request, progress) = s
+            FwGroup {
+                DownloadReadout(stringResource(R.string.fw_downloading_the_game), progress, speed, Modifier.padding(horizontal = 14.dp, vertical = 12.dp))
+
+                InstallPlace(request)
             }
-            is InstallUiState.Paused -> {
-                Text(s.reason ?: stringResource(R.string.fw_download_paused_everything_downloaded_so_far_is), style = Fw.Text)
-                s.progress?.let { FwProgress(it.fraction) }
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FwButton(stringResource(R.string.fw_resume), { InstallController.resume(context) }, kind = FwButtonKind.Ghost)
-                    FwLink(stringResource(R.string.fw_cancel_download), { InstallController.cancel(context) })
-                    FwLink(stringResource(R.string.fw_back_2), { InstallController.cancel(context); onBack() })
-                }
+
+            Text(stringResource(R.string.fw_downloading_to, request.root), style = Fw.Data)
+
+            Text(stringResource(R.string.fw_streaming_note), style = Fw.Data)
+        }
+        is InstallUiState.Paused -> frame(title, {
+            BackButton(leave)
+
+            FwButton(stringResource(R.string.fw_cancel_download), { InstallController.cancel(context) }, kind = FwButtonKind.Ghost)
+
+            FwButton(stringResource(R.string.fw_resume), { InstallController.resume(context) })
+        }) {
+            FwGroup {
+                DownloadPaused(s, Modifier.padding(horizontal = 14.dp, vertical = 12.dp))
+
+                InstallPlace(s.request)
             }
-            is InstallUiState.Failed -> {
-                Text(stringResource(R.string.fw_the_download_stopped_1_s, s.message), style = Fw.Text.copy(color = Fw.Warn))
-                Text(stringResource(R.string.fw_files_already_downloaded_are_kept_and_checked), style = Fw.Secondary)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FwButton(stringResource(R.string.fw_try_again), { InstallController.resume(context) })
-                    FwLink(stringResource(R.string.fw_back_2), { InstallController.cancel(context); onBack() })
+        }
+        is InstallUiState.Failed -> frame(title, {
+            BackButton(leave)
+
+            FwButton(stringResource(R.string.fw_try_again), { InstallController.resume(context) })
+        }) {
+            FwGroup {
+                Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(stringResource(R.string.fw_the_download_stopped_1_s, s.message), style = Fw.Secondary.copy(color = Fw.Warn))
+                    Text(stringResource(R.string.fw_files_already_downloaded_are_kept_and_checked), style = Fw.Data)
                 }
+
+                InstallPlace(s.request)
             }
-            else -> if (repair != null) {
-                Text(stringResource(R.string.fw_repair_at, repair.root), style = Fw.Text)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FwButton(stringResource(R.string.fw_check_and_repair), { start(InstallRequest(File(repair.root), repair.product, locale)) })
-                    FwLink(stringResource(R.string.fw_back_2), onBack)
-                }
-            } else {
-                Text(stringResource(R.string.fw_choose_where_to_put_the_game_it), style = Fw.Text)
-                if (storage == null) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        GameStorage.entries.forEach { FwChip(stringResource(it.label), it == picked, { picked = it }) }
-                    }
-                }
-                if (roots.isNotEmpty()) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        roots.forEachIndexed { i, option ->
-                            val free = option.usableSpace
-                            RadioCard(selected = i == rootIndex, onClick = { rootIndex = i }, modifier = Modifier.weight(1f)) {
-                                RadioDot(i == rootIndex)
-                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                    Text(
-                                        if (i == 0) stringResource(R.string.fw_internal_storage) else stringResource(R.string.fw_sd_card_external_storage),
-                                        style = Fw.Heading.copy(fontSize = 14.sp),
-                                    )
-                                    Text("${File(option, launcher.version.defaultFolder)}", style = Fw.Data)
-                                    Text(
-                                        stringResource(R.string.fw_free_space, free / 1e9),
-                                        style = Fw.Data.copy(color = if (free > 80e9) Fw.Ok else Fw.Warn),
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-                if (!allowed) {
-                    Text(stringResource(R.string.fw_find_game_permission), style = Fw.Text)
-                    FwButton(stringResource(R.string.fw_allow_file_access), launcher::openStorageSettings)
-                }
-                Text(
-                    stringResource(R.string.fw_version_and_language, product?.displayName ?: stringResource(R.string.fw_checking), locale),
-                    style = Fw.Data,
-                )
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(stringResource(R.string.fw_region), style = Fw.Text)
-                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        GameRegion.entries.forEach { r -> FwChip("${regionLabel(r)} (${r.portal})", r == region, { region = r }) }
-                    }
-                }
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        }
+        else -> if (repair != null) {
+            frame(title, {
+                BackButton(onBack)
+
+                FwButton(stringResource(R.string.fw_check_and_repair), { start(InstallRequest(File(repair.root), repair.product, locale)) })
+            }) { Text(stringResource(R.string.fw_repair_at, repair.root), style = Fw.Secondary) }
+        } else {
+            frame(title, {
+                BackButton(onBack)
+
+                if (allowed) {
                     FwButton(
                         stringResource(R.string.fw_download_and_install),
                         {
@@ -539,12 +638,56 @@ fun InstallStep(
                             GameRegions.save(context, region)
                             start(InstallRequest(File(target, launcher.version.defaultFolder), p, locale, region = region.code))
                         },
-                        enabled = product != null && root != null && allowed,
+                        enabled = product != null && root != null,
                     )
-                    FwLink(stringResource(R.string.fw_back_2), onBack)
+                } else {
+                    FwButton(stringResource(R.string.fw_allow_file_access), launcher::openStorageSettings)
                 }
+            }) {
+                Text(stringResource(R.string.fw_choose_where_to_put_the_game_it), style = Fw.Secondary)
+
+                Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    roots.forEachIndexed { i, option ->
+                        val selected = i == rootIndex
+                        RadioCard(selected, onClick = { rootIndex = i }, modifier = Modifier.fillMaxWidth()) {
+                            InstallTexts(stringResource(if (i == 0) R.string.fw_internal_storage else R.string.fw_sd_card_external_storage), "${File(option, launcher.version.defaultFolder)}", selected, FwIcons.Storage)
+
+                            FreeSpace(option)
+
+                            RadioDot(selected)
+                        }
+                    }
+                }
+
+                if (!allowed) Text(stringResource(R.string.fw_find_game_permission), style = Fw.Secondary.copy(color = Fw.Bone))
+
+                FwGroup {
+                    if (storage == null) FwChoiceRow(stringResource(R.string.fw_storage), GameStorage.entries.map { stringResource(it.label) }, picked.ordinal, { picked = GameStorage.entries[it] }, icon = FwIcons.Storage)
+
+                    FwChoiceRow(stringResource(R.string.fw_region), GameRegion.entries.map { regionLabel(it) }, region.ordinal, { region = GameRegion.entries[it] }, icon = FwIcons.Language)
+                }
+
+                Text(stringResource(R.string.fw_version_and_language, product?.displayName ?: stringResource(R.string.fw_checking), locale), style = Fw.Data)
             }
         }
+    }
+}
+
+private const val ROOMY_BYTES = 80e9
+
+@Composable
+private fun FreeSpace(folder: File) {
+    val free = folder.usableSpace
+    Text(stringResource(R.string.fw_free_space, free / 1e9), style = Fw.Data.copy(color = if (free > ROOMY_BYTES) Fw.Ok else Fw.Warn))
+}
+
+/** Where [request] installs to, and which version and language. */
+@Composable
+private fun InstallPlace(request: InstallRequest) {
+    val (root, product, locale) = request
+    FwSettingRow(storageLocation(root.path), subtitle = stringResource(R.string.fw_version_and_language, product.displayName, locale), icon = FwIcons.Storage) {
+        // The folder is made when the download starts.
+        FreeSpace(generateSequence(root) { it.parentFile }.first { it.exists() })
     }
 }
 
@@ -556,38 +699,35 @@ private fun deviceLocale(): String {
 
 @Composable
 private fun SignIn(launcher: LauncherController, onEditLogin: () -> Unit, onDone: () -> Unit, installedFresh: Boolean) {
-    Text(stringResource(R.string.fw_save_your_battle_net_email_and_password), style = Fw.Text)
     val portal = remember(launcher.gamePath) { launcher.gamePortal() }
-    Row(
-        Modifier.fillMaxWidth().background(Fw.Stone, ChoiceShape).padding(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    val saved = launcher.hasSavedLogin
+    SetupPage(
+        stringResource(R.string.fw_sign_in),
+        buttons = {
+            if (!saved) FwButton(stringResource(R.string.fw_skip_for_now), onDone, kind = FwButtonKind.Quiet)
+
+            Spacer(Modifier.weight(1f))
+
+            if (saved) FwButton(stringResource(R.string.fw_continue), onDone) else FwButton(stringResource(R.string.fw_save_login), onEditLogin)
+        },
     ) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(stringResource(R.string.fw_battle_net_login), style = Fw.Heading)
-            Text(regionLabel(GameRegions.shown(null, portal)), style = Fw.Data)
-        }
-        if (launcher.hasSavedLogin) {
-            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Icon(Icons.Filled.Check, contentDescription = null, tint = Fw.Ok, modifier = Modifier.size(16.dp))
-                    Text(stringResource(R.string.fw_login_saved), style = Fw.Text.copy(color = Fw.Ok))
+        Text(stringResource(R.string.fw_save_your_battle_net_email_and_password), style = Fw.Secondary)
+
+        FwGroup {
+            FwSettingRow(stringResource(R.string.fw_battle_net_login), subtitle = regionLabel(GameRegions.shown(null, portal)), icon = FwIcons.Account) {
+                if (saved) {
+                    Icon(FwIcons.Checked, contentDescription = null, tint = Fw.Ok, modifier = Modifier.size(18.dp))
+                    Text(stringResource(R.string.fw_login_saved), style = Fw.Data.copy(color = Fw.Ok))
+                    FwButton(stringResource(R.string.fw_change_login), onEditLogin, kind = FwButtonKind.Ghost, small = true)
                 }
-                FwButton(stringResource(R.string.fw_change_login), onEditLogin, kind = FwButtonKind.Ghost)
             }
-        } else {
-            FwButton(stringResource(R.string.fw_save_login), onEditLogin)
         }
-    }
-    if (installedFresh) {
-        Text(stringResource(R.string.fw_first_start_note), style = Fw.Secondary.copy(fontSize = 12.sp, lineHeight = 16.sp))
-    }
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        FwButton(stringResource(R.string.fw_continue), onDone)
-        FwLink(stringResource(R.string.fw_skip_for_now), onDone)
+
+        if (installedFresh) Text(stringResource(R.string.fw_first_start_note), style = Fw.Data)
     }
 }
 
+/** One of a choice that needs more than [FwPickCard] holds. Put the cards in a `selectableGroup()`. */
 @Composable
 internal fun RadioCard(
     selected: Boolean,
@@ -597,26 +737,23 @@ internal fun RadioCard(
     content: @Composable RowScope.() -> Unit,
 ) {
     val interaction = remember { MutableInteractionSource() }
+    val look = if (selected) Modifier.fwCard(true) else Modifier.background(Fw.Raised, Fw.CardShape).border(1.dp, Fw.Line, Fw.CardShape)
     Row(
         modifier
-            .heightIn(min = 44.dp)
-            .fwFocus(interaction, ChoiceShape, lift = false)
-            .background(if (selected) Fw.Selected else Fw.Stone, ChoiceShape)
-            .border(1.dp, if (selected) Fw.Accent else Fw.Rule, ChoiceShape)
-            .clickable(enabled = enabled, interactionSource = interaction, indication = null, onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 10.dp),
+            .heightIn(min = 52.dp)
+            .fwFocus(interaction, Fw.CardShape, lift = false)
+            .then(look)
+            .selectable(selected, interaction, indication = null, enabled = enabled, role = Role.RadioButton, onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
         content = content,
     )
 }
 
+/** The round check of what is chosen, an empty ring on the others. */
 @Composable
 internal fun RadioDot(selected: Boolean) {
-    Box(
-        Modifier.size(18.dp).border(1.5.dp, if (selected) Fw.Accent else Fw.Control, CircleShape),
-        contentAlignment = Alignment.Center,
-    ) {
-        if (selected) Box(Modifier.size(8.dp).background(Fw.Accent, CircleShape))
-    }
+    if (selected) Icon(FwIcons.Checked, contentDescription = null, tint = Fw.Sky, modifier = Modifier.size(19.dp))
+    else Box(Modifier.size(19.dp).padding(1.5.dp).border(1.5.dp, Fw.Control, CircleShape))
 }

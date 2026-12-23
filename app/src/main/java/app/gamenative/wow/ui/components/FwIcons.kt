@@ -46,6 +46,7 @@ import androidx.compose.material.icons.rounded.Memory
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.Place
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.RadioButtonChecked
 import androidx.compose.material.icons.rounded.Refresh
@@ -112,6 +113,7 @@ object FwIcons {
     val Picture get() = Icons.Rounded.Image
     val Play get() = Icons.Rounded.PlayArrow
     val Record get() = Icons.Rounded.RadioButtonChecked
+    val Region get() = Icons.Rounded.Place
     val RenderScale get() = Icons.Rounded.Fullscreen
     val Report get() = Icons.Rounded.Description
     val Resolution get() = Icons.Rounded.AspectRatio

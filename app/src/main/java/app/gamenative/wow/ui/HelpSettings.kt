@@ -8,9 +8,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -18,22 +15,15 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Icon
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -46,24 +36,18 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import app.gamenative.R
 import app.gamenative.wow.GraphicsTuning
 import app.gamenative.wow.WrapperSettings
@@ -74,9 +58,15 @@ import app.gamenative.wow.debug.DebugSessions
 import app.gamenative.wow.debug.DeviceTestReport
 import app.gamenative.wow.ui.components.FwButton
 import app.gamenative.wow.ui.components.FwButtonKind
+import app.gamenative.wow.ui.components.FwChevron
 import app.gamenative.wow.ui.components.FwChip
 import app.gamenative.wow.ui.components.FwDialog
+import app.gamenative.wow.ui.components.FwField
+import app.gamenative.wow.ui.components.FwGroup
 import app.gamenative.wow.ui.components.FwIcons
+import app.gamenative.wow.ui.components.FwSettingRow
+import app.gamenative.wow.ui.components.FwSwitchRow
+import app.gamenative.wow.ui.components.fwCard
 import app.gamenative.wow.ui.components.fwFocus
 import app.gamenative.wow.ui.theme.Fw
 import java.io.File
@@ -112,51 +102,43 @@ internal fun HelpPane(launcher: LauncherController, onOpenControllerTest: () -> 
         report { zip -> withContext(Dispatchers.IO) { DebugReport.save(context, zip, uri) } }
     }
 
-    val tiles = listOf<@Composable (Modifier) -> Unit>(
-        { FixTile(stringResource(R.string.fw_set_test_controller), stringResource(R.string.fw_set_test_controller_hint), FwIcons.Controller, onOpenControllerTest, it) },
+    SettingsPair(
         {
-            val hint = if (backup == null) stringResource(R.string.fw_set_no_backup) else if (backup.isEmpty()) "" else stringResource(R.string.fw_set_restore_layout_hint, backup)
-            FixTile(stringResource(R.string.fw_set_restore_layout), hint, FwIcons.Layout, { onOpen(SettingsPage.BACKUPS) }, it)
-        },
-        {
-            val hint = if (reset) R.string.fw_set_reset_graphics_done else R.string.fw_set_reset_graphics_hint
-            FixTile(stringResource(R.string.fw_set_reset_graphics), stringResource(hint), FwIcons.Stats, { resetting = true }, it)
-        },
-        {
-            val hint = if (logging) R.string.fw_set_record_on else R.string.fw_set_record_hint
-            FixTile(
-                stringResource(R.string.fw_set_record),
-                stringResource(hint),
-                FwIcons.Record,
-                {
-                    logging = !logging
-                    DebugLog.setEnabled(context, logging)
-                    deleting = !logging
-                },
-                it,
-                on = logging,
-            )
-        },
-        {
-            val title = if (building) R.string.fw_preparing_report else R.string.fw_set_share
-            val hint = if (failed) R.string.fw_couldn_t_put_the_report_together_try else R.string.fw_set_share_hint
-            FixTile(stringResource(title), stringResource(hint), FwIcons.Share, { report { zip -> DebugReport.share(context, zip) } }, it, enabled = !building, failed = failed)
-        },
-        { FixTile(stringResource(R.string.fw_set_device_report), stringResource(R.string.fw_set_device_report_hint), FwIcons.Phone, { onOpen(SettingsPage.DEVICE_REPORT) }, it) },
-    )
-    val columns = if (isNarrowSettings()) 2 else 3
-    val rows = tiles.size / columns
-    // The tiles fill the screen, unless there are pictures to show under them.
-    val height = if (marks.isEmpty()) (LocalConfiguration.current.screenHeightDp.dp - 32.dp - 10.dp * (rows - 1)) / rows else 100.dp
-    tiles.chunked(columns).forEach { row ->
-        Row(Modifier.heightIn(min = height.coerceAtLeast(100.dp)).height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            row.forEach { it(Modifier.weight(1f).fillMaxHeight()) }
-        }
-    }
+            FwGroup {
+                FwNavRowWithHint(stringResource(R.string.fw_set_test_controller), stringResource(R.string.fw_set_test_controller_hint), FwIcons.Controller, onOpenControllerTest)
 
-    FwButton(stringResource(R.string.fw_save), {
-        runCatching { picker.launch(DebugReport.fileName()) }.onFailure { failed = true }
-    }, kind = FwButtonKind.Ghost, enabled = !building)
+                val restoreHint = if (backup == null) stringResource(R.string.fw_set_no_backup) else if (backup.isEmpty()) " " else stringResource(R.string.fw_set_restore_layout_hint, backup)
+                FwNavRowWithHint(stringResource(R.string.fw_set_restore_layout), restoreHint, FwIcons.Layout, { onOpen(SettingsPage.BACKUPS) })
+
+                val resetHint = if (reset) R.string.fw_set_reset_graphics_done else R.string.fw_set_reset_graphics_hint
+                FwSettingRow(stringResource(R.string.fw_set_reset_graphics), subtitle = stringResource(resetHint), onClick = { resetting = true }, icon = FwIcons.FixStick)
+            }
+        },
+        {
+            FwGroup {
+                FwSwitchRow(
+                    title = stringResource(R.string.fw_set_record),
+                    checked = logging,
+                    onCheckedChange = {
+                        logging = it
+                        DebugLog.setEnabled(context, it)
+                        deleting = !it
+                    },
+                    subtitle = stringResource(if (logging) R.string.fw_set_record_on else R.string.fw_set_record_hint),
+                    icon = FwIcons.Record,
+                )
+
+                ReportRow(
+                    building = building,
+                    failed = failed,
+                    onShare = { report { zip -> DebugReport.share(context, zip) } },
+                    onSave = { runCatching { picker.launch(DebugReport.fileName()) }.onFailure { failed = true } },
+                )
+
+                FwNavRowWithHint(stringResource(R.string.fw_set_device_report), stringResource(R.string.fw_set_device_report_hint), FwIcons.Phone, { onOpen(SettingsPage.DEVICE_REPORT) })
+            }
+        },
+    )
 
     if (marks.isNotEmpty()) MarkedPictures(marks)
 
@@ -197,63 +179,40 @@ internal fun HelpPane(launcher: LauncherController, onOpenControllerTest: () -> 
     )
 }
 
-/** One way to fix a problem. [on] makes it a switch; null makes it a button. */
+/** A row that opens something, with a line that always says what for. */
 @Composable
-private fun FixTile(
-    title: String,
-    hint: String,
-    icon: ImageVector,
-    onClick: () -> Unit,
-    modifier: Modifier,
-    on: Boolean? = null,
-    enabled: Boolean = true,
-    failed: Boolean = false,
-) {
-    val interaction = remember { MutableInteractionSource() }
-    val ink = if (on == true) Fw.BrassInk else Fw.Bone
-    val activate = if (on == null) {
-        Modifier.clickable(enabled = enabled, interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick)
-    } else {
-        Modifier.toggleable(on, interaction, indication = null, enabled = enabled, role = Role.Switch) { onClick() }
-    }
-    val hintColor = if (failed) Fw.Warn else if (on == true) Fw.BrassInk else Fw.Ash
-    Column(
-        modifier
-            .alpha(if (enabled) 1f else 0.6f)
-            .fwFocus(interaction, Fw.RowShape, lift = false)
-            .background(if (on == true) Fw.Brass else Fw.Dialog, Fw.RowShape)
-            .then(activate)
-            .padding(horizontal = 8.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Icon(icon, contentDescription = null, tint = ink, modifier = Modifier.size(28.dp))
+private fun FwNavRowWithHint(title: String, hint: String, icon: ImageVector, onClick: () -> Unit) =
+    FwSettingRow(title, subtitle = hint, onClick = onClick, icon = icon) { FwChevron() }
 
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(title, style = Fw.Heading.copy(fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight(700), color = ink), textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
+/** The row shares the report, the button beside it saves the same one as a file. */
+@Composable
+private fun ReportRow(building: Boolean, failed: Boolean, onShare: () -> Unit, onSave: () -> Unit) = Column(verticalArrangement = Arrangement.Center) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        FwSettingRow(
+            title = stringResource(if (building) R.string.fw_preparing_report else R.string.fw_set_share),
+            modifier = Modifier.weight(1f),
+            subtitle = stringResource(R.string.fw_set_share_hint),
+            enabled = !building,
+            onClick = onShare,
+            icon = FwIcons.Share,
+        )
 
-            Text(
-                hint,
-                style = Fw.Secondary.copy(fontSize = 12.sp, lineHeight = 18.sp, color = hintColor),
-                modifier = if (failed) Modifier.semantics { liveRegion = LiveRegionMode.Polite } else Modifier,
-                textAlign = TextAlign.Center,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
+        FwButton(stringResource(R.string.fw_save), onSave, Modifier.padding(start = 6.dp, end = 14.dp), kind = FwButtonKind.Ghost, enabled = !building, small = true)
     }
+
+    if (failed) GroupWarning(stringResource(R.string.fw_couldn_t_put_the_report_together_try))
 }
 
 /** The pictures of the marked problems. They stay on the phone, for the player to show what went wrong. */
 @Composable
 private fun MarkedPictures(marks: List<File>) {
-    Text(stringResource(R.string.fw_debug_pictures), style = Fw.Secondary)
+    SettingsHeading(stringResource(R.string.fw_debug_pictures))
 
     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         marks.forEachIndexed { index, mark ->
             val picture by produceState<Bitmap?>(null, mark) { value = withContext(Dispatchers.IO) { DebugMark.preview(mark) } }
             Column(Modifier.width(168.dp)) {
-                picture?.let { Image(it.asImageBitmap(), contentDescription = null, Modifier.fillMaxWidth().height(78.dp), contentScale = ContentScale.Crop) }
+                picture?.let { Image(it.asImageBitmap(), contentDescription = null, Modifier.fillMaxWidth().height(78.dp).clip(Fw.CardShape), contentScale = ContentScale.Crop) }
 
                 Text(stringResource(R.string.fw_debug_picture, index + 1), style = Fw.Secondary)
             }
@@ -298,32 +257,30 @@ internal fun DeviceTestPage(onClose: () -> Unit, gpuEdition: String? = null) {
         SettingsPageHeader(stringResource(R.string.fw_set_device_report), onClose)
 
         Column(
-            Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 21.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(stringResource(R.string.fw_device_test_hint), style = Fw.Secondary)
-            TestAnswerRow(R.string.fw_device_test_result, TEST_RESULTS, result) { result = it }
-            TestAnswerRow(R.string.fw_device_test_heat, TEST_HEAT, heat) { heat = it }
-            OutlinedTextField(
-                notes,
-                { notes = it.take(DeviceTestReport.NOTES_LIMIT) },
-                Modifier.fillMaxWidth(),
-                label = { Text(stringResource(R.string.fw_device_test_notes)) },
-                textStyle = Fw.Text,
-                maxLines = 4,
+
+            SettingsPair(
+                { TestAnswerRow(R.string.fw_device_test_result, TEST_RESULTS, result) { result = it } },
+                { TestAnswerRow(R.string.fw_device_test_heat, TEST_HEAT, heat) { heat = it } },
             )
+
+            FwField(notes, { notes = it.take(DeviceTestReport.NOTES_LIMIT) }, stringResource(R.string.fw_device_test_notes), Modifier.fillMaxWidth(), maxLines = 4)
+
             CopiedText(R.string.fw_device_test_preview, text ?: stringResource(R.string.fw_preparing_report))
             CopiedText(R.string.fw_device_test_prompt, DeviceTestReport.ASSISTANT_PROMPT)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FwButton(stringResource(R.string.fw_device_test_copy), {
                     if (copyText(context, text.orEmpty())) copied = R.string.fw_device_test_copied
-                }, enabled = text != null)
+                }, enabled = text != null, small = true)
                 FwButton(stringResource(R.string.fw_device_test_copy_ai), {
                     if (copyText(context, DeviceTestReport.ASSISTANT_PROMPT + "\n\n" + text)) copied = R.string.fw_device_test_copied_ai
-                }, kind = FwButtonKind.Ghost, enabled = text != null)
+                }, kind = FwButtonKind.Ghost, enabled = text != null, small = true)
                 FwButton(stringResource(R.string.fw_copy_diagnostics), {
                     scope.launch { if (copyText(context, withContext(Dispatchers.IO) { DebugReport.diagnostics(context) })) copied = R.string.fw_diagnostics_copied }
-                }, kind = FwButtonKind.Ghost)
+                }, kind = FwButtonKind.Ghost, small = true)
             }
             copied?.let { message ->
                 Text(
@@ -371,8 +328,7 @@ private fun CopiedText(@StringRes label: Int, text: String) {
             modifier = Modifier
                 .fillMaxWidth()
                 .fwFocus(interaction, Fw.CardShape, lift = false)
-                .background(Fw.Stone, Fw.CardShape)
-                .border(1.dp, Fw.Rule, Fw.CardShape)
+                .fwCard()
                 .focusable(interactionSource = interaction)
                 .padding(horizontal = 14.dp, vertical = 12.dp),
         )

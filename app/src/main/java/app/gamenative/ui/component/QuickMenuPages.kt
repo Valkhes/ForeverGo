@@ -1,28 +1,25 @@
 package app.gamenative.ui.component
 
 import android.content.Context
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -35,28 +32,20 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.focus.focusProperties
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.collapse
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.expand
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.gamenative.PluviaApp
@@ -75,17 +64,21 @@ import app.gamenative.wow.touch.TouchOption
 import app.gamenative.wow.touch.TouchSession
 import app.gamenative.wow.touch.TouchSettings
 import app.gamenative.wow.touch.UiMode
+import app.gamenative.wow.ui.SettingsHeading
 import app.gamenative.wow.ui.components.FwButton
 import app.gamenative.wow.ui.components.FwButtonKind
+import app.gamenative.wow.ui.components.FwChevron
+import app.gamenative.wow.ui.components.FwGroup
+import app.gamenative.wow.ui.components.FwIconButton
 import app.gamenative.wow.ui.components.FwIcons
 import app.gamenative.wow.ui.components.FwNavRow
 import app.gamenative.wow.ui.components.FwPickCard
 import app.gamenative.wow.ui.components.FwSegmented
 import app.gamenative.wow.ui.components.FwSettingRow
 import app.gamenative.wow.ui.components.FwSlider
-import app.gamenative.wow.ui.components.FwSwitch
+import app.gamenative.wow.ui.components.FwSwitchRow
+import app.gamenative.wow.ui.components.FwTopBar
 import app.gamenative.wow.ui.components.ShrinkText
-import app.gamenative.wow.ui.components.fwFocus
 import app.gamenative.wow.ui.theme.Fw
 import com.winlator.container.Container
 import com.winlator.renderer.lsfg.LosslessScaling
@@ -97,73 +90,59 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 
+/** From the panel's edge to what stands in it. */
+internal val PanelSide = 16.dp
+
+/** The cross at the end of a bar stands this much further out, so its target ends near the edge. */
+internal val CloseOut = 12.dp
+
+internal val QuickMenuTitle = Fw.Title.copy(fontSize = 18.sp, lineHeight = 24.sp, letterSpacing = (-0.3).sp)
+
+internal val QuickMenuNav.barHeight get() = if (short) 48.dp else 56.dp
+
 /** A sub-page: a header that stays, and a body that scrolls. Coming in, focus goes to the body's first control. */
 @Composable
 internal fun QuickMenuPageFrame(title: String, nav: QuickMenuNav, action: @Composable () -> Unit = {}, content: @Composable ColumnScope.() -> Unit) {
     Column(Modifier.fillMaxSize().semantics { paneTitle = title }) {
-        Row(Modifier.fillMaxWidth().height(48.dp).padding(start = 4.dp, end = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            QuickMenuIconButton(FwIcons.Back, stringResource(R.string.fw_back), nav.back, Modifier.focusRequester(nav.backArrow))
-            Text(
-                title,
-                style = Fw.Title.copy(fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight(700)),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f).padding(start = 8.dp).semantics { heading() },
-            )
-            action()
-            QuickMenuIconButton(FwIcons.Close, stringResource(R.string.fw_close), nav.close)
+        FwTopBar(title, nav.back, backFocus = nav.backArrow, height = nav.barHeight, titleStyle = QuickMenuTitle, side = PanelSide) {
+            Row(Modifier.offset(x = CloseOut)) {
+                action()
+                FwIconButton(FwIcons.Close, stringResource(R.string.fw_close), nav.close)
+            }
         }
 
         Column(
-            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 12.dp).then(nav.first),
+            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = PanelSide, vertical = 12.dp).then(nav.first),
             verticalArrangement = Arrangement.spacedBy(12.dp),
             content = content,
         )
     }
 }
 
+/** A name, with one short [note] under it. Both stay on one line and get smaller before they are cut. */
 @Composable
-internal fun QuickMenuIconButton(icon: ImageVector, description: String, onClick: () -> Unit, modifier: Modifier = Modifier, filled: Boolean = false) {
-    val interaction = remember { MutableInteractionSource() }
-    val shape = RoundedCornerShape(10.dp)
-    Box(
-        modifier
-            .size(44.dp)
-            .fwFocus(interaction, shape, lift = false)
-            .background(if (filled) Fw.Stone2 else Color.Transparent, shape)
-            .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(icon, contentDescription = description, tint = Fw.Bone, modifier = Modifier.size(if (filled) 22.dp else 24.dp))
-    }
+internal fun LineLabel(label: String, note: String?, modifier: Modifier = Modifier) = Column(modifier) {
+    ShrinkText(label, Fw.RowTitle.copy(fontSize = 13.sp, lineHeight = 18.sp))
+    note?.let { ShrinkText(it, Fw.Data.copy(fontSize = 11.sp, lineHeight = 14.sp), maxLines = 2) }
 }
 
-/** A label at the start, with one short [note] under it, and its control. */
+/** A row of a card for a control that needs the width: name and note at the start, the control in the rest. */
 @Composable
-internal fun QuickMenuLine(label: String, note: String? = null, labelWidth: Dp = 92.dp, content: @Composable RowScope.() -> Unit) {
-    Row(Modifier.fillMaxWidth().heightIn(min = 44.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Column(Modifier.width(labelWidth)) {
-            ShrinkText(label, Fw.Heading.copy(fontSize = 14.sp, lineHeight = 18.sp), maxLines = if (' ' in label) 2 else 1)
-            note?.let { Text(it, style = Fw.Data.copy(lineHeight = 16.sp)) }
-        }
+internal fun QuickMenuLine(label: String, note: String? = null, content: @Composable RowScope.() -> Unit) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        LineLabel(label, note, Modifier.width(92.dp))
         content()
     }
 }
 
-/** The whole row is the switch, as one control for a controller and TalkBack. */
+/** A name and, under it, its choices over the whole card, with what [end] puts after them. */
 @Composable
-internal fun QuickMenuSwitchRow(title: String, checked: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = Modifier, subtitle: String? = null, icon: ImageVector? = null) {
-    val interaction = remember { MutableInteractionSource() }
-    FwSettingRow(
-        title = title,
-        modifier = modifier
-            .fwFocus(interaction, Fw.RowShape, lift = false)
-            .toggleable(value = checked, interactionSource = interaction, indication = null, role = Role.Switch, onValueChange = onChange),
-        subtitle = subtitle,
-        icon = icon,
-        card = true,
-    ) {
-        FwSwitch(checked, onChange, Modifier.focusProperties { canFocus = false }.clearAndSetSemantics {})
+internal fun QuickMenuChoice(label: String, icon: ImageVector, options: List<String>, selected: Int, onSelect: (Int) -> Unit, end: @Composable () -> Unit = {}) = Column {
+    FwSettingRow(label, icon = icon)
+
+    Row(Modifier.padding(start = 14.dp, end = 10.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        FwSegmented(options, selected, onSelect, Modifier.weight(1f), track = false)
+        end()
     }
 }
 
@@ -193,7 +172,7 @@ internal fun QuickMenuSlider(
     enabled = enabled,
 )
 
-/** A row that opens what most players never need, right below it. */
+/** A card whose first row opens what most players never need, right below it. */
 @Composable
 internal fun QuickMenuExpander(title: String, content: @Composable () -> Unit) {
     var open by remember { mutableStateOf(false) }
@@ -201,16 +180,17 @@ internal fun QuickMenuExpander(title: String, content: @Composable () -> Unit) {
         open = !open
         true
     }
-    FwSettingRow(
-        title = title,
-        modifier = Modifier.semantics { if (open) collapse(action = toggle) else expand(action = toggle) },
-        onClick = { toggle() },
-        icon = FwIcons.Tune,
-        card = true,
-    ) {
-        Icon(FwIcons.Next, contentDescription = null, tint = Fw.Bone, modifier = Modifier.size(18.dp).rotate(if (open) 90f else 0f))
+    FwGroup {
+        FwSettingRow(
+            title = title,
+            modifier = Modifier.semantics { if (open) collapse(action = toggle) else expand(action = toggle) },
+            onClick = { toggle() },
+            icon = FwIcons.Tune,
+        ) {
+            Box(Modifier.rotate(if (open) 90f else 0f)) { FwChevron() }
+        }
+        if (open) content()
     }
-    if (open) content()
 }
 
 @Composable
@@ -223,26 +203,29 @@ internal fun FpsPage(nav: QuickMenuNav, performance: PerformanceQuickMenuState, 
     val on = performance.fpsLimiterEnabled
     val target = performance.fpsLimiterTarget
     val steps = remember(performance.fpsLimiterMax) { fpsLimiterSteps(performance.fpsLimiterMax) }
-    QuickMenuSwitchRow(
-        title = stringResource(R.string.performance_hud_fps_limiter),
-        checked = on,
-        onChange = performance.onFpsLimiterEnabledChanged,
-        subtitle = if (generating) stringResource(R.string.fw_qm_fps_limit_frame_gen) else null,
-    )
-
-    val label = stringResource(R.string.performance_hud_fps_limiter_target)
-    QuickMenuLine(label) {
-        // Over the steps, not the numbers: the last step is the screen's own rate, which need not be a multiple of five.
-        QuickMenuSlider(
-            label = label,
-            value = fpsLimiterCurrentIndex(steps, target).toFloat(),
-            range = 0f..steps.lastIndex.toFloat(),
-            step = 1f,
-            onChange = { performance.onFpsLimiterChanged(steps[it.roundToInt()]) },
-            valueLabel = "$target",
-            modifier = Modifier.weight(1f),
-            enabled = on,
+    FwGroup {
+        FwSwitchRow(
+            title = stringResource(R.string.performance_hud_fps_limiter),
+            checked = on,
+            onCheckedChange = performance.onFpsLimiterEnabledChanged,
+            subtitle = if (generating) stringResource(R.string.fw_qm_fps_limit_frame_gen) else null,
+            icon = FwIcons.Fast,
         )
+
+        val label = stringResource(R.string.performance_hud_fps_limiter_target)
+        QuickMenuLine(label) {
+            // Over the steps, not the numbers: the last step is the screen's own rate, which need not be a multiple of five.
+            QuickMenuSlider(
+                label = label,
+                value = fpsLimiterCurrentIndex(steps, target).toFloat(),
+                range = 0f..steps.lastIndex.toFloat(),
+                step = 1f,
+                onChange = { performance.onFpsLimiterChanged(steps[it.roundToInt()]) },
+                valueLabel = "$target",
+                modifier = Modifier.weight(1f),
+                enabled = on,
+            )
+        }
     }
 }
 
@@ -251,13 +234,14 @@ internal fun pickedBackend(context: Context, container: Container?) =
     FrameGeneration.backend(context) ?: container?.let(LsfgVkManager::backend) ?: LsfgVkManager.BACKEND_NATIVE
 
 @Composable
-internal fun MultiplierChoice(lsfg: LsfgQuickMenuState, modifier: Modifier = Modifier) {
+internal fun MultiplierChoice(lsfg: LsfgQuickMenuState, modifier: Modifier = Modifier, track: Boolean = true) {
     val multipliers = listOf(0, 2, 3, 4)
     FwSegmented(
         options = multipliers.map { if (it == 0) stringResource(R.string.fw_off) else "$it×" },
         selected = multipliers.indexOf(lsfg.multiplier).coerceAtLeast(0),
         onSelect = { lsfg.onMultiplierChanged(multipliers[it]) },
         modifier = modifier,
+        track = track,
     )
 }
 
@@ -286,15 +270,16 @@ internal fun FrameGenPage(nav: QuickMenuNav, lsfg: LsfgQuickMenuState, container
         )
     }
 
-    QuickMenuLine(stringResource(R.string.fw_qm_frames), note = live.onScreen?.let { stringResource(R.string.fw_qm_on_screen, it) }) {
-        MultiplierChoice(lsfg, Modifier.weight(1f))
+    val tunable = lsfg.multiplier >= 2 && engine == FrameGenEngine.LSFG
+    FwGroup {
+        QuickMenuLine(stringResource(R.string.fw_qm_frames), note = live.onScreen?.let { stringResource(R.string.fw_qm_on_screen, it) }) {
+            MultiplierChoice(lsfg, Modifier.weight(1f), track = false)
+        }
+
+        if (tunable) MotionLine(lsfg)
     }
 
-    if (lsfg.multiplier >= 2 && engine == FrameGenEngine.LSFG) {
-        MotionLine(lsfg)
-
-        QuickMenuExpander(stringResource(R.string.fw_qm_advanced)) { LsfgAdvanced(lsfg, container) }
-    }
+    if (tunable) QuickMenuExpander(stringResource(R.string.fw_qm_advanced)) { LsfgAdvanced(lsfg, container) }
 }
 
 /** One card per engine. LSFG is only offered with a Lossless.dll. */
@@ -303,7 +288,7 @@ private fun FrameGenEnginePicker(engine: FrameGenEngine, container: Container, o
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val engines = remember { FrameGenEngine.entries.filter { it != FrameGenEngine.LSFG || FrameGeneration.hasDll(context) } }
-    Row(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(Modifier.height(IntrinsicSize.Min).selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         engines.forEach { option ->
             FwPickCard(
                 title = option.label,
@@ -320,10 +305,10 @@ private fun FrameGenEnginePicker(engine: FrameGenEngine, container: Container, o
                         }
                     }
                 },
-                modifier = Modifier.weight(1f).height(64.dp),
+                modifier = Modifier.weight(1f).fillMaxHeight(),
                 line = stringResource(if (option == FrameGenEngine.LSFG) R.string.fw_qm_your_copy else R.string.fw_qm_free),
                 tall = true,
-                titleSize = 15.sp,
+                tight = true,
             )
         }
     }
@@ -337,14 +322,14 @@ private fun FrameGenNote(engine: FrameGenEngine, waits: Boolean, stopped: Boolea
         engine == FrameGenEngine.WFG -> stringResource(R.string.fw_frame_gen_wfg_floor, FrameGenEngine.WFG_FLOOR_FPS)
         else -> return
     }
-    Text(note, style = Fw.Secondary.copy(fontSize = 12.sp, lineHeight = 16.sp))
+    Text(note, style = Fw.Data)
 }
 
 @Composable
 private fun MotionLine(lsfg: LsfgQuickMenuState) {
     val label = stringResource(R.string.fw_qm_motion)
     QuickMenuLine(label) {
-        Column(Modifier.weight(1f)) {
+        Column(Modifier.weight(1f).padding(bottom = 8.dp)) {
             QuickMenuSlider(
                 label = label,
                 value = lsfg.flowScale,
@@ -373,10 +358,10 @@ private fun LsfgAdvanced(lsfg: LsfgQuickMenuState, container: Container?) {
     val layerControls = runsLegacy || (LsfgVkManager.layerLoaded && container != null && !LsfgVkManager.isOtherGpu(container))
 
     if (layerControls) {
-        QuickMenuSwitchRow(
+        FwSwitchRow(
             title = stringResource(R.string.lsfg_performance_mode),
             checked = lsfg.performanceMode,
-            onChange = lsfg.onPerformanceModeChanged,
+            onCheckedChange = lsfg.onPerformanceModeChanged,
             subtitle = stringResource(R.string.fw_qm_performance_mode_line),
         )
 
@@ -412,10 +397,10 @@ private fun LsfgAdvanced(lsfg: LsfgQuickMenuState, container: Container?) {
 }
 
 @Composable
-private fun TitledChoice(title: String, line: String, options: List<String>, selected: Int, onSelect: (Int) -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-    Text(title, style = Fw.Heading.copy(fontSize = 14.sp, lineHeight = 18.sp))
-    Text(line, style = Fw.Secondary.copy(fontSize = 12.sp, lineHeight = 16.sp))
-    FwSegmented(options, selected, onSelect)
+private fun TitledChoice(title: String, line: String, options: List<String>, selected: Int, onSelect: (Int) -> Unit) = Column {
+    FwSettingRow(title, subtitle = line)
+
+    FwSegmented(options, selected, onSelect, Modifier.padding(start = 14.dp, end = 14.dp, bottom = 4.dp), track = false)
 }
 
 /** Settings.lua only updates on the next launch, so the addon is told as well. */
@@ -439,27 +424,33 @@ internal fun ControlsPage(nav: QuickMenuNav) = QuickMenuPageFrame(stringResource
         TouchSession.refresh()
     }
 
-    Row(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        UiMode.entries.forEach { choice ->
-            FwPickCard(
-                title = stringResource(UiModeLabels.getValue(choice)),
-                selected = mode == choice,
-                onClick = { TouchSettings.setUiMode(context, choice); mode = choice; TouchSession.refresh() },
-                modifier = Modifier.weight(1f).height(76.dp),
-                icon = UiModeIcons.getValue(choice),
-                tall = true,
-                titleSize = 12.sp,
-            )
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        SettingsHeading(stringResource(R.string.fw_set_play_with))
+
+        Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            UiMode.entries.chunked(2).forEach { pair ->
+                Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    pair.forEach { choice ->
+                        FwPickCard(
+                            title = stringResource(UiModeLabels.getValue(choice)),
+                            selected = mode == choice,
+                            onClick = { TouchSettings.setUiMode(context, choice); mode = choice; TouchSession.refresh() },
+                            modifier = Modifier.weight(1f).fillMaxHeight(),
+                            icon = UiModeIcons.getValue(choice),
+                        )
+                    }
+                }
+            }
         }
     }
 
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        QuickMenuSwitchRow(stringResource(R.string.fw_touch_wheel), values[TouchOption.WHEEL] == true, { set(TouchOption.WHEEL, it) }, icon = FwIcons.Spellwheel)
+    FwGroup {
+        FwSwitchRow(stringResource(R.string.fw_touch_wheel), values[TouchOption.WHEEL] == true, { set(TouchOption.WHEEL, it) }, icon = FwIcons.Spellwheel)
 
         if (mode == UiMode.PAD || (mode == UiMode.AUTO && TouchSession.mode == SessionMode.PAD)) {
-            QuickMenuSwitchRow(stringResource(R.string.fw_qm_pad_keyboard), values[TouchOption.PAD_KEYBOARD] == true, { set(TouchOption.PAD_KEYBOARD, it) }, icon = FwIcons.Keyboard)
+            FwSwitchRow(stringResource(R.string.fw_qm_pad_keyboard), values[TouchOption.PAD_KEYBOARD] == true, { set(TouchOption.PAD_KEYBOARD, it) }, icon = FwIcons.Keyboard)
 
-            QuickMenuSwitchRow(stringResource(R.string.fw_qm_pad_voice), voice, { voice = it; setVoice(context, it, pad = true) }, icon = FwIcons.Mic)
+            FwSwitchRow(stringResource(R.string.fw_qm_pad_voice), voice, { voice = it; setVoice(context, it, pad = true) }, icon = FwIcons.Mic)
         }
     }
 }
@@ -551,20 +542,20 @@ private fun applyPerformanceHudPreset(
 internal fun MorePage(nav: QuickMenuNav, performance: PerformanceQuickMenuState, programs: Int?, onToggleStats: () -> Unit) = QuickMenuPageFrame(stringResource(R.string.fw_touch_more), nav) {
     val context = LocalContext.current
     val config = performance.hudConfig
-    QuickMenuLine(stringResource(R.string.fw_qm_stats), labelWidth = 48.dp) {
-        FwSegmented(
+    FwGroup {
+        QuickMenuChoice(
+            label = stringResource(R.string.fw_qm_stats),
+            icon = FwIcons.Stats,
             options = PerformanceHudPreset.entries.map { stringResource(it.labelResId) },
             selected = PerformanceHudPreset.entries.indexOfFirst { applyPerformanceHudPreset(config, it) == config },
             onSelect = {
                 performance.onHudConfigChanged(applyPerformanceHudPreset(config, PerformanceHudPreset.entries[it]))
                 if (!performance.hudEnabled) onToggleStats()
             },
-            modifier = Modifier.weight(1f),
-        )
-        QuickMenuIconButton(FwIcons.Tune, stringResource(R.string.fw_qm_stats_tune), { nav.open(QuickMenuPage.STATS) }, nav.opener(QuickMenuPage.STATS), filled = true)
+        ) { FwIconButton(FwIcons.Tune, stringResource(R.string.fw_qm_stats_tune), { nav.open(QuickMenuPage.STATS) }, nav.opener(QuickMenuPage.STATS)) }
     }
 
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    FwGroup {
         FwNavRow(
             title = stringResource(R.string.fw_qm_report_problem),
             onClick = {
@@ -577,10 +568,10 @@ internal fun MorePage(nav: QuickMenuNav, performance: PerformanceQuickMenuState,
         FwNavRow(stringResource(R.string.fw_qm_programs), { nav.open(QuickMenuPage.PROGRAMS) }, nav.opener(QuickMenuPage.PROGRAMS), value = programs?.toString(), icon = FwIcons.Chip)
 
         var startsOnOpen by remember { mutableStateOf(WoWLauncherState.startsOnOpen(context)) }
-        QuickMenuSwitchRow(
+        FwSwitchRow(
             title = stringResource(R.string.fw_qm_start_with_app),
             checked = startsOnOpen,
-            onChange = {
+            onCheckedChange = {
                 startsOnOpen = it
                 WoWLauncherState.setStartsOnOpen(context, it)
             },
@@ -613,40 +604,48 @@ internal fun StatsPage(nav: QuickMenuNav, performance: PerformanceQuickMenuState
     val config = performance.hudConfig
     val change = performance.onHudConfigChanged
     val sizes = listOf(PerformanceHudSize.SMALL to R.string.performance_hud_size_small, PerformanceHudSize.MEDIUM to R.string.performance_hud_size_medium, PerformanceHudSize.LARGE to R.string.performance_hud_size_large)
-    QuickMenuLine(stringResource(R.string.performance_hud_size)) {
-        FwSegmented(sizes.map { (_, name) -> stringResource(name) }, sizes.indexOfFirst { (size) -> size == config.size }, { change(config.copy(size = sizes[it].first)) }, Modifier.weight(1f))
+    FwGroup {
+        QuickMenuLine(stringResource(R.string.performance_hud_size)) {
+            FwSegmented(sizes.map { (_, name) -> stringResource(name) }, sizes.indexOfFirst { (size) -> size == config.size }, { change(config.copy(size = sizes[it].first)) }, Modifier.weight(1f), track = false)
+        }
+
+        ShareSlider(stringResource(R.string.performance_hud_background_opacity), config.backgroundOpacity) { change(config.copy(backgroundOpacity = it)) }
+
+        ShareSlider(stringResource(R.string.performance_hud_color_intensity), config.colorIntensity) { change(config.copy(colorIntensity = it)) }
+
+        FwSwitchRow(stringResource(R.string.performance_hud_text_outline), config.showTextOutline, { change(config.copy(showTextOutline = it)) })
     }
 
-    ShareSlider(stringResource(R.string.performance_hud_background_opacity), config.backgroundOpacity) { change(config.copy(backgroundOpacity = it)) }
-
-    ShareSlider(stringResource(R.string.performance_hud_color_intensity), config.colorIntensity) { change(config.copy(colorIntensity = it)) }
-
-    QuickMenuSwitchRow(stringResource(R.string.performance_hud_text_outline), config.showTextOutline, { change(config.copy(showTextOutline = it)) })
-
-    Text(stringResource(R.string.performance_hud_metrics), style = Fw.Secondary, modifier = Modifier.semantics { heading() })
-
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        HudMetrics.forEach { metric -> QuickMenuSwitchRow(stringResource(metric.label), metric.shown(config), { change(metric.show(config, it)) }) }
+        SettingsHeading(stringResource(R.string.performance_hud_metrics))
+
+        FwGroup {
+            HudMetrics.forEach { metric -> FwSwitchRow(stringResource(metric.label), metric.shown(config), { change(metric.show(config, it)) }) }
+        }
     }
 }
 
 /** 0 to 1, shown as a percentage. */
 @Composable
-private fun ShareSlider(label: String, value: Float, onChange: (Float) -> Unit) = QuickMenuLine(label) {
-    QuickMenuSlider(label, value, 0f..1f, 0.05f, onChange, stringResource(R.string.performance_hud_percentage_value, (value * 100f).roundToInt()), Modifier.weight(1f))
+private fun ShareSlider(label: String, value: Float, onChange: (Float) -> Unit) = Column(Modifier.padding(start = 14.dp, end = 14.dp, top = 8.dp)) {
+    Text(label, style = Fw.RowTitle.copy(fontSize = 13.sp, lineHeight = 18.sp))
+
+    QuickMenuSlider(label, value, 0f..1f, 0.05f, onChange, stringResource(R.string.performance_hud_percentage_value, (value * 100f).roundToInt()))
 }
 
 @Composable
 internal fun ProgramsPage(nav: QuickMenuNav, processes: List<ProcessInfo>, isLoading: Boolean, onEnd: (ProcessInfo) -> Unit) = QuickMenuPageFrame(stringResource(R.string.fw_qm_programs), nav) {
     if (isLoading) Text(stringResource(R.string.main_loading), style = Fw.Secondary)
     if (!isLoading && processes.isEmpty()) Text(stringResource(R.string.tools_wine_processes_empty), style = Fw.Secondary)
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    if (processes.isEmpty()) return@QuickMenuPageFrame
+
+    FwGroup {
         processes.forEach { process ->
             key(process.pid) {
                 val name = process.name + if (process.wow64Process) " *32" else ""
                 val end = stringResource(R.string.fw_qm_end_program, name)
-                FwSettingRow(name, subtitle = process.formattedMemoryUsage, card = true) {
-                    FwButton(stringResource(R.string.fw_qm_end), { onEnd(process) }, Modifier.semantics { contentDescription = end }, FwButtonKind.Danger)
+                FwSettingRow(name, subtitle = process.formattedMemoryUsage, icon = FwIcons.Chip) {
+                    FwButton(stringResource(R.string.fw_qm_end), { onEnd(process) }, Modifier.semantics { contentDescription = end }, FwButtonKind.Danger, small = true)
                 }
             }
         }

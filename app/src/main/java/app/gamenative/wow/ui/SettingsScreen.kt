@@ -142,6 +142,7 @@ fun SettingsScreen(
     val inputMode = LocalInputModeManager.current
     val focus = LocalFocusManager.current
     val content = remember { FocusRequester() }
+    val pageContent = remember { FocusRequester() }
     val pageBack = remember { FocusRequester() }
     val pageBar = remember { PageBar() }
     var returning by remember { mutableStateOf(false) }
@@ -195,7 +196,8 @@ fun SettingsScreen(
                     val padding = PaddingValues(start = PageSide, end = PageSide, top = 12.dp, bottom = if (pill) 40.dp else 12.dp)
                     Box(if (ownScroll) Modifier.fillMaxSize() else Modifier.fillMaxSize().verticalScroll(scroll).padding(padding)) {
                         // Stays the same node over a page and back: it remembers which row had the focus. Leaving the page must not overwrite that.
-                        Column(Modifier.keepFocus(content, save = page == null && !returning), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        val ofPage = if (page == null) Modifier else Modifier.keepFocus(pageContent)
+                        Column(Modifier.keepFocus(content, save = page == null && !returning).then(ofPage), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             if (selected == SettingsPane.Storage) {
                                 StorageSection(launcher, page, open, close)
                             } else {
