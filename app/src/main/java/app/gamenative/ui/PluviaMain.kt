@@ -14,12 +14,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.navigationBarsIgnoringVisibility
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -35,14 +34,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
@@ -281,7 +276,6 @@ fun PluviaMain(
                 dismissBtnText = msgDialogState.dismissBtnText,
                 onActionClick = onActionClick,
                 actionBtnText = msgDialogState.actionBtnText,
-                icon = msgDialogState.type.icon,
                 title = msgDialogState.title,
                 message = msgDialogState.message,
             )
@@ -338,10 +332,11 @@ fun PluviaMain(
                 FwDialog(
                     title = stringResource(R.string.fw_closing_title),
                     message = stringResource(R.string.fw_closing_message),
-                    confirm = if (GameCloser.canSkip) stringResource(R.string.fw_closing_now) else null,
-                    onConfirm = GameCloser::stopNow,
+                    confirm = null,
+                    onConfirm = {},
                     onDismiss = {},
-                    dismiss = null,
+                    dismiss = if (GameCloser.canSkip) stringResource(R.string.fw_closing_now) else null,
+                    onDismissButton = GameCloser::stopNow,
                 ) { FwProgress(fraction = null) }
             }
 
@@ -435,22 +430,18 @@ fun PluviaMain(
                     ) {
                         Row(
                             modifier = Modifier
-                                .height(40.dp)
-                                .shadow(8.dp, RoundedCornerShape(6.dp))
-                                .background(Color(0xFF1F3240), RoundedCornerShape(6.dp))
-                                .border(1.dp, Color(0xFF33495A), RoundedCornerShape(6.dp))
-                                .padding(horizontal = 16.dp),
+                                .padding(horizontal = 21.dp)
+                                .heightIn(min = 40.dp)
+                                .shadow(8.dp, Fw.CardShape)
+                                .background(Fw.Dialog, Fw.CardShape)
+                                .border(1.dp, Fw.DialogLine, Fw.CardShape)
+                                .padding(horizontal = 16.dp, vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
                             Text(
                                 text = data.visuals.message,
-                                style = TextStyle(
-                                    fontFamily = Fw.Body,
-                                    fontWeight = FontWeight(500),
-                                    fontSize = 13.sp,
-                                ),
-                                color = Fw.Bone,
+                                style = Fw.Secondary.copy(color = Fw.Bone),
                                 maxLines = 2,
                             )
                         }

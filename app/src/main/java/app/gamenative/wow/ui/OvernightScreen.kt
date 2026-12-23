@@ -114,9 +114,11 @@ fun OvernightScreen(onBack: () -> Unit) {
     Box(
         Modifier
             .fillMaxSize()
-            .background(Color(0xFF000000))
             .pointerInput(Unit) { detectTapGestures { leave() } },
     ) {
+        // Black beside the camera too, where the shell keeps the content out.
+        Box(Modifier.fillMaxSize().underInsets().background(Color(0xFF000000)))
+
         Box(Modifier.fillMaxSize().padding(bottom = 52.dp)) {
             Column(
                 Modifier.align(BiasAlignment(x, y)).padding(horizontal = 32.dp),

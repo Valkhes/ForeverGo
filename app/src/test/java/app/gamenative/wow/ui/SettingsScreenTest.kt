@@ -260,6 +260,22 @@ open class SettingsScreenTest {
     }
 
     @Test
+    fun theRailGivesTheFocusBackOnAPageToo() {
+        fun move(key: Key) = rule.onNode(isFocused()).performKeyInput { pressKey(key) }
+        open("Controls")
+        listOf("Touch controls" to "Voice button", "Not connected" to "Right paddle").forEach { (page, control) ->
+            row(page).performScrollTo().press()
+            row(control).performScrollTo().requestFocus()
+            move(Key.DirectionRight)
+            rule.onNodeWithTag("rail").assertIsFocused()
+            move(Key.DirectionLeft)
+            row(control).assertIsFocused()
+            systemBack()
+            row(page).assertIsFocused()
+        }
+    }
+
+    @Test
     fun tipsMoveNoRow() {
         val rows = mapOf(
             "Controls" to listOf("Touch controls", "Gestures", "Voice chat", "Vibration"),

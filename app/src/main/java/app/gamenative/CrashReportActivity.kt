@@ -8,7 +8,11 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Color
 import android.graphics.Typeface
+import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.InsetDrawable
+import android.graphics.drawable.LayerDrawable
+import android.graphics.drawable.StateListDrawable
 import android.os.Build
 import android.os.Bundle
 import android.util.TypedValue
@@ -39,13 +43,10 @@ class CrashReportActivity : Activity() {
         val density = resources.displayMetrics.density
         fun dp(value: Int) = (value * density).toInt()
 
-        val root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(20), dp(16), dp(20), dp(16))
-        }
+        val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         root.setOnApplyWindowInsetsListener { view, insets ->
-            val padH = dp(20)
-            val padV = dp(16)
+            val padH = dp(21)
+            val padV = dp(14)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                 val bars = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
                 view.setPadding(padH + bars.left, padV + bars.top, padH + bars.right, padV + bars.bottom)
@@ -61,31 +62,39 @@ class CrashReportActivity : Activity() {
             insets
         }
 
-        val title = TextView(this).apply {
-            text = getString(R.string.fw_crash_title)
-            setTextColor(COLOR_TITLE)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)
-            typeface = Typeface.DEFAULT_BOLD
-        }
-        root.addView(title)
+        root.addView(label(getString(R.string.fw_crash_title), COLOR_TITLE, 21f, 750))
+        root.addView(label(getString(R.string.fw_crash_subtitle), COLOR_SECONDARY, 13f, 500).apply { setPadding(0, dp(4), 0, dp(12)) })
 
-        val subtitle = TextView(this).apply {
-            text = getString(R.string.fw_crash_subtitle)
+        val body = TextView(this).apply {
+            text = report
             setTextColor(COLOR_SECONDARY)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
-            setPadding(0, dp(4), 0, dp(12))
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+            typeface = Typeface.MONOSPACE
+            setTextIsSelectable(true)
+            setPadding(dp(14), dp(12), dp(14), dp(12))
         }
-        root.addView(subtitle)
+        val log = ReportBox(this, least = dp(120)).apply {
+            background = box(COLOR_SURFACE, COLOR_BORDER, dp(1), dp(8))
+            // Keeps the text off the line around it.
+            setPadding(dp(1), dp(1), dp(1), dp(1))
+            isNestedScrollingEnabled = true
+            isFocusable = false
+            addView(body)
+        }
+        body.defaultFocusHighlightEnabled = false
+        body.setOnFocusChangeListener { _, focused -> log.background = box(COLOR_SURFACE, if (focused) COLOR_FOCUS else COLOR_BORDER, dp(if (focused) 2 else 1), dp(8)) }
+        root.addView(log, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
 
-        val actions = ButtonRow(this, gap = dp(10))
+        val actions = ButtonRow(this, gap = dp(8))
+        actions.addView(actionButton(getString(R.string.fw_close), COLOR_QUIET, Color.TRANSPARENT, Color.TRANSPARENT, ::dp) { finish() })
         lateinit var copyBtn: Button
-        copyBtn = actionButton(getString(R.string.fw_crash_copy), primary = true, dp = ::dp) {
+        copyBtn = actionButton(getString(R.string.fw_crash_copy), COLOR_TITLE, Color.TRANSPARENT, COLOR_LINE, ::dp) {
             val clipboard = getSystemService(ClipboardManager::class.java)
             clipboard?.setPrimaryClip(ClipData.newPlainText("ForeverGo crash report", report))
             copyBtn.text = getString(R.string.fw_crash_copied)
         }
         actions.addView(copyBtn)
-        actions.addView(actionButton(getString(R.string.fw_crash_share), primary = false, dp = ::dp) {
+        val share = actionButton(getString(R.string.fw_crash_share), COLOR_TITLE, COLOR_ACTION, COLOR_ACTION_LINE, ::dp) {
             val shareText = if (report.length > MAX_SHARE_CHARS) report.take(MAX_SHARE_CHARS) + "\n... (truncated)" else report
             val send = Intent(Intent.ACTION_SEND).apply {
                 type = "text/plain"
@@ -93,56 +102,78 @@ class CrashReportActivity : Activity() {
                 putExtra(Intent.EXTRA_TEXT, shareText)
             }
             runCatching { startActivity(Intent.createChooser(send, getString(R.string.fw_crash_share))) }
-        })
-        actions.addView(actionButton(getString(R.string.fw_close), primary = false, dp = ::dp) {
-            finish()
-        })
-        root.addView(actions)
-
-        val body = TextView(this).apply {
-            text = report
-            setTextColor(COLOR_TEXT)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
-            typeface = Typeface.MONOSPACE
-            setTextIsSelectable(true)
-            setPadding(dp(12), dp(12), dp(12), dp(12))
-            background = GradientDrawable().apply {
-                setColor(COLOR_SURFACE)
-                setStroke(dp(1), COLOR_BORDER)
-                cornerRadius = dp(8).toFloat()
-            }
         }
-        root.addView(body, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(12) })
+        actions.addView(share)
+        root.addView(actions, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(12) })
 
-        // Everything scrolls, not only the report: on a short screen with a large font the rest alone can fill it.
+        // The report scrolls in its box. On a short screen with a large font the rest alone can fill it, and then everything scrolls.
         val scroll = ScrollView(this).apply {
             setBackgroundColor(COLOR_BG)
             isFillViewport = true
+            isFocusable = false
             addView(root)
         }
+        // A controller starts at the buttons, not in the report's text.
+        share.isFocusedByDefault = true
         setContentView(scroll)
     }
 
-    private fun actionButton(label: String, primary: Boolean, dp: (Int) -> Int, onClick: () -> Unit): Button {
-        val bg = GradientDrawable().apply {
-            setColor(if (primary) COLOR_ACCENT else COLOR_BUTTON)
-            setStroke(dp(1), if (primary) COLOR_ACCENT else COLOR_BORDER)
-            cornerRadius = dp(6).toFloat()
+    private fun label(text: String, color: Int, size: Float, weight: Int) = TextView(this).apply {
+        this.text = text
+        setTextColor(color)
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, size)
+        setAppFont(weight)
+    }
+
+    /** The app's own font. Without it, as after a crash that left the resources unusable, Android's. */
+    private fun TextView.setAppFont(weight: Int) {
+        runCatching {
+            typeface = resources.getFont(R.font.fw_manrope)
+            fontVariationSettings = "'wght' $weight"
+        }
+    }
+
+    private fun box(fill: Int, line: Int, stroke: Int, corner: Int) = GradientDrawable().apply {
+        setColor(fill)
+        setStroke(stroke, line)
+        cornerRadius = corner.toFloat()
+    }
+
+    private fun actionButton(label: String, ink: Int, fill: Int, line: Int, dp: (Int) -> Int, onClick: () -> Unit): Button {
+        // The ring of a controller is around the button, so the button is drawn a little smaller than it is.
+        val ring = dp(4)
+        fun face(over: Drawable? = null) = InsetDrawable(box(fill, line, dp(1), dp(6)), ring).let { if (over == null) it else LayerDrawable(arrayOf(it, over)) }
+        val look = StateListDrawable().apply {
+            addState(intArrayOf(android.R.attr.state_pressed), face(InsetDrawable(box(COLOR_PRESSED, Color.TRANSPARENT, 0, dp(6)), ring)))
+            addState(intArrayOf(android.R.attr.state_focused), face(box(Color.TRANSPARENT, COLOR_FOCUS, dp(2), dp(9))))
+            addState(intArrayOf(), face())
         }
         return Button(this).apply {
             text = label
             isAllCaps = false
-            setTextColor(COLOR_TITLE)
+            setTextColor(ink)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
-            background = bg
-            minimumHeight = dp(40)
-            minHeight = dp(40)
-            setPadding(dp(16), dp(8), dp(16), dp(8))
+            setAppFont(680)
+            background = look
+            stateListAnimator = null
+            minimumHeight = dp(48) + 2 * ring
+            minHeight = dp(48) + 2 * ring
+            minWidth = 0
+            minimumWidth = 0
+            setPadding(dp(18) + ring, dp(8), dp(18) + ring, dp(8))
             setOnClickListener { onClick() }
         }
     }
 
-    /** The buttons next to each other, or below each other when their labels don't fit the width. */
+    /** The report's own scroll. Asked for its height without a limit it takes [least], so what is left of the screen decides. */
+    private class ReportBox(context: Context, private val least: Int) : ScrollView(context) {
+        override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+            val open = MeasureSpec.getMode(heightMeasureSpec) == MeasureSpec.UNSPECIFIED
+            super.onMeasure(widthMeasureSpec, if (open) MeasureSpec.makeMeasureSpec(least, MeasureSpec.EXACTLY) else heightMeasureSpec)
+        }
+    }
+
+    /** The first button at the start and the others at the end, or all below each other when their labels don't fit the width. */
     private class ButtonRow(context: Context, private val gap: Int) : LinearLayout(context) {
         init {
             showDividers = SHOW_DIVIDER_MIDDLE
@@ -152,9 +183,14 @@ class CrashReportActivity : Activity() {
         override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
             measureChildren(MeasureSpec.UNSPECIFIED, MeasureSpec.UNSPECIFIED)
             val buttons = (0 until childCount).map(::getChildAt)
-            val fits = buttons.sumOf { it.measuredWidth } + gap * (childCount - 1) <= MeasureSpec.getSize(widthMeasureSpec)
+            val spare = MeasureSpec.getSize(widthMeasureSpec) - buttons.sumOf { it.measuredWidth } - gap * (childCount - 1)
+            val fits = spare >= 0
             orientation = if (fits) HORIZONTAL else VERTICAL
-            buttons.forEach { it.layoutParams.width = if (fits) LayoutParams.WRAP_CONTENT else LayoutParams.MATCH_PARENT }
+            buttons.forEachIndexed { index, button ->
+                val params = button.layoutParams as LayoutParams
+                params.width = if (fits) LayoutParams.WRAP_CONTENT else LayoutParams.MATCH_PARENT
+                params.rightMargin = if (fits && index == 0) spare else 0
+            }
             super.onMeasure(widthMeasureSpec, heightMeasureSpec)
         }
     }
@@ -167,13 +203,16 @@ class CrashReportActivity : Activity() {
 
         // The app's own colours (Fw), which are Compose's and out of reach here.
         private const val COLOR_BG = 0xFF101C25.toInt()
-        private const val COLOR_SURFACE = 0xFF0B151C.toInt()
-        private const val COLOR_BUTTON = 0xFF1C2D39.toInt()
-        private const val COLOR_BORDER = 0xFF263845.toInt()
-        private const val COLOR_ACCENT = 0xFF016787.toInt()
-        private const val COLOR_TITLE = 0xFFFFF2DF.toInt()
-        private const val COLOR_TEXT = 0xFFFFF2DF.toInt()
-        private const val COLOR_SECONDARY = 0xFFBDB09C.toInt()
+        private const val COLOR_SURFACE = 0xFF172833.toInt()
+        private const val COLOR_BORDER = 0xFF2D414F.toInt()
+        private const val COLOR_LINE = 0xFF374E5C.toInt()
+        private const val COLOR_ACTION = 0xFF007A99.toInt()
+        private const val COLOR_ACTION_LINE = 0xFF32ABC3.toInt()
+        private const val COLOR_FOCUS = 0xFFE1C392.toInt()
+        private const val COLOR_PRESSED = 0x14FFF4E3
+        private const val COLOR_TITLE = 0xFFFFF4E3.toInt()
+        private const val COLOR_QUIET = 0xFFE3D2B6.toInt()
+        private const val COLOR_SECONDARY = 0xFFB1BFC6.toInt()
 
         internal fun allowedCrashDir(context: Context): File =
             File(context.getExternalFilesDir(null) ?: context.filesDir, "crash_logs")

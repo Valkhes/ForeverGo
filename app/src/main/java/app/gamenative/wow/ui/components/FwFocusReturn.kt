@@ -44,7 +44,8 @@ fun Modifier.keepFocus(group: FocusRequester, save: Boolean = true): Modifier {
                 if (save) group.saveFocusedChild()
                 back.inner?.saveFocusedChild()
                 // The rail sends the focus on to its current entry, so this isn't always Left or Right.
-                back.group = (back.inner ?: group).takeIf { _ -> save && it != FocusDirection.Up && it != FocusDirection.Down }
+                // Without [save] a group inside this one may just have named itself.
+                if (save) back.group = (back.inner ?: group).takeIf { _ -> it != FocusDirection.Up && it != FocusDirection.Down }
                 FocusRequester.Default
             }
         }

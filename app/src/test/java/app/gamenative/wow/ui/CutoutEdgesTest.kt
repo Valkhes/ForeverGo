@@ -117,7 +117,7 @@ class CutoutEdgesTest {
         ShadowEnvironment.setExternalStorageState(rule.activity.getExternalFilesDir(null), Environment.MEDIA_MOUNTED)
         rule.setContent { ForeverGoApp(onPreparation = { _, _ -> }, onLaunch = {}) }
         val link = rule.onNodeWithText("another version", substring = true, ignoreCase = true)
-        link.performScrollTo().performClick()
+        link.performClick()
         category("Graphics").assertExists()
         rule.onNodeWithText("Addons").assertDoesNotExist()
         rule.onNodeWithContentDescription("Back").performClick()
