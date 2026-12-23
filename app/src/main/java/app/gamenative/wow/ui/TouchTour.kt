@@ -1,81 +1,86 @@
 package app.gamenative.wow.ui
 
-import kotlin.math.PI
-import kotlin.math.sin
 import android.content.Context
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.Modifier
+import android.view.WindowManager
 import androidx.annotation.StringRes
-import androidx.compose.ui.Alignment
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.focusGroup
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.automirrored.filled.Help
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
-import androidx.compose.animation.fadeIn
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.DialogWindowProvider
-import androidx.compose.ui.platform.LocalView
-import androidx.compose.runtime.SideEffect
-import android.view.WindowManager
-import androidx.core.view.WindowInsetsControllerCompat
-import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.WindowCompat
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.window.Dialog
-import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.border
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.animation.core.tween
-import androidx.compose.material.icons.Icons
-import androidx.compose.foundation.background
-import androidx.compose.foundation.focusGroup
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.res.stringResource
-import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.foundation.layout.Column
 import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.ui.window.DialogProperties
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material.icons.filled.Settings
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.material.icons.automirrored.filled.Help
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
-
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import app.gamenative.R
-import app.gamenative.wow.ui.theme.Fw
-import app.gamenative.wow.ui.components.Links
 import app.gamenative.wow.ui.components.FwButton
 import app.gamenative.wow.ui.components.FwButtonKind
+import app.gamenative.wow.ui.components.FwIcons
+import app.gamenative.wow.ui.components.Links
+import app.gamenative.wow.ui.theme.Fw
+import kotlin.math.PI
+import kotlin.math.sin
 
 /** Missing key counts as not done, so an update shows the tour once. */
 object TouchTourState {
@@ -134,7 +139,7 @@ fun TouchTour(onDone: () -> Unit) {
                 systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
             }
         }
-        Box(Modifier.fillMaxSize().background(Fw.Dim), contentAlignment = Alignment.Center) {
+        Box(Modifier.fillMaxSize().background(Fw.Dim).windowInsetsPadding(WindowInsets.displayCutout.union(WindowInsets.systemBars)).padding(12.dp), contentAlignment = Alignment.Center) {
             Column(
                 Modifier
                     // The cap goes first: after fillMaxWidth the width is fixed and a later widthIn has no effect.
@@ -142,11 +147,12 @@ fun TouchTour(onDone: () -> Unit) {
                     .fillMaxWidth()
                     .focusGroup()
                     .background(Fw.Dialog, Fw.SheetShape)
-                    .padding(16.dp),
+                    .border(1.dp, Fw.DialogLine, Fw.SheetShape)
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                    FwButton(stringResource(R.string.fw_tour_skip), onDone, kind = FwButtonKind.Ghost)
+                    FwButton(stringResource(R.string.fw_tour_skip), onDone, kind = FwButtonKind.Quiet)
                 }
                 AnimatedContent(
                     targetState = index,
@@ -178,22 +184,24 @@ fun TouchTour(onDone: () -> Unit) {
                     ) {
                         TouchDemo(demo)
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(stringResource(title), style = Fw.Title.copy(fontSize = 17.sp, lineHeight = 22.sp))
+                            Text(stringResource(title), style = Fw.Title.copy(fontSize = 18.sp, lineHeight = 23.sp))
                             Text(stringResource(body), style = Fw.Secondary)
                             TourDots(stepIndex, TOUR_STEPS.size)
                         }
                     }
                 }
-                Row(
-                    Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
-                ) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (index > 0) FwButton(stringResource(R.string.fw_back), { index -= 1 }, kind = FwButtonKind.Quiet)
+
+                    Spacer(Modifier.weight(1f))
+
                     if (last) {
                         FwButton(stringResource(R.string.fw_tour_open_help), {
                             Links.open(context, Links.GUIDES)
                             onDone()
-                        })
+                        }, kind = FwButtonKind.Ghost)
                     }
+
                     FwButton(
                         stringResource(if (last) R.string.fw_tour_done else R.string.fw_tour_next),
                         { if (last) onDone() else index += 1 },
@@ -209,7 +217,7 @@ fun TouchTour(onDone: () -> Unit) {
 private fun TourDots(current: Int, count: Int) {
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         repeat(count) { i ->
-            Box(Modifier.size(6.dp).background(if (i == current) Fw.Brass else Fw.Rule, CircleShape))
+            Box(Modifier.size(6.dp).background(if (i == current) Fw.Accent else Fw.Rule, CircleShape))
         }
     }
 }
@@ -259,13 +267,13 @@ private fun DemoMotion(kind: Demo) {
 private fun DemoGlyph(kind: Demo) {
     Box(Modifier.size(168.dp, 120.dp), contentAlignment = Alignment.Center) {
         if (kind == Demo.HELP) {
-            Icon(Icons.AutoMirrored.Filled.Help, contentDescription = null, tint = Fw.Brass, modifier = Modifier.size(56.dp))
+            Icon(FwIcons.Help, contentDescription = null, tint = Fw.Accent, modifier = Modifier.size(56.dp))
         } else {
             Box(
                 Modifier.size(80.dp).background(Fw.Raised, Fw.CardShape).border(1.dp, Fw.Rule, Fw.CardShape),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(Icons.Filled.Settings, contentDescription = null, tint = Fw.Brass, modifier = Modifier.size(56.dp))
+                Icon(FwIcons.Settings, contentDescription = null, tint = Fw.Accent, modifier = Modifier.size(56.dp))
             }
         }
     }
@@ -288,19 +296,19 @@ private fun DrawScope.tourDot(at: Offset, ripple: Float) {
     val p = ripple.coerceIn(0f, 1f)
     if (p < 1f) {
         drawCircle(
-            color = Fw.Brass.copy(alpha = 0.9f * (1f - p)),
+            color = Fw.Accent.copy(alpha = 0.9f * (1f - p)),
             radius = dotR + (17.dp.toPx() - dotR) * p,
             center = at,
             style = Stroke(2.dp.toPx()),
         )
     }
-    drawCircle(color = Fw.Brass.copy(alpha = 0.9f), radius = dotR, center = at)
+    drawCircle(color = Fw.Accent.copy(alpha = 0.9f), radius = dotR, center = at)
 }
 
 private fun DrawScope.holdRing(at: Offset, sweep: Float) {
     val r = 14.dp.toPx()
     drawArc(
-        color = Fw.Brass.copy(alpha = 0.9f),
+        color = Fw.Accent.copy(alpha = 0.9f),
         startAngle = -90f,
         sweepAngle = sweep,
         useCenter = false,

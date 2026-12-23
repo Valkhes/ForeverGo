@@ -2,12 +2,12 @@ package app.gamenative.wow.ui
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -30,24 +30,23 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.graphics.vector.toPath
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import app.gamenative.R
 import app.gamenative.ui.component.UiModeLabels
 import app.gamenative.wow.input.ControllerPaddles
@@ -57,13 +56,17 @@ import app.gamenative.wow.touch.TouchOption
 import app.gamenative.wow.touch.TouchSettings
 import app.gamenative.wow.touch.TouchSpec
 import app.gamenative.wow.touch.UiMode
+import app.gamenative.wow.ui.components.FwButton
+import app.gamenative.wow.ui.components.FwButtonKind
+import app.gamenative.wow.ui.components.FwGroup
 import app.gamenative.wow.ui.components.FwIcons
 import app.gamenative.wow.ui.components.FwNavRow
 import app.gamenative.wow.ui.components.FwPickCard
 import app.gamenative.wow.ui.components.FwSettingRow
 import app.gamenative.wow.ui.components.FwSlider
-import app.gamenative.wow.ui.components.FwSwitch
+import app.gamenative.wow.ui.components.FwSwitchRow
 import app.gamenative.wow.ui.components.LocalTips
+import app.gamenative.wow.ui.components.keepInnerFocus
 import app.gamenative.wow.ui.theme.Fw
 import com.winlator.inputcontrols.ControllerManager
 import java.util.Locale
@@ -77,62 +80,82 @@ internal fun ControlsPane(onOpen: (SettingsPage) -> Unit) {
     var vibration by remember { mutableStateOf(TouchSettings.bool(context, TouchOption.HAPTICS)) }
     val gestures = remember { GESTURES.count { TouchSettings.bool(context, it) } }
 
-    SettingsHeading(stringResource(R.string.fw_set_play_with), stringResource(R.string.fw_set_play_with_tip))
+    val twoColumns = !isOneColumn()
+    val tall = if (twoColumns) Modifier.heightIn(min = 64.dp) else Modifier
 
-    // The same UI mode as the in-game Quick Menu.
-    Row(Modifier.padding(bottom = 6.dp).selectableGroup(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        UiMode.entries.forEach { choice ->
-            FwPickCard(
-                title = stringResource(UiModeLabels.getValue(choice)),
-                selected = choice == mode,
-                onClick = {
-                    mode = choice
-                    TouchSettings.setUiMode(context, choice)
-                },
-                modifier = Modifier.weight(1f).heightIn(min = 100.dp),
-                icon = UI_MODE_ICONS.getValue(choice),
-                tall = true,
-            )
+    // The label is nearer to its cards than the cards are to the rest.
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        SettingsHeading(stringResource(R.string.fw_set_play_with), stringResource(R.string.fw_set_play_with_tip))
+
+        // The same UI mode as the in-game Quick Menu.
+        Row(Modifier.height(IntrinsicSize.Min).selectableGroup(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            UiMode.entries.forEach { choice ->
+                FwPickCard(
+                    title = stringResource(UiModeLabels.getValue(choice)),
+                    selected = choice == mode,
+                    onClick = {
+                        mode = choice
+                        TouchSettings.setUiMode(context, choice)
+                    },
+                    modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = 68.dp),
+                    icon = UI_MODE_ICONS.getValue(choice),
+                    tall = true,
+                    tight = !twoColumns,
+                )
+            }
         }
     }
 
-    SettingsPair(
-        { FwNavRow(stringResource(R.string.fw_touch_controls), { onOpen(SettingsPage.TOUCH) }, tip = stringResource(R.string.fw_set_touch_controls_tip), icon = FwIcons.Layout) },
-        {
-            FwNavRow(
-                stringResource(R.string.fw_set_gestures),
-                { onOpen(SettingsPage.GESTURES) },
-                value = stringResource(R.string.fw_set_gestures_on, gestures),
-                tip = stringResource(R.string.fw_set_gestures_tip),
-                icon = FwIcons.Touch,
-            )
-        },
-    )
-
-    SettingsPair(
-        {
-            FwNavRow(
-                stringResource(R.string.fw_qm_ui_mode_pad),
-                { onOpen(SettingsPage.CONTROLLER) },
-                value = stringResource(if (connectedController() != null) R.string.fw_set_connected else R.string.fw_set_not_connected),
-                tip = stringResource(R.string.fw_set_controller_tip),
-                icon = FwIcons.Controller,
-            )
-        },
-        { FwNavRow(stringResource(R.string.keyboard), { onOpen(SettingsPage.KEYBOARD) }, tip = stringResource(R.string.fw_set_keyboard_tip), icon = FwIcons.Keyboard) },
-    )
-
-    MicrophoneSection {
-        SettingsSwitchCard(
-            stringResource(R.string.fw_set_vibration),
-            vibration,
+    MicrophoneSection { voiceChat, problem ->
+        SettingsPair(
             {
-                vibration = it
-                TouchSettings.set(context, TouchOption.HAPTICS, it)
+                FwGroup {
+                    FwNavRow(stringResource(R.string.fw_touch_controls), { onOpen(SettingsPage.TOUCH) }, tall, tip = stringResource(R.string.fw_set_touch_controls_tip), icon = FwIcons.Layout)
+
+                    FwNavRow(
+                        stringResource(R.string.fw_qm_ui_mode_pad),
+                        { onOpen(SettingsPage.CONTROLLER) },
+                        tall,
+                        value = stringResource(if (connectedController() != null) R.string.fw_set_connected else R.string.fw_set_not_connected),
+                        tip = stringResource(R.string.fw_set_controller_tip),
+                        icon = FwIcons.Controller,
+                    )
+
+                    voiceChat(tall)
+
+                    if (!twoColumns) problem?.invoke()
+                }
             },
-            tip = stringResource(R.string.fw_set_vibration_tip),
-            icon = FwIcons.Vibration,
+            {
+                FwGroup {
+                    FwNavRow(
+                        stringResource(R.string.fw_set_gestures),
+                        { onOpen(SettingsPage.GESTURES) },
+                        tall,
+                        value = stringResource(R.string.fw_set_gestures_on, gestures),
+                        tip = stringResource(R.string.fw_set_gestures_tip),
+                        icon = FwIcons.Gesture,
+                    )
+
+                    FwNavRow(stringResource(R.string.keyboard), { onOpen(SettingsPage.KEYBOARD) }, tall, tip = stringResource(R.string.fw_set_keyboard_tip), icon = FwIcons.Keyboard)
+
+                    FwSwitchRow(
+                        stringResource(R.string.fw_set_vibration),
+                        vibration,
+                        {
+                            vibration = it
+                            TouchSettings.set(context, TouchOption.HAPTICS, it)
+                        },
+                        tall,
+                        tip = stringResource(R.string.fw_set_vibration_tip),
+                        icon = FwIcons.Vibration,
+                    )
+                }
+            },
         )
+
+        // In the left card it would push the rows of the two cards out of line.
+        if (twoColumns && problem != null) FwGroup { problem() }
     }
 }
 
@@ -166,7 +189,7 @@ internal fun GesturesPage(onBack: () -> Unit) {
                 on[option] = it
                 TouchSettings.set(context, option, it)
             },
-            Modifier.fillMaxWidth().heightIn(min = 148.dp),
+            Modifier.fillMaxWidth(),
             tip = stringResource(tip),
             art = art,
         )
@@ -242,22 +265,26 @@ internal fun ControllerPage(onOpenControllerTest: () -> Unit, onBack: () -> Unit
         return next
     }
     val paddle: @Composable (Int, Int, () -> Unit) -> Unit = { title, button, onClick ->
-        FwSettingRow(stringResource(title), onClick = onClick, tip = stringResource(R.string.fw_set_paddle_tip), card = true) {
-            Text(labels[choices.indexOf(button).coerceAtLeast(0)], style = Fw.Data.copy(fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight(600)))
+        FwSettingRow(stringResource(title), onClick = onClick, tip = stringResource(R.string.fw_set_paddle_tip), icon = FwIcons.Layout) {
+            // Only the look of a button: the whole row is one stop.
+            FwButton(labels[choices.indexOf(button).coerceAtLeast(0)], onClick, Modifier.widthIn(min = 72.dp).focusProperties { canFocus = false }, kind = FwButtonKind.Ghost, small = true)
         }
     }
     SettingsPageHeader(stringResource(R.string.fw_qm_ui_mode_pad), onBack) {
         connectedController()?.let { Text(it, style = Fw.Data, modifier = Modifier.widthIn(max = 240.dp), maxLines = 1, overflow = TextOverflow.Ellipsis) }
     }
 
-    FwNavRow(stringResource(R.string.fw_set_test_controller), onOpenControllerTest, tip = stringResource(R.string.fw_set_test_controller_hint), icon = FwIcons.Controller)
+    FwGroup { FwNavRow(stringResource(R.string.fw_set_test_controller), onOpenControllerTest, tip = stringResource(R.string.fw_set_test_controller_hint), icon = FwIcons.Controller) }
 
-    SettingsHeading(stringResource(R.string.fw_paddles))
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        SettingsHeading(stringResource(R.string.fw_paddles))
 
-    SettingsPair(
-        { paddle(R.string.fw_paddle_left, left) { left = cycle(false, left) } },
-        { paddle(R.string.fw_paddle_right, right) { right = cycle(true, right) } },
-    )
+        FwGroup {
+            paddle(R.string.fw_paddle_left, left) { left = cycle(false, left) }
+
+            paddle(R.string.fw_paddle_right, right) { right = cycle(true, right) }
+        }
+    }
 
     SettingsNote(stringResource(R.string.fw_paddles_explanation))
 }
@@ -269,145 +296,101 @@ internal fun KeyboardPage(onBack: () -> Unit) {
     var enabled by remember { mutableStateOf(KeyboardAppTyping.isEnabled(context)) }
     SettingsPageHeader(stringResource(R.string.keyboard), onBack)
 
-    SettingsHeading(stringResource(R.string.fw_physical_keyboard))
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        SettingsHeading(stringResource(R.string.fw_physical_keyboard))
 
-    SettingsSwitchCard(
-        stringResource(R.string.fw_physical_keyboard_through_keyboard_app),
-        enabled,
-        {
-            KeyboardAppTyping.setEnabled(context, it)
-            enabled = it
-        },
-        icon = FwIcons.Keyboard,
-    )
+        FwGroup {
+            FwSwitchRow(
+                stringResource(R.string.fw_physical_keyboard_through_keyboard_app),
+                enabled,
+                {
+                    KeyboardAppTyping.setEnabled(context, it)
+                    enabled = it
+                },
+                icon = FwIcons.Keyboard,
+            )
+        }
+    }
 
     SettingsNote(stringResource(R.string.fw_physical_keyboard_through_keyboard_app_explanation))
 }
 
-private class TouchRow(val option: TouchOption, @StringRes val label: Int, val parent: TouchOption? = null)
+private class TouchRow(val option: TouchOption, @StringRes val label: Int, val icon: ImageVector, val parent: TouchOption? = null)
 
-private val APP_TOUCH_ROWS = listOf(
-    TouchRow(TouchOption.STICK, R.string.fw_touch_stick),
-    TouchRow(TouchOption.STICK_AUTORUN, R.string.fw_touch_stick_autorun, TouchOption.STICK),
-    TouchRow(TouchOption.STICK_LOCK, R.string.fw_touch_stick_lock, TouchOption.STICK),
-    TouchRow(TouchOption.KEY_BUTTONS, R.string.fw_touch_key_buttons),
-    TouchRow(TouchOption.MOD_LATCH, R.string.fw_touch_mod_latch),
-    TouchRow(TouchOption.MIC, R.string.fw_touch_mic),
-    TouchRow(TouchOption.TWO_FINGER_TURN, R.string.fw_touch_two_finger_turn),
-    TouchRow(TouchOption.KB_SWIPE, R.string.fw_touch_kb_swipe),
-    TouchRow(TouchOption.HAPTICS, R.string.fw_touch_haptics),
-    TouchRow(TouchOption.PAD_HANDOFF, R.string.fw_touch_pad_handoff),
+/** Each list is one card. */
+private val TOUCH_GROUPS = listOf(
+    listOf(
+        TouchRow(TouchOption.STICK, R.string.fw_touch_stick, FwIcons.Layout),
+        TouchRow(TouchOption.STICK_AUTORUN, R.string.fw_touch_stick_autorun, FwIcons.AutoRun, TouchOption.STICK),
+        TouchRow(TouchOption.STICK_LOCK, R.string.fw_touch_stick_lock, FwIcons.Lock, TouchOption.STICK),
+    ),
+    listOf(
+        TouchRow(TouchOption.KEY_BUTTONS, R.string.fw_touch_key_buttons, FwIcons.Touch),
+        TouchRow(TouchOption.MOD_LATCH, R.string.fw_touch_mod_latch, FwIcons.Keyboard),
+        TouchRow(TouchOption.MIC, R.string.fw_touch_mic, FwIcons.Mic),
+    ),
+    listOf(
+        TouchRow(TouchOption.TWO_FINGER_TURN, R.string.fw_touch_two_finger_turn, FwIcons.Gesture),
+        TouchRow(TouchOption.KB_SWIPE, R.string.fw_touch_kb_swipe, FwIcons.Touch),
+        TouchRow(TouchOption.HAPTICS, R.string.fw_touch_haptics, FwIcons.Vibration),
+        TouchRow(TouchOption.PAD_HANDOFF, R.string.fw_touch_pad_handoff, FwIcons.Controller),
+    ),
 )
-
-private val TOUCH_PARENTS = APP_TOUCH_ROWS.associate { it.option to it.parent }
 
 @Composable
 internal fun TouchControlsPage(onClose: () -> Unit) {
     val context = LocalContext.current
-    val values = remember { mutableStateMapOf<TouchOption, Boolean>().apply { (APP_TOUCH_ROWS.map { it.option } + TouchOption.ADDON_UI).forEach { put(it, TouchSettings.bool(context, it)) } } }
+    val values = remember { mutableStateMapOf<TouchOption, Boolean>().apply { (TOUCH_GROUPS.flatten().map { it.option } + TouchOption.ADDON_UI).forEach { put(it, TouchSettings.bool(context, it)) } } }
     fun on(option: TouchOption) = values[option] == true
-    fun active(option: TouchOption): Boolean = TOUCH_PARENTS[option]?.let { on(it) && active(it) } ?: true
     fun change(option: TouchOption, value: Boolean) {
         TouchSettings.set(context, option, value)
         values[option] = value
     }
-    val addonOn = on(TouchOption.ADDON_UI)
-    Column(Modifier.fillMaxSize()) {
-        SettingsPageHeader(stringResource(R.string.fw_touch_controls), onClose)
+    SettingsPageHeader(stringResource(R.string.fw_touch_controls), onClose)
 
-        Column(
-            Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            Text(stringResource(R.string.fw_touch_controls_hint), style = Fw.Secondary)
-            Box(
-                Modifier
-                    .fillMaxWidth()
-                    .background(Fw.Selected, Fw.CardShape)
-                    .border(1.dp, Fw.SelectedLine, Fw.CardShape)
-                    .padding(horizontal = 12.dp),
-            ) {
-                FwSettingRow(
-                    title = stringResource(R.string.fw_set_touch_ui),
-                    subtitle = stringResource(R.string.fw_touch_change_in_game),
-                    onClick = { change(TouchOption.ADDON_UI, !addonOn) },
-                ) {
-                    FwSwitch(addonOn, { change(TouchOption.ADDON_UI, it) }, enabled = true)
-                }
+    Column(
+        // The end of the page can scroll clear of "Saved for next Play".
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).keepInnerFocus().padding(start = 21.dp, end = 21.dp, top = 12.dp, bottom = if (NextPlay.pending) 40.dp else 12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text(stringResource(R.string.fw_touch_controls_hint), style = Fw.Secondary)
+
+        FwGroup {
+            FwSwitchRow(stringResource(R.string.fw_set_touch_ui), on(TouchOption.ADDON_UI), { change(TouchOption.ADDON_UI, it) }, subtitle = stringResource(R.string.fw_touch_change_in_game), icon = FwIcons.Phone)
+        }
+
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            SettingsHeading(stringResource(R.string.fw_touch_group_overlay))
+
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                TOUCH_GROUPS.forEach { rows -> TouchGroup(rows, ::on, ::change) }
             }
-            TouchGroupCard(R.string.fw_touch_group_overlay, APP_TOUCH_ROWS, { on(it) }, { active(it) }, { option, value -> change(option, value) })
         }
     }
 }
 
 @Composable
-private fun TouchGroupCard(
-    title: Int,
-    rows: List<TouchRow>,
-    valueOf: (TouchOption) -> Boolean,
-    active: (TouchOption) -> Boolean,
-    onChange: (TouchOption, Boolean) -> Unit,
-) {
-    Column(TouchCard) {
-        Text(stringResource(title).uppercase(), style = Fw.Label, modifier = Modifier.padding(vertical = 4.dp))
+private fun TouchGroup(rows: List<TouchRow>, on: (TouchOption) -> Boolean, onChange: (TouchOption, Boolean) -> Unit) {
+    FwGroup {
         rows.forEach { row ->
             val option = row.option
-            TouchSettingLine(row, valueOf(option), active(option)) { onChange(option, it) }
+            val parent = row.parent
+            // Dimmed rows still work: `enabled = false` would swallow the press.
+            FwSwitchRow(stringResource(row.label), on(option), { onChange(option, it) }, if (parent == null) Modifier else dependent(on(parent)), icon = row.icon)
+
             if (option == TouchOption.STICK) {
-                TouchScaleRow(R.string.fw_touch_stick_size, listOf("stick"), active(option))
-                StickDeadzoneRow(active(option))
+                TouchScaleRow(R.string.fw_touch_stick_size, listOf("stick"), on(option))
+
+                StickDeadzoneRow(on(option))
             }
-            if (option == TouchOption.KEY_BUTTONS) TouchScaleRow(R.string.fw_touch_key_size, TouchLayoutStore.KEY_IDS, active(option))
+
+            if (option == TouchOption.KEY_BUTTONS) TouchScaleRow(R.string.fw_touch_key_size, TouchLayoutStore.KEY_IDS, on(option))
         }
     }
 }
 
-private val TouchCard = Modifier
-    .fillMaxWidth()
-    .background(Color(0xFF132029), Fw.CardShape)
-    .border(1.dp, Color(0xFF1C2B36), Fw.CardShape)
-    .padding(horizontal = 12.dp, vertical = 6.dp)
-
-private fun touchDepth(option: TouchOption): Int {
-    var depth = 0
-    var parent = TOUCH_PARENTS[option]
-    while (parent != null) {
-        depth++
-        parent = TOUCH_PARENTS[parent]
-    }
-    return depth
-}
-
-/** Depth 1 starts 10dp in. Depth 2+ starts at 12dp per level, so a grandchild is 24dp. */
-@Composable
-private fun TouchIndent(depth: Int, active: Boolean, content: @Composable () -> Unit) {
-    val dim = if (active) Modifier else Modifier.alpha(0.4f)
-    if (depth <= 0) {
-        Box(dim.fillMaxWidth()) { content() }
-        return
-    }
-    val lead = if (depth >= 2) (12 * depth).dp else 10.dp
-    Box(
-        dim
-            .fillMaxWidth()
-            .drawBehind {
-                val x = lead.toPx()
-                val w = 2.dp.toPx()
-                drawRect(color = Fw.Rule, topLeft = Offset(x, 0f), size = Size(w, size.height))
-            }
-            .padding(start = lead + 2.dp + 12.dp),
-    ) { content() }
-}
-
-@Composable
-private fun TouchSettingLine(row: TouchRow, value: Boolean, active: Boolean, onChange: (Boolean) -> Unit) {
-    TouchIndent(touchDepth(row.option), active) {
-        // Dimmed rows stay clickable. FwSettingRow.enabled would swallow the click.
-        FwSettingRow(title = stringResource(row.label), onClick = { onChange(!value) }) {
-            FwSwitch(value, onChange, enabled = true)
-        }
-    }
-}
+/** A row that only does something while the one above it is on. */
+private fun dependent(active: Boolean) = Modifier.padding(start = 16.dp).alpha(if (active) 1f else 0.5f)
 
 /** Size of an Android-owned control, kept in the touch layout. Several ids share one row (both key buttons). */
 @Composable
@@ -421,7 +404,7 @@ private fun TouchScaleRow(@StringRes label: Int, ids: List<String>, enabled: Boo
         scale = next
         ids.forEach { TouchLayoutStore.setScale(context, it, next) }
     }
-    FwSettingRow(title = stringResource(label), modifier = if (enabled) Modifier else Modifier.alpha(0.4f)) {
+    FwSettingRow(title = stringResource(label), modifier = dependent(enabled).semantics(mergeDescendants = true) {}, icon = FwIcons.RenderScale) {
         FwSlider(
             value = scale,
             range = range,
@@ -438,7 +421,7 @@ private fun TouchScaleRow(@StringRes label: Int, ids: List<String>, enabled: Boo
 private fun StickDeadzoneRow(enabled: Boolean) {
     val context = LocalContext.current
     var percent by remember { mutableStateOf((TouchSettings.stickDeadzone(context) * 100).roundToInt()) }
-    FwSettingRow(title = stringResource(R.string.fw_touch_stick_deadzone), modifier = if (enabled) Modifier else Modifier.alpha(0.4f)) {
+    FwSettingRow(title = stringResource(R.string.fw_touch_stick_deadzone), modifier = dependent(enabled).semantics(mergeDescendants = true) {}, icon = FwIcons.Tune) {
         FwSlider(
             value = percent.toFloat(),
             range = 0f..TouchSpec.STICK_DEADZONE_MAX * 100,
