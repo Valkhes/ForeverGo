@@ -49,7 +49,9 @@ line (when either var is set, or debug is on) and every hook passes through.
 - Paths are made absolute (cwd, or `readlink(/proc/self/fd/N)` for `*at()` dirfds), and `//`,
   `.`, `..` are collapsed textually. Every scan is bounded by the input length. Intermediate
   symlinks are resolved by the kernel: lookups try `<UPPER>/<rel>` with `lstat`, then
-  `<LOWER>/<rel>`. This relies on upper and lower carrying the same `dosdevices` links.
+  `<LOWER>/<rel>`. This relies on upper and lower carrying the same `dosdevices/c:` link. Lower has
+  no other drive: `z:` and the game's drive are in upper only, so a path missing behind them is
+  missing in the merged view too.
 - A final-component symlink is followed in the merged view (at most 8 hops) for calls that
   follow links (`stat`, `open` without `O_NOFOLLOW`, `opendir`, `chdir`, `chmod`, ...). This
   keeps an upper link whose target exists only in lower working. Targets outside the overlay are
