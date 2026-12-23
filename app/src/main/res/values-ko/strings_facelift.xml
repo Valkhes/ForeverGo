@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="fw_set_tips">도움말</string>
+    <string name="fw_no_install_in_folder">%2$s에 %1$s 설치가 없습니다.</string>
+    <string name="fw_no_install_in_folder_pick">%2$s에 %1$s 설치가 없습니다. .build.info와 Data가 있는 폴더를 선택하세요.</string>
+    <string name="fw_share_controller_test">컨트롤러 테스트 공유</string>
+    <string name="fw_controller_axes">왼쪽 스틱 %1$s · 오른쪽 스틱 %2$s · L2 %3$s · R2 %4$s · 방향 패드 %5$s</string>
+    <string name="fw_install_failed">설치하지 못했습니다</string>
+    <string name="fw_install_no_space">공간 부족: %1$d GB 필요, %2$d GB 남음</string>
+    <string name="fw_install_missing_on_server">Blizzard 서버에 파일이 없습니다. 나중에 다시 시도하세요.</string>
+</resources>

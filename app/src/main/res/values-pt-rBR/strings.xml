@@ -17,7 +17,7 @@
     <!-- Winlator: Win Components -->
     <string name="ok">Ok</string>
     <string name="game_executable_not_found_title">Não é possível iniciar</string>
-    <string name="game_executable_not_found">O executável não pôde ser selecionado automaticamente. Defina o caminho do executável nas configurações do contêiner.</string>
+    <string name="game_executable_not_found">O programa do jogo não foi encontrado. Abra Arquivos para reparar o jogo.</string>
     <string name="tools_wine_processes_empty">Nenhum EXE em execução detectado.</string>
     <string name="exit_game">Sair</string>
     <string name="keyboard">Teclado</string>
@@ -390,7 +390,7 @@
     <string name="fw_found_installs">Foram encontradas %1$d instalações. Escolha uma para usá-la como está, sem baixar de novo.</string>
     <string name="fw_frame_generation">Geração de quadros</string>
     <string name="fw_frame_generation_after_crash">A geração de quadros está desativada nesta inicialização porque o jogo travou da última vez ao aplicar uma atualização gráfica. Ela estará disponível na próxima vez.</string>
-    <string name="fw_frame_generation_not_snapdragon">Este celular não é um Snapdragon. A geração de quadros só foi testada em Snapdragon, então pode não funcionar aqui.</string>
+    <string name="fw_frame_generation_not_snapdragon">A geração de quadros pode não funcionar neste aparelho.</string>
     <string name="fw_frame_generation_missing_shaders">Este Lossless.dll não tem os shaders de geração de quadros, então o jogo inicia sem geração de quadros. Escolha o de uma instalação atual do Lossless Scaling na Steam.</string>
     <string name="fw_frame_generation_session_missing_shaders">A geração de quadros está desativada nesta sessão: seu Lossless.dll não tem os shaders necessários. Escolha outro em Configurações.</string>
     <string name="fw_frame_generation_session_unsupported">A geração de quadros está desativada nesta sessão: o driver gráfico deste celular não é compatível.</string>
@@ -671,7 +671,7 @@
     <string name="fw_tour_keyboard_title">Teclado</string>
     <string name="fw_tour_keyboard_body">Toque com três dedos para abrir o teclado do chat.</string>
     <string name="fw_tour_menu_title">Menu rápido</string>
-    <string name="fw_tour_menu_body">Toque com quatro dedos para o Menu rápido: bolsas, mapa, configurações e mais.</string>
+    <string name="fw_tour_menu_body">Toque com quatro dedos para o Menu rápido: teclado, roda de feitiços, limite de FPS e mais.</string>
     <string name="fw_tour_change_title">Mude o que quiser</string>
     <string name="fw_tour_change_body">Ligue ou desligue os gestos em Configurações › Controles › Gestos.</string>
     <string name="fw_tour_more_title">Precisa de mais?</string>
@@ -795,7 +795,7 @@
     <string name="fw_preset_skip">Pular</string>
     <string name="fw_preset_failed">Não foi possível salvar a predefinição. As configurações do jogo não mudaram.</string>
     <string name="fw_low_ram_warning_title">Pouca memória</string>
-    <string name="fw_low_ram_warning_message">Este aparelho tem %1$s GB de RAM utilizável, abaixo do mínimo de 8 GB para WoW Forever. O recomendado é 12 GB. O Android pode fechar o jogo ao carregar o mundo. Fechar apps em segundo plano e definir Limite de memória de vídeo como 1 GB em Configurações → Gráficos → Gráficos avançados pode ajudar.</string>
+    <string name="fw_low_ram_warning_message">Este aparelho tem %1$s GB de RAM utilizável, abaixo do mínimo de 8 GB para WoW Forever. O recomendado é 12 GB. O Android pode fechar o jogo ao carregar o mundo. Fechar apps em segundo plano e definir Limite de memória de vídeo como 1 GB em Configurações → Gráficos → Driver → Ajuste fino pode ajudar.</string>
     <string name="fw_dont_show_again">Não mostrar novamente</string>
     <string name="fw_crash_title">ForeverGo parou de funcionar</string>
     <string name="fw_crash_subtitle">Envie este relatório para podermos corrigir o problema.</string>

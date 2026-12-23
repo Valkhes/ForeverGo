@@ -9,12 +9,10 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.unit.dp
 import app.gamenative.R
 import app.gamenative.ui.screen.wow.GpuProfile
 import app.gamenative.wow.ui.theme.ForeverGoTheme
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.ExternalResource
@@ -68,7 +66,8 @@ class PresetDialogFitTest(private val language: String) {
         val scroll = rule.onNode(hasScrollAction()).fetchSemanticsNode().config.getOrNull(SemanticsProperties.VerticalScrollAxisRange)
         assertEquals("scrolls", 0f, scroll!!.maxValue(), 0f)
         before.forEach { assertEquals("rows differ in height", before[0].height, it.height, 0f) }
-        assertTrue("a text takes two lines", with(rule.density) { before[0].height.toDp() } < 48.dp)
+        // One line each for the name and the text, and still a full target.
+        assertEquals("row height", 48f, with(rule.density) { before[0].height.toDp() }.value, 0.6f)
         rows.forEach { row ->
             row.performClick()
             rule.waitForIdle()

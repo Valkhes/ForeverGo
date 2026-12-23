@@ -90,9 +90,9 @@
     <string name="fw_preset_balanced">Echilibrat</string>
     <string name="fw_preset_detailed">Detaliat</string>
     <string name="fw_preset_best">Ideal la tine</string>
-    <string name="fw_preset_fast_tip">Cel mai fluid</string>
-    <string name="fw_preset_balanced_tip">Fără umbre</string>
-    <string name="fw_preset_detailed_tip">Vedere mai departe</string>
+    <string name="fw_preset_fast_line">Cel mai fluid</string>
+    <string name="fw_preset_balanced_line">Imagine echilibrată</string>
+    <string name="fw_preset_detailed_line">Vedere mai departe</string>
     <string name="fw_resolution_native">Nativă</string>
     <string name="fw_render_scale_tip">Mai mic e mai fluid</string>
     <string name="fw_frame_gen_card_tip">Mișcare mai fluidă</string>

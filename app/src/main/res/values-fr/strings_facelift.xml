@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="fw_set_tips">Astuces</string>
+    <string name="fw_no_install_in_folder">Aucune installation de %1$s dans %2$s.</string>
+    <string name="fw_no_install_in_folder_pick">Aucune installation de %1$s dans %2$s. Choisissez le dossier qui contient .build.info et Data.</string>
+    <string name="fw_share_controller_test">Partager le test de la manette</string>
+    <string name="fw_controller_axes">Stick gauche %1$s · Stick droit %2$s · L2 %3$s · R2 %4$s · Croix %5$s</string>
+    <string name="fw_install_failed">L\'installation a échoué</string>
+    <string name="fw_install_no_space">Espace insuffisant : %1$d Go requis, %2$d Go libres</string>
+    <string name="fw_install_missing_on_server">Il manque un fichier sur le serveur de Blizzard. Réessayez plus tard.</string>
+</resources>

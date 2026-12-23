@@ -17,7 +17,7 @@
     <!-- Winlator: Win Components -->
     <string name="ok">OK</string>
     <string name="game_executable_not_found_title">Start nicht möglich</string>
-    <string name="game_executable_not_found">Die ausführbare Datei konnte nicht automatisch ausgewählt werden. Bitte lege den Pfad in den Containereinstellungen fest.</string>
+    <string name="game_executable_not_found">Das Spielprogramm wurde nicht gefunden. Öffne Dateien, um das Spiel zu reparieren.</string>
     <string name="tools_wine_processes_empty">Keine laufenden EXE-Dateien erkannt.</string>
     <string name="exit_game">Beenden</string>
     <string name="keyboard">Tastatur</string>
@@ -389,7 +389,7 @@
     <string name="fw_found_installs">%1$d Installationen gefunden. Wähle eine aus, um sie unverändert zu nutzen, ohne erneut herunterzuladen.</string>
     <string name="fw_frame_generation">Frame-Generierung</string>
     <string name="fw_frame_generation_after_crash">Die Frame-Generierung ist für diesen Start ausgeschaltet, weil das Spiel beim letzten Mal beim Anwenden eines Grafik-Updates abgestürzt ist. Beim nächsten Mal ist sie wieder verfügbar.</string>
-    <string name="fw_frame_generation_not_snapdragon">Dieses Handy hat keinen Snapdragon. Die Frame-Generierung wurde nur auf Snapdragon getestet und funktioniert hier möglicherweise nicht.</string>
+    <string name="fw_frame_generation_not_snapdragon">Die Frame-Generierung funktioniert auf diesem Gerät möglicherweise nicht.</string>
     <string name="fw_frame_generation_missing_shaders">Diese Lossless.dll enthält die Shader für die Frame-Generierung nicht, daher startet das Spiel ohne Frame-Generierung. Wähle die Datei aus einer aktuellen Steam-Installation von Lossless Scaling.</string>
     <string name="fw_frame_generation_session_missing_shaders">Die Frame-Generierung ist für diese Sitzung ausgeschaltet: Deiner Lossless.dll fehlen die erforderlichen Shader. Wähle in den Einstellungen eine andere.</string>
     <string name="fw_frame_generation_session_unsupported">Die Frame-Generierung ist in dieser Sitzung aus: Der Grafiktreiber dieses Handys unterstützt sie nicht.</string>
@@ -670,7 +670,7 @@
     <string name="fw_tour_keyboard_title">Tastatur</string>
     <string name="fw_tour_keyboard_body">Tippe mit drei Fingern, um die Tastatur für den Chat zu öffnen.</string>
     <string name="fw_tour_menu_title">Schnellmenü</string>
-    <string name="fw_tour_menu_body">Tippe mit vier Fingern für das Schnellmenü: Taschen, Karte, Einstellungen und mehr.</string>
+    <string name="fw_tour_menu_body">Tippe mit vier Fingern für das Schnellmenü: Tastatur, Zauberrad, FPS-Limit und mehr.</string>
     <string name="fw_tour_change_title">Alles ändern</string>
     <string name="fw_tour_change_body">Unter Einstellungen › Steuerung › Gesten schaltest du Gesten ein oder aus.</string>
     <string name="fw_tour_more_title">Noch mehr?</string>
@@ -794,7 +794,7 @@
     <string name="fw_preset_skip">Überspringen</string>
     <string name="fw_preset_failed">Die Voreinstellung konnte nicht gespeichert werden. Deine Spieleinstellungen sind unverändert.</string>
     <string name="fw_low_ram_warning_title">Wenig Arbeitsspeicher</string>
-    <string name="fw_low_ram_warning_message">Dieses Gerät hat %1$s GB nutzbaren RAM, weniger als die für WoW Forever mindestens nötigen 8 GB. Empfohlen sind 12 GB. Android schließt das Spiel möglicherweise beim Laden der Welt. Hintergrund-Apps schließen und unter Einstellungen → Grafik → Erweiterte Grafik das Videospeicher-Limit auf 1 GB setzen kann helfen.</string>
+    <string name="fw_low_ram_warning_message">Dieses Gerät hat %1$s GB nutzbaren RAM, weniger als die für WoW Forever mindestens nötigen 8 GB. Empfohlen sind 12 GB. Android schließt das Spiel möglicherweise beim Laden der Welt. Hintergrund-Apps schließen und unter Einstellungen → Grafik → Treiber → Feineinstellung das Videospeicher-Limit auf 1 GB setzen kann helfen.</string>
     <string name="fw_dont_show_again">Nicht mehr anzeigen</string>
     <string name="fw_crash_title">ForeverGo ist abgestürzt</string>
     <string name="fw_crash_subtitle">Schick uns den Bericht, damit wir den Fehler beheben können.</string>

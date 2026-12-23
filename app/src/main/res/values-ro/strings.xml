@@ -17,7 +17,7 @@
     <!-- Winlator: Win Components -->
     <string name="ok">OK</string>
     <string name="game_executable_not_found_title">Nu se poate porni</string>
-    <string name="game_executable_not_found">Executabilul nu a putut fi selectat automat. Setează calea executabilului în setările containerului.</string>
+    <string name="game_executable_not_found">Programul jocului nu a fost găsit. Deschide Fișiere pentru a repara jocul.</string>
     <string name="tools_wine_processes_empty">Niciun EXE în execuție detectat.</string>
     <string name="exit_game">Ieșire</string>
     <string name="keyboard">Tastatură</string>
@@ -440,7 +440,7 @@
     <string name="fw_found_installs">S-au găsit %1$d instalări. Alege una pentru a o folosi așa cum este, fără o nouă descărcare.</string>
     <string name="fw_frame_generation">Generare de cadre</string>
     <string name="fw_frame_generation_after_crash">Generarea de cadre este dezactivată pentru această pornire, deoarece jocul s-a blocat data trecută la aplicarea unei actualizări grafice. Va fi disponibilă data viitoare.</string>
-    <string name="fw_frame_generation_not_snapdragon">Acest telefon nu este un Snapdragon. Generarea de cadre a fost testată doar pe Snapdragon, deci s-ar putea să nu funcționeze aici.</string>
+    <string name="fw_frame_generation_not_snapdragon">Generarea de cadre s-ar putea să nu funcționeze pe acest dispozitiv.</string>
     <string name="fw_frame_generation_missing_shaders">Acest Lossless.dll nu conține shaderele pentru generarea de cadre, așa că jocul pornește fără ea. Alege fișierul dintr-o instalare Steam actuală a Lossless Scaling.</string>
     <string name="fw_frame_generation_session_missing_shaders">Generarea de cadre este dezactivată pentru această sesiune: Lossless.dll-ului tău îi lipsesc shaderele necesare. Alege altul în Setări.</string>
     <string name="fw_frame_generation_session_unsupported">Generarea de cadre este oprită în această sesiune: driverul grafic al acestui telefon nu o acceptă.</string>
@@ -721,7 +721,7 @@
     <string name="fw_tour_keyboard_title">Tastatură</string>
     <string name="fw_tour_keyboard_body">Atinge cu trei degete ca să deschizi tastatura pentru chat.</string>
     <string name="fw_tour_menu_title">Meniu rapid</string>
-    <string name="fw_tour_menu_body">Atinge cu patru degete pentru Meniul rapid: genți, hartă, setări și altele.</string>
+    <string name="fw_tour_menu_body">Atinge cu patru degete pentru Meniul rapid: tastatură, roata de vrăji, limită FPS și altele.</string>
     <string name="fw_tour_change_title">Schimbă orice</string>
     <string name="fw_tour_change_body">Din Setări › Comenzi › Gesturi pornești sau oprești gesturile.</string>
     <string name="fw_tour_more_title">Mai ai nevoie?</string>
@@ -845,7 +845,7 @@
     <string name="fw_preset_skip">Omite</string>
     <string name="fw_preset_failed">Presetarea nu a putut fi salvată. Setările jocului nu s-au schimbat.</string>
     <string name="fw_low_ram_warning_title">Memorie insuficientă</string>
-    <string name="fw_low_ram_warning_message">Acest dispozitiv are %1$s GB de RAM utilizabil, sub minimul de 8 GB pentru WoW Forever. Se recomandă 12 GB. Android poate închide jocul la încărcarea lumii. Închiderea aplicațiilor din fundal și setarea opțiunii Limită memorie video la 1 GB în Setări → Grafică → Grafică avansată pot ajuta.</string>
+    <string name="fw_low_ram_warning_message">Acest dispozitiv are %1$s GB de RAM utilizabil, sub minimul de 8 GB pentru WoW Forever. Se recomandă 12 GB. Android poate închide jocul la încărcarea lumii. Închiderea aplicațiilor din fundal și setarea opțiunii Limită memorie video la 1 GB în Setări → Grafică → Driver → Reglaj fin pot ajuta.</string>
     <string name="fw_dont_show_again">Nu mai afișa</string>
     <string name="fw_crash_title">ForeverGo s-a oprit neașteptat</string>
     <string name="fw_crash_subtitle">Trimite-ne raportul ca să putem rezolva problema.</string>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="fw_set_tips">ヒント</string>
+    <string name="fw_no_install_in_folder">%2$s に %1$s のインストールが見つかりません。</string>
+    <string name="fw_no_install_in_folder_pick">%2$s に %1$s のインストールが見つかりません。.build.info と Data があるフォルダを選んでください。</string>
+    <string name="fw_share_controller_test">コントローラーテストを共有</string>
+    <string name="fw_controller_axes">左スティック %1$s · 右スティック %2$s · L2 %3$s · R2 %4$s · 十字キー %5$s</string>
+    <string name="fw_install_failed">インストールに失敗しました</string>
+    <string name="fw_install_no_space">空き容量が足りません: 必要 %1$d GB、空き %2$d GB</string>
+    <string name="fw_install_missing_on_server">Blizzard のサーバーにファイルがありません。後でもう一度お試しください。</string>
+</resources>

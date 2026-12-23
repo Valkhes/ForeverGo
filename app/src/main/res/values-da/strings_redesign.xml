@@ -90,9 +90,9 @@
     <string name="fw_preset_balanced">Balanceret</string>
     <string name="fw_preset_detailed">Detaljeret</string>
     <string name="fw_preset_best">Bedst til dig</string>
-    <string name="fw_preset_fast_tip">Mest flydende</string>
-    <string name="fw_preset_balanced_tip">Ingen skygger</string>
-    <string name="fw_preset_detailed_tip">Længere udsyn</string>
+    <string name="fw_preset_fast_line">Mest flydende</string>
+    <string name="fw_preset_balanced_line">Afbalanceret billede</string>
+    <string name="fw_preset_detailed_line">Længere udsyn</string>
     <string name="fw_resolution_native">Original</string>
     <string name="fw_render_scale_tip">Lavere kører mere flydende</string>
     <string name="fw_frame_gen_card_tip">Mere flydende bevægelse</string>

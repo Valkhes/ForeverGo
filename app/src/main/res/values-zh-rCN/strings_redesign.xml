@@ -90,9 +90,9 @@
     <string name="fw_preset_balanced">均衡</string>
     <string name="fw_preset_detailed">精细</string>
     <string name="fw_preset_best">最适合你</string>
-    <string name="fw_preset_fast_tip">最顺滑</string>
-    <string name="fw_preset_balanced_tip">无阴影</string>
-    <string name="fw_preset_detailed_tip">视野更远</string>
+    <string name="fw_preset_fast_line">最顺滑</string>
+    <string name="fw_preset_balanced_line">均衡画质</string>
+    <string name="fw_preset_detailed_line">视野更远</string>
     <string name="fw_resolution_native">原生</string>
     <string name="fw_render_scale_tip">越低越流畅</string>
     <string name="fw_frame_gen_card_tip">动作更顺滑</string>

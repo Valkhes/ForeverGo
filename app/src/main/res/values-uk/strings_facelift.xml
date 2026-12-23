@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="fw_set_tips">Поради</string>
+    <string name="fw_no_install_in_folder">У папці %2$s немає встановленої гри %1$s.</string>
+    <string name="fw_no_install_in_folder_pick">У папці %2$s немає встановленої гри %1$s. Виберіть папку, де лежать .build.info і Data.</string>
+    <string name="fw_share_controller_test">Поділитися перевіркою контролера</string>
+    <string name="fw_controller_axes">Лівий стік %1$s · Правий стік %2$s · L2 %3$s · R2 %4$s · Хрестовина %5$s</string>
+    <string name="fw_install_failed">Не вдалося встановити</string>
+    <string name="fw_install_no_space">Недостатньо місця: потрібно %1$d ГБ, вільно %2$d ГБ</string>
+    <string name="fw_install_missing_on_server">На сервері Blizzard бракує файлу. Спробуйте пізніше.</string>
+</resources>

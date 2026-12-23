@@ -1,89 +1,87 @@
 package app.gamenative.wow.ui
 
+import androidx.activity.compose.BackHandler
+import androidx.annotation.StringRes
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalInputModeManager
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.Modifier
-import androidx.annotation.StringRes
-import androidx.compose.ui.Alignment
-import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.Role
-import app.gamenative.wow.ui.components.ShrinkText
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.input.InputMode
-import androidx.compose.ui.semantics.heading
-import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.background
-import androidx.compose.foundation.focusGroup
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
-import androidx.compose.runtime.withFrameNanos
-import androidx.compose.ui.focus.FocusDirection
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.foundation.layout.size
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.ui.focus.focusProperties
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.offset
-import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.only
-import androidx.compose.foundation.layout.union
-import androidx.compose.foundation.layout.systemBars
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.displayCutout
-import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.toggleable
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.ui.platform.LocalInputModeManager
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.interaction.MutableInteractionSource
-
 import app.gamenative.R
-import app.gamenative.wow.ui.theme.Fw
 import app.gamenative.wow.ui.components.FwIcons
-import app.gamenative.wow.ui.components.fwFocus
-import app.gamenative.wow.ui.components.FwSwitch
+import app.gamenative.wow.ui.components.FwSwitchRow
+import app.gamenative.wow.ui.components.FwTab
+import app.gamenative.wow.ui.components.FwTabs
+import app.gamenative.wow.ui.components.FwTopBar
 import app.gamenative.wow.ui.components.LocalTips
-import app.gamenative.wow.ui.components.FwSettingRow
+import app.gamenative.wow.ui.components.fwCard
+import app.gamenative.wow.ui.components.fwFocus
+import app.gamenative.wow.ui.components.fwTabsRange
+import app.gamenative.wow.ui.components.keepFocus
+import app.gamenative.wow.ui.theme.Fw
 
 @Composable
 internal fun FwSection(title: String, content: @Composable () -> Unit) {
@@ -93,31 +91,37 @@ internal fun FwSection(title: String, content: @Composable () -> Unit) {
     }
 }
 
-private enum class SettingsPane(@StringRes val label: Int, val icon: ImageVector) {
-    Graphics(R.string.fw_settings_graphics, FwIcons.Stats),
-    Controls(R.string.fw_controls, FwIcons.Controller),
-    Game(R.string.fw_settings_game, FwIcons.Game),
-    Storage(R.string.fw_storage, FwIcons.Storage),
-    Help(R.string.fw_set_fix, FwIcons.Wrench),
-    App(R.string.fw_app, FwIcons.Phone),
+private enum class SettingsPane(@StringRes val label: Int) {
+    Graphics(R.string.fw_settings_graphics),
+    Controls(R.string.fw_controls),
+    Game(R.string.fw_settings_game),
+    Storage(R.string.fw_storage),
+    Help(R.string.fw_set_fix),
+    App(R.string.fw_app),
 }
 
-/** The pages a category opens. TOUCH, DEVICE_REPORT and APP_LANGUAGE take the whole screen, the others the space beside the categories. */
+/** The pages a category opens. TOUCH, DEVICE_REPORT and APP_LANGUAGE scroll and pad their own content. */
 internal enum class SettingsPage { DRIVER, FRAME_GEN, TOUCH, GESTURES, CONTROLLER, KEYBOARD, GAME_LANGUAGE, BACKUPS, STORAGE_COPY, STORAGE_COPIES, DEVICE_REPORT, APP_LANGUAGE, CREDITS }
 
-private val FullScreenPages = setOf(SettingsPage.TOUCH, SettingsPage.DEVICE_REPORT, SettingsPage.APP_LANGUAGE)
+private val OwnScrollPages = setOf(SettingsPage.TOUCH, SettingsPage.DEVICE_REPORT, SettingsPage.APP_LANGUAGE)
 
-/** Light blue of what is on or saved, and of the arrows in the drawings. */
-internal val SettingsGlow = Color(0xFF8FD6EE)
+/** What the open page puts in the bar. */
+private class PageBar {
+    var title by mutableStateOf<String?>(null)
+    var action by mutableStateOf<@Composable () -> Unit>({})
+}
 
-private val NavInk = Color(0xFFE6DCCB)
+private val LocalPageBar = staticCompositionLocalOf<PageBar?> { null }
 
-/** The back arrow of the open page, for the focus to start from. Null outside a page. */
-private val LocalPageBack = staticCompositionLocalOf<FocusRequester?> { null }
+/** Whether cards stand in two columns: the content is wide enough, and the text isn't so large that half of it is too little. */
+internal val LocalTwoColumns = compositionLocalOf { true }
 
-/** One column of cards and a slimmer list of categories below this width. */
+private val TwoColumnsFrom = 560.dp
+
 @Composable
-internal fun isNarrowSettings() = LocalConfiguration.current.screenWidthDp < 720
+internal fun isNarrowSettings() = !LocalTwoColumns.current
+
+private val PageSide = 21.dp
 
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
@@ -126,18 +130,20 @@ fun SettingsScreen(
     onBack: () -> Unit,
     onOpenControllerTest: () -> Unit = {},
     onShowTour: () -> Unit = {},
+    /** Without the rail beside it, the bar needs an arrow of its own to leave. */
+    rootBack: Boolean = false,
 ) {
     var page by rememberSaveable { mutableStateOf<SettingsPage?>(null) }
     var selectedName by rememberSaveable { mutableStateOf(SettingsPane.Graphics.name) }
     var tips by rememberSaveable { mutableStateOf(false) }
     val selected = SettingsPane.entries.firstOrNull { it.name == selectedName } ?: SettingsPane.Graphics
-    val fullScreen = page in FullScreenPages
+    val ownScroll = page in OwnScrollPages
     val scroll = rememberScrollState()
     val inputMode = LocalInputModeManager.current
     val focus = LocalFocusManager.current
     val content = remember { FocusRequester() }
     val pageBack = remember { FocusRequester() }
-    val insets = WindowInsets.displayCutout.union(WindowInsets.systemBars)
+    val pageBar = remember { PageBar() }
     var returning by remember { mutableStateOf(false) }
     val open = { next: SettingsPage ->
         content.saveFocusedChild()
@@ -164,159 +170,160 @@ fun SettingsScreen(
             focus.moveFocus(FocusDirection.Down)
         }
     }
-    CompositionLocalProvider(LocalTips provides tips) {
-        Row(Modifier.fillMaxSize().background(Fw.Ground)) {
-            if (!fullScreen) {
-                SettingsColumn(
-                    selected = selected,
-                    updateVersion = launcher.appUpdate?.version,
-                    insets = insets.only(WindowInsetsSides.Start + WindowInsetsSides.Vertical),
-                    tips = tips,
-                    onTips = { tips = it },
-                    onSelect = {
-                        selectedName = it.name
-                        page = null
-                    },
-                    onBack = onBack,
-                )
-            }
-            Box(
-                Modifier
-                    .weight(1f)
-                    .fillMaxHeight()
-                    .windowInsetsPadding(if (fullScreen) insets else insets.only(WindowInsetsSides.End + WindowInsetsSides.Vertical))
-                    .then(if (fullScreen) Modifier else Modifier.verticalScroll(scroll).padding(start = 20.dp, end = 20.dp, top = if (page == null) 16.dp else 8.dp, bottom = 16.dp)),
-            ) {
-                // Stays the same node over a page and back, a full-screen one too: it remembers which row had the focus.
-                Column(Modifier.focusRequester(content).focusGroup(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    CompositionLocalProvider(LocalPageBack provides pageBack) {
-                        if (selected == SettingsPane.Storage) {
-                            StorageSection(launcher, page, open, close)
-                        } else {
-                            when (page) {
-                                SettingsPage.DRIVER -> DriverPage(launcher, onBack = close)
-                                SettingsPage.FRAME_GEN -> FrameGenerationPage(launcher, onBack = close)
-                                SettingsPage.TOUCH -> TouchControlsPage(onClose = close)
-                                SettingsPage.GESTURES -> GesturesPage(onBack = close)
-                                SettingsPage.CONTROLLER -> ControllerPage(onOpenControllerTest, onBack = close)
-                                SettingsPage.KEYBOARD -> KeyboardPage(onBack = close)
-                                SettingsPage.GAME_LANGUAGE -> GameLanguagePage(launcher, onBack = close)
-                                SettingsPage.BACKUPS -> BackupsPage(launcher, onBack = close)
-                                SettingsPage.DEVICE_REPORT -> DeviceTestPage(onClose = close, gpuEdition = launcher.gpu.edition)
-                                SettingsPage.APP_LANGUAGE -> AppLanguagePage(onClose = close)
-                                SettingsPage.CREDITS -> CreditsPage(onBack = close)
-                                else -> when (selected) {
-                                    SettingsPane.Graphics -> GraphicsPane(launcher, onOpen = open)
-                                    SettingsPane.Controls -> ControlsPane(onOpen = open)
-                                    SettingsPane.Game -> GamePane(launcher, onOpen = open)
-                                    SettingsPane.Help -> HelpPane(launcher, onOpenControllerTest, onOpen = open)
-                                    else -> AppPane(launcher, onShowTour, onOpen = open)
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val width = maxWidth
+        val twoColumns = width - PageSide * 2 >= TwoColumnsFrom && LocalDensity.current.fontScale <= 1.2f
+        CompositionLocalProvider(LocalTips provides tips, LocalTwoColumns provides twoColumns, LocalPageBar provides pageBar) {
+            Column {
+                if (page == null) {
+                    CategoryBar(
+                        width = width,
+                        selected = selected,
+                        updateVersion = launcher.appUpdate?.version,
+                        tips = tips,
+                        onTips = { tips = it },
+                        onSelect = { selectedName = it.name },
+                        onBack = onBack.takeIf { rootBack },
+                    )
+                } else {
+                    FwTopBar(pageBar.title, close, backFocus = pageBack) { pageBar.action() }
+                }
+
+                Box(Modifier.weight(1f).fillMaxWidth()) {
+                    val pill = NextPlay.pending
+                    // The pill floats over the end of the page, which can scroll clear of it.
+                    val padding = PaddingValues(start = PageSide, end = PageSide, top = 12.dp, bottom = if (pill) 56.dp else 12.dp)
+                    Box(if (ownScroll) Modifier.fillMaxSize() else Modifier.fillMaxSize().verticalScroll(scroll).padding(padding)) {
+                        // Stays the same node over a page and back: it remembers which row had the focus. Leaving the page must not overwrite that.
+                        Column(Modifier.keepFocus(content, save = page == null && !returning), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            if (selected == SettingsPane.Storage) {
+                                StorageSection(launcher, page, open, close)
+                            } else {
+                                when (page) {
+                                    SettingsPage.DRIVER -> DriverPage(launcher, onBack = close)
+                                    SettingsPage.FRAME_GEN -> FrameGenerationPage(launcher, onBack = close)
+                                    SettingsPage.TOUCH -> TouchControlsPage(onClose = close)
+                                    SettingsPage.GESTURES -> GesturesPage(onBack = close)
+                                    SettingsPage.CONTROLLER -> ControllerPage(onOpenControllerTest, onBack = close)
+                                    SettingsPage.KEYBOARD -> KeyboardPage(onBack = close)
+                                    SettingsPage.GAME_LANGUAGE -> GameLanguagePage(launcher, onBack = close)
+                                    SettingsPage.BACKUPS -> BackupsPage(launcher, onBack = close)
+                                    SettingsPage.DEVICE_REPORT -> DeviceTestPage(onClose = close, gpuEdition = launcher.gpu.edition)
+                                    SettingsPage.APP_LANGUAGE -> AppLanguagePage(onClose = close)
+                                    SettingsPage.CREDITS -> CreditsPage(onBack = close)
+                                    else -> when (selected) {
+                                        SettingsPane.Graphics -> GraphicsPane(launcher, onOpen = open)
+                                        SettingsPane.Controls -> ControlsPane(onOpen = open)
+                                        SettingsPane.Game -> GamePane(launcher, onOpen = open)
+                                        SettingsPane.Help -> HelpPane(launcher, onOpenControllerTest, onOpen = open)
+                                        else -> AppPane(launcher, onShowTour, onOpen = open)
+                                    }
                                 }
                             }
                         }
                     }
+
+                    if (pill) NextPlayPill(Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp))
                 }
             }
         }
     }
 }
 
-/** Its background reaches the screen's edges, behind the camera and the bars; [insets] keep only what is in it clear of them. */
+/** Where the categories don't fit beside everything else, first the word Tips goes, then the title; the rail names the screen too. */
 @Composable
-private fun SettingsColumn(
+private fun CategoryBar(
+    width: Dp,
     selected: SettingsPane,
     updateVersion: String?,
-    insets: WindowInsets,
     tips: Boolean,
     onTips: (Boolean) -> Unit,
     onSelect: (SettingsPane) -> Unit,
-    onBack: () -> Unit,
+    onBack: (() -> Unit)?,
 ) {
-    val narrow = isNarrowSettings()
-    // In large text the title may shrink to what the smallest is in normal text.
-    val smallest = with(LocalDensity.current) { 11.dp.toSp() }
-    val title = Fw.Title.copy(fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight(700))
-    Column(
-        Modifier
-            .fillMaxHeight()
-            .background(Fw.Rail)
-            .windowInsetsPadding(insets)
-            .width(if (narrow) narrowColumnWidth(title.copy(fontSize = smallest)) else 188.dp)
-            .padding(start = 10.dp, end = 10.dp, top = 4.dp, bottom = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(2.dp),
-    ) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            SettingsBackButton(onBack)
-
-            ShrinkText(stringResource(R.string.fw_settings), title, Modifier.weight(1f).semantics { heading() })
-
-            TipsButton(tips, onTips)
-        }
-
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).selectableGroup(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            SettingsPane.entries.forEach { pane -> SettingsCategoryButton(pane, pane == selected, narrow, updateVersion.takeIf { pane == SettingsPane.App }) { onSelect(pane) } }
-        }
-
-        if (NextPlay.pending) NextPlayPill()
-    }
-}
-
-/** 160 dp, or up to 188 when the title or a category is longer in the app's language. */
-@Composable
-private fun narrowColumnWidth(title: TextStyle): Dp {
+    val news = updateVersion?.let { stringResource(R.string.fw_version_1_s_is_available, it) }
+    val tabs = SettingsPane.entries.map { FwTab(stringResource(it.label), news = news.takeIf { _ -> it == SettingsPane.App }) }
+    val title = stringResource(R.string.fw_settings)
+    val word = stringResource(R.string.fw_set_tips)
     val measurer = rememberTextMeasurer()
-    val label = Fw.Heading.copy(fontSize = 14.sp)
     val density = LocalDensity.current
-    fun width(text: String, style: TextStyle) = with(density) { measurer.measure(text, style, softWrap = false, maxLines = 1).size.width.toDp() } + 1.dp
+    fun widthOf(text: String, style: TextStyle) = with(density) { measurer.measure(text, style, softWrap = false, maxLines = 1).size.width.toDp() } + 1.dp
 
-    // Around the title are its two buttons, around a category its icon, gap, padding and the update dot.
-    val titleWidth = width(stringResource(R.string.fw_settings), title) + 108.dp
-    val labelWidth = SettingsPane.entries.map { width(stringResource(it.label), label) + if (it == SettingsPane.App) 88.dp else 72.dp }.max()
-    return maxOf(titleWidth, labelWidth).coerceIn(160.dp, 188.dp)
+    val least = fwTabsRange(tabs).second
+    val room = width - PageSide - if (onBack == null) PageSide else 61.dp
+    val (named, wordy, gap) = listOf(Triple(true, true, 22.dp), Triple(true, true, 12.dp), Triple(true, false, 12.dp), Triple(false, false, 0.dp)).first { (named, wordy, gap) ->
+        val taken = (if (named) widthOf(title, Fw.Title) + gap * 2 + 1.dp else 0.dp) + if (wordy) widthOf(word, TipsStyle) + TipsIcon + 16.dp else 48.dp
+        !named || taken + least <= room
+    }
+    FwTopBar(
+        title = title.takeIf { named },
+        onBack = onBack,
+        gap = gap,
+        middle = { FwTabs(tabs, selected.ordinal, { onSelect(SettingsPane.entries[it]) }, Modifier.weight(1f)) },
+        actions = { TipsButton(tips, word.takeIf { wordy }, onTips) },
+    )
 }
 
+private val TipsStyle = Fw.RowTitle.copy(fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight(630))
+private val TipsIcon = 18.dp
+
 @Composable
-private fun TipsButton(on: Boolean, onChange: (Boolean) -> Unit) {
+private fun TipsButton(on: Boolean, word: String?, onChange: (Boolean) -> Unit) {
     val interaction = remember { MutableInteractionSource() }
     val label = stringResource(R.string.fw_set_show_tips)
+    val ink = if (on) Fw.Sky else Fw.Ivory
     Box(
         Modifier
-            .size(44.dp)
-            .fwFocus(interaction, NavShape, lift = false)
-            .background(if (on) Fw.Selected else Color.Transparent, NavShape)
+            .heightIn(min = 48.dp)
+            .widthIn(min = 48.dp)
             .toggleable(on, interaction, indication = null, role = Role.Switch, onValueChange = onChange)
             .semantics { contentDescription = label },
-        contentAlignment = Alignment.Center,
+        contentAlignment = Alignment.CenterEnd,
     ) {
-        Icon(FwIcons.Help, contentDescription = null, tint = if (on) SettingsGlow else Fw.Bone, modifier = Modifier.size(22.dp))
+        // Its fill reaches out to the edge, so the word ends where the cards do.
+        Row(
+            Modifier
+                .offset(x = 9.dp)
+                .height(36.dp)
+                .fwFocus(interaction, Fw.ButtonShape, lift = false)
+                .then(if (on) Modifier.background(Fw.Selected, Fw.ButtonShape).border(1.dp, Fw.SelectedLine, Fw.ButtonShape) else Modifier)
+                .padding(horizontal = 9.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Icon(FwIcons.Tips, contentDescription = null, tint = ink, modifier = Modifier.size(TipsIcon))
+            word?.let { Text(it, style = TipsStyle.copy(color = ink), maxLines = 1) }
+        }
     }
 }
 
 @Composable
-private fun NextPlayPill() {
+private fun NextPlayPill(modifier: Modifier) {
     Row(
-        Modifier
-            .fillMaxWidth()
-            .heightIn(min = 36.dp)
-            .background(Fw.Selected, NavShape)
-            .padding(horizontal = 12.dp, vertical = 4.dp)
+        modifier
+            .heightIn(min = 32.dp)
+            .background(Fw.Selected, Fw.Pill)
+            .border(1.dp, Fw.SelectedLine, Fw.Pill)
+            .padding(horizontal = 14.dp, vertical = 4.dp)
             .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Icon(FwIcons.Check, contentDescription = null, tint = SettingsGlow, modifier = Modifier.size(16.dp))
+        Icon(FwIcons.Check, contentDescription = null, tint = Fw.Sky, modifier = Modifier.size(16.dp))
 
-        Text(stringResource(R.string.fw_set_next_play), style = Fw.Heading.copy(fontSize = 13.sp, lineHeight = 16.sp, color = SettingsGlow), maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Text(stringResource(R.string.fw_set_next_play), style = Fw.Data.copy(color = Fw.SkyText), maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
-/** The title of a group of cards. Its [tip] stands beside it, so it takes no height of its own. */
+/** The label of a group of cards. Its [tip] stands beside it, so it takes no height of its own. */
 @Composable
 internal fun SettingsHeading(title: String, tip: String? = null) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text(title, style = Fw.Heading.copy(fontWeight = FontWeight(700)), modifier = Modifier.semantics { heading() })
+        Text(title.uppercase(), style = Fw.Label, modifier = Modifier.semantics { heading() })
 
-        if (tip != null && LocalTips.current) Text(tip, style = Fw.Secondary.copy(fontSize = 12.sp, lineHeight = 16.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        // Always takes its height, so turning tips on moves nothing.
+        val shown = if (LocalTips.current) Modifier else Modifier.alpha(0f).clearAndSetSemantics {}
+        if (tip != null) Text(tip, style = Fw.Data, modifier = shown, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -326,9 +333,9 @@ internal fun SettingsNote(text: String) {
     if (LocalTips.current) Text(text, style = Fw.Secondary)
 }
 
-/** Whether the cards of a [SettingsPair] go under each other: half the width is too little for a title and its value in large text. */
+/** Whether the cards of a [SettingsPair] go under each other. */
 @Composable
-internal fun isOneColumn() = isNarrowSettings() || LocalDensity.current.fontScale > 1.2f
+internal fun isOneColumn() = isNarrowSettings()
 
 /** Two cards of the same height beside each other, or one under the other in [isOneColumn]. */
 @Composable
@@ -338,14 +345,14 @@ internal fun SettingsPair(first: @Composable () -> Unit, second: @Composable () 
         second()
         return
     }
-    Row(Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    Row(Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Box(Modifier.weight(1f).fillMaxHeight(), propagateMinConstraints = true) { first() }
 
         Box(Modifier.weight(1f).fillMaxHeight(), propagateMinConstraints = true) { second() }
     }
 }
 
-/** A card that is one switch: one stop for a controller, and its title is what a screen reader says. [art] is drawn above the title. */
+/** [FwSwitchRow] with a drawing above its title. New rows without one use that directly. */
 @Composable
 internal fun SettingsSwitchCard(
     title: String,
@@ -357,82 +364,36 @@ internal fun SettingsSwitchCard(
     icon: ImageVector? = null,
     art: (@Composable () -> Unit)? = null,
 ) {
+    if (art == null) return FwSwitchRow(title, checked, onChange, modifier, tip = tip, subtitle = subtitle, icon = icon)
+
     val interaction = remember { MutableInteractionSource() }
     Column(
         modifier
-            .fwFocus(interaction, Fw.RowShape, lift = false)
-            .background(Fw.Dialog, Fw.RowShape)
+            .fwFocus(interaction, Fw.CardShape, lift = false)
+            .fwCard()
             .toggleable(checked, interaction, indication = null, role = Role.Switch, onValueChange = onChange),
-        verticalArrangement = if (art == null) Arrangement.Center else Arrangement.SpaceBetween,
+        verticalArrangement = Arrangement.SpaceBetween,
     ) {
-        art?.invoke()
+        art()
 
-        FwSettingRow(title, subtitle = subtitle, tip = tip, icon = icon, card = true) { FwSwitch(checked, onChange, Modifier.focusProperties { canFocus = false }.clearAndSetSemantics {}) }
+        Row(Modifier.padding(horizontal = 14.dp)) {
+            FwSwitchRow(title, checked, onChange, Modifier.focusProperties { canFocus = false }.clearAndSetSemantics { text = AnnotatedString(title) }, tip = tip, subtitle = subtitle, icon = icon, card = false)
+        }
     }
 }
 
-/** The top of a page beside the categories. */
+/** The name of a page, its way back and its one [action], which go in the bar of [SettingsScreen]. Alone, it is a bar itself. */
 @Composable
 internal fun SettingsPageHeader(title: String, onBack: () -> Unit, action: @Composable () -> Unit = {}) {
-    Row(Modifier.fillMaxWidth().heightIn(min = 44.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        // The arrow, not its touch area, lines up with the cards.
-        Row(Modifier.weight(1f).offset(x = (-12).dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            SettingsBackButton(onBack)
-
-            Text(
-                title,
-                style = Fw.Title.copy(fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight(700)),
-                modifier = Modifier.semantics { heading() },
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+    val bar = LocalPageBar.current ?: return FwTopBar(title, onBack) { action() }
+    SideEffect {
+        bar.title = title
+        bar.action = action
+    }
+    DisposableEffect(bar) {
+        onDispose {
+            bar.title = null
+            bar.action = {}
         }
-
-        action()
-    }
-}
-
-@Composable
-internal fun SettingsBackButton(onClick: () -> Unit) {
-    val interaction = remember { MutableInteractionSource() }
-    val pageBack = LocalPageBack.current
-    Box(
-        Modifier
-            .size(44.dp)
-            .then(if (pageBack != null) Modifier.focusRequester(pageBack) else Modifier)
-            .fwFocus(interaction, Fw.Shape, lift = false)
-            .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(FwIcons.Back, contentDescription = stringResource(R.string.fw_back), tint = Fw.Bone, modifier = Modifier.size(24.dp))
-    }
-}
-
-private val NavShape = RoundedCornerShape(10.dp)
-
-/** [updateVersion] puts a dot at the end: a new version of the app is out. */
-@Composable
-private fun SettingsCategoryButton(pane: SettingsPane, selected: Boolean, narrow: Boolean, updateVersion: String?, onClick: () -> Unit) {
-    val interaction = remember { MutableInteractionSource() }
-    val ink = if (selected) Fw.BrassInk else NavInk
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .heightIn(min = 44.dp)
-            .fwFocus(interaction, NavShape, lift = false)
-            .background(if (selected) Fw.Brass else Color.Transparent, NavShape)
-            .selectable(selected, interaction, indication = null, role = Role.Tab, onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 3.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(if (narrow) 8.dp else 12.dp),
-    ) {
-        Icon(pane.icon, contentDescription = null, tint = ink, modifier = Modifier.size(20.dp))
-
-        val size = if (narrow) 14.sp else 15.sp
-        ShrinkText(stringResource(pane.label), Fw.Heading.copy(fontSize = size, lineHeight = 18.sp, color = ink), Modifier.weight(1f), maxLines = 2)
-
-        if (updateVersion == null) return@Row
-        val news = stringResource(R.string.fw_version_1_s_is_available, updateVersion)
-        Box(Modifier.size(7.dp).background(if (selected) Fw.BrassInk else Fw.Accent, CircleShape).semantics { contentDescription = news })
     }
 }

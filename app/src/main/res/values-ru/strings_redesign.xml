@@ -90,9 +90,9 @@
     <string name="fw_preset_balanced">Баланс</string>
     <string name="fw_preset_detailed">Детально</string>
     <string name="fw_preset_best">Лучшее для вас</string>
-    <string name="fw_preset_fast_tip">Самая плавная</string>
-    <string name="fw_preset_balanced_tip">Без теней</string>
-    <string name="fw_preset_detailed_tip">Видно дальше</string>
+    <string name="fw_preset_fast_line">Самая плавная</string>
+    <string name="fw_preset_balanced_line">Сбалансированная</string>
+    <string name="fw_preset_detailed_line">Видно дальше</string>
     <string name="fw_resolution_native">Родное</string>
     <string name="fw_render_scale_tip">Меньше значит плавнее</string>
     <string name="fw_frame_gen_card_tip">Плавнее движения</string>

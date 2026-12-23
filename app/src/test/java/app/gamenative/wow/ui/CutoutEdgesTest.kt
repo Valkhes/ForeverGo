@@ -1,5 +1,9 @@
 package app.gamenative.wow.ui
 
+import org.robolectric.shadows.ShadowEnvironment
+import android.os.Environment
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
@@ -37,7 +41,7 @@ import org.robolectric.annotation.GraphicsMode
 private const val CAMERA = 90
 private const val BAR = 40
 
-/** A side panel's colour reaches the screen's edges behind the camera and the bars; nothing in it does. */
+/** The rail and a side panel reach the screen's edges behind the camera and the bars; nothing in it does. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(application = android.app.Application::class, sdk = [34], qualifiers = "w838dp-h387dp-land-382dpi")
@@ -77,7 +81,7 @@ class CutoutEdgesTest {
     private fun category(name: String) = rule.onNode(hasText(name) and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)).performScrollTo()
 
     @Test
-    fun theSettingsColumnReachesTheEdges() {
+    fun settingsKeepsItsRailAtTheEdgeAndItsControlsClear() {
         installFakeGame(RuntimeEnvironment.getApplication())
         TouchTourState.setDone(RuntimeEnvironment.getApplication(), true)
         rule.setContent { ForeverGoApp(onPreparation = { _, _ -> }, onLaunch = {}) }
@@ -85,25 +89,39 @@ class CutoutEdgesTest {
         fun check(left: Int, right: Int) {
             val at = screen()
             val bottom = at.height - 1
-            listOf(0 to 0, 0 to bottom / 2, 0 to bottom, left to 0, left + 100 to bottom).forEach { (x, y) -> assertColour(Fw.Rail.toArgb(), x, y, at) }
-            listOf(0, bottom / 2, bottom).forEach { assertColour(Fw.Ground.toArgb(), at.width - 1, it, at) }
+            // The rail is opposite the camera, the other edge is the page's.
+            val (rail, page) = if (left > right) at.width - 1 to 0 else 0 to at.width - 1
+            listOf(0, bottom / 2, bottom).forEach { assertColour(Fw.Rail.toArgb(), rail, it, at) }
+            assertColour(Fw.Ground.toArgb(), page, bottom, at)
             assertControlsClear(left, right)
         }
         listOf(CAMERA to 0, 0 to CAMERA).forEach { (left, right) ->
             turn(left, right)
             category("Graphics").performClick()
             check(left, right)
-            // A page beside the categories.
             rule.onNode(hasText("Driver") and hasClickAction()).performScrollTo().performClick()
             check(left, right)
-            // A page over the whole screen.
+            rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }
+            // A page that pads its own content.
             category("Controls").performClick()
             rule.onNode(hasText("Touch controls") and hasClickAction()).performScrollTo().performClick()
-            val at = screen()
-            listOf(0, at.width - 1).forEach { assertColour(Fw.Ground.toArgb(), it, at.height / 2, at) }
-            assertControlsClear(left, right)
+            check(left, right)
             rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }
         }
+    }
+
+    /** Setup's own link to Settings: there is no Home yet for the rail to lead to. */
+    @Test
+    @Config(shadows = [AllFilesAccess::class])
+    fun settingsOpenedFromSetupHasNoRailAndGoesBackToSetup() {
+        ShadowEnvironment.setExternalStorageState(rule.activity.getExternalFilesDir(null), Environment.MEDIA_MOUNTED)
+        rule.setContent { ForeverGoApp(onPreparation = { _, _ -> }, onLaunch = {}) }
+        val link = rule.onNodeWithText("another version", substring = true, ignoreCase = true)
+        link.performScrollTo().performClick()
+        category("Graphics").assertExists()
+        rule.onNodeWithText("Addons").assertDoesNotExist()
+        rule.onNodeWithContentDescription("Back").performClick()
+        link.assertExists()
     }
 
     @Test

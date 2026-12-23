@@ -19,7 +19,7 @@
     <!-- Winlator: Win Components -->
     <string name="ok">わかりました</string>
     <string name="game_executable_not_found_title">起動できない</string>
-    <string name="game_executable_not_found">実行ファイルを自動選択できませんでした。コンテナ設定で実行ファイルのパスを指定してください。</string>
+    <string name="game_executable_not_found">ゲームのプログラムが見つかりません。「ファイル」を開いてゲームを修復してください。</string>
     <string name="exit_game">終了</string>
     <string name="keyboard">キーボード</string>
     <string name="resume_game">ゲームを再開する</string>
@@ -438,7 +438,7 @@
     <string name="fw_found_installs">%1$d 件のインストールが見つかりました。再ダウンロードせずにそのまま使うには、1 つ選択してください。</string>
     <string name="fw_frame_generation">フレーム生成</string>
     <string name="fw_frame_generation_after_crash">前回、グラフィックスの更新を適用中にゲームがクラッシュしたため、今回の起動ではフレーム生成がオフです。次回から利用できます。</string>
-    <string name="fw_frame_generation_not_snapdragon">この端末は Snapdragon ではありません。フレーム生成は Snapdragon でしかテストしていないため、動作しない可能性があります。</string>
+    <string name="fw_frame_generation_not_snapdragon">この端末ではフレーム生成が動作しない場合があります。</string>
     <string name="fw_frame_generation_missing_shaders">この Lossless.dll にはフレーム生成シェーダーが含まれていないため、フレーム生成なしでゲームが起動します。最新の Steam 版 Lossless Scaling に入っているものを選択してください。</string>
     <string name="fw_frame_generation_session_missing_shaders">このセッションではフレーム生成がオフです。お使いの Lossless.dll に必要なシェーダーがありません。設定で別のファイルを選択してください。</string>
     <string name="fw_frame_generation_session_unsupported">このセッションではフレーム生成はオフです。この端末のグラフィックドライバーが対応していません。</string>
@@ -719,7 +719,7 @@
     <string name="fw_tour_keyboard_title">キーボード</string>
     <string name="fw_tour_keyboard_body">3本指でタップすると、チャット用のキーボードが開きます。</string>
     <string name="fw_tour_menu_title">クイックメニュー</string>
-    <string name="fw_tour_menu_body">4本指でタップするとクイックメニューが開きます。バッグ、マップ、設定など。</string>
+    <string name="fw_tour_menu_body">4本指でタップするとクイックメニューが開きます。キーボード、呪文ホイール、FPS上限など。</string>
     <string name="fw_tour_change_title">いつでも変更</string>
     <string name="fw_tour_change_body">設定 › 操作 › ジェスチャーで、ジェスチャーのオンとオフを切り替えます。</string>
     <string name="fw_tour_more_title">もっと知りたい？</string>
@@ -843,7 +843,7 @@
     <string name="fw_preset_skip">スキップ</string>
     <string name="fw_preset_failed">プリセットを保存できませんでした。ゲームの設定は変わっていません。</string>
     <string name="fw_low_ram_warning_title">メモリ不足</string>
-    <string name="fw_low_ram_warning_message">この端末の利用可能 RAM は %1$s GB で、WoW Forever に最低限必要な 8 GB を下回っています。推奨は 12 GB です。ワールド読み込み時に Android によりゲームが終了される可能性があります。バックグラウンドアプリを閉じ、設定 → グラフィックス → グラフィックスの詳細設定 でビデオメモリ上限を 1 GB に設定すると改善する場合があります。</string>
+    <string name="fw_low_ram_warning_message">この端末の利用可能 RAM は %1$s GB で、WoW Forever に最低限必要な 8 GB を下回っています。推奨は 12 GB です。ワールド読み込み時に Android によりゲームが終了される可能性があります。バックグラウンドアプリを閉じ、設定 → グラフィックス → ドライバ → 詳細調整 でビデオメモリ上限を 1 GB に設定すると改善する場合があります。</string>
     <string name="fw_dont_show_again">次回から表示しない</string>
     <string name="fw_crash_title">ForeverGo がクラッシュしました</string>
     <string name="fw_crash_subtitle">修正のため、このレポートをお送りください。</string>

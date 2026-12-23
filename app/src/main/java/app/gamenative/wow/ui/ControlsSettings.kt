@@ -1,74 +1,73 @@
 package app.gamenative.wow.ui
 
-import java.util.Locale
-import kotlin.math.roundToInt
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.compose.ui.Modifier
 import androidx.annotation.StringRes
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.draw.alpha
-import androidx.compose.material3.Text
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.geometry.Size
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.border
-import androidx.compose.ui.graphics.Color
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
-import androidx.compose.ui.res.stringResource
-import androidx.compose.foundation.layout.size
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.foundation.layout.width
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.ui.graphics.vector.toPath
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.runtime.mutableStateMapOf
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.graphics.drawscope.scale
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.ui.graphics.vector.addPathNodes
-import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.foundation.selection.selectableGroup
-
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.vector.addPathNodes
+import androidx.compose.ui.graphics.vector.toPath
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import app.gamenative.R
-import app.gamenative.wow.touch.UiMode
-import app.gamenative.wow.ui.theme.Fw
-import app.gamenative.wow.touch.TouchSpec
-import app.gamenative.wow.touch.TouchOption
-import app.gamenative.wow.touch.TouchSettings
+import app.gamenative.ui.component.UiModeLabels
 import app.gamenative.wow.input.ControllerPaddles
 import app.gamenative.wow.input.KeyboardAppTyping
 import app.gamenative.wow.touch.TouchLayoutStore
-import app.gamenative.ui.component.UiModeLabels
+import app.gamenative.wow.touch.TouchOption
+import app.gamenative.wow.touch.TouchSettings
+import app.gamenative.wow.touch.TouchSpec
+import app.gamenative.wow.touch.UiMode
 import app.gamenative.wow.ui.components.FwIcons
 import app.gamenative.wow.ui.components.FwNavRow
+import app.gamenative.wow.ui.components.FwPickCard
+import app.gamenative.wow.ui.components.FwSettingRow
 import app.gamenative.wow.ui.components.FwSlider
 import app.gamenative.wow.ui.components.FwSwitch
 import app.gamenative.wow.ui.components.LocalTips
-import app.gamenative.wow.ui.components.FwPickCard
-import app.gamenative.wow.ui.components.FwSettingRow
+import app.gamenative.wow.ui.theme.Fw
 import com.winlator.inputcontrols.ControllerManager
+import java.util.Locale
+import kotlin.math.roundToInt
 
 /** Settings, Controls. */
 @Composable
@@ -212,7 +211,7 @@ private val TURN_ARROWS = addPathNodes("M52 44H26m8-8-8 8 8 8M132 44h26m-8-8 8 8
 private val AUTO_RUN_ARROW = addPathNodes("M130 40V14m-8 8 8-8 8 8").toPath()
 
 private fun DrawScope.drawTurn() {
-    drawPath(TURN_ARROWS, SettingsGlow, style = ART_LINE)
+    drawPath(TURN_ARROWS, Fw.Sky, style = ART_LINE)
     drawCircle(Fw.Brass, 10f, Offset(78f, 44f))
     drawCircle(Fw.Brass, 10f, Offset(106f, 44f))
 }
@@ -225,7 +224,7 @@ private fun DrawScope.drawTap(fingers: List<Offset>) = fingers.forEach {
 private fun DrawScope.drawAutoRun() {
     drawCircle(Fw.SwitchOff, 34f, Offset(92f, 50f), style = Stroke(3f))
     drawCircle(Fw.Brass, 15f, Offset(92f, 26f))
-    drawPath(AUTO_RUN_ARROW, SettingsGlow, style = ART_LINE)
+    drawPath(AUTO_RUN_ARROW, Fw.Sky, style = ART_LINE)
 }
 
 /** Settings, Controls, Controller: the test, and back paddles on a handheld that copy a pad button (#102). */
@@ -314,18 +313,8 @@ internal fun TouchControlsPage(onClose: () -> Unit) {
     }
     val addonOn = on(TouchOption.ADDON_UI)
     Column(Modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxWidth().height(52.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            SettingsBackButton(onClose)
-            Text(
-                stringResource(R.string.fw_touch_controls),
-                style = Fw.Title.copy(fontSize = 18.sp),
-                modifier = Modifier.weight(1f),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(stringResource(R.string.fw_settings_controls_path), style = Fw.Data, modifier = Modifier.padding(end = 12.dp))
-        }
-        Box(Modifier.fillMaxWidth().height(1.dp).background(Fw.Rule))
+        SettingsPageHeader(stringResource(R.string.fw_touch_controls), onClose)
+
         Column(
             Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),

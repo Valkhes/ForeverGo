@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="fw_set_tips">Tips</string>
+    <string name="fw_no_install_in_folder">Ingen installation af %1$s i %2$s.</string>
+    <string name="fw_no_install_in_folder_pick">Ingen installation af %1$s i %2$s. Vælg mappen med .build.info og Data.</string>
+    <string name="fw_share_controller_test">Del controllertest</string>
+    <string name="fw_controller_axes">Venstre stick %1$s · Højre stick %2$s · L2 %3$s · R2 %4$s · D-pad %5$s</string>
+    <string name="fw_install_failed">Installationen mislykkedes</string>
+    <string name="fw_install_no_space">Ikke nok plads: %1$d GB kræves, %2$d GB ledig</string>
+    <string name="fw_install_missing_on_server">Blizzards server mangler en fil. Prøv igen senere.</string>
+</resources>

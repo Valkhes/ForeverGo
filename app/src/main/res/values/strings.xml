@@ -19,7 +19,7 @@
     <!-- Winlator: Win Components -->
     <string name="ok">Ok</string>
     <string name="game_executable_not_found_title">Cannot Launch</string>
-    <string name="game_executable_not_found">The executable could not be auto-selected. Please set the executable path in container settings.</string>
+    <string name="game_executable_not_found">The game\'s program wasn\'t found. Open Files to repair the game.</string>
     <string name="exit_game">Exit</string>
     <string name="keyboard">Keyboard</string>
     <string name="resume_game">Resume Game</string>
@@ -525,7 +525,7 @@
     <string name="fw_game_account_type_it">If yours has its own name and isn\'t listed, type it below.</string>
     <string name="fw_account_name">Account name</string>
     <string name="fw_use">Use</string>
-    <string name="fw_frame_generation_not_snapdragon">This phone isn\'t a Snapdragon. Frame generation has only been tested on Snapdragon, so it might not work here.</string>
+    <string name="fw_frame_generation_not_snapdragon">Frame generation may not work on this device.</string>
     <string name="fw_frame_generation_missing_shaders">This Lossless.dll doesn\'t have the frame generation shaders, so the game starts without frame generation. Choose the one from a current Steam install of Lossless Scaling.</string>
     <string name="fw_controller_test_explanation">Press each button you want to check. Every press shows up below with the device it came from and what the game does with it. While this screen is open the buttons only test, so hold B for two seconds or tap Back to leave.</string>
     <string name="fw_error_clear_data">Couldn\'t clear the game data: %1$s</string>
@@ -743,7 +743,7 @@
     <string name="fw_tour_keyboard_title">Keyboard</string>
     <string name="fw_tour_keyboard_body">Tap with three fingers to open the keyboard for chat.</string>
     <string name="fw_tour_menu_title">Quick Menu</string>
-    <string name="fw_tour_menu_body">Tap with four fingers for the Quick Menu: bags, map, settings and more.</string>
+    <string name="fw_tour_menu_body">Tap with four fingers for the Quick Menu: keyboard, spellwheel, FPS limit and more.</string>
     <string name="fw_tour_change_title">Change anything</string>
     <string name="fw_tour_change_body">Turn gestures on or off in Settings › Controls › Gestures.</string>
     <string name="fw_tour_more_title">Need more?</string>
@@ -830,7 +830,7 @@
     <string name="fw_render_scale">Render scale</string>
     <string name="fw_preset_failed">Couldn\'t save the preset. Your game settings haven\'t changed.</string>
     <string name="fw_low_ram_warning_title">Low memory</string>
-    <string name="fw_low_ram_warning_message">This device has %1$s GB of usable RAM, below the 8 GB minimum for WoW Forever. 12 GB is recommended. Android may close the game when loading into the world. Closing background apps and setting Video memory limit to 1 GB in Settings → Graphics → Advanced graphics can help.</string>
+    <string name="fw_low_ram_warning_message">This device has %1$s GB of usable RAM, below the 8 GB minimum for WoW Forever. 12 GB is recommended. Android may close the game when loading into the world. Closing background apps and setting Video memory limit to 1 GB in Settings → Graphics → Driver → Fine tuning can help.</string>
     <string name="fw_dont_show_again">Don\'t show again</string>
     <string name="fw_crash_title">ForeverGo crashed</string>
     <string name="fw_crash_subtitle">Send us this report so we can fix it.</string>

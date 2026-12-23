@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="fw_set_tips">Dicas</string>
+    <string name="fw_no_install_in_folder">Nenhuma instalação de %1$s em %2$s.</string>
+    <string name="fw_no_install_in_folder_pick">Nenhuma instalação de %1$s em %2$s. Escolha a pasta que contém .build.info e Data.</string>
+    <string name="fw_share_controller_test">Compartilhar teste do controle</string>
+    <string name="fw_controller_axes">Analógico esquerdo %1$s · Analógico direito %2$s · L2 %3$s · R2 %4$s · Direcional %5$s</string>
+    <string name="fw_install_failed">A instalação falhou</string>
+    <string name="fw_install_no_space">Espaço insuficiente: %1$d GB necessários, %2$d GB livres</string>
+    <string name="fw_install_missing_on_server">Falta um arquivo no servidor da Blizzard. Tente de novo mais tarde.</string>
+</resources>

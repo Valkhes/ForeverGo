@@ -19,7 +19,7 @@
     <!-- Winlator: Win Components -->
     <string name="ok">確認</string>
     <string name="game_executable_not_found_title">無法啟動</string>
-    <string name="game_executable_not_found">無法自動選擇可執行檔。請在容器配置中指定可執行檔路徑。</string>
+    <string name="game_executable_not_found">找不到遊戲程式。請開啟「檔案」修復遊戲。</string>
     <string name="exit_game">退出</string>
     <string name="keyboard">鍵盤</string>
     <string name="resume_game">恢復遊戲</string>
@@ -464,7 +464,7 @@
     <string name="fw_login_blocked_step_three">3. 返回應用並重新啟動遊戲。</string>
     <string name="fw_login_blocked_step_four">4. 仍然出現 BLZ51914500？密碼不匹配，請透過“更改登入資訊”重新輸入。</string>
     <string name="fw_game_account_explanation">如果戰網帳號關聯了多個魔獸世界帳號，例如 WoW1 和 WoW2，請選擇要遊玩的帳號。戰網應用的帳號選單會列出這些帳號。更改將在下次啟動遊戲時生效。</string>
-    <string name="fw_frame_generation_not_snapdragon">這支手機不是 Snapdragon 機型。幀生成只在 Snapdragon 上測試過，在這裡可能無法使用。</string>
+    <string name="fw_frame_generation_not_snapdragon">幀生成在此裝置上可能無法使用。</string>
     <string name="fw_frame_generation_missing_shaders">此 Lossless.dll 不含幀生成著色器，遊戲將以未開啟幀生成的狀態啟動。請選擇 Steam 上當前安裝的 Lossless Scaling 中的檔案。</string>
     <string name="fw_controller_test_explanation">按下要檢查的每個按鍵。下方會顯示每次按鍵、來源裝置以及遊戲的響應。此頁面開啟時按鍵僅用於測試；長按 B 兩秒或點選返回即可離開。</string>
     <string name="fw_error_clear_data">無法清除遊戲資料：%1$s</string>
@@ -726,7 +726,7 @@
     <string name="fw_tour_keyboard_title">鍵盤</string>
     <string name="fw_tour_keyboard_body">三指點按即可開啟聊天鍵盤。</string>
     <string name="fw_tour_menu_title">快捷選單</string>
-    <string name="fw_tour_menu_body">四指點按開啟快捷選單：背包、地圖、設定等。</string>
+    <string name="fw_tour_menu_body">四指點按開啟快捷選單：鍵盤、法術輪盤、FPS 上限等。</string>
     <string name="fw_tour_change_title">隨時更改</string>
     <string name="fw_tour_change_body">設定 › 操作方式 › 手勢可開啟或關閉手勢。</string>
     <string name="fw_tour_more_title">還需要更多？</string>
@@ -850,7 +850,7 @@
     <string name="fw_preset_skip">略過</string>
     <string name="fw_preset_failed">無法儲存預設。遊戲設定沒有變更。</string>
     <string name="fw_low_ram_warning_title">記憶體不足</string>
-    <string name="fw_low_ram_warning_message">此裝置可用記憶體為 %1$s GB，低於 WoW Forever 最低需求的 8 GB，建議 12 GB。載入遊戲世界時系統可能會關閉遊戲。關閉背景應用程式並在 設定 → 畫面 → 進階圖形 中將視訊記憶體上限設為 1 GB 可能會有幫助。</string>
+    <string name="fw_low_ram_warning_message">此裝置可用記憶體為 %1$s GB，低於 WoW Forever 最低需求的 8 GB，建議 12 GB。載入遊戲世界時系統可能會關閉遊戲。關閉背景應用程式並在 設定 → 畫面 → 驅動程式 → 細部調整 中將視訊記憶體上限設為 1 GB 可能會有幫助。</string>
     <string name="fw_dont_show_again">不再顯示</string>
     <string name="fw_crash_title">ForeverGo 已當機</string>
     <string name="fw_crash_subtitle">將這份報告傳給我們，以便修復問題。</string>

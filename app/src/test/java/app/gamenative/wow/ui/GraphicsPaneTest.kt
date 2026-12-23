@@ -1,5 +1,6 @@
 package app.gamenative.wow.ui
 
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import android.content.Context
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
@@ -71,7 +72,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** Settings, Graphics and its two pages, beside the category column, on a wide and a narrow phone. */
+/** Settings, Graphics and its two pages, beside the rail, on a wide and a narrow phone. */
 @OptIn(ExperimentalTestApi::class)
 @RunWith(ParameterizedRobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE) // Real text sizes.
@@ -108,8 +109,8 @@ class GraphicsPaneTest(private val size: String) {
 
     private fun show(tips: Boolean = false, content: @Composable () -> Unit) = rule.setContent {
         focus = LocalFocusManager.current
-        CompositionLocalProvider(LocalTips provides tips) {
-            ForeverGoTheme { Box(Modifier.padding(start = 208.dp, end = 20.dp).verticalScroll(rememberScrollState())) { content() } }
+        CompositionLocalProvider(LocalTips provides tips, LocalTwoColumns provides (size == "w832dp-h384dp")) {
+            ForeverGoTheme { Box(Modifier.padding(start = 21.dp, end = 88.dp).verticalScroll(rememberScrollState())) { content() } }
         }
     }
 
@@ -140,10 +141,10 @@ class GraphicsPaneTest(private val size: String) {
     }
 
     @Test
-    fun aTipTakesThePlaceOfTheTag() {
+    fun thePresetsAreEquallyHighAndKeepTheirLine() {
         show(tips = true) { GraphicsPane(launcher(), {}) }
-        rule.onNodeWithText("Best for you").assertDoesNotExist()
-        rule.onNodeWithText("No shadows").assert(hasText("Balanced"))
+        val cards = mapOf("Fast" to "Smoothest", "Balanced" to "Best for you", "Detailed" to "Farther view").map { (name, line) -> rule.onNodeWithText(name).assert(hasText(line)).getUnclippedBoundsInRoot() }
+        cards.forEach { assertEquals(60f, (it.bottom - it.top).value, 1f) }
     }
 
     @Test

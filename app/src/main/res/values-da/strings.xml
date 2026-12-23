@@ -17,7 +17,7 @@
     <!-- Winlator: Win Components -->
     <string name="ok">Ok</string>
     <string name="game_executable_not_found_title">Kan ikke starte</string>
-    <string name="game_executable_not_found">Den eksekverbare fil kunne ikke vælges automatisk. Angiv stien til den eksekverbare fil i containerindstillinger.</string>
+    <string name="game_executable_not_found">Spillets program blev ikke fundet. Åbn Filer for at reparere spillet.</string>
     <string name="tools_wine_processes_empty">Ingen kørende EXE-filer fundet.</string>
     <string name="exit_game">Afslut</string>
     <string name="keyboard">Tastatur</string>
@@ -390,7 +390,7 @@
     <string name="fw_found_installs">Fandt %1$d installationer. Vælg en for at bruge den, som den er, uden at hente igen.</string>
     <string name="fw_frame_generation">Billedgenerering</string>
     <string name="fw_frame_generation_after_crash">Billedgenerering er slået fra for denne start, fordi spillet crashede sidst, mens en grafikopdatering blev anvendt. Den er tilgængelig igen næste gang.</string>
-    <string name="fw_frame_generation_not_snapdragon">Denne telefon er ikke en Snapdragon. Billedgenerering er kun testet på Snapdragon, så det virker måske ikke her.</string>
+    <string name="fw_frame_generation_not_snapdragon">Billedgenerering virker måske ikke på denne enhed.</string>
     <string name="fw_frame_generation_missing_shaders">Denne Lossless.dll mangler shaderne til billedgenerering, så spillet starter uden billedgenerering. Vælg den fra en aktuel Steam-installation af Lossless Scaling.</string>
     <string name="fw_frame_generation_session_missing_shaders">Billedgenerering er slået fra i denne session: din Lossless.dll mangler de nødvendige shadere. Vælg en anden i Indstillinger.</string>
     <string name="fw_frame_generation_session_unsupported">Billedgenerering er slået fra i denne session: telefonens grafikdriver understøtter det ikke.</string>
@@ -671,7 +671,7 @@
     <string name="fw_tour_keyboard_title">Tastatur</string>
     <string name="fw_tour_keyboard_body">Tryk med tre fingre for at åbne tastaturet til chat.</string>
     <string name="fw_tour_menu_title">Hurtig menu</string>
-    <string name="fw_tour_menu_body">Tryk med fire fingre for Hurtig menu: tasker, kort, indstillinger og mere.</string>
+    <string name="fw_tour_menu_body">Tryk med fire fingre for Hurtig menu: tastatur, magihjul, FPS-grænse og mere.</string>
     <string name="fw_tour_change_title">Skift hvad som helst</string>
     <string name="fw_tour_change_body">Slå bevægelser til eller fra under Indstillinger › Styring › Bevægelser.</string>
     <string name="fw_tour_more_title">Brug for mere?</string>
@@ -795,7 +795,7 @@
     <string name="fw_preset_skip">Spring over</string>
     <string name="fw_preset_failed">Forudindstillingen kunne ikke gemmes. Dine spilindstillinger er ikke ændret.</string>
     <string name="fw_low_ram_warning_title">Lav hukommelse</string>
-    <string name="fw_low_ram_warning_message">Denne enhed har %1$s GB brugbar RAM, under minimumskravet på 8 GB til WoW Forever. 12 GB anbefales. Android kan lukke spillet ved indlæsning af verdenen. Det kan hjælpe at lukke baggrundsapps og sætte Grænse for videohukommelse til 1 GB under Indstillinger → Grafik → Avanceret grafik.</string>
+    <string name="fw_low_ram_warning_message">Denne enhed har %1$s GB brugbar RAM, under minimumskravet på 8 GB til WoW Forever. 12 GB anbefales. Android kan lukke spillet ved indlæsning af verdenen. Det kan hjælpe at lukke baggrundsapps og sætte Grænse for videohukommelse til 1 GB under Indstillinger → Grafik → Driver → Finjustering.</string>
     <string name="fw_dont_show_again">Vis ikke igen</string>
     <string name="fw_crash_title">ForeverGo gik ned</string>
     <string name="fw_crash_subtitle">Send os rapporten, så vi kan rette fejlen.</string>

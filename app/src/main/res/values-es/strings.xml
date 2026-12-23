@@ -19,7 +19,7 @@
     <!-- Winlator: Win Components -->
     <string name="ok">Aceptar</string>
     <string name="game_executable_not_found_title">No se puede iniciar</string>
-    <string name="game_executable_not_found">No se pudo seleccionar automáticamente el ejecutable. Establece la ruta en los ajustes del contenedor.</string>
+    <string name="game_executable_not_found">No se encontró el programa del juego. Abre Archivos para reparar el juego.</string>
     <string name="tools_wine_processes_empty">No se detectaron EXE en ejecución.</string>
     <string name="exit_game">Salir</string>
     <string name="keyboard">Teclado</string>
@@ -442,7 +442,7 @@
     <string name="fw_found_installs">Se encontraron %1$d instalaciones. Elige una para usarla tal cual, sin descargar de nuevo.</string>
     <string name="fw_frame_generation">Generación de fotogramas</string>
     <string name="fw_frame_generation_after_crash">La generación de fotogramas está desactivada en este inicio porque el juego se cerró la última vez al aplicar una actualización gráfica. Estará disponible la próxima vez.</string>
-    <string name="fw_frame_generation_not_snapdragon">Este teléfono no es un Snapdragon. La generación de fotogramas solo se ha probado en Snapdragon, así que puede que aquí no funcione.</string>
+    <string name="fw_frame_generation_not_snapdragon">Es posible que la generación de fotogramas no funcione en este dispositivo.</string>
     <string name="fw_frame_generation_missing_shaders">Este Lossless.dll no incluye los shaders de generación de fotogramas, así que el juego se inicia sin generación de fotogramas. Elige el de una instalación actual de Lossless Scaling en Steam.</string>
     <string name="fw_frame_generation_session_missing_shaders">La generación de fotogramas está desactivada en esta sesión: tu Lossless.dll no tiene los shaders necesarios. Elige otro en Ajustes.</string>
     <string name="fw_frame_generation_session_unsupported">La generación de fotogramas está desactivada en esta sesión: el controlador gráfico de este teléfono no la admite.</string>
@@ -723,7 +723,7 @@
     <string name="fw_tour_keyboard_title">Teclado</string>
     <string name="fw_tour_keyboard_body">Toca con tres dedos para abrir el teclado del chat.</string>
     <string name="fw_tour_menu_title">Menú rápido</string>
-    <string name="fw_tour_menu_body">Toca con cuatro dedos para el Menú rápido: bolsas, mapa, ajustes y más.</string>
+    <string name="fw_tour_menu_body">Toca con cuatro dedos para el Menú rápido: teclado, rueda de hechizos, límite de FPS y más.</string>
     <string name="fw_tour_change_title">Cambia lo que quieras</string>
     <string name="fw_tour_change_body">Activa o desactiva los gestos en Ajustes › Controles › Gestos.</string>
     <string name="fw_tour_more_title">¿Necesitas más?</string>
@@ -847,7 +847,7 @@
     <string name="fw_preset_skip">Omitir</string>
     <string name="fw_preset_failed">No se pudo guardar el preajuste. Los ajustes del juego no han cambiado.</string>
     <string name="fw_low_ram_warning_title">Poca memoria</string>
-    <string name="fw_low_ram_warning_message">Este dispositivo tiene %1$s GB de RAM utilizable, por debajo del mínimo de 8 GB para WoW Forever. Se recomiendan 12 GB. Android podría cerrar el juego al cargar el mundo. Cerrar aplicaciones en segundo plano y poner Límite de memoria de vídeo en 1 GB en Ajustes → Gráficos → Gráficos avanzados puede ayudar.</string>
+    <string name="fw_low_ram_warning_message">Este dispositivo tiene %1$s GB de RAM utilizable, por debajo del mínimo de 8 GB para WoW Forever. Se recomiendan 12 GB. Android podría cerrar el juego al cargar el mundo. Cerrar aplicaciones en segundo plano y poner Límite de memoria de vídeo en 1 GB en Ajustes → Gráficos → Controlador → Ajuste fino puede ayudar.</string>
     <string name="fw_dont_show_again">No volver a mostrar</string>
     <string name="fw_crash_title">ForeverGo se ha cerrado</string>
     <string name="fw_crash_subtitle">Envíanos este informe para que podamos arreglarlo.</string>

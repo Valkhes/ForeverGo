@@ -7,7 +7,7 @@
     <string name="denuvo">Denuvo</string>
     <string name="exit_game">Выход</string>
     <string name="extreme">Экстремальный</string>
-    <string name="game_executable_not_found">Исполняемый файл не смог быть автоматически выбран. Пожалуйста, установите путь исполняемого файла в настройках контейнера.</string>
+    <string name="game_executable_not_found">Программа игры не найдена. Откройте «Файлы», чтобы восстановить игру.</string>
     <string name="game_executable_not_found_title">Невозможно запустить</string>
     <string name="intermediate">Средний</string>
     <string name="keyboard">Клавиатура</string>
@@ -312,7 +312,7 @@
     <string name="fw_found_installs">Найдено установок: %1$d. Выберите одну, чтобы использовать её как есть, без повторной загрузки.</string>
     <string name="fw_frame_generation">Генерация кадров</string>
     <string name="fw_frame_generation_after_crash">Генерация кадров отключена для этого запуска: в прошлый раз игра вылетела при применении обновления графики. В следующий раз она будет доступна.</string>
-    <string name="fw_frame_generation_not_snapdragon">Этот телефон не на Snapdragon. Генерация кадров проверена только на Snapdragon, поэтому здесь она может не работать.</string>
+    <string name="fw_frame_generation_not_snapdragon">Генерация кадров может не работать на этом устройстве.</string>
     <string name="fw_frame_generation_missing_shaders">В этом Lossless.dll нет шейдеров генерации кадров, поэтому игра запустится без генерации кадров. Выберите файл из актуальной установки Lossless Scaling в Steam.</string>
     <string name="fw_frame_generation_session_missing_shaders">Генерация кадров отключена для этого сеанса: в вашем Lossless.dll нет нужных шейдеров. Выберите другой файл в настройках.</string>
     <string name="fw_frame_generation_session_unsupported">Генерация кадров отключена в этом сеансе: графический драйвер этого телефона её не поддерживает.</string>
@@ -594,7 +594,7 @@
     <string name="fw_tour_keyboard_title">Клавиатура</string>
     <string name="fw_tour_keyboard_body">Коснитесь тремя пальцами, чтобы открыть клавиатуру для чата.</string>
     <string name="fw_tour_menu_title">Быстрое меню</string>
-    <string name="fw_tour_menu_body">Коснитесь четырьмя пальцами для быстрого меню: сумки, карта, настройки и другое.</string>
+    <string name="fw_tour_menu_body">Коснитесь четырьмя пальцами для быстрого меню: клавиатура, круг заклинаний, лимит FPS и другое.</string>
     <string name="fw_tour_change_title">Меняйте что угодно</string>
     <string name="fw_tour_change_body">Настройки › Управление › Жесты включает и выключает жесты.</string>
     <string name="fw_tour_more_title">Нужно ещё?</string>
@@ -718,7 +718,7 @@
     <string name="fw_preset_skip">Пропустить</string>
     <string name="fw_preset_failed">Не удалось сохранить пресет. Настройки игры не изменились.</string>
     <string name="fw_low_ram_warning_title">Недостаточно памяти</string>
-    <string name="fw_low_ram_warning_message">На устройстве доступно %1$s ГБ ОЗУ — меньше минимальных 8 ГБ для WoW Forever. Рекомендуется 12 ГБ. Android может закрыть игру при загрузке мира. Может помочь закрытие фоновых приложений и выбор 1 ГБ в Настройки → Графика → Расширенная графика → Лимит видеопамяти.</string>
+    <string name="fw_low_ram_warning_message">На устройстве доступно %1$s ГБ ОЗУ — меньше минимальных 8 ГБ для WoW Forever. Рекомендуется 12 ГБ. Android может закрыть игру при загрузке мира. Может помочь закрытие фоновых приложений и выбор 1 ГБ в Настройки → Графика → Драйвер → Тонкая настройка → Лимит видеопамяти.</string>
     <string name="fw_dont_show_again">Больше не показывать</string>
     <string name="fw_crash_title">Сбой ForeverGo</string>
     <string name="fw_crash_subtitle">Отправьте нам этот отчёт, чтобы мы исправили ошибку.</string>

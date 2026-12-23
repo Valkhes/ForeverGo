@@ -1,5 +1,16 @@
 package app.gamenative.wow.ui.components
 
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalView
+import android.view.View
+import android.graphics.Canvas
+import android.graphics.Bitmap
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.test.isHeading
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.BasicText
@@ -105,7 +116,7 @@ class FwComponentsTest {
     fun segmentsPickOneOrNone() {
         var picked by mutableStateOf(-1)
         rule.setContent { ForeverGoTheme { FwSegmented(listOf("30", "60"), picked, { picked = it }) } }
-        listOf("30", "60").forEach { rule.onNodeWithText(it).assertIsNotSelected().assert(role(Role.RadioButton)).assertHeightIsAtLeast(44.dp) }
+        listOf("30", "60").forEach { rule.onNodeWithText(it).assertIsNotSelected().assert(role(Role.RadioButton)).assertHeightIsEqualTo(48.dp).assertWidthIsAtLeast(48.dp) }
 
         rule.onNodeWithText("60").performClick().assertIsSelected()
         rule.onNodeWithText("30").assertIsNotSelected()
@@ -132,14 +143,14 @@ class FwComponentsTest {
     fun aPickCardIsARadioButton() {
         var picked by mutableStateOf(false)
         rule.setContent { ForeverGoTheme { FwPickCard("Balanced", picked, { picked = true }, tag = "Best for you") } }
-        rule.onNodeWithText("Balanced").assertIsNotSelected().assert(role(Role.RadioButton)).assertHeightIsAtLeast(48.dp).performClick().assertIsSelected()
+        rule.onNodeWithText("Balanced").assertIsNotSelected().assert(role(Role.RadioButton)).assertHeightIsAtLeast(52.dp).performClick().assertIsSelected()
     }
 
     @Test
     fun aTallCardIsARadioButton() {
         var picked by mutableStateOf(false)
         rule.setContent { ForeverGoTheme { FwPickCard("EU", picked, { picked = true }, line = "Europe", tall = true, titleSize = 18.sp) } }
-        val card = rule.onNodeWithText("EU").assertIsNotSelected().assert(role(Role.RadioButton)).assertHeightIsAtLeast(56.dp)
+        val card = rule.onNodeWithText("EU").assertIsNotSelected().assert(role(Role.RadioButton)).assertHeightIsAtLeast(60.dp)
         card.performClick().assertIsSelected()
         rule.onNodeWithText("Europe").assertIsSelected()
     }
@@ -167,17 +178,75 @@ class FwComponentsTest {
     @Test
     fun aLongSegmentTakesRoomOnlyWhenItWouldBeCut() {
         val numbers = listOf("30", "40", "60", "120", "144")
+        val long = "Automatisch"
         rule.setContent {
             ForeverGoTheme {
                 Column {
-                    FwSegmented(listOf("Off") + numbers, 0, {}, Modifier.width(172.dp))
-                    FwSegmented(listOf("Выкл.") + numbers.map { "$it " }, 0, {}, Modifier.width(172.dp))
+                    FwSegmented(listOf("Off") + numbers, 0, {}, Modifier.width(330.dp))
+                    FwSegmented(listOf(long) + numbers.map { "$it " }, 0, {}, Modifier.width(330.dp))
                 }
             }
         }
         fun width(text: String) = rule.onNodeWithText(text).getUnclippedBoundsInRoot().width.value
         assertEquals(width("144"), width("Off"), 1f)
-        assertTrue(width("Выкл.") > width("144 ") + 5)
+        assertTrue(width(long) > width("144 ") + 5)
+    }
+
+    @Test
+    fun segmentsThatDontFitScrollToThePickedOne() {
+        val sizes = listOf("Auto", "30", "40", "60", "120", "144")
+        rule.setContent { ForeverGoTheme { FwSegmented(sizes, 5, {}, Modifier.width(172.dp)) } }
+        rule.onNodeWithText("144").assertIsDisplayed()
+        sizes.forEach { rule.onNodeWithText(it).performScrollTo().assertIsDisplayed().assertWidthIsAtLeast(48.dp) }
+    }
+
+    @Test
+    fun aBarHasAnArrowOnlyWhereThereIsSomewhereToGo() {
+        var back by mutableStateOf<(() -> Unit)?>(null)
+        var left = 0
+        rule.setContent { ForeverGoTheme { FwTopBar("Driver", back) } }
+        rule.onNodeWithContentDescription("Back").assertDoesNotExist()
+        rule.onNodeWithText("Driver").assert(isHeading())
+        back = { left++ }
+        rule.onNodeWithContentDescription("Back").assertHeightIsAtLeast(48.dp).assertWidthIsAtLeast(48.dp).performClick()
+        rule.runOnIdle { assertEquals(1, left) }
+    }
+
+    @Test
+    fun aPressedRowIsLighter() {
+        lateinit var view: View
+        rule.setContent {
+            view = LocalView.current
+            ForeverGoTheme { FwNavRow("Driver", {}, Modifier.testTag("row")) }
+        }
+        val row = rule.onNodeWithTag("row")
+        // Between the title and the arrow.
+        val (x, y) = row.fetchSemanticsNode().boundsInRoot.center.let { it.x.toInt() to it.y.toInt() }
+        fun light() = rule.runOnIdle { Color(Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888).also { view.draw(Canvas(it)) }.getPixel(x, y)).luminance() }
+        val before = light()
+        row.performTouchInput { down(center) }
+        rule.mainClock.advanceTimeBy(300)
+        assertTrue(light() > before)
+        row.performTouchInput { up() }
+        rule.mainClock.advanceTimeBy(300)
+        assertEquals(before, light(), 0.001f)
+    }
+
+    @Test
+    fun rowsOfAGroupAreOneCard() {
+        rule.setContent {
+            ForeverGoTheme {
+                FwGroup(Modifier.width(400.dp)) {
+                    FwNavRow("Driver", {}, value = "Automatic")
+                    FwSwitchRow("Cool down when hot", true, {})
+                    FwChoiceRow("Render scale", listOf("75%", "85%", "100%"), 2, {})
+                }
+            }
+        }
+        val (driver, cool) = listOf("Driver", "Cool down when hot").map { rule.onNodeWithText(it).assertHeightIsEqualTo(48.dp).getUnclippedBoundsInRoot() }
+        assertEquals(driver.bottom, cool.top)
+        rule.onNodeWithText("Cool down when hot").assertIsOn().assert(role(Role.Switch))
+        rule.onNodeWithText("100%").assertIsSelected()
     }
 
     @Test
@@ -193,7 +262,7 @@ class FwComponentsTest {
         fun bounds(text: String) = rule.onNodeWithText(text, useUnmergedTree = true).getUnclippedBoundsInRoot()
         assertEquals(bounds("Controllers").height, bounds("Controller").height)
         val value = bounds("Xbox Wireless Controller")
-        assertTrue(value.width > 40.dp && value.left >= bounds("Controller").right)
+        assertTrue("both whole, the value below", value.width > 120.dp && value.top >= bounds("Controller").bottom)
     }
 
     @Test
@@ -204,7 +273,7 @@ class FwComponentsTest {
                 ForeverGoTheme { FwTile("Круг заклинаний", Icons.Filled.Keyboard, {}, Modifier.width(75.dp)) }
             }
         }
-        rule.onNodeWithText("Круг заклинаний").assertHeightIsEqualTo(62.dp)
+        rule.onNodeWithText("Круг заклинаний").assertHeightIsEqualTo(64.dp)
         font = 1.5f
         rule.onNodeWithText("Круг заклинаний").assertHeightIsAtLeast(66.dp)
     }
@@ -213,7 +282,7 @@ class FwComponentsTest {
     fun aSliderTakesTouchesAboveItsThinTrack() {
         var value by mutableStateOf(0f)
         rule.setContent { ForeverGoTheme { FwSlider(value, 0f..10f, 1f, { value = it }, "x", Modifier.width(300.dp).testTag("slider")) } }
-        rule.onNodeWithTag("slider").assertHeightIsAtLeast(44.dp).performTouchInput { click(Offset(120.dp.toPx(), centerY - 20.dp.toPx())) }
+        rule.onNodeWithTag("slider").assertHeightIsAtLeast(48.dp).performTouchInput { click(Offset(120.dp.toPx(), centerY - 20.dp.toPx())) }
         rule.runOnIdle { assertTrue("$value", value in 4f..6f) }
     }
 }

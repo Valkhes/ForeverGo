@@ -19,7 +19,7 @@
     <!-- Winlator: Win Components -->
     <string name="ok">Ok</string>
     <string name="game_executable_not_found_title">Impossibile avviare</string>
-    <string name="game_executable_not_found">L\'eseguibile non è stato selezionato automaticamente. Imposta il percorso dell\'eseguibile nelle impostazioni del Container.</string>
+    <string name="game_executable_not_found">Il programma del gioco non è stato trovato. Apri File per riparare il gioco.</string>
     <string name="tools_wine_processes_empty">Nessun EXE in esecuzione rilevato.</string>
     <string name="exit_game">Esci</string>
     <string name="keyboard">Tastiera</string>
@@ -441,7 +441,7 @@
     <string name="fw_found_installs">Trovate %1$d installazioni. Scegline una per usarla così com\'è, senza scaricare di nuovo.</string>
     <string name="fw_frame_generation">Generazione di frame</string>
     <string name="fw_frame_generation_after_crash">La generazione di frame è disattivata per questo avvio perché il gioco si è bloccato l\'ultima volta durante un aggiornamento grafico. Sarà disponibile al prossimo avvio.</string>
-    <string name="fw_frame_generation_not_snapdragon">Questo telefono non è uno Snapdragon. La generazione di frame è stata provata solo su Snapdragon, quindi qui potrebbe non funzionare.</string>
+    <string name="fw_frame_generation_not_snapdragon">La generazione di frame potrebbe non funzionare su questo dispositivo.</string>
     <string name="fw_frame_generation_missing_shaders">Questo Lossless.dll non contiene gli shader per la generazione di frame, quindi il gioco si avvia senza. Scegli quello di un\'installazione Steam aggiornata di Lossless Scaling.</string>
     <string name="fw_frame_generation_session_missing_shaders">La generazione di frame è disattivata per questa sessione: al tuo Lossless.dll mancano gli shader necessari. Scegline un altro nelle Impostazioni.</string>
     <string name="fw_frame_generation_session_unsupported">La generazione di frame è disattivata per questa sessione: il driver grafico di questo telefono non la supporta.</string>
@@ -722,7 +722,7 @@
     <string name="fw_tour_keyboard_title">Tastiera</string>
     <string name="fw_tour_keyboard_body">Tocca con tre dita per aprire la tastiera della chat.</string>
     <string name="fw_tour_menu_title">Menu rapido</string>
-    <string name="fw_tour_menu_body">Tocca con quattro dita per il Menu rapido: borse, mappa, impostazioni e altro.</string>
+    <string name="fw_tour_menu_body">Tocca con quattro dita per il Menu rapido: tastiera, ruota degli incantesimi, limite FPS e altro.</string>
     <string name="fw_tour_change_title">Cambia quello che vuoi</string>
     <string name="fw_tour_change_body">Attiva o disattiva i gesti in Impostazioni › Comandi › Gesti.</string>
     <string name="fw_tour_more_title">Ti serve altro?</string>
@@ -846,7 +846,7 @@
     <string name="fw_preset_skip">Salta</string>
     <string name="fw_preset_failed">Impossibile salvare la preimpostazione. Le impostazioni del gioco non sono cambiate.</string>
     <string name="fw_low_ram_warning_title">Memoria insufficiente</string>
-    <string name="fw_low_ram_warning_message">Questo dispositivo ha %1$s GB di RAM utilizzabile, sotto il minimo di 8 GB per WoW Forever. Sono consigliati 12 GB. Android potrebbe chiudere il gioco al caricamento del mondo. Chiudere le app in background e impostare Limite memoria video su 1 GB in Impostazioni → Grafica → Grafica avanzata può aiutare.</string>
+    <string name="fw_low_ram_warning_message">Questo dispositivo ha %1$s GB di RAM utilizzabile, sotto il minimo di 8 GB per WoW Forever. Sono consigliati 12 GB. Android potrebbe chiudere il gioco al caricamento del mondo. Chiudere le app in background e impostare Limite memoria video su 1 GB in Impostazioni → Grafica → Driver → Regolazioni fini può aiutare.</string>
     <string name="fw_dont_show_again">Non mostrare più</string>
     <string name="fw_crash_title">ForeverGo si è arrestato</string>
     <string name="fw_crash_subtitle">Inviaci questo report, così possiamo risolvere il problema.</string>

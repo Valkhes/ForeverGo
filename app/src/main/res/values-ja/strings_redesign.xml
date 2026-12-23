@@ -90,9 +90,9 @@
     <string name="fw_preset_balanced">バランス</string>
     <string name="fw_preset_detailed">高精細</string>
     <string name="fw_preset_best">おすすめ</string>
-    <string name="fw_preset_fast_tip">いちばん滑らか</string>
-    <string name="fw_preset_balanced_tip">影なし</string>
-    <string name="fw_preset_detailed_tip">遠くまで表示</string>
+    <string name="fw_preset_fast_line">いちばん滑らか</string>
+    <string name="fw_preset_balanced_line">バランスの良い画質</string>
+    <string name="fw_preset_detailed_line">遠くまで表示</string>
     <string name="fw_resolution_native">ネイティブ</string>
     <string name="fw_render_scale_tip">低いほど滑らか</string>
     <string name="fw_frame_gen_card_tip">動きが滑らかに</string>

@@ -18,7 +18,7 @@
     <!-- Winlator: Win Components -->
     <string name="ok">Ok</string>
     <string name="game_executable_not_found_title">Nie można uruchomić</string>
-    <string name="game_executable_not_found">Nie udało się automatycznie wybrać pliku wykonywalnego. Ustaw ścieżkę do pliku wykonywalnego w ustawieniach kontenera.</string>
+    <string name="game_executable_not_found">Nie znaleziono programu gry. Otwórz Pliki, aby naprawić grę.</string>
     <string name="tools_wine_processes_empty">Nie wykryto uruchomionych plików EXE.</string>
     <string name="exit_game">Wyjdź</string>
     <string name="keyboard">Klawiatura</string>
@@ -441,7 +441,7 @@
     <string name="fw_found_installs">Znaleziono instalacje: %1$d. Wybierz jedną, aby użyć jej bez ponownego pobierania.</string>
     <string name="fw_frame_generation">Generowanie klatek</string>
     <string name="fw_frame_generation_after_crash">Generowanie klatek jest wyłączone przy tym uruchomieniu, bo gra ostatnio uległa awarii podczas stosowania aktualizacji grafiki. Będzie dostępne następnym razem.</string>
-    <string name="fw_frame_generation_not_snapdragon">Ten telefon nie ma Snapdragona. Generowanie klatek testowano tylko na Snapdragonie, więc tutaj może nie działać.</string>
+    <string name="fw_frame_generation_not_snapdragon">Generowanie klatek może nie działać na tym urządzeniu.</string>
     <string name="fw_frame_generation_missing_shaders">Ten Lossless.dll nie zawiera shaderów generowania klatek, więc gra uruchomi się bez generowania klatek. Wybierz plik z aktualnej instalacji Lossless Scaling ze Steam.</string>
     <string name="fw_frame_generation_session_missing_shaders">Generowanie klatek jest wyłączone w tej sesji: Twój Lossless.dll nie ma wymaganych shaderów. Wybierz inny w Ustawieniach.</string>
     <string name="fw_frame_generation_session_unsupported">Generowanie klatek jest wyłączone w tej sesji: sterownik graficzny tego telefonu go nie obsługuje.</string>
@@ -722,7 +722,7 @@
     <string name="fw_tour_keyboard_title">Klawiatura</string>
     <string name="fw_tour_keyboard_body">Stuknij trzema palcami, aby otworzyć klawiaturę do czatu.</string>
     <string name="fw_tour_menu_title">Menu szybkie</string>
-    <string name="fw_tour_menu_body">Stuknij czterema palcami, aby otworzyć Menu szybkie: torby, mapa, ustawienia i więcej.</string>
+    <string name="fw_tour_menu_body">Stuknij czterema palcami, aby otworzyć Menu szybkie: klawiatura, koło czarów, limit FPS i więcej.</string>
     <string name="fw_tour_change_title">Zmień cokolwiek</string>
     <string name="fw_tour_change_body">Gesty włączysz lub wyłączysz w Ustawienia › Sterowanie › Gesty.</string>
     <string name="fw_tour_more_title">Potrzeba więcej?</string>
@@ -846,7 +846,7 @@
     <string name="fw_preset_skip">Pomiń</string>
     <string name="fw_preset_failed">Nie udało się zapisać profilu. Ustawienia gry się nie zmieniły.</string>
     <string name="fw_low_ram_warning_title">Mało pamięci</string>
-    <string name="fw_low_ram_warning_message">To urządzenie ma %1$s GB dostępnego RAM-u, poniżej minimum 8 GB dla WoW Forever. Zalecane jest 12 GB. Android może zamknąć grę podczas ładowania świata. Zamknięcie aplikacji w tle i ustawienie opcji Limit pamięci wideo na 1 GB w Ustawienia → Grafika → Zaawansowana grafika może pomóc.</string>
+    <string name="fw_low_ram_warning_message">To urządzenie ma %1$s GB dostępnego RAM-u, poniżej minimum 8 GB dla WoW Forever. Zalecane jest 12 GB. Android może zamknąć grę podczas ładowania świata. Zamknięcie aplikacji w tle i ustawienie opcji Limit pamięci wideo na 1 GB w Ustawienia → Grafika → Sterownik → Dostrajanie może pomóc.</string>
     <string name="fw_dont_show_again">Nie pokazuj ponownie</string>
     <string name="fw_crash_title">ForeverGo uległo awarii</string>
     <string name="fw_crash_subtitle">Wyślij nam ten raport, żebyśmy mogli naprawić błąd.</string>

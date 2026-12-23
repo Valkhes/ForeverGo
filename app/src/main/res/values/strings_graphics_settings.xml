@@ -4,9 +4,9 @@
     <string name="fw_preset_balanced">Balanced</string>
     <string name="fw_preset_detailed">Detailed</string>
     <string name="fw_preset_best">Best for you</string>
-    <string name="fw_preset_fast_tip">Smoothest</string>
-    <string name="fw_preset_balanced_tip">No shadows</string>
-    <string name="fw_preset_detailed_tip">Farther view</string>
+    <string name="fw_preset_fast_line">Smoothest</string>
+    <string name="fw_preset_balanced_line">Balanced picture</string>
+    <string name="fw_preset_detailed_line">Farther view</string>
 
     <string name="fw_resolution_native">Native</string>
     <string name="fw_render_scale_tip">Lower runs smoother</string>

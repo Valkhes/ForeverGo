@@ -19,7 +19,7 @@
     <!-- Winlator: Win 组件 -->
     <string name="ok">确认</string>
     <string name="game_executable_not_found_title">无法启动</string>
-    <string name="game_executable_not_found">无法自动选择可执行文件。请在容器设置中指定可执行文件路径。</string>
+    <string name="game_executable_not_found">找不到游戏程序。请打开“文件”修复游戏。</string>
     <string name="exit_game">退出</string>
     <string name="keyboard">键盘</string>
     <string name="resume_game">恢复游戏</string>
@@ -484,7 +484,7 @@
     <string name="fw_login_blocked_step_three">3. 返回应用并重新启动游戏。</string>
     <string name="fw_login_blocked_step_four">4. 仍然出现 BLZ51914500？密码不匹配，请通过“更改登录信息”重新输入。</string>
     <string name="fw_game_account_explanation">如果战网账号关联了多个魔兽世界账号，例如 WoW1 和 WoW2，请选择要游玩的账号。战网应用的账号菜单会列出这些账号。更改将在下次启动游戏时生效。</string>
-    <string name="fw_frame_generation_not_snapdragon">这部手机不是骁龙（Snapdragon）机型。帧生成只在骁龙上测试过，在这里可能无法使用。</string>
+    <string name="fw_frame_generation_not_snapdragon">帧生成在此设备上可能无法使用。</string>
     <string name="fw_frame_generation_missing_shaders">此 Lossless.dll 不含帧生成着色器，游戏将以未开启帧生成的状态启动。请选择 Steam 上当前安装的 Lossless Scaling 中的文件。</string>
     <string name="fw_controller_test_explanation">按下要检查的每个按键。下方会显示每次按键、来源设备以及游戏的响应。此页面打开时按键仅用于测试；长按 B 两秒或点击返回即可离开。</string>
     <string name="fw_error_clear_data">无法清除游戏数据：%1$s</string>
@@ -746,7 +746,7 @@
     <string name="fw_tour_keyboard_title">键盘</string>
     <string name="fw_tour_keyboard_body">三指点按即可打开聊天键盘。</string>
     <string name="fw_tour_menu_title">快捷菜单</string>
-    <string name="fw_tour_menu_body">四指点按打开快捷菜单：背包、地图、设置等。</string>
+    <string name="fw_tour_menu_body">四指点按打开快捷菜单：键盘、法术轮盘、FPS 上限等。</string>
     <string name="fw_tour_change_title">随时更改</string>
     <string name="fw_tour_change_body">设置 › 操作方式 › 手势可打开或关闭手势。</string>
     <string name="fw_tour_more_title">还需要更多？</string>
@@ -870,7 +870,7 @@
     <string name="fw_preset_skip">跳过</string>
     <string name="fw_preset_failed">无法保存预设。游戏设置没有改变。</string>
     <string name="fw_low_ram_warning_title">内存不足</string>
-    <string name="fw_low_ram_warning_message">此设备可用内存为 %1$s GB，低于 WoW Forever 最低要求的 8 GB，建议 12 GB。进入游戏世界时系统可能会关闭游戏。关闭后台应用并在 设置 → 画面 → 高级图形 中将显存上限设为 1 GB 可能会有所帮助。</string>
+    <string name="fw_low_ram_warning_message">此设备可用内存为 %1$s GB，低于 WoW Forever 最低要求的 8 GB，建议 12 GB。进入游戏世界时系统可能会关闭游戏。关闭后台应用并在 设置 → 画面 → 驱动 → 精细调节 中将显存上限设为 1 GB 可能会有所帮助。</string>
     <string name="fw_dont_show_again">不再显示</string>
     <string name="fw_crash_title">ForeverGo 已崩溃</string>
     <string name="fw_crash_subtitle">把这份报告发给我们，以便修复问题。</string>

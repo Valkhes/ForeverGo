@@ -3,53 +3,51 @@ package app.gamenative.wow.ui
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
-import kotlinx.coroutines.launch
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.Alignment
-import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.Composable
-import androidx.compose.material.icons.Icons
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
-import androidx.compose.ui.res.stringResource
-import androidx.compose.foundation.layout.size
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.height
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-
-import app.gamenative.R
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import app.gamenative.BuildConfig
 import app.gamenative.PrefManager
+import app.gamenative.R
 import app.gamenative.utils.LocaleHelper
-import app.gamenative.wow.ui.theme.Fw
-import app.gamenative.wow.ui.components.FwRow
-import app.gamenative.wow.ui.components.FwIcons
-import app.gamenative.wow.ui.components.FwNavRow
-import app.gamenative.wow.ui.components.Links
 import app.gamenative.utils.renderReleaseNotes
 import app.gamenative.wow.ui.components.FwButton
-import app.gamenative.wow.ui.components.FwProgress
 import app.gamenative.wow.ui.components.FwButtonKind
+import app.gamenative.wow.ui.components.FwIcons
+import app.gamenative.wow.ui.components.FwNavRow
+import app.gamenative.wow.ui.components.FwProgress
+import app.gamenative.wow.ui.components.FwRow
 import app.gamenative.wow.ui.components.FwSettingRow
+import app.gamenative.wow.ui.components.Links
+import app.gamenative.wow.ui.theme.Fw
+import kotlinx.coroutines.launch
 
 /** Settings, App. */
 @Composable
@@ -139,22 +137,8 @@ internal fun AppLanguagePage(onClose: () -> Unit, onLanguageApplied: (() -> Unit
     val entries = remember { LocaleHelper.SUPPORTED_LANGUAGES.entries.toList() }
 
     Column(Modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxWidth().height(52.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            SettingsBackButton(onClose)
-            Text(
-                stringResource(R.string.fw_app_language),
-                style = Fw.Title.copy(fontSize = 18.sp),
-                modifier = Modifier.weight(1f),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                "${stringResource(R.string.fw_settings)} › ${stringResource(R.string.fw_app)}",
-                style = Fw.Data,
-                modifier = Modifier.padding(end = 12.dp),
-            )
-        }
-        Box(Modifier.fillMaxWidth().height(1.dp).background(Fw.Rule))
+        SettingsPageHeader(stringResource(R.string.fw_app_language), onClose)
+
         BoxWithConstraints(
             Modifier
                 .weight(1f)

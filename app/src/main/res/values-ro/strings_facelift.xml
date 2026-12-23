@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="fw_set_tips">Sfaturi</string>
+    <string name="fw_no_install_in_folder">Nicio instalare %1$s în %2$s.</string>
+    <string name="fw_no_install_in_folder_pick">Nicio instalare %1$s în %2$s. Alege folderul care conține .build.info și Data.</string>
+    <string name="fw_share_controller_test">Distribuie testul controlerului</string>
+    <string name="fw_controller_axes">Stick stânga %1$s · Stick dreapta %2$s · L2 %3$s · R2 %4$s · D-pad %5$s</string>
+    <string name="fw_install_failed">Instalarea a eșuat</string>
+    <string name="fw_install_no_space">Spațiu insuficient: sunt necesari %1$d GB, liberi %2$d GB</string>
+    <string name="fw_install_missing_on_server">Lipsește un fișier de pe serverul Blizzard. Încearcă din nou mai târziu.</string>
+</resources>

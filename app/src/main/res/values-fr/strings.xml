@@ -19,7 +19,7 @@
     <!-- Winlator: Win Components -->
     <string name="ok">Ok</string>
     <string name="game_executable_not_found_title">Impossible de lancer</string>
-    <string name="game_executable_not_found">L\'exécutable n\'a pas pu être sélectionné automatiquement. Veuillez définir le chemin de l\'exécutable dans les paramètres du conteneur.</string>
+    <string name="game_executable_not_found">Le programme du jeu est introuvable. Ouvrez Fichiers pour réparer le jeu.</string>
     <string name="tools_wine_processes_empty">Aucun EXE en cours d\'exécution détecté.</string>
     <string name="exit_game">Quitter</string>
     <string name="keyboard">Clavier</string>
@@ -441,7 +441,7 @@
     <string name="fw_found_installs">%1$d installations trouvées. Choisissez-en une pour l\'utiliser telle quelle, sans télécharger à nouveau.</string>
     <string name="fw_frame_generation">Génération d\'images</string>
     <string name="fw_frame_generation_after_crash">La génération d\'images est désactivée pour ce lancement, car le jeu a planté la dernière fois lors de l\'application d\'une mise à jour graphique. Elle sera disponible la prochaine fois.</string>
-    <string name="fw_frame_generation_not_snapdragon">Ce téléphone n\'est pas un Snapdragon. La génération d\'images n\'a été testée que sur Snapdragon, elle peut donc ne pas fonctionner ici.</string>
+    <string name="fw_frame_generation_not_snapdragon">La génération d\'images peut ne pas fonctionner sur cet appareil.</string>
     <string name="fw_frame_generation_missing_shaders">Ce Lossless.dll ne contient pas les shaders de génération d\'images, le jeu démarre donc sans génération d\'images. Choisissez celui d\'une installation Steam récente de Lossless Scaling.</string>
     <string name="fw_frame_generation_session_missing_shaders">La génération d\'images est désactivée pour cette session : votre Lossless.dll n\'a pas les shaders requis. Choisissez-en un autre dans les paramètres.</string>
     <string name="fw_frame_generation_session_unsupported">La génération d\'images est désactivée pour cette session : le pilote graphique de ce téléphone ne la prend pas en charge.</string>
@@ -722,7 +722,7 @@
     <string name="fw_tour_keyboard_title">Clavier</string>
     <string name="fw_tour_keyboard_body">Touchez avec trois doigts pour ouvrir le clavier du chat.</string>
     <string name="fw_tour_menu_title">Menu rapide</string>
-    <string name="fw_tour_menu_body">Touchez avec quatre doigts pour le Menu rapide : sacs, carte, paramètres et plus.</string>
+    <string name="fw_tour_menu_body">Touchez avec quatre doigts pour le Menu rapide : clavier, roue de sorts, limite de FPS et plus.</string>
     <string name="fw_tour_change_title">Tout changer</string>
     <string name="fw_tour_change_body">Activez ou désactivez les gestes dans Paramètres › Commandes › Gestes.</string>
     <string name="fw_tour_more_title">Besoin d\'autre chose ?</string>
@@ -846,7 +846,7 @@
     <string name="fw_preset_skip">Ignorer</string>
     <string name="fw_preset_failed">Impossible d\'enregistrer le préréglage. Les réglages du jeu n\'ont pas changé.</string>
     <string name="fw_low_ram_warning_title">Mémoire insuffisante</string>
-    <string name="fw_low_ram_warning_message">Cet appareil dispose de %1$s Go de RAM utilisable, en dessous du minimum de 8 Go pour WoW Forever. 12 Go sont recommandés. Android risque de fermer le jeu au chargement du monde. Fermer les applications en arrière-plan et régler Limite de mémoire vidéo sur 1 Go dans Paramètres → Graphismes → Graphismes avancés peut aider.</string>
+    <string name="fw_low_ram_warning_message">Cet appareil dispose de %1$s Go de RAM utilisable, en dessous du minimum de 8 Go pour WoW Forever. 12 Go sont recommandés. Android risque de fermer le jeu au chargement du monde. Fermer les applications en arrière-plan et régler Limite de mémoire vidéo sur 1 Go dans Paramètres → Graphismes → Pilote → Réglages fins peut aider.</string>
     <string name="fw_dont_show_again">Ne plus afficher</string>
     <string name="fw_crash_title">ForeverGo a cessé de fonctionner</string>
     <string name="fw_crash_subtitle">Envoyez-nous ce rapport pour que nous puissions corriger le problème.</string>

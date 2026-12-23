@@ -1,5 +1,19 @@
 package app.gamenative.wow.ui
 
+import app.gamenative.wow.ui.components.returnsFocus
+import androidx.compose.ui.test.isFocused
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.platform.testTag
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.isHeading
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.Modifier
 import android.content.Context
 import android.os.Environment
 import androidx.compose.runtime.CompositionLocalProvider
@@ -91,6 +105,7 @@ open class SettingsScreenTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
     private var font by mutableFloatStateOf(1f)
     private var left = 0
+    private var rootBack by mutableStateOf(false)
     private val pill get() = rule.onNodeWithText("Saved for next Play")
 
     @Before
@@ -113,12 +128,20 @@ open class SettingsScreenTest {
         val launcher = LauncherController(context, TestScope()) {}
         rule.setContent {
             CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, font)) {
-                ForeverGoTheme { SettingsScreen(launcher, onBack = { left++ }) }
+                // The room of the rail beside it.
+                ForeverGoTheme {
+                    Box {
+                        Box(Modifier.padding(end = 67.dp)) { SettingsScreen(launcher, onBack = { left++ }, rootBack = rootBack) }
+                        Box(Modifier.align(Alignment.CenterEnd).size(53.dp).testTag("rail").returnsFocus(Key.DirectionLeft).focusable())
+                    }
+                }
             }
         }
     }
 
     private fun category(name: String) = rule.onNode(hasText(name) and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)).performScrollTo()
+
+    private fun category(name: String, shown: Boolean) = rule.onAllNodes(hasText(name) and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)).assertCountEquals(if (shown) 1 else 0)
 
     private fun open(name: String) = category(name).performClick()
 
@@ -129,7 +152,7 @@ open class SettingsScreenTest {
         assertIsFocused().performKeyInput { pressKey(Key.DirectionCenter) }
     }
 
-    private fun systemBack() = rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }
+    private fun systemBack() = rule.runOnIdle { rule.activity.onBackPressedDispatcher.onBackPressed() }
 
     @Test
     fun opensOnGraphicsAndEveryCategoryShowsItsRows() {
@@ -174,6 +197,8 @@ open class SettingsScreenTest {
             category(category).assertIsSelected()
             assertEquals(title, 0, left)
         }
+        rule.onNodeWithContentDescription("Back").assertDoesNotExist()
+        rootBack = true
         rule.onNodeWithContentDescription("Back").performClick()
         assertEquals(1, left)
     }
@@ -195,6 +220,26 @@ open class SettingsScreenTest {
             systemBack()
             row(title).assertIsFocused()
         }
+    }
+
+    @Test
+    fun thePagesArrowGoesBackToo() {
+        row("Driver").performScrollTo().performClick()
+        rule.onNode(hasText("Driver") and isHeading()).assertExists()
+        category("Graphics", shown = false)
+        rule.onNodeWithContentDescription("Back").performClick()
+        category("Graphics").assertIsSelected()
+        assertEquals(0, left)
+    }
+
+    @Test
+    fun theRailGivesTheFocusBackToTheRowItCameFrom() {
+        row("Save when idle").performScrollTo().requestFocus()
+        fun move(key: Key) = rule.onNode(isFocused()).performKeyInput { pressKey(key) }
+        move(Key.DirectionRight)
+        rule.onNodeWithTag("rail").assertIsFocused()
+        move(Key.DirectionLeft)
+        row("Save when idle").assertIsFocused()
     }
 
     @Test

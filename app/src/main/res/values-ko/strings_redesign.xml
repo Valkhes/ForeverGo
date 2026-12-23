@@ -90,9 +90,9 @@
     <string name="fw_preset_balanced">균형</string>
     <string name="fw_preset_detailed">선명</string>
     <string name="fw_preset_best">추천</string>
-    <string name="fw_preset_fast_tip">가장 부드러움</string>
-    <string name="fw_preset_balanced_tip">그림자 없음</string>
-    <string name="fw_preset_detailed_tip">더 먼 시야</string>
+    <string name="fw_preset_fast_line">가장 부드러움</string>
+    <string name="fw_preset_balanced_line">균형 잡힌 화면</string>
+    <string name="fw_preset_detailed_line">더 먼 시야</string>
     <string name="fw_resolution_native">기본</string>
     <string name="fw_render_scale_tip">낮을수록 부드러움</string>
     <string name="fw_frame_gen_card_tip">더 부드러운 움직임</string>

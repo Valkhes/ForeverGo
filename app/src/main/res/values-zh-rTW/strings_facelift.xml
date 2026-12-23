@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="fw_set_tips">提示</string>
+    <string name="fw_no_install_in_folder">%2$s 中沒有 %1$s 的安裝。</string>
+    <string name="fw_no_install_in_folder_pick">%2$s 中沒有 %1$s 的安裝。請選擇包含 .build.info 和 Data 的資料夾。</string>
+    <string name="fw_share_controller_test">分享手柄測試</string>
+    <string name="fw_controller_axes">左搖桿 %1$s · 右搖桿 %2$s · L2 %3$s · R2 %4$s · 方向鍵 %5$s</string>
+    <string name="fw_install_failed">安裝失敗</string>
+    <string name="fw_install_no_space">空間不足：需要 %1$d GB，可用 %2$d GB</string>
+    <string name="fw_install_missing_on_server">暴雪伺服器上缺少一個檔案，請稍後再試。</string>
+</resources>

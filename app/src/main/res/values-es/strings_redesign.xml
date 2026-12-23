@@ -90,9 +90,9 @@
     <string name="fw_preset_balanced">Equilibrado</string>
     <string name="fw_preset_detailed">Detallado</string>
     <string name="fw_preset_best">Ideal para ti</string>
-    <string name="fw_preset_fast_tip">El más fluido</string>
-    <string name="fw_preset_balanced_tip">Sin sombras</string>
-    <string name="fw_preset_detailed_tip">Se ve más lejos</string>
+    <string name="fw_preset_fast_line">El más fluido</string>
+    <string name="fw_preset_balanced_line">Imagen equilibrada</string>
+    <string name="fw_preset_detailed_line">Se ve más lejos</string>
     <string name="fw_resolution_native">Nativa</string>
     <string name="fw_render_scale_tip">Más bajo va más fluido</string>
     <string name="fw_frame_gen_card_tip">Movimiento más fluido</string>
