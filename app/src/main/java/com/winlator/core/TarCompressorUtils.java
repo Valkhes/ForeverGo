@@ -190,6 +190,7 @@ public abstract class TarCompressorUtils {
                 }
                 else {
                     if (entry.isSymbolicLink()) {
+                        if (isOutsideDrive(file, entry.getLinkName())) continue;
                         FileUtils.symlink(entry.getLinkName(), file.getAbsolutePath());
                     }
                     else {
@@ -208,6 +209,12 @@ public abstract class TarCompressorUtils {
             e.printStackTrace();
             return false;
         }
+    }
+
+    /** A packed drive link that leads out of the prefix: to Download or to another app's files. WineUtils makes the real drives. */
+    static boolean isOutsideDrive(File file, String target) {
+        File parent = file.getParentFile();
+        return parent != null && "dosdevices".equals(parent.getName()) && target.startsWith("/");
     }
 
     //! Detects Mac Prefixes - Some builds are done with Macs and it trips up extraction algorithm

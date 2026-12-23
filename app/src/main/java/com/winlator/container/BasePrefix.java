@@ -17,9 +17,9 @@ import java.util.Map;
 
 public final class BasePrefix {
     private static final String TAG = "BasePrefix";
-    private static final int BUILD_VERSION = 3;
-    private static final int[] LEGACY_BUILD_VERSIONS = {1, 2};
-    private static final java.util.List<String> BASE_DRIVES = java.util.Arrays.asList("c:", "z:");
+    private static final int BUILD_VERSION = 4;
+    private static final int[] LEGACY_BUILD_VERSIONS = {1, 2, 3};
+    private static final java.util.List<String> BASE_DRIVES = java.util.Arrays.asList("c:");
     public static final String DIR_NAME = "base_prefix";
     static final String COMPLETE_MARKER = ".complete";
     static final String BUILDING_MARKER = ".building";
@@ -103,21 +103,7 @@ public final class BasePrefix {
             if (BASE_DRIVES.contains(entry.getName().toLowerCase())) continue;
             ok &= FileUtils.delete(entry);
         }
-        return ok & ensureRootDrive(wineDir);
-    }
-
-    public static boolean ensureRootDrive(File wineDir) {
-        java.nio.file.Path link = new File(new File(wineDir, ContainerFiles.DOSDEVICES), "z:").toPath();
-        try {
-            if (java.nio.file.Files.isSymbolicLink(link) && "/".equals(java.nio.file.Files.readSymbolicLink(link).toString())) return true;
-            java.nio.file.Files.deleteIfExists(link);
-            java.nio.file.Files.createSymbolicLink(link, java.nio.file.Paths.get("/"));
-            return true;
-        }
-        catch (java.io.IOException e) {
-            Log.w(TAG, "Could not point z: at / in " + wineDir + ": " + e);
-            return false;
-        }
+        return ok;
     }
 
     static boolean removeAppManagedFiles(File wineDir) {
