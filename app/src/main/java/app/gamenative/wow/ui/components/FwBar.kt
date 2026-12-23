@@ -51,6 +51,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -75,6 +76,9 @@ fun FwTopBar(
     height: Dp = 56.dp,
     /** On both sides of the divider before [middle]. */
     gap: Dp = 22.dp,
+    titleStyle: TextStyle = Fw.Title,
+    /** From the page's edge to the title and to what is drawn last. */
+    side: Dp = 21.dp,
     middle: (@Composable RowScope.() -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
@@ -88,11 +92,11 @@ fun FwTopBar(
                 val y = size.height - 0.5.dp.toPx()
                 drawLine(Fw.BarLine, Offset(-bleedLeft.toPx(), y), Offset(size.width + bleedRight.toPx(), y), 1.dp.toPx())
             }
-            .padding(start = if (onBack != null) 9.dp else 21.dp, end = 21.dp),
+            .padding(start = if (onBack != null) side - 12.dp else side, end = side),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         onBack?.let { FwIconButton(FwIcons.Back, stringResource(R.string.fw_back), it, if (backFocus != null) Modifier.focusRequester(backFocus) else Modifier) }
-        val name = @Composable { tail: Modifier -> title?.let { Text(it, style = Fw.Title, modifier = tail.semantics { heading() }, maxLines = 1, overflow = TextOverflow.Ellipsis) } }
+        val name = @Composable { tail: Modifier -> title?.let { Text(it, style = titleStyle, modifier = tail.semantics { heading() }, maxLines = 1, overflow = TextOverflow.Ellipsis) } }
         if (middle == null) {
             name(Modifier.weight(1f).padding(start = if (onBack != null) 4.dp else 0.dp, end = 8.dp))
             if (title == null) Spacer(Modifier.weight(1f))

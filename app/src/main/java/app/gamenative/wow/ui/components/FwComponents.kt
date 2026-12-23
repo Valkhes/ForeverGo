@@ -504,7 +504,7 @@ fun ShrinkText(text: String, style: TextStyle, modifier: Modifier = Modifier, ma
  * strip scrolls and keeps the selected one in view.
  */
 @Composable
-fun FwSegmented(options: List<String>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier, track: Boolean = true) {
+fun FwSegmented(options: List<String>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier, track: Boolean = true, enabled: Boolean = true) {
     val scroll = rememberScrollState()
     val cells = @Composable {
         options.forEachIndexed { index, option ->
@@ -515,7 +515,7 @@ fun FwSegmented(options: List<String>, selected: Int, onSelect: (Int) -> Unit, m
                 Box(
                     Modifier
                         .height(48.dp)
-                        .selectable(selected = on, interactionSource = interaction, indication = null, role = Role.RadioButton) { onSelect(index) }
+                        .selectable(selected = on, interactionSource = interaction, indication = null, enabled = enabled, role = Role.RadioButton) { onSelect(index) }
                         .drawBehind { if (divided) drawRect(Fw.Rule, Offset(0f, center.y - 7.dp.toPx()), Size(1.dp.toPx(), 14.dp.toPx())) }
                         .padding(vertical = if (track) 5.dp else 7.dp)
                         .fwFocus(interaction, Fw.ButtonShape, lift = false)

@@ -248,12 +248,12 @@ fun FwSwitchRow(
  * The choices of rows under each other start at the same place.
  */
 @Composable
-fun FwChoiceRow(title: String, options: List<String>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier, tip: String? = null, icon: ImageVector? = null) {
-    val look = modifier.fillMaxWidth().then(if (LocalGrouped.current) Modifier else Modifier.fwCard()).padding(horizontal = Inset)
+fun FwChoiceRow(title: String, options: List<String>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier, tip: String? = null, icon: ImageVector? = null, enabled: Boolean = true) {
+    val look = modifier.fillMaxWidth().then(if (enabled) Modifier else Modifier.alpha(0.4f)).then(if (LocalGrouped.current) Modifier else Modifier.fwCard()).padding(horizontal = Inset)
     Layout(
         contents = listOf(
             { RowLabel(title, Modifier.heightIn(min = 40.dp), tip = tip, icon = icon) },
-            { FwSegmented(options, selected, onSelect, track = false) },
+            { FwSegmented(options, selected, onSelect, track = false, enabled = enabled) },
         ),
         modifier = look,
     ) { (labels, choices), constraints ->
