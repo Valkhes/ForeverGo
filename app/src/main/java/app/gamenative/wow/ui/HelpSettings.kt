@@ -64,6 +64,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 
 import app.gamenative.R
 import androidx.compose.ui.layout.ContentScale
@@ -99,17 +101,17 @@ internal fun HelpPane(launcher: LauncherController, onOpenControllerTest: () -> 
     var failed by remember { mutableStateOf(false) }
     val backup = newestBackup(launcher)
     LaunchedEffect(Unit) { marks = withContext(Dispatchers.IO) { DebugMark.pictures(context) } }
-    val share = {
+    fun report(use: suspend (File) -> Unit) {
         building = true
         failed = false
         scope.launch {
-            val zip = withContext(Dispatchers.IO) {
-                runCatching { launcher.debugReport() }.onFailure { Timber.w(it, "Report failed") }.getOrNull()
-            }
+            failed = runCatching { use(withContext(Dispatchers.IO) { launcher.debugReport() }) }.onFailure { Timber.w(it, "Report failed") }.isFailure
             building = false
-            if (zip != null) DebugReport.share(context, zip) else failed = true
         }
-        Unit
+    }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        report { zip -> withContext(Dispatchers.IO) { DebugReport.save(context, zip, uri) } }
     }
 
     val tiles = listOf<@Composable (Modifier) -> Unit>(
@@ -140,7 +142,7 @@ internal fun HelpPane(launcher: LauncherController, onOpenControllerTest: () -> 
         {
             val title = if (building) R.string.fw_preparing_report else R.string.fw_set_share
             val hint = if (failed) R.string.fw_couldn_t_put_the_report_together_try else R.string.fw_set_share_hint
-            FixTile(stringResource(title), stringResource(hint), FwIcons.Share, share, it, enabled = !building, failed = failed)
+            FixTile(stringResource(title), stringResource(hint), FwIcons.Share, { report { zip -> DebugReport.share(context, zip) } }, it, enabled = !building, failed = failed)
         },
         { FixTile(stringResource(R.string.fw_set_device_report), stringResource(R.string.fw_set_device_report_hint), FwIcons.Phone, { onOpen(SettingsPage.DEVICE_REPORT) }, it) },
     )
@@ -153,6 +155,10 @@ internal fun HelpPane(launcher: LauncherController, onOpenControllerTest: () -> 
             row.forEach { it(Modifier.weight(1f).fillMaxHeight()) }
         }
     }
+
+    FwButton(stringResource(R.string.fw_save), {
+        runCatching { picker.launch(DebugReport.fileName()) }.onFailure { failed = true }
+    }, kind = FwButtonKind.Ghost, enabled = !building)
 
     if (marks.isNotEmpty()) MarkedPictures(marks)
 

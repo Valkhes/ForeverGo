@@ -1,23 +1,33 @@
-Beta 4.5 fixes the camera when you look around by touch, and stops the phone from changing your game options on the PC. ForeverGo plays World of Warcraft: Forever with touch controls on Android.
+In Beta 4.6 you can pick the Legacy backend for LSFG on every phone, in **Quick Menu → Frame gen**. Native stays the default. ForeverGo plays World of Warcraft: Forever with touch controls on Android.
 
-## Fixes
+## Legacy frame generation
 
-- **Looking around by touch:** in Beta 4.4 the camera could stop and then jump while you dragged. Proton 11.0-3 makes a cursor call that ForeverGo's display server ignores, and Wine then dropped the finger movements that followed. ForeverGo now corrects this in Proton when the game starts.
-- **Game options on your PC:** playing on the phone could change options on your PC, such as the camera following style. Options are now kept on the phone. If one is wrong on your PC, set it there once more after this update. Options you change in the game's menu on the phone no longer reach the PC.
-- The window shown while the game closes now says that saving usually takes about 15 seconds. It said up to 30.
+Until now, only Snapdragon phones showed this choice. To use it:
 
-## Render scale
+1. Turn on **Frame generation** in **Settings → Graphics**, with LSFG as the engine, and start the game.
+2. In **Quick Menu → Frame gen**, set the frame multiplier to 2x or more.
+3. Under **Backend**, pick **Legacy (layer)**. If the menu says "Applies the next time you start the game.", restart the game. ForeverGo remembers your choice.
 
-**Settings → Graphics** has a render scale of 100, 85 or 75%. A lower value draws the game world at a lower resolution; the game's interface stays sharp. It takes effect the next time you start the game. Nothing changes until you pick one, and choosing a graphics preset sets it again.
+Legacy has only been run on Snapdragon, so on Mali, Xclipse and PowerVR it may not work. If the game closes at the start or looks wrong, **Settings → Graphics → Reset all graphics options** brings Native back. The reset also sets the wrapper, driver and advanced options back to Automatic.
 
-Everything in the last update is in the [Beta 4.4 release notes](https://github.com/racha/ForeverGo/releases/tag/v0.0.1-beta.4.4%2B404).
+## Pixel 8 Pro
+
+On a Pixel 8 Pro with an Android 17 beta, ForeverGo could crash as soon as you opened it. [Valkhes](https://github.com/Valkhes) fixed the cause in [#40](https://github.com/racha/ForeverGo/pull/40). The app now starts on the Pixel 8 Pro that had the crash, tested with a build that has the fix.
+
+## Also new
+
+- **Zoom in** and **Zoom out** are two new actions in the ForeverGo spellbook. Each tap moves the camera one step. Put them on the Spellwheel or a quick button.
+- You can now save a debug report to a folder on your phone: **Settings → Troubleshooting → Save**.
+- Switching **Debug Log** on during a game no longer shows a row of coloured pixels at the bottom of the screen.
+
+Everything in the last update is in the [Beta 4.5 release notes](https://github.com/racha/ForeverGo/releases/tag/v0.0.1-beta.4.5%2B405).
 
 ## Known problems
 
 - **CurseForge addons:** searching and installing them doesn't work right now. We're waiting for a new API key, and you won't need to update the app when it's back. You can still add an addon from a GitHub link with the **+** button.
 - **Pixel 10 and 11:** support is still experimental. A Pixel 10 Pro didn't get into the game with an earlier test build.
 - The memory limit for phones with 8 GB or less hasn't been tried on such a phone. If textures look worse or the game won't start, set **Video memory limit** to 4 GB and tell us.
-- The **Legacy** frame generation backend added no frames when we tried it on a Galaxy S26 Ultra. Use **Native**, which is the default.
+- When we tried **Legacy** for Beta 4.2, it added no frames on a Galaxy S26 Ultra. If you see no extra frames with it, use **Native (renderer)**.
 - With frame generation at 2x or more on the **Legacy** backend, the FPS limiter, battery saver and Thermal protection have no effect.
 - With frame generation at 2x and a low FPS limit, movement can look uneven. We saw this at 20 FPS.
 
@@ -25,9 +35,11 @@ If the game crashes or looks wrong after you change a graphics setting, use **Se
 
 ## Files
 
-- `ForeverGo-v0.0.1-beta.4.5+405.apk`: the app. Check it against `ForeverGo-v0.0.1-beta.4.5+405.apk.sha256`.
-- `ForeverGo-addon-v0.0.1-beta.4.5+405.zip`: the touch UI addon on its own. The app installs it for you; you only need this to install it by hand.
+- `ForeverGo-v0.0.1-beta.4.6+406.apk`: the app. Check it against `ForeverGo-v0.0.1-beta.4.6+406.apk.sha256`.
+- `ForeverGo-addon-v0.0.1-beta.4.6+406.zip`: the touch UI addon on its own. The app installs it for you; you only need this to install it by hand.
 - `WoW-Foreverywhere.apk`: the same APK under the name beta 1's updater looks for. You don't need to download it.
+
+You can check these files with GitHub's attestation: [how to check a download](https://github.com/racha/ForeverGo#check-where-a-download-came-from).
 
 ## Update
 
