@@ -33,6 +33,7 @@ object GameData {
 
     /** Deletes what a clear left behind if the app was closed partway through. */
     fun finishClearing(root: File) {
+        if (!File(root, ".build.info").isFile) return
         val clearing = realDataFolder(root)?.resolve(CLEARING) ?: return
         if (Files.exists(clearing, LinkOption.NOFOLLOW_LINKS)) deleteNoFollow(clearing)
     }

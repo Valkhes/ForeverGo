@@ -10,6 +10,7 @@ import app.gamenative.wow.product.InstallScanner
 import app.gamenative.wow.product.WowProduct
 import java.io.File
 import java.io.IOException
+import java.io.RandomAccessFile
 import java.nio.file.Files
 import kotlinx.coroutines.CancellationException
 import org.junit.After
@@ -143,6 +144,56 @@ class GameTransferTest {
     fun failureLeavesNothingBehind() {
         assertThrows(IOException::class.java) { transfer.run(source, destination, true, { throw IOException("disk full") }) }
         assertNothingHappened()
+    }
+
+    @Test
+    fun aCopyThatDiffersIsNotUsed() {
+        var damaged = false
+        val thrown = assertThrows(TransferException::class.java) {
+            transfer.run(source, destination, true, {
+                if (!damaged && it.phase == InstallProgress.Phase.FINALIZING) {
+                    damaged = true
+                    val copying = destination.parentFile!!.listFiles()!!.single { file -> file.name.endsWith(GameTransfer.SUFFIX) }
+                    RandomAccessFile(File(copying, "Data/data/data.000"), "rw").use { file ->
+                        file.seek(2_500_000)
+                        file.write(0)
+                    }
+                }
+            })
+        }
+        assertTrue(damaged)
+        assertEquals(R.string.fw_storage_error_incomplete, thrown.text)
+        assertNothingHappened()
+    }
+
+    @Test
+    fun bigFilesAreCheckedInBlocksFromStartToEnd() {
+        val mb = 1024L * 1024
+        assertEquals(emptyList<Long>(), GameTransfer.offsets(0))
+        assertEquals(listOf(0L), GameTransfer.offsets(1))
+        assertEquals(listOf(0, mb, 2 * mb), GameTransfer.offsets(3 * mb))
+        assertEquals(64, GameTransfer.offsets(64 * mb).size)
+
+        val big = GameTransfer.offsets(1024 * mb)
+        assertEquals(8, big.toSet().size)
+        assertEquals(0L, big.first())
+        assertEquals(1023 * mb, big.last())
+        assertEquals(1024 * mb, GameTransfer.offsets(1024 * mb + 1).last())
+    }
+
+    @Test
+    fun aLeftoverOnAMissingCardStaysOnTheLedger() {
+        val leftover = File(base, "gone/Game.12345678.copying")
+        ledger.writeText("${leftover.path}\n")
+
+        GameTransfer.removeLeftovers(ledger)
+        assertEquals("${leftover.path}\n", ledger.readText())
+
+        leftover.mkdirs()
+        File(leftover, "data.000").writeText("x")
+        GameTransfer.removeLeftovers(ledger)
+        assertFalse(leftover.exists())
+        assertEquals("", ledger.readText())
     }
 
     @Test

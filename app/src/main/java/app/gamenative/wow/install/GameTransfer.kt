@@ -8,6 +8,8 @@ import app.gamenative.wow.product.WowProduct
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
+import java.io.RandomAccessFile
+import java.nio.ByteBuffer
 import java.nio.channels.Channels
 import java.nio.channels.FileChannel
 import java.nio.file.FileVisitResult
@@ -106,6 +108,7 @@ class GameTransfer(
             if (BuildInfo.FILE_NAME !in copied || copied.any { (path, stamp) -> written[path]?.size != stamp.size }) {
                 throw TransferException(R.string.fw_storage_error_incomplete)
             }
+            if (!sameContent(source, copying, copied, isCancelled)) throw TransferException(R.string.fw_storage_error_incomplete)
             if (isCancelled()) throw CancellationException("Copy canceled")
             // Only an empty folder can be there, and deleting one that isn't fails.
             Files.deleteIfExists(destination.toPath())
@@ -164,12 +167,38 @@ class GameTransfer(
         return true
     }
 
+    /** Reads the copy back and compares it with the source. A file that can't be read, or is shorter, is not the same. */
+    private fun sameContent(source: File, copy: File, files: Map<String, Stamp>, isCancelled: () -> Boolean): Boolean {
+        val copied = ByteArray(BUFFER_BYTES)
+        return files.all { (path, stamp) ->
+            if (isCancelled()) throw CancellationException("Copy canceled")
+            try {
+                RandomAccessFile(File(source, path), "r").use { a ->
+                    RandomAccessFile(File(copy, path), "r").use { b ->
+                        offsets(stamp.size).all { offset ->
+                            val length = minOf(BUFFER_BYTES.toLong(), stamp.size - offset).toInt()
+                            a.seek(offset)
+                            a.readFully(buffer, 0, length)
+                            b.seek(offset)
+                            b.readFully(copied, 0, length)
+                            ByteBuffer.wrap(buffer, 0, length) == ByteBuffer.wrap(copied, 0, length)
+                        }
+                    }
+                }
+            } catch (_: IOException) {
+                false
+            }
+        }
+    }
+
     companion object {
         /** Marks a folder that's still being copied, or being deleted. */
         const val SUFFIX = ".copying"
         private const val MAX_PASSES = 5
         private const val SPACE_MARGIN = 1.02
         private const val BUFFER_BYTES = 1024 * 1024
+        private const val WHOLE_BYTES = 64L * 1024 * 1024
+        private const val SAMPLES = 8
 
         private const val LEDGER = "transfer-staging.txt"
 
@@ -183,6 +212,13 @@ class GameTransfer(
 
         fun isGameFolder(folder: File) =
             Files.isDirectory(folder.toPath(), LinkOption.NOFOLLOW_LINKS) && File(folder, BuildInfo.FILE_NAME).isFile
+
+        /** Where a copy is read back: every block of a file up to [WHOLE_BYTES]; of a bigger one, [SAMPLES] blocks from the first to the last. */
+        internal fun offsets(size: Long): List<Long> {
+            val blocks = (size + BUFFER_BYTES - 1) / BUFFER_BYTES
+            if (size <= WHOLE_BYTES) return (0 until blocks).map { it * BUFFER_BYTES }
+            return (0 until SAMPLES).map { (blocks - 1) * it / (SAMPLES - 1) * BUFFER_BYTES }
+        }
 
         /** Anything but an empty folder is in the way, also when it isn't a complete game. */
         fun isTaken(folder: File) = Files.exists(folder.toPath(), LinkOption.NOFOLLOW_LINKS) &&
@@ -219,10 +255,12 @@ class GameTransfer(
 
         /** Deletes [staging] if [owned], and takes it off the ledger once it's gone. One that won't go stays on it for later. */
         private fun drop(staging: File, ledger: File, owned: Boolean) {
+            // A card that isn't in the phone right now still holds the folder, so it stays on the ledger for later.
+            val away = staging.parentFile?.exists() != true
             val deleted = runCatching { if (owned && Files.exists(staging.toPath(), LinkOption.NOFOLLOW_LINKS)) GameData.deleteNoFollow(staging.toPath()) }
             synchronized(this) {
                 inUse -= staging.path
-                if (deleted.isSuccess) write(ledger, read(ledger) - staging.path)
+                if (deleted.isSuccess && !away) write(ledger, read(ledger) - staging.path)
             }
             deleted.getOrThrow()
         }
