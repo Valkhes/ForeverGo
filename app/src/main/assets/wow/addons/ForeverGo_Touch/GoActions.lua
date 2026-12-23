@@ -1,11 +1,11 @@
 local ns = ForeverGoUI
 if not (ns and ns.app) then return end
--- The Go actions: exactly Forever Controller Tweaks' picker actions (its Actions.lua GAME list), same names, icons and
--- behaviour, each behind a per-character macro "FG:<short>" so it can sit on the Spellwheel or a quick button like any
+-- The Go actions: Forever Controller Tweaks' picker actions (its Actions.lua GAME list), same names, icons and behaviour
+-- (the camera zooms are ours: a tap is one step, where FCT's keep moving while held), each behind a per-character macro "FG:<short>" so it can sit on the Spellwheel or a quick button like any
 -- macro. The macro is made when the action is placed (EnsureMacro), never all up front: the character cap is 30.
 -- Macros only use secure slash commands or /click of the game's own buttons or ours, never /run (taint). Our buttons
 -- below: a button a macro clicks never runs macro text itself (the game drops that /click). Left out: every press-and-hold
--- action (Jump, Interact, Back, Inspect, Look behind, Zoom in, Zoom out); Auto-run (a key binding only); Buy a full stack
+-- action (Jump, Interact, Back, Inspect, Look behind); Auto-run (a key binding only); Buy a full stack
 -- (the merchant item under the gamepad cursor: touch has none); Peek map (FCT is removing it). CreateMacro, EditMacro and PickupMacro, and our buttons' attributes, run out of combat only.
 
 local PREFIX, ICONS = "FG:", [[Interface\Icons\]]
@@ -80,6 +80,8 @@ local CATALOG = {
 	{ "Misc", "ReadyCheck", "Ready check", "INV_Misc_Note_01", text = "/readycheck" },
 	{ "Misc", "Pull", "Pull countdown (5 s)", "INV_Misc_PocketWatch_02", text = "/countdown 5" },
 	{ "Misc", "MinimapZoom", "Minimap zoom", "INV_Misc_Spyglass_03", button = "ForeverGoMinimapZoom" },
+	{ "Misc", "ZoomIn", "Zoom in", "Ability_Hunter_EagleEye", button = "ForeverGoZoomIn" },
+	{ "Misc", "ZoomOut", "Zoom out", "INV_Misc_Spyglass_02", button = "ForeverGoZoomOut" },
 }
 for i = 0, 8 do
 	CATALOG[#CATALOG + 1] = { "Targeting", i == 0 and "MarkClear" or "Mark" .. i, i == 0 and "Clear raid marker" or "Raid marker " .. i, "INV_Misc_Gem_Variety_01", text = "/tm " .. i }
@@ -205,6 +207,13 @@ plain("ForeverGoSortBags", function()
 	if PlaySound and SOUNDKIT and SOUNDKIT.UI_BAG_SORTING_01 then PlaySound(SOUNDKIT.UI_BAG_SORTING_01) end
 	C_Container.SortBags()
 end)
+
+-- Camera zoom: a fifth of the farthest distance the player's game allows, so five taps go all the way at any setting. That
+-- distance is the setting times 15 yards. The game stops at both ends itself, as for the mouse wheel. Not protected: in combat too.
+local FARTHEST, YARDS_PER_FACTOR, ZOOM_TAPS = "cameraDistanceMaxZoomFactor", 15, 5
+local function zoomStep() return (tonumber(call(GetCVar, FARTHEST)) or 2) * YARDS_PER_FACTOR / ZOOM_TAPS end
+plain("ForeverGoZoomIn", function() call(CameraZoomIn, zoomStep()) end)
+plain("ForeverGoZoomOut", function() call(CameraZoomOut, zoomStep()) end)
 
 -- Random favorite mount; while mounted it dismounts, as the journal's own. A usable favorite, else any usable mount, else one that
 -- isn't usable, so the game says why. Our own pick: the journal's (SummonByID(0)) is hidden on WoW Forever and unproven there.

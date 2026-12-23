@@ -93,7 +93,7 @@ local function rowOf(short) for _, row in ipairs(api.CATALOG) do if row[2] == sh
 local function entryOf(short) for _, item in ipairs(api.List()) do if item.entry[1] == short then return item end end end
 
 -- Catalog: FCT's list (Actions.lua GAME, main 97bac24) less every press-and-hold action (Jump, Interact, Back, Inspect,
--- Look behind, Zoom in, Zoom out), Auto-run (a binding), Buy a full stack (the gamepad cursor) and Peek map (being
+-- Look behind), Auto-run (a binding), Buy a full stack (the gamepad cursor) and Peek map (being
 -- removed); the nine raid markers last, as in FCT. Every name fits WoW's 16 characters and is unique; no /run.
 local LABELS = {
 	"Sit", "Stand", "Target nearest enemy", "Target nearest friend", "Target yourself", "Target party member 1",
@@ -104,12 +104,13 @@ local LABELS = {
 	"Character", "Spellbook", "Talents", "Professions", "Map & Quest Log", "Group finder", "Collections", "Guild & Communities",
 	"Adventure guide", "Calendar", "Shop", "Game menu", "Random favorite mount", "Dismount", "Leave vehicle", "Wave", "Thank", "Cheer", "Dance", "Bow", "Hello",
 	"Toggle FPS", "Sort bags", "Eat & drink", "Quest item", "Track nearest quest", "Ready check", "Pull countdown (5 s)", "Minimap zoom",
+	"Zoom in", "Zoom out",
 	"Clear raid marker", "Raid marker 1", "Raid marker 2", "Raid marker 3", "Raid marker 4", "Raid marker 5",
 	"Raid marker 6", "Raid marker 7", "Raid marker 8",
 }
-eq(#api.CATALOG, #LABELS, "FCT's 70 rows and 9 markers, less 10, and the random mount") eq(#LABELS, 70)
-for _, gone in ipairs({ "LookBehind", "ZoomIn", "ZoomOut", "Jump", "Interact", "Back", "Inspect", "AutoRun", "BuyStack", "PeekMap" }) do eq(rowOf(gone), nil, gone .. ": left out") end
-eq(ForeverGoLookBehind, nil, "no hold buttons built") eq(ForeverGoZoomIn, nil) eq(ForeverGoZoomOut, nil)
+eq(#api.CATALOG, #LABELS, "FCT's 70 rows and 9 markers, less 8, and the random mount") eq(#LABELS, 72)
+for _, gone in ipairs({ "LookBehind", "Jump", "Interact", "Back", "Inspect", "AutoRun", "BuyStack", "PeekMap" }) do eq(rowOf(gone), nil, gone .. ": left out") end
+eq(ForeverGoLookBehind, nil, "no hold buttons built")
 local seen = {}
 for i, row in ipairs(api.CATALOG) do
 	eq(row[3], LABELS[i], "FCT's name and order")
@@ -180,6 +181,34 @@ CreateMacro = realCreate
 combat = true picked = nil
 eq(api.Pickup(enemy, "icon"), nil, "no macro work in combat") eq(picked, nil)
 combat = false
+
+-- Camera zoom: one tap is a fifth of the farthest distance; the camera here stops at both ends, as the game's does.
+do
+	local at, factor, farthest = 0, "2", 30
+	GetCVar = function(name) return name == "cameraDistanceMaxZoomFactor" and factor or nil end
+	CameraZoomIn = function(by) at = math.max(0, at - by) end
+	CameraZoomOut = function(by) at = math.min(farthest, at + by) end
+	-- As the client runs the placed macro: /click presses the named button on release.
+	local function tap(name)
+		local button = _G[macros[name].body:match("^/click (%S+)$")]
+		eq(button.template, nil, "a plain button, nothing protected") eq(table.concat(button.clicks, ","), "AnyUp", "once per tap")
+		button.scripts.OnClick(button, "LeftButton", false)
+	end
+	local function taps(name, goal) local n = 0 while at ~= goal and n < 99 do tap(name) n = n + 1 end return n end
+
+	local into, out = entryOf("ZoomIn"), entryOf("ZoomOut")
+	eq(into.group, "Misc") assert(into.icon ~= out.icon and into.icon ~= entryOf("MinimapZoom").icon and out.icon ~= entryOf("MinimapZoom").icon, "icons of their own")
+	eq(api.Pickup(into.entry, into.icon), "FG:ZoomIn") eq(picked, "FG:ZoomIn") eq(macros["FG:ZoomIn"].body, "/click ForeverGoZoomIn")
+	eq(api.Pickup(out.entry, out.icon), "FG:ZoomOut") eq(picked, "FG:ZoomOut") eq(macros["FG:ZoomOut"].body, "/click ForeverGoZoomOut")
+
+	tap("FG:ZoomOut") eq(at, 6, "one even step out") tap("FG:ZoomIn") eq(at, 0) tap("FG:ZoomIn") eq(at, 0, "fully in: stays")
+	eq(taps("FG:ZoomOut", farthest), 5) tap("FG:ZoomOut") eq(at, farthest, "fully out: stays") eq(taps("FG:ZoomIn", 0), 5)
+	factor, farthest = "1", 15 eq(taps("FG:ZoomOut", farthest), 5, "a shorter maximum distance: still five")
+	factor = nil tap("FG:ZoomIn") eq(at, 9, "setting unknown: 6 yards")
+	combat, factor, farthest, at = true, "2", 30, 12
+	tap("FG:ZoomIn") eq(at, 6, "in combat") tap("FG:ZoomOut") eq(at, 12, "in combat")
+	combat, GetCVar, CameraZoomIn, CameraZoomOut = false, nil, nil, nil
+end
 
 -- Mark next: skull (8) down to star (1), then 0 (clears), on each release only; back to skull after combat.
 local markBtn = ForeverGoMarkNext
