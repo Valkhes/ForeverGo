@@ -10,6 +10,10 @@ Until now, only Snapdragon phones showed this choice. To use it:
 
 Legacy has only been run on Snapdragon, so on Mali, Xclipse and PowerVR it may not work. If the game closes at the start or looks wrong, **Settings → Graphics → Reset all graphics options** brings Native back. The reset also sets the wrapper, driver and advanced options back to Automatic.
 
+## Pixel 8 Pro
+
+On a Pixel 8 Pro with an Android 17 beta, ForeverGo could crash as soon as you opened it. [Valkhes](https://github.com/Valkhes) fixed the cause in [#40](https://github.com/racha/ForeverGo/pull/40). Nobody has confirmed the fix on a Pixel 8 Pro yet.
+
 Everything in the last update is in the [Beta 4.5 release notes](https://github.com/racha/ForeverGo/releases/tag/v0.0.1-beta.4.5%2B405).
 
 ## Known problems
